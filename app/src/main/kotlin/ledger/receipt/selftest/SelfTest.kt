@@ -78,6 +78,8 @@ class SelfTest(private val context: Context) {
                 // REASON_OTHER is the system stopping the process after the last unbind.
                 .firstOrNull { ":ocr" in it.processName && it.timestamp >= since && it.reason != REASON_OTHER }
                 ?.run {
+                    // The system keeps no tombstone for isolated (non-app) UIDs, so this only works
+                    // once OCR runs in an ordinary process.
                     val tombstone = if (reason == REASON_CRASH_NATIVE) traceInputStream?.use { summarizeTombstone(it.readBytes()) } else null
                     "the OCR process died: exit reason $reason, status $status, $description" + tombstone?.let { "\n$it" }.orEmpty()
                 }
