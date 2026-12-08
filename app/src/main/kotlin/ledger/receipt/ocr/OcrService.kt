@@ -80,9 +80,12 @@ private inline fun <T> reportingFailures(block: () -> T): T =
     try {
         block()
     } catch (e: Throwable) {
-        throw IllegalStateException(
-            generateSequence(e) { it.cause }
-                .filter { it !is ExecutionException }
-                .joinToString(" <- ") { "${it.javaClass.simpleName}: ${it.message}" },
-        )
+        throw IllegalStateException(describe(e))
     }
+
+/** The cause chain of [e], and where its root cause was thrown. */
+private fun describe(e: Throwable): String {
+    val chain = generateSequence(e) { it.cause }.filter { it !is ExecutionException }.toList().ifEmpty { listOf(e) }
+    return chain.joinToString(" <- ") { "${it.javaClass.simpleName}: ${it.message}" } +
+        chain.last().stackTrace.take(6).joinToString("") { "\n  at $it" }
+}
