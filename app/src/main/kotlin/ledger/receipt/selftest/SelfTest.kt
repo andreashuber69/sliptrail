@@ -74,7 +74,7 @@ class SelfTest(private val context: Context) {
         return context.getSystemService(ActivityManager::class.java)
             .getHistoricalProcessExitReasons(null, 0, 0)
             // REASON_OTHER is the system stopping the process after the last unbind.
-            .firstOrNull { it.processName.endsWith(":ocr") && it.timestamp >= since && it.reason != REASON_OTHER }
+            .firstOrNull { ":ocr" in it.processName && it.timestamp >= since && it.reason != REASON_OTHER }
             ?.run { "the OCR process died: exit reason $reason, status $status, $description" }
     }
 
