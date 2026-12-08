@@ -72,16 +72,16 @@ class SelfTest(private val context: Context) {
     /** Describes how the OCR process died since [since], if it did, from the system's exit records. */
     private suspend fun ocrProcessDeath(since: Long): String? {
         delay(1_000) // The system records an exit shortly after the process dies.
-        return context.getSystemService(ActivityManager::class.java)
-            .getHistoricalProcessExitReasons(null, 0, 0)
-            // REASON_OTHER is the system stopping the process after the last unbind.
-            .firstOrNull { ":ocr" in it.processName && it.timestamp >= since && it.reason != REASON_OTHER }
-            ?.run {
-                val tombstone = if (reason != REASON_CRASH_NATIVE) null else traceInputStream?.use {
-                    runCatching { summarizeTombstone(it.readBytes()) }.getOrElse { e -> "unreadable crash record: $e" }
+        return runCatching {
+            context.getSystemService(ActivityManager::class.java)
+                .getHistoricalProcessExitReasons(null, 0, 0)
+                // REASON_OTHER is the system stopping the process after the last unbind.
+                .firstOrNull { ":ocr" in it.processName && it.timestamp >= since && it.reason != REASON_OTHER }
+                ?.run {
+                    val tombstone = if (reason == REASON_CRASH_NATIVE) traceInputStream?.use { summarizeTombstone(it.readBytes()) } else null
+                    "the OCR process died: exit reason $reason, status $status, $description" + tombstone?.let { "\n$it" }.orEmpty()
                 }
-                "the OCR process died: exit reason $reason, status $status, $description" + tombstone?.let { "\n$it" }.orEmpty()
-            }
+        }.getOrElse { "unreadable exit record: $it" }
     }
 
     private companion object {
