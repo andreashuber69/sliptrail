@@ -1,6 +1,7 @@
 package ledger.receipt.selftest
 
 import android.app.ActivityManager
+import android.app.ApplicationExitInfo.REASON_CRASH_NATIVE
 import android.app.ApplicationExitInfo.REASON_OTHER
 import android.content.Context
 import android.net.Uri
@@ -76,7 +77,12 @@ class SelfTest(private val context: Context) {
             .getHistoricalProcessExitReasons(null, 0, 0)
             // REASON_OTHER is the system stopping the process after the last unbind.
             .firstOrNull { ":ocr" in it.processName && it.timestamp >= since && it.reason != REASON_OTHER }
-            ?.run { "the OCR process died: exit reason $reason, status $status, $description" }
+            ?.run {
+                val tombstone = if (reason != REASON_CRASH_NATIVE) null else traceInputStream?.use {
+                    runCatching { summarizeTombstone(it.readBytes()) }.getOrElse { e -> "unreadable crash record: $e" }
+                }
+                "the OCR process died: exit reason $reason, status $status, $description" + tombstone?.let { "\n$it" }.orEmpty()
+            }
     }
 
     private companion object {
