@@ -16,4 +16,4 @@ dependencyResolutionManagement {
     }
 }
 
-include(":core")
+include(":app", ":core")
