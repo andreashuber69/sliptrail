@@ -1,0 +1,250 @@
+# Receipt app: build plan for a coordinating Claude instance
+
+Dec 4, 2026 · @Andreas
+
+## Summary
+
+The receipt-ledger project in Claude Code builds the app in four phases: its coordinator (Opus 5.5) starts threads that write the code, mostly on Sonnet 5.5. You set things up once (about 30 minutes), start each phase with a message in the project conversation, and test on your phone at four gates.
+
+The app:
+
+- Scans a paper receipt and reads date, time, total and currency on the phone, with ML Kit's bundled text recognition.
+- Asks which account the expense belongs to; every account has its own currency.
+- Converts foreign amounts with the ECB reference rate for the receipt date; you can override the rate per receipt.
+- Keeps an optional comment per receipt.
+- Exports one account's expenses for a month, a year or a custom period as a PDF: a chronological table with totals, then the receipt photos.
+- Stores everything on the phone, with ZIP backup and restore.
+
+| Decision | Choice |
+| --- | --- |
+| Text recognition | ML Kit bundled model in an isolated process that can't open network connections; fallback: a separate OCR helper app without the INTERNET permission |
+| Network use | Only the main app goes online, and only to fetch exchange rates from Frankfurter |
+| Distribution | Sideloaded APK for you on GrapheneOS; no store listing, no translations |
+| Receipts | Euro area plus CHF, GBP, PLN, CZK, HUF, RON, SEK, NOK, DKK and ISK; Latin script only, so Greek and Cyrillic receipts are out of scope |
+| Reports | One account per report, receipt photos appended, switchable per export |
+| Stack | Kotlin, Jetpack Compose, Room, WorkManager, Android's built-in PDF renderer |
+| Repository | `andreashuber69/receipt-ledger`, private; Claude works as `andreashuber69-agents` with write access, and only you merge into `main` |
+| App identity | Application ID `ledger.receipt`; display name still open |
+
+## What you provide, and when
+
+Your part is about 30 minutes of setup, one pasted prompt per phase, and 2–4 hours of phone testing spread over the gates. Everything else runs without you unless the coordinator stops to ask.
+
+### Before and during Phase 0 (once)
+
+- [ ] Set up the project: in Project settings → General, choose Opus 5.5 for the coordinator and Sonnet 5.5 at Extra for threads; paste the brief from the kickoff section into Memory → Project instructions.
+
+  The coordinator's effort is fixed by design; effort applies to threads, which do the actual work.
+- [ ] Open the build hosts: in the project's environment, keep network access Limited with Allow package managers checked, and add `dl.google.com` under Allowed domains.
+
+  The default list already covers Maven Central, Google Maven and the Gradle hosts; the Android SDK downloads from `dl.google.com`. Threads use this list, not Settings → Capabilities.
+- [x] Create the repo and give Claude access.
+
+  Done: `andreashuber69/receipt-ledger` (private), `andreashuber69-agents` as collaborator with write access, the Claude GitHub app installed from `andreashuber69` on this repo only, and Claude connected to GitHub as the agent account.
+- [ ] Choose the display name; the application ID `ledger.receipt` is set.
+
+  The ID is fixed from the first real install. The display name can change any time without a reinstall.
+- [ ] During Phase 0, create the signing key and add it as four repo secrets; the coordinator posts the exact commands.
+
+  A stable key lets each new APK install over the previous one. Keep a copy of the keystore outside the repo.
+- [ ] Optional: install Obtainium on the phone and point it at the repo's releases.
+
+  It installs new versions from GitHub releases; a private repo needs a read-only GitHub token.
+
+### At the start of each phase
+
+- [ ] Note your weekly usage in Settings → Usage; Project settings → Usage also shows what each thread used.
+- [ ] Send the phase's kickoff message in the receipt-ledger project conversation.
+
+### At each gate
+
+| Gate | What you do | Your time |
+| --- | --- | --- |
+| G0, end of Phase 0 | Install the test APK, run the isolation self-test, comment the result on the phase PR | 15 min |
+| G1, end of Phase 1 | Create your accounts, scan 15–20 real receipts in several currencies, file misreads with the in-app export | 45–60 min |
+| G2, end of Phase 2 | Export monthly, yearly and custom-period PDFs with and without photos; test backup and restore | 30 min |
+| G3, each hardening round (2–4) | Install the new release, rescan problem receipts, file new issues or close fixed ones | 15–30 min |
+| Done | Merge the final PR; the coordinator tags v1.0 | 5 min |
+
+Keep GrapheneOS's Network permission on for the main app, which needs it for exchange rates. The OCR process can't use the network either way.
+
+## Roles, models and effort
+
+The project's coordinator runs on Opus 5.5 at a fixed effort, which suits its job: it routes work, tracks threads and merges. Threads do the heavy lifting and default to Sonnet 5.5 at Extra, the level Anthropic designs for long-running coding work ([effort guide](https://support.claude.com/en/articles/8664678-change-the-model-effort-and-thinking-settings)). Where the table says Opus, the coordinator asks for it in the thread's task; Sonnet uses noticeably less of your quota ([model guide](https://support.claude.com/en/articles/14552983-models-usage-and-limits-in-claude-code)).
+
+| Work | Model | Effort | Why |
+| --- | --- | --- | --- |
+| Coordination: plan the phase, start threads, merge PRs, release, write test notes | Opus 5.5, project coordinator | Fixed | Routing and tracking; the code is written in threads |
+| Review of risky PRs: OCR service, parser, database schema | Opus 5.5 thread | Extra | Fresh eyes on the code that matters most |
+| OCR isolation spike and helper-app fallback | Opus 5.5 thread | Extra | ML Kit in Android's process sandbox is untested ground |
+| Receipt parser design and first version | Opus 5.5 thread | Extra | The hardest logic in the app |
+| Everything else: scaffolding, CI, data layer, screens, capture, rates, PDF, backup, debug export | Sonnet 5.5 thread | Extra | Standard Android work |
+| Parser fixes from issues | Sonnet 5.5 thread | Extra | A fixture plus a targeted fix; structural changes go to Opus |
+| Escalation after two failed attempts | Opus 5.5 thread | Extra, or Max via the thread's model picker | One more try, then ask you |
+
+### Delegation rules
+
+- The repo owner asks for this split: each thread's task names its model from the table; otherwise threads use the project default.
+- One work package per thread, each on its own branch. Threads are whole cloud sessions and may still use subagents for side tasks.
+- Run at most three threads at once. Packages that touch shared files (Gradle files, navigation, database schema) run one after another.
+- A thread ends with its PR link, a summary of at most ten lines, the test result and open questions; no file dumps or full build logs.
+- New work goes to a fresh thread rather than one that has sat idle, which would re-read its whole conversation.
+
+## Repository setup and conventions
+
+The repo's `AGENTS.md` carries these rules, so the coordinator and every thread work the same way. Phase 0 writes it; later changes go through a phase PR.
+
+Next to it, a one-line `CLAUDE.md` holds just `@AGENTS.md`, because some Claude sessions can't read `AGENTS.md` directly.
+
+### Layout
+
+- `:core`: pure Kotlin/JVM, no Android. Receipt parser, currency detection, money and rate arithmetic, report model. Its tests run in seconds without the Android SDK.
+- `:app`: Android. Compose UI, Room, WorkManager, the isolated OCR service, PDF rendering, backup.
+- `docs/PLAN.md`: this plan plus a status checklist. From Phase 0 on, the repo copy is the source of truth.
+- `scripts/setup-android-sdk.sh`: installs the Android SDK in a fresh workspace; every new session runs it once.
+- `.github/workflows/`: unit tests on every PR; a signed release APK for every `v*` tag.
+- `.github/ISSUE_TEMPLATE/misread.md`: the misread report that the app's debug export fills in.
+
+### Stack and code
+
+- Kotlin, Jetpack Compose with Material 3, Room, WorkManager; dependencies wired by hand, no Hilt.
+- minSdk 33; every Pixel that GrapheneOS supports runs a newer Android.
+- Money as `Long` minor units plus an ISO currency code; exchange rates as `BigDecimal`.
+- Few dependencies; each new one is justified in its PR.
+- Code and config stay short; no settings that only restate a default.
+
+### Git and PRs
+
+- Branches: `main` ← `phase-N` ← `wp/<id>-<slug>`. Subagents open PRs into `phase-N`, the coordinator merges them, and you merge `phase-N` into `main` after the gate.
+- Commits as small as possible, with Conventional Commits prefixes (`feat:`, `fix:`, `refactor:`, `test:`, `docs:`, `build:`, `ci:`, `chore:`).
+- Formatting, comments, docs and behaviour-neutral refactors go in commits of their own, separate from functional changes.
+- Merge with rebase or merge commits, never squash, so the small commits survive.
+- PR descriptions are a short summary; nothing the diff already shows.
+- Nobody pushes to `main` or force-pushes a shared branch.
+
+The default branch is `main`. The empty repo still shows `develop`, so Phase 0 pushes `main` first; afterwards you check the default branch in the repo's settings and switch it to `main` if needed.
+
+### Privacy
+
+- The only network request is the exchange-rate lookup (a date and currency codes). No analytics, crash reporting or other SDKs.
+- ML Kit runs only inside the isolated OCR process.
+- Real receipt photos are never committed. Test fixtures hold text only, with names and long digit runs masked.
+
+### Commands
+
+- `./gradlew :core:test` for parser work; `./gradlew test assembleDebug` before every PR.
+- Build output is trimmed to the errors before it goes into a conversation.
+
+## Phases, work packages and test gates
+
+Four phases, each ending in a release and a phone test; a phase starts only after you've reported on the previous gate. Phase 1 is the largest, and Phase 3 repeats until your receipts read reliably.
+
+&#91;embedded content: phase roadmap · 4 phases, 4 gates\]
+
+Only G0 can change the plan's shape: if ML Kit won't run isolated, package 0.3 adds the helper app before Phase 1 starts.
+
+| ID | Work package | Model, effort | Done when |
+| --- | --- | --- | --- |
+| 0.1 | Repo skeleton: Gradle modules, `AGENTS.md`, `docs/PLAN.md`, SDK script, CI with unit tests and signed releases | Sonnet, Extra | An empty app builds in CI and the test job is green |
+| 0.2 | OCR isolation spike: ML Kit in an `isolatedProcess` service, image passed as a file descriptor, self-test screen | Opus, Extra | The test APK shows OCR text for a bundled sample and a picked photo, plus a failed connection attempt from the OCR process |
+| 0.3 | Only if G0 fails: OCR helper app without the INTERNET permission, its service behind a signature permission | Opus, Extra | The same self-test passes with the helper |
+| 1.1 | Data layer: accounts, expenses and cached rates in Room, with repositories | Sonnet, Extra | DAO tests green |
+| 1.2 | Screens: accounts, expense list grouped by month, expense detail and edit | Sonnet, Extra | Builds; the manual flows are listed in the PR |
+| 1.3 | Capture and review: system camera or photo picker, downscaling, OCR call, review screen with account picker | Sonnet, Extra | A scanned receipt saves with every field editable |
+| 1.4 | Receipt parser v1 in `:core`: date, time, total and currency, each with confidence and evidence | Opus, Extra | 40+ synthetic fixtures across the target countries pass |
+| 1.5 | Exchange rates: Frankfurter's ECB rate for the receipt date, cache, retry when offline, manual override | Sonnet, Extra | Tests against a fake server pass; an offline save shows "rate pending" |
+| 1.6 | Debug export: recognized text as a masked misread report, plus the issue template | Sonnet, Extra | The export pastes cleanly into a new issue |
+| 2.1 | PDF report: account and period picker (month, year, custom), table with original amount, rate and converted amount, totals, page numbers, photos appended | Sonnet, Extra | Sample PDFs are attached to the PR; a year with photos stays a manageable size |
+| 2.2 | Backup and restore: ZIP of database and photos through the system file picker | Sonnet, Extra | A round trip restores identical data |
+| 2.3 | Parser fixes from G1 issues | Sonnet, Extra | Every issue has a passing fixture |
+| 3.x | Hardening round: triage new issues, fix, release | Sonnet, Extra | A round ends with no new misreads from you |
+
+- G0 passes: the app stays one APK. ML Kit fails in the isolated process: package 0.3, then G0 again.
+- Gate results arrive as PR comments and issues; each phase's coordinator reads them before anything else.
+
+## Coordinator operating rules
+
+The coordinator runs one phase at a time in the project conversation and stops at that phase's gate. Its loop:
+
+1. Check through a first thread that the repo is reachable, the build hosts respond, and the thread has push but not admin rights on the repo (it should work as andreashuber69-agents). Anything wrong: stop and tell the user.
+2. Read what came in since the last phase: gate comments on the previous phase PR and new issues.
+3. Have `phase-N` created from `main` and this phase's checklist in `docs/PLAN.md` marked as started.
+4. Start threads for the phase's work packages, in dependency order and at most three at a time, each told its model, branch and check.
+5. Have an Opus thread review the risky PRs (OCR service, parser, database schema); check the rest by diff. Send fixes back to the thread, or merge into `phase-N`.
+6. Build and test `phase-N`, tag pre-release `v0.N.0` so CI signs the APK, and open the PR `phase-N` → `main`.
+7. Post the gate's test steps on that PR, tick the plan's checklist, and stop.
+
+### Thread task
+
+Every thread starts from the project instructions, so its task only adds:
+
+- Work package ID, goal and model; the plan sections to read.
+- Branch name, target branch and the exact check that must pass.
+- Limits: stay inside the package's scope; no new dependency without a reason in the PR.
+
+### Stop and ask the user when
+
+- A choice can't be undone or changes scope: the application ID, a new permission, a non-open-source dependency, another rate source.
+- A work package failed twice, the second time in an Opus thread.
+- A gate result is missing or unclear.
+
+### Never
+
+- Push to `main`, force-push a shared branch, or merge the phase PR into `main`.
+- Add network requests, analytics or SDKs beyond the exchange-rate lookup.
+- Commit real receipt photos or unmasked receipt text.
+
+## Kickoff message and project instructions
+
+Each phase starts with this message in the receipt-ledger project conversation, with the phase number filled in:
+
+```
+Run Phase <N> of docs/PLAN.md following its coordinator rules. I explicitly ask you to start one thread per work package with the model the plan lists. Stop at the phase's gate.
+```
+
+For Phase 0, export this doc as Markdown, attach it to the message or add it to the project's files, and add: "This is the plan; have the first thread commit it as docs/PLAN.md." Edit this doc before Phase 0; after that, change the plan in the repo.
+
+The project instructions, pasted once into Project settings → Memory → Project instructions, reach the coordinator and every new thread:
+
+```
+This project builds receipt-ledger, a personal Android receipt-scanning app, in andreashuber69/receipt-ledger. The plan is docs/PLAN.md and the rules are AGENTS.md; read both before any work. Until Phase 0 has committed them, the plan is the Markdown file the owner gave with the Phase 0 kickoff.
+
+- Each phase runs on branch phase-N from main. Threads branch from phase-N as wp/<id>-<slug> and open a PR into phase-N. Never push to main, force-push a shared branch, or merge into main.
+- Use Opus 5.5 for work packages 0.2, 0.3 and 1.4, for reviews of the OCR service, parser and database schema, and for escalations; Sonnet 5.5 for everything else.
+- Commits as small as possible, with Conventional Commits prefixes; formatting, comments, docs and behaviour-neutral refactors in separate commits. PR descriptions are a short summary only. Merge with rebase or merge commits, never squash.
+- Before calling work done, run ./gradlew test assembleDebug (./gradlew :core:test for parser-only work) and paste only the summary lines.
+- If something you need is missing, such as a blocked host, a secret or repo access, say exactly what in your first message and stop. Don't substitute, mock or guess.
+- The app's only network request is the exchange-rate lookup. No analytics or other SDKs. Never commit real receipt photos or unmasked receipt text.
+- End every thread with: PR link, at most ten lines of summary, test result, open questions.
+- Ask the owner first about application ID changes, new permissions, non-open-source dependencies or a different rate source.
+```
+
+## Usage budget
+
+The whole build should use roughly 5–10 times what this planning conversation used, and Phase 1 takes about a third of that. The multiples below are my estimates, with this conversation as 1×; they aren't measurements.
+
+| Phase | Usage vs this conversation | Note |
+| --- | --- | --- |
+| 0 | about 1× | Skeleton and isolation spike |
+| 1 | 2–4× | The largest phase |
+| 2 | 1–2× | PDF, backup, first parser fixes |
+| 3 | 0.5–1× per round | 2–4 rounds |
+| Total | 5–10× | Less when Sonnet takes more of the work |
+
+- Calibrate after Phase 0: compare Settings → Usage before and after it. Phase 1 needs about 2–4 times that; if it won't fit in what's left of your week, start Phase 1 after the weekly reset.
+- Most plans also have a five-hour limit, so a phase may take two sittings. Continue in the same conversation when the window resets; the state is in the repo either way.
+- Running out mid-phase: wait for the reset, or turn on usage credits, billed at standard API rates ([usage credits](https://support.claude.com/en/articles/12429409-manage-usage-credits-for-paid-claude-plans)).
+
+## Risks and fallbacks
+
+The biggest unknown is whether ML Kit runs in an isolated process; Gate G0 settles it in the first phase, before anything is built on top.
+
+| Risk | Fallback |
+| --- | --- |
+| ML Kit won't run in an isolated process | Helper app without the INTERNET permission (package 0.3): two APKs, same self-test |
+| ML Kit needs Google Play services on your profile after all | Shows at G0; swap in Tesseract behind the same isolated service, at lower accuracy |
+| The parser misreads some receipt layouts | Every misread becomes a fixture plus a fix; the review screen always allows corrections before saving |
+| Receipt text exposed in a public repo | Keep the repo private, or rely on the export's masking of names and long digit runs |
+| Frankfurter is unreachable or shuts down | The rate stays pending and can be typed in; the rate client is one small class to swap |
+| Signing keystore lost | No more updates over the installed app; restore a ZIP backup into a fresh install signed with a new key |
+| Usage runs out mid-phase | State lives in the repo; continue after the reset or with usage credits |
