@@ -49,4 +49,5 @@ dependencies {
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.compose.material3)
     implementation(libs.mlkit.text.recognition)
+    testImplementation(libs.junit)
 }
