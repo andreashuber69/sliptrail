@@ -253,7 +253,7 @@ The biggest unknown is whether ML Kit runs in an isolated process; Gate G0 settl
 
 The repo copy of this plan is the source of truth from Phase 0 on. The coordinator ticks items when their work is merged or their gate has passed.
 
-### Phase 0
+### Phase 0 (started 2026-12-08)
 
 - [ ] 0.1 Repo skeleton
 - [ ] 0.2 OCR isolation spike
