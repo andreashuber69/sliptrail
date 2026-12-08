@@ -14,6 +14,7 @@ internal fun summarizeTombstone(bytes: ByteArray): String {
     }
     val logs = tombstone.messages(18).flatMap { it.messages(2) }
         .filter { (it.varint(4) ?: 0) >= WARN }
+        .sortedBy { it.string(1) }
         .takeLast(12)
         .map { "  ${it.string(5)}: ${it.string(6)?.trim()}" }
     return buildList {
