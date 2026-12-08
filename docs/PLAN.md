@@ -248,3 +248,37 @@ The biggest unknown is whether ML Kit runs in an isolated process; Gate G0 settl
 | Frankfurter is unreachable or shuts down | The rate stays pending and can be typed in; the rate client is one small class to swap |
 | Signing keystore lost | No more updates over the installed app; restore a ZIP backup into a fresh install signed with a new key |
 | Usage runs out mid-phase | State lives in the repo; continue after the reset or with usage credits |
+
+## Status
+
+The repo copy of this plan is the source of truth from Phase 0 on. The coordinator ticks items when their work is merged or their gate has passed.
+
+### Phase 0
+
+- [ ] 0.1 Repo skeleton
+- [ ] 0.2 OCR isolation spike
+- [ ] 0.3 OCR helper app (only if G0 fails)
+- [ ] G0 passed
+
+### Phase 1
+
+- [ ] 1.1 Data layer
+- [ ] 1.2 Screens
+- [ ] 1.3 Capture and review
+- [ ] 1.4 Receipt parser v1
+- [ ] 1.5 Exchange rates
+- [ ] 1.6 Debug export
+- [ ] G1 passed
+
+### Phase 2
+
+- [ ] 2.1 PDF report
+- [ ] 2.2 Backup and restore
+- [ ] 2.3 Parser fixes from G1 issues
+- [ ] G2 passed
+
+### Phase 3
+
+- [ ] Hardening rounds (2 to 4) until a round ends with no new misreads
+- [ ] G3 passed
+- [ ] v1.0 tagged
