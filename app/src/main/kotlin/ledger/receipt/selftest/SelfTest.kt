@@ -49,9 +49,10 @@ class SelfTest(private val context: Context) {
 
     private suspend fun recognize(image: ParcelFileDescriptor, isExpected: (String) -> Boolean): Outcome {
         val start = SystemClock.elapsedRealtime()
-        val text = image.use { fd -> withOcrService(context) { it.recognize(fd) } }
+        val (text, uncaught) = image.use { fd -> withOcrService(context) { it.recognize(fd) to it.uncaughtError() } }
         val millis = SystemClock.elapsedRealtime() - start
-        return Outcome(isExpected(text), "${text.lines().size} lines in $millis ms, service start included", text)
+        val summary = "${text.lines().size} lines in $millis ms, service start included"
+        return Outcome(isExpected(text), summary + uncaught?.let { "; uncaught in OCR process: $it" }.orEmpty(), text)
     }
 
     /** Opens and closes a socket without connecting, which needs the app's network access. */

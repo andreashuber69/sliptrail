@@ -21,6 +21,7 @@ import java.net.Socket
 import java.nio.ByteBuffer
 import java.util.concurrent.ExecutionException
 import java.util.concurrent.TimeUnit
+import java.util.concurrent.TimeoutException
 
 /**
  * Runs ML Kit text recognition in an isolated process (see the manifest), which can neither
@@ -39,10 +40,24 @@ class OcrService : Service() {
     }
     private val recognizer by recognizerDelegate
 
+    @Volatile
+    private var uncaught: String? = null
+
+    override fun onCreate() {
+        // ML Kit's background threads, such as its usage logging, may fail in the sandbox. Keep the
+        // process alive so that recognition can still finish, and let the self-test show the error.
+        Thread.setDefaultUncaughtExceptionHandler { thread, e -> uncaught = "${thread.name}: ${describe(e)}" }
+    }
+
     override fun onBind(intent: Intent): IBinder = object : IOcrService.Stub() {
         override fun recognize(image: ParcelFileDescriptor): String = reportingFailures {
             val bytes = ParcelFileDescriptor.AutoCloseInputStream(image).use { it.readBytes() }
-            Tasks.await(recognizer.process(InputImage.fromBitmap(decode(bytes), 0)), 1, TimeUnit.MINUTES).text
+            val task = recognizer.process(InputImage.fromBitmap(decode(bytes), 0))
+            try {
+                Tasks.await(task, 30, TimeUnit.SECONDS).text
+            } catch (e: TimeoutException) {
+                throw IllegalStateException("Text recognition timed out, uncaught: $uncaught", e)
+            }
         }
 
         override fun processName(): String = Application.getProcessName()
@@ -56,6 +71,8 @@ class OcrService : Service() {
             } catch (e: Exception) {
                 e.message ?: e.toString()
             }
+
+        override fun uncaughtError() = uncaught
     }
 
     override fun onDestroy() {

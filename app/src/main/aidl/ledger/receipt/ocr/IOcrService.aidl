@@ -13,4 +13,7 @@ interface IOcrService {
 
     /** Self-test: tries a network connection and returns its error, or null if it connected. */
     String connectionError();
+
+    /** Self-test: the last exception that a background thread didn't catch, or null. */
+    String uncaughtError();
 }
