@@ -28,7 +28,7 @@ class SelfTest(private val context: Context) {
         val error = withOcrService(context) { it.connectionError() }
         when {
             error == null -> Outcome(false, "The OCR process connected to the network")
-            !PERMISSION_DENIED.containsMatchIn(error) ->
+            !SOCKET_DENIED.containsMatchIn(error) ->
                 Outcome(false, "The connection failed, but not for lack of permission: $error")
             !mainProcessCanOpenSockets() ->
                 Outcome(false, "Inconclusive, the app has no network access: allow it and rerun ($error)")
@@ -81,6 +81,9 @@ class SelfTest(private val context: Context) {
     private companion object {
         const val SAMPLE = "sample-receipt.png"
         val SAMPLE_TOTAL = Regex("""23[,.] ?45""")
-        val PERMISSION_DENIED = Regex("EPERM|EACCES|permission denied|not permitted", RegexOption.IGNORE_CASE)
+        // Isolation shows as socket creation failing. A connect() refused with EPERM or EACCES can
+        // also come from firewall rules (Doze, Battery Saver, VPN lockdown) for a process that has
+        // network access.
+        val SOCKET_DENIED = Regex("socket failed: (EACCES|EPERM)")
     }
 }
