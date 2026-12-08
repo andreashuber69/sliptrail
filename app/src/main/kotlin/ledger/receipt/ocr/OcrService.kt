@@ -28,6 +28,7 @@ import java.util.concurrent.TimeUnit
  */
 class OcrService : Service() {
     private val recognizerDelegate = lazy {
+        check(Process.isIsolated()) { "ML Kit may only run in the isolated OCR process" }
         // ML Kit's own component discovery reads the manifest through PackageManager, which an
         // isolated process may not be allowed to query, so the registrars are listed here.
         MlKitContext.initializeIfNeeded(
