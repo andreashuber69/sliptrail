@@ -25,6 +25,7 @@ import java.util.concurrent.TimeUnit
 /**
  * Runs ML Kit text recognition in an isolated process (see the manifest), which can neither
  * reach the network nor open the app's files, so images arrive as file descriptors.
+ * It must never log recognized text: its warnings and errors end up in the shareable self-test report.
  */
 class OcrService : Service() {
     private val recognizerDelegate = lazy {
