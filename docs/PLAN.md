@@ -255,7 +255,7 @@ The repo copy of this plan is the source of truth from Phase 0 on. The coordinat
 
 ### Phase 0 (started 2026-12-08)
 
-- [ ] 0.1 Repo skeleton
+- [x] 0.1 Repo skeleton
 - [ ] 0.2 OCR isolation spike
 - [ ] 0.3 OCR helper app (only if G0 fails)
 - [ ] G0 passed
