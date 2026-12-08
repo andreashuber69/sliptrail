@@ -19,6 +19,7 @@ android {
         targetSdk = 37
         versionCode = System.getenv("GITHUB_RUN_NUMBER")?.toInt() ?: 1
         versionName = System.getenv("VERSION_NAME") ?: "0.0.0-dev"
+        ndk { abiFilters += "arm64-v8a" }
     }
 
     val releaseSigning = System.getenv("KEYSTORE_FILE")?.let { keystore ->
@@ -37,6 +38,7 @@ android {
     }
 
     buildFeatures {
+        aidl = true
         compose = true
     }
 }
@@ -46,4 +48,5 @@ dependencies {
     implementation(platform(libs.androidx.compose.bom))
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.compose.material3)
+    implementation(libs.mlkit.text.recognition)
 }
