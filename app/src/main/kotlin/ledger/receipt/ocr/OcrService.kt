@@ -1,11 +1,13 @@
 package ledger.receipt.ocr
 
+import android.app.Application
 import android.app.Service
 import android.content.Intent
 import android.graphics.Bitmap
 import android.graphics.ImageDecoder
 import android.os.IBinder
 import android.os.ParcelFileDescriptor
+import android.os.Process
 import com.google.android.gms.tasks.Tasks
 import com.google.mlkit.common.internal.CommonComponentRegistrar
 import com.google.mlkit.common.sdkinternal.MlKitContext
@@ -14,6 +16,8 @@ import com.google.mlkit.vision.common.internal.VisionCommonRegistrar
 import com.google.mlkit.vision.text.TextRecognition
 import com.google.mlkit.vision.text.internal.TextRegistrar
 import com.google.mlkit.vision.text.latin.TextRecognizerOptions
+import java.net.InetSocketAddress
+import java.net.Socket
 import java.nio.ByteBuffer
 import java.util.concurrent.ExecutionException
 import java.util.concurrent.TimeUnit
@@ -39,12 +43,27 @@ class OcrService : Service() {
             val bytes = ParcelFileDescriptor.AutoCloseInputStream(image).use { it.readBytes() }
             Tasks.await(recognizer.process(InputImage.fromBitmap(decode(bytes), 0)), 1, TimeUnit.MINUTES).text
         }
+
+        override fun processName(): String = Application.getProcessName()
+
+        override fun isIsolated() = Process.isIsolated()
+
+        override fun connectionError(): String? =
+            try {
+                Socket().use { it.connect(InetSocketAddress(PROBE_ADDRESS, 443), 2_000) }
+                null
+            } catch (e: Exception) {
+                e.message ?: e.toString()
+            }
     }
 
     override fun onDestroy() {
         if (recognizerDelegate.isInitialized()) recognizer.close()
     }
 }
+
+/** TEST-NET-1 (RFC 5737) is never routed, so even a connection attempt that is allowed reaches nobody. */
+private const val PROBE_ADDRESS = "192.0.2.1"
 
 private const val MAX_EDGE = 4096
 
