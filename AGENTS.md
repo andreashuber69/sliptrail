@@ -1,0 +1,49 @@
+# AGENTS.md
+
+receipt-ledger is a personal Android app that scans paper receipts, reads date, time, total and currency on the phone, and exports expenses as PDF. The plan is `docs/PLAN.md`, which also holds the status checklist and is the source of truth. Read it and this file before any work.
+
+## Layout
+
+- `:core`: pure Kotlin/JVM, no Android. Receipt parser, currency detection, money and rate arithmetic, report model. Its tests run in seconds without the Android SDK.
+- `:app`: Android (application ID `ledger.receipt`, minSdk 33). Compose UI, Room, WorkManager, the isolated OCR service, PDF rendering, backup.
+- `gradle/libs.versions.toml`: all dependency and plugin versions.
+- `scripts/setup-android-sdk.sh`: installs the Android SDK and writes `local.properties`. Run it once in every fresh workspace.
+- `.github/workflows/`: `test.yml` runs the unit tests on every PR; `release.yml` builds a signed APK for every `v*` tag (`v0.*` are pre-releases) from the repo secrets `KEYSTORE_BASE64`, `KEYSTORE_PASSWORD`, `KEY_ALIAS` and `KEY_PASSWORD`.
+
+## Stack and code
+
+- Kotlin, Jetpack Compose with Material 3, Room, WorkManager. Dependencies are wired by hand, no Hilt. JDK 21.
+- Money is `Long` minor units plus an ISO currency code; exchange rates are `BigDecimal`.
+- Few dependencies; justify each new one in its PR.
+- Code and config stay short; no settings that only restate a default.
+
+## Git and PRs
+
+- Branches: `main` <- `phase-N` <- `wp/<id>-<slug>`. Work packages open PRs into `phase-N`; the owner merges `phase-N` into `main` after the phase's gate.
+- Nobody pushes to `main` or force-pushes a shared branch.
+- Commits are as small as possible, with Conventional Commits prefixes: `feat:`, `fix:`, `refactor:`, `test:`, `docs:`, `build:`, `ci:`, `chore:`.
+- Formatting, comments, docs and behaviour-neutral refactors go in commits of their own, separate from functional changes.
+- Merge with rebase or merge commits, never squash, so the small commits survive.
+- PR descriptions are a short summary; nothing the diff already shows.
+
+## Privacy
+
+- The only network request is the exchange-rate lookup (a date and currency codes). No analytics, crash reporting or other SDKs.
+- ML Kit runs only inside the isolated OCR process.
+- Never commit real receipt photos. Test fixtures hold text only, with names and long digit runs masked.
+
+## Commands
+
+- `./gradlew :core:test` for parser work.
+- `./gradlew test assembleDebug` before every PR. Paste only the summary lines into the PR or thread, not the build log.
+
+## Ask the owner first
+
+- Changing the application ID.
+- A new permission.
+- A dependency that is not open source, including GitHub Actions components.
+- A different exchange-rate source.
+
+## Finishing a thread
+
+End with the PR link, a summary of at most ten lines, the test result and open questions.
