@@ -4,7 +4,7 @@ set -euo pipefail
 
 tools_zip=commandlinetools-linux-17093898_latest.zip
 tools_sha256=c71a5ad028f8cd0ed744b0876beb0007f93d082a7ba3e215685bb2b6420da9d3
-platform=android-37.0
+platform=android-37.1
 build_tools=36.0.0
 
 root=$(cd "$(dirname "$0")/.." && pwd)
