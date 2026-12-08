@@ -27,9 +27,12 @@ import java.util.concurrent.TimeoutException
  * Runs ML Kit text recognition in an isolated process (see the manifest), which can neither
  * reach the network nor open the app's files, so images arrive as file descriptors.
  */
-class OcrService : Service() {
+open class OcrService : Service() {
+    /** Whether ML Kit may run in this process. */
+    protected open fun mayRunMlKit() = Process.isIsolated()
+
     private val recognizerDelegate = lazy {
-        check(Process.isIsolated()) { "ML Kit may only run in the isolated OCR process" }
+        check(mayRunMlKit()) { "ML Kit may only run in the isolated OCR process" }
         // ML Kit's own component discovery reads the manifest through PackageManager, which an
         // isolated process may not be allowed to query, so the registrars are listed here.
         MlKitContext.initializeIfNeeded(

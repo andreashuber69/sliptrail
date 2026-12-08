@@ -7,6 +7,8 @@ import android.content.Context
 import android.net.Uri
 import android.os.ParcelFileDescriptor
 import android.os.SystemClock
+import ledger.receipt.ocr.ComparisonOcrService
+import ledger.receipt.ocr.OcrService
 import ledger.receipt.ocr.withOcrService
 import java.io.File
 import java.net.Socket
@@ -38,9 +40,7 @@ class SelfTest(private val context: Context) {
     }
 
     suspend fun sample() = outcome {
-        val file = File(context.cacheDir, SAMPLE)
-        context.assets.open(SAMPLE).use { input -> file.outputStream().use { input.copyTo(it) } }
-        recognize(ParcelFileDescriptor.open(file, ParcelFileDescriptor.MODE_READ_ONLY)) { SAMPLE_TOTAL.containsMatchIn(it) }
+        recognize(openSample()) { SAMPLE_TOTAL.containsMatchIn(it) }
     }
 
     suspend fun photo(uri: Uri) = outcome {
@@ -48,9 +48,28 @@ class SelfTest(private val context: Context) {
         recognize(image) { it.isNotBlank() }
     }
 
-    private suspend fun recognize(image: ParcelFileDescriptor, isExpected: (String) -> Boolean): Outcome {
+    /** Diagnostic only: OCR of the sample in a normal process, which needs the app's network turned off. */
+    suspend fun comparison() = outcome {
+        if (mainProcessCanOpenSockets()) {
+            Outcome(false, "Not run: turn off the app's Network permission first")
+        } else {
+            recognize(openSample(), ComparisonOcrService::class.java) { SAMPLE_TOTAL.containsMatchIn(it) }
+        }
+    }
+
+    private fun openSample(): ParcelFileDescriptor {
+        val file = File(context.cacheDir, SAMPLE)
+        context.assets.open(SAMPLE).use { input -> file.outputStream().use { input.copyTo(it) } }
+        return ParcelFileDescriptor.open(file, ParcelFileDescriptor.MODE_READ_ONLY)
+    }
+
+    private suspend fun recognize(
+        image: ParcelFileDescriptor,
+        service: Class<out OcrService> = OcrService::class.java,
+        isExpected: (String) -> Boolean,
+    ): Outcome {
         val start = SystemClock.elapsedRealtime()
-        val (text, uncaught) = image.use { fd -> withOcrService(context) { it.recognize(fd) to it.uncaughtError() } }
+        val (text, uncaught) = image.use { fd -> withOcrService(context, service) { it.recognize(fd) to it.uncaughtError() } }
         val millis = SystemClock.elapsedRealtime() - start
         val summary = "${text.lines().size} lines in $millis ms, service start included"
         return Outcome(isExpected(text), summary + uncaught?.let { "; uncaught in OCR process: $it" }.orEmpty(), text)

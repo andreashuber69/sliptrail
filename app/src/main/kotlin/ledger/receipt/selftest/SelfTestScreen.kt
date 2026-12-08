@@ -39,7 +39,8 @@ private const val PROCESS = "OCR process is isolated"
 private const val NETWORK = "OCR process can't connect"
 private const val SAMPLE = "OCR of the bundled sample"
 private const val PHOTO = "OCR of a picked photo"
-private val CHECKS = listOf(PROCESS, NETWORK, SAMPLE, PHOTO)
+private const val COMPARISON = "OCR of the sample outside isolation (diagnostic)"
+private val CHECKS = listOf(PROCESS, NETWORK, SAMPLE, PHOTO, COMPARISON)
 
 /** The isolation self-test for Gate G0: runs on start, then on demand. */
 @Composable
@@ -79,6 +80,9 @@ fun SelfTestScreen() {
                     onClick = { pickPhoto.launch(PickVisualMediaRequest(PickVisualMedia.ImageOnly)) },
                     enabled = !running,
                 ) { Text("Pick a photo") }
+                Button(onClick = { scope.launch { runChecks(COMPARISON to test::comparison) } }, enabled = !running) {
+                    Text("Compare outside isolation")
+                }
                 OutlinedButton(onClick = { copyReport(context, outcomes) }, enabled = !running) {
                     Text("Copy report")
                 }
