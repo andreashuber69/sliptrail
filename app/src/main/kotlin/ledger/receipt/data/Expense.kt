@@ -34,7 +34,7 @@ data class Expense(
      * [currency] is the account's currency.
      */
     val rate: BigDecimal? = null,
-    /** True when the user typed [rate]: edits to [date] or [currency] keep it and fetched rates skip it. */
+    /** True when the user typed [rate]: an edit of [date] keeps it, and fetched rates skip it. */
     val rateManual: Boolean = false,
     val comment: String = "",
     /** Relative to the app's files directory, so that a restored backup finds it on any device. */
