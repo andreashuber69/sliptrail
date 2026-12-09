@@ -121,6 +121,11 @@ class ReceiptParserTest {
     }
 
     @Test
+    fun readsASpacedFrenchVatNumberAsAEuroCue() {
+        assertEquals("EUR", parse("FR 12 345678901\nTOTAL 2,60").currency?.value)
+    }
+
+    @Test
     fun signWordsCountNextToAmounts() {
         assertEquals("CHF", parse("Total Fr. 23.45").currency?.value)
         assertEquals("HUF", parse("Összesen 2 345 Ft").currency?.value)

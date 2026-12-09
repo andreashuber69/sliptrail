@@ -148,7 +148,10 @@ private fun vatId(currency: String, pattern: String) =
 private val cues = listOf(
     vatId("CHF", "CHE[- ]?$DIGIT{3}"),
     Cue("CHF", 2, Regex("(?<![\\d.,])(?:8[.,]1|2[.,]6|3[.,]8|7[.,]7) ?%"), onNormalized = false),
-    vatId("EUR", "(?:ATU|DE|IT|NL|BE ?0|PT|IE|FI|EE|LV|LT|LU|MT|SI|SK|HR|CY|FR[0-9A-Z*#•]{2}|ES[0-9A-Z*#•])" + "$DIGIT{7}"),
+    vatId(
+        "EUR",
+        "(?:ATU|DE|IT|NL|BE ?0|PT|IE|FI|EE|LV|LT|LU|MT|SI|SK|HR|CY|FR ?[0-9A-Z*#•]{2} ?|ES[0-9A-Z*#•])$DIGIT{7}",
+    ),
     words("EUR", 2, "btw", "alv", "pvn", "pvm", "ddv", "pdv", "siret", "partita iva", "p iva", "kassenbon"),
     words("EUR", 1, "mwst", "ust", "iva", "tva"),
     vatId("GBP", "GB ?$DIGIT{3} ?$DIGIT{4} ?$DIGIT{2}"),
