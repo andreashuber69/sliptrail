@@ -18,7 +18,7 @@ import kotlinx.coroutines.withContext
 /** The outcome of one check. [summary] is safe to share; [text] may hold recognized text. */
 data class Outcome(val passed: Boolean, val summary: String, val text: String = "")
 
-/** Checks that OCR works in the isolated process and that this process can't reach the network. */
+/** Checks that OCR works in the helper app and that the helper can't reach the network. */
 class SelfTest(private val context: Context) {
     /** Passes if the helper can be bound at all, since [withOcrService] refuses one it can't trust. */
     suspend fun helper() = outcome {
@@ -86,9 +86,9 @@ class SelfTest(private val context: Context) {
     private companion object {
         const val SAMPLE = "sample-receipt.png"
         val SAMPLE_TOTAL = Regex("""23[,.] ?45""")
-        // Isolation shows as socket creation failing. A connect() refused with EPERM or EACCES can
-        // also come from firewall rules (Doze, Battery Saver, VPN lockdown) for a process that has
-        // network access.
+        // Without the INTERNET permission, socket creation fails. A connect() refused with EPERM or
+        // EACCES can also come from firewall rules (Doze, Battery Saver, VPN lockdown) for a process
+        // that has network access.
         val SOCKET_DENIED = Regex("socket failed: (EACCES|EPERM)")
     }
 }

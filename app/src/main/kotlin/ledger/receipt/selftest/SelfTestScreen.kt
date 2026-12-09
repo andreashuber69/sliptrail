@@ -41,7 +41,7 @@ private const val SAMPLE = "OCR of the bundled sample"
 private const val PHOTO = "OCR of a picked photo"
 private val CHECKS = listOf(HELPER, NETWORK, SAMPLE, PHOTO)
 
-/** The isolation self-test for Gate G0: runs on start, then on demand. */
+/** The OCR self-test for Gate G0: runs on start, then on demand. */
 @Composable
 fun SelfTestScreen() {
     val context = LocalContext.current
