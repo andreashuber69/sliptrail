@@ -20,9 +20,20 @@ class AccountDaoTest {
     }
 
     @Test
-    fun rejectsDuplicateNamesIgnoringCase() = runTest {
-        db.newAccount("Cash")
-        assertFailsWith<Exception> { db.newAccount("CASH", "CHF") }
+    fun ignoresDuplicateNamesIgnoringCase() = runTest {
+        val cash = db.newAccount("Cash")
+        assertEquals(-1, dao.insert(Account(name = "CASH", currency = "CHF")))
+        assertEquals(listOf(cash), dao.observeAll().first())
+    }
+
+    @Test
+    fun renameIgnoresATakenName() = runTest {
+        val cash = db.newAccount("Cash")
+        val wallet = db.newAccount("Wallet")
+        assertEquals(0, dao.rename(wallet.id, "cash"))
+        assertEquals(wallet, dao.get(wallet.id))
+        assertEquals(1, dao.rename(cash.id, "CASH"))
+        assertEquals("CASH", dao.get(cash.id)!!.name)
     }
 
     @Test
