@@ -1,0 +1,107 @@
+package ledger.receipt.scan
+
+import android.content.Context
+import android.graphics.Bitmap
+import android.graphics.ImageDecoder
+import android.net.Uri
+import android.os.ParcelFileDescriptor
+import androidx.core.content.FileProvider
+import java.io.File
+import java.util.UUID
+import java.util.concurrent.ConcurrentHashMap
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Deferred
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.async
+import kotlinx.coroutines.withContext
+import ledger.receipt.core.parser.Box
+import ledger.receipt.core.parser.OcrLine
+import ledger.receipt.core.parser.ParsedReceipt
+import ledger.receipt.core.parser.parseReceipt
+import ledger.receipt.ocr.withOcrService
+
+/** A line break in a recognized line would break [OcrLine.format]'s one-line-per-line form. */
+private val LINE_BREAKS = Regex("[\r\n]+")
+
+/** What reading a receipt image found. [lines] is the recognized text in [OcrLine.format] form, kept for the misread export. */
+class Scan(val parsed: ParsedReceipt, val lines: String)
+
+/**
+ * Turns an image from anywhere into a scan: [import] takes a Uri, which is the only way in, so that
+ * the system camera, the photo picker or a later in-app camera all end up here.
+ * A scan is an upright JPEG of at most [MAX_EDGE] pixels in the cache, named by a UUID, until the user
+ * either saves the expense (which copies it to the photo store) or [discard]s it.
+ */
+class ReceiptScanner(private val context: Context) {
+    private val dir = File(context.cacheDir, "scans")
+    private val captures = File(context.cacheDir, "captures")
+    private val authority = "${context.packageName}.captures"
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private val reads = ConcurrentHashMap<String, Deferred<Scan>>()
+
+    /** A Uri for the camera app to write a photo to, which [import] deletes once it has read it. */
+    fun newCapture(): Uri {
+        captures.mkdirs()
+        return FileProvider.getUriForFile(context, authority, File(captures, "${UUID.randomUUID()}.jpg"))
+    }
+
+    /**
+     * Decodes the image here, since the OCR helper may not manage every format (HEIC), applies its
+     * EXIF rotation and downscales it. Returns the scan's id.
+     */
+    suspend fun import(image: Uri): String = withContext(Dispatchers.IO) {
+        dir.mkdirs()
+        // Leftovers of a scan or camera photo that was never imported or reviewed.
+        val cutoff = System.currentTimeMillis() - STALE_MILLIS
+        for (old in listOf(dir, captures).flatMap { it.listFiles().orEmpty().asList() }) {
+            if (old.lastModified() < cutoff) old.delete()
+        }
+
+        val id = UUID.randomUUID().toString()
+        try {
+            val bitmap = ImageDecoder.decodeBitmap(ImageDecoder.createSource(context.contentResolver, image)) { decoder, info, _ ->
+                decoder.allocator = ImageDecoder.ALLOCATOR_SOFTWARE
+                decoder.setTargetSampleSize((maxOf(info.size.width, info.size.height) + MAX_EDGE - 1) / MAX_EDGE)
+            }
+            try {
+                file(id).outputStream().use { check(bitmap.compress(Bitmap.CompressFormat.JPEG, JPEG_QUALITY, it)) { "Cannot save the image" } }
+            } catch (e: Exception) {
+                file(id).delete()
+                throw e
+            } finally {
+                bitmap.recycle()
+            }
+        } finally {
+            if (image.authority == authority) context.contentResolver.delete(image, null, null)
+        }
+        id
+    }
+
+    /** The scan's image. It stays in the cache until the scan is discarded, so a process death does not lose it. */
+    fun file(id: String) = File(dir, "${UUID.fromString(id)}.jpg")
+
+    /** The OCR and parse of scan [id], started on the first call and shared by later ones, so that rotation doesn't redo it. */
+    fun read(id: String): Deferred<Scan> = reads.computeIfAbsent(id) { scope.async { recognize(file(id)) } }
+
+    fun discard(id: String) {
+        reads.remove(id)?.cancel()
+        file(id).delete()
+    }
+
+    private suspend fun recognize(image: File): Scan {
+        val result = ParcelFileDescriptor.open(image, ParcelFileDescriptor.MODE_READ_ONLY).use { fd ->
+            withOcrService(context) { it.recognize(fd) }
+        }
+        val lines = result.lines.map {
+            OcrLine(it.text.replace(LINE_BREAKS, " "), Box(it.left, it.top, it.right, it.bottom), it.angle)
+        }
+        return Scan(parseReceipt(lines), OcrLine.format(lines))
+    }
+
+    companion object {
+        const val MAX_EDGE = 4096
+        private const val JPEG_QUALITY = 90
+        private const val STALE_MILLIS = 24 * 60 * 60 * 1000L
+    }
+}

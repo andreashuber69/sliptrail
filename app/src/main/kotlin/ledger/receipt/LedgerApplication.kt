@@ -6,6 +6,7 @@ import androidx.sqlite.driver.AndroidSQLiteDriver
 import ledger.receipt.data.AccountRepository
 import ledger.receipt.data.ExpenseRepository
 import ledger.receipt.data.LedgerDatabase
+import ledger.receipt.scan.ReceiptScanner
 
 /** Holds the database and the repositories; dependencies are wired by hand. */
 class LedgerApplication : Application() {
@@ -18,4 +19,5 @@ class LedgerApplication : Application() {
     val accounts by lazy { AccountRepository(database.accounts()) }
     val expenses by lazy { ExpenseRepository(database.expenses(), filesDir) }
     val exchangeRates by lazy { database.exchangeRates() }
+    val scanner by lazy { ReceiptScanner(this) }
 }

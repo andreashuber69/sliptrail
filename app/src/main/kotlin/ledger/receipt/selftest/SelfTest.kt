@@ -49,9 +49,10 @@ class SelfTest(private val context: Context) {
 
     private suspend fun recognize(image: ParcelFileDescriptor, isExpected: (String) -> Boolean): Outcome {
         val start = SystemClock.elapsedRealtime()
-        val text = image.use { fd -> withOcrService(context) { it.recognize(fd) } }
+        val lines = image.use { fd -> withOcrService(context) { it.recognize(fd) } }.lines
         val millis = SystemClock.elapsedRealtime() - start
-        return Outcome(isExpected(text), "${text.lines().size} lines in $millis ms, service start included", text)
+        val text = lines.joinToString("\n") { it.text }
+        return Outcome(isExpected(text), "${lines.size} lines in $millis ms, service start included", text)
     }
 
     private suspend fun outcome(check: suspend () -> Outcome): Outcome = withContext(Dispatchers.IO) {

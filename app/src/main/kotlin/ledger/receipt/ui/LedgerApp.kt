@@ -20,6 +20,9 @@ sealed interface Route : Serializable {
     /** [expenseId] is null for a new expense in the account. */
     data class Edit(val accountId: Long, val expenseId: Long?) : Route
 
+    /** A new expense in the account, read from the scan with this id. */
+    data class Review(val accountId: Long, val scanId: String) : Route
+
     data object SelfTest : Route
 }
 
@@ -30,7 +33,10 @@ fun LedgerApp(app: LedgerApplication) {
     val states = rememberSaveableStateHolder()
     val open = { route: Route -> stack = stack + route }
     val back = {
-        states.removeState(stack.last())
+        val top = stack.last()
+        // The scan's file is no longer needed: either the expense has its own copy, or the user gave up.
+        if (top is Route.Review) app.scanner.discard(top.scanId)
+        states.removeState(top)
         stack = stack.dropLast(1)
     }
     BackHandler(enabled = stack.size > 1, onBack = back)
@@ -46,12 +52,15 @@ fun LedgerApp(app: LedgerApplication) {
             is Route.Expenses -> ExpenseListScreen(
                 app.accounts,
                 app.expenses,
+                app.scanner,
                 route.accountId,
                 onBack = back,
                 onOpen = { open(Route.Edit(route.accountId, it)) },
                 onAdd = { open(Route.Edit(route.accountId, null)) },
+                onReview = { open(Route.Review(route.accountId, it)) },
             )
             is Route.Edit -> ExpenseEditScreen(app.accounts, app.expenses, route.accountId, route.expenseId, onBack = back)
+            is Route.Review -> ReviewScreen(app.accounts, app.expenses, app.scanner, route.accountId, route.scanId, onBack = back)
             is Route.SelfTest -> SelfTestScreen()
         }
     }

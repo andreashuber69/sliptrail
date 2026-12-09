@@ -30,8 +30,11 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import java.io.File
+import java.io.IOException
 import java.time.LocalDate
 import java.time.LocalTime
 import kotlinx.coroutines.launch
@@ -40,6 +43,8 @@ import ledger.receipt.data.AccountRepository
 import ledger.receipt.data.Expense
 import ledger.receipt.data.ExpenseEdit
 import ledger.receipt.data.ExpenseRepository
+import ledger.receipt.scan.Draft
+import ledger.receipt.scan.Part
 
 private class Loaded(val expense: Expense?)
 
@@ -63,47 +68,80 @@ fun ExpenseEditScreen(
     }
 }
 
+/**
+ * A scanned receipt to review as a new expense: the scan's image, what was read from it as a [draft],
+ * the recognized lines to keep with the expense, and why nothing was read, if that is so.
+ */
+class Review(val photo: File, val draft: Draft, val ocrText: String?, val problem: String?)
+
+/** The form for a new expense, an edit of [original], or a new expense read from a photo for [review]. */
 @Composable
-private fun ExpenseForm(
+internal fun ExpenseForm(
     accounts: List<Account>,
     original: Expense?,
     defaultAccountId: Long,
     repository: ExpenseRepository,
     onBack: () -> Unit,
+    review: Review? = null,
 ) {
     val scope = rememberCoroutineScope()
+    val draft = review?.draft
     var accountId by rememberSaveable { mutableStateOf(original?.accountId ?: defaultAccountId) }
-    var date by rememberSaveable { mutableStateOf(original?.date ?: LocalDate.now()) }
-    var time by rememberSaveable { mutableStateOf(original?.time) }
-    var amount by rememberSaveable { mutableStateOf(original?.let { amountText(it.amountMinor, it.currency) }.orEmpty()) }
+    var date by rememberSaveable { mutableStateOf(original?.date ?: draft?.date ?: LocalDate.now()) }
+    var time by rememberSaveable { mutableStateOf(original?.time ?: draft?.time) }
+    var amount by rememberSaveable {
+        mutableStateOf(
+            (original?.let { amountText(it.amountMinor, it.currency) } ?: draft?.let { d -> d.amountMinor?.let { amountText(it, d.currency) } })
+                .orEmpty(),
+        )
+    }
     var currency by rememberSaveable {
-        mutableStateOf(original?.currency ?: accounts.first { it.id == defaultAccountId }.currency)
+        mutableStateOf(original?.currency ?: draft?.currency ?: accounts.first { it.id == defaultAccountId }.currency)
     }
     var comment by rememberSaveable { mutableStateOf(original?.comment.orEmpty()) }
+    // A part the user has edited no longer needs the draft's check.
+    var edited by rememberSaveable { mutableStateOf(emptySet<Part>()) }
+    var failure by remember { mutableStateOf<String?>(null) }
+    val checks = draft?.checks.orEmpty().filterKeys { it !in edited }
     var pickingDate by rememberSaveable { mutableStateOf(false) }
     var pickingTime by rememberSaveable { mutableStateOf(false) }
     var confirmingDelete by rememberSaveable { mutableStateOf(false) }
     var busy by remember { mutableStateOf(false) }
 
     val account = accounts.first { it.id == accountId }
+    val title = when {
+        review != null -> "Review receipt"
+        original == null -> "New expense"
+        else -> "Expense"
+    }
+    val filesDir = LocalContext.current.filesDir
     val minor = parseMinor(amount, currency)
     val amountInvalid = amount.isNotBlank() && minor == null
 
     fun save() = scope.launch {
         busy = true
         val text = comment.trim()
-        if (original == null) {
-            repository.add(Expense(accountId = account.id, date = date, time = time, amountMinor = minor!!, currency = currency, comment = text))
-        } else {
-            repository.update(ExpenseEdit(original.id, account.id, date, time, minor!!, currency, text))
+        try {
+            if (original != null) {
+                repository.update(ExpenseEdit(original.id, account.id, date, time, minor!!, currency, text))
+            } else {
+                val expense = Expense(
+                    accountId = account.id, date = date, time = time, amountMinor = minor!!, currency = currency,
+                    comment = text, ocrText = review?.ocrText,
+                )
+                if (review != null) repository.addWithPhoto(expense, review.photo) else repository.add(expense)
+            }
+            onBack()
+        } catch (e: IOException) {
+            failure = "Cannot save the photo: ${e.message}"
+            busy = false
         }
-        onBack()
     }
 
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text(if (original == null) "New expense" else "Expense") },
+                title = { Text(title) },
                 navigationIcon = { TextButton(onClick = onBack) { Text("Back") } },
                 actions = {
                     if (original != null) TextButton(enabled = !busy, onClick = { confirmingDelete = true }) { Text("Delete") }
@@ -116,6 +154,9 @@ private fun ExpenseForm(
             Modifier.padding(padding).consumeWindowInsets(padding).imePadding().verticalScroll(rememberScrollState()).padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
+            review?.problem?.let { Check(it) }
+            val photo = review?.photo ?: original?.photoPath?.let { File(filesDir, it) }
+            if (photo != null) Photo(photo)
             DropdownField("Account", account, accounts, { "${it.name} (${it.currency})" }, { accountId = it.id })
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedButton(onClick = { pickingDate = true }, modifier = Modifier.weight(1f)) { Text(formatDate(date)) }
@@ -123,10 +164,12 @@ private fun ExpenseForm(
                     Text(time?.let(::formatTime) ?: "No time")
                 }
             }
+            checks[Part.DATE]?.let { Check("Date: $it") }
+            checks[Part.TIME]?.let { Check("Time: $it") }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedTextField(
                     value = amount,
-                    onValueChange = { amount = it },
+                    onValueChange = { amount = it; edited += Part.AMOUNT },
                     modifier = Modifier.weight(1f),
                     label = { Text("Amount") },
                     singleLine = true,
@@ -134,8 +177,10 @@ private fun ExpenseForm(
                     supportingText = { if (amountInvalid) Text("A positive amount that fits $currency") },
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                 )
-                DropdownField("Currency", currency, CURRENCIES, { it }, { currency = it }, Modifier.width(128.dp))
+                DropdownField("Currency", currency, CURRENCIES, { it }, { currency = it; edited += Part.CURRENCY }, Modifier.width(128.dp))
             }
+            checks[Part.AMOUNT]?.let { Check("Amount: $it") }
+            checks[Part.CURRENCY]?.let { Check("Currency: $it") }
             OutlinedTextField(
                 value = comment,
                 onValueChange = { comment = it },
@@ -146,14 +191,15 @@ private fun ExpenseForm(
             if (currency != account.currency) {
                 Text(rateNote(original, accounts, account, currency, date, minor), style = MaterialTheme.typography.bodyMedium)
             }
+            failure?.let { Check(it) }
         }
     }
 
     if (pickingDate) {
-        DatePickerDialogFor(date, onPick = { date = it; pickingDate = false }, onDismiss = { pickingDate = false })
+        DatePickerDialogFor(date, onPick = { date = it; edited += Part.DATE; pickingDate = false }, onDismiss = { pickingDate = false })
     }
     if (pickingTime) {
-        TimePickerDialogFor(time, onPick = { time = it; pickingTime = false }, onDismiss = { pickingTime = false })
+        TimePickerDialogFor(time, onPick = { time = it; edited += Part.TIME; pickingTime = false }, onDismiss = { pickingTime = false })
     }
     if (confirmingDelete && original != null) {
         AlertDialog(
@@ -168,6 +214,12 @@ private fun ExpenseForm(
             dismissButton = { TextButton(onClick = { confirmingDelete = false }) { Text("Cancel") } },
         )
     }
+}
+
+/** A note about a part of the form that needs the user's attention. */
+@Composable
+private fun Check(text: String) {
+    Text(text, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
 }
 
 /**
