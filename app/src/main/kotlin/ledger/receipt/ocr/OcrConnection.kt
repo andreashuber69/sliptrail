@@ -51,10 +51,16 @@ private fun checkHelper(context: Context) {
     } catch (e: NameNotFoundException) {
         throw OcrHelperUnavailable("The OCR helper app ${IOcrService.PACKAGE} is not installed")
     }
-    if (packages.checkSignatures(context.packageName, helper.packageName) != PackageManager.SIGNATURE_MATCH) {
-        throw OcrHelperUnavailable("The OCR helper app is signed with a different key than this app")
-    }
-    if (Manifest.permission.INTERNET in helper.requestedPermissions.orEmpty()) {
-        throw OcrHelperUnavailable("The OCR helper app has the INTERNET permission")
-    }
+    val problem = helperProblem(
+        signaturesMatch = packages.checkSignatures(context.packageName, helper.packageName) == PackageManager.SIGNATURE_MATCH,
+        helperPermissions = helper.requestedPermissions.orEmpty().asList(),
+    )
+    if (problem != null) throw OcrHelperUnavailable(problem)
+}
+
+/** Why the helper can't be used, or null if it can. */
+internal fun helperProblem(signaturesMatch: Boolean, helperPermissions: List<String>): String? = when {
+    !signaturesMatch -> "The OCR helper app is signed with a different key than this app"
+    Manifest.permission.INTERNET in helperPermissions -> "The OCR helper app has the INTERNET permission"
+    else -> null
 }
