@@ -44,3 +44,12 @@ fun parseMinor(text: String, currency: String): Long? {
 fun convertMinor(minor: Long, from: String, to: String, rate: BigDecimal): Long =
     BigDecimal.valueOf(minor, fractionDigits(from)).multiply(rate)
         .setScale(fractionDigits(to), RoundingMode.HALF_UP).unscaledValue().longValueExact()
+
+private val RATE = Regex("""\d{1,6}([.,]\d{1,10})?""")
+
+/** Parses a typed rate such as "1.0710" or "0,0025"; a comma may stand for the point. Null unless it is positive. */
+fun parseRate(text: String): BigDecimal? =
+    text.trim().takeIf { RATE.matches(it) }?.replace(',', '.')?.let(::BigDecimal)?.takeIf { it.signum() > 0 }
+
+/** The rate as shown in a field: plain digits and a point, without trailing zeros. */
+fun rateText(rate: BigDecimal): String = rate.stripTrailingZeros().toPlainString()

@@ -51,4 +51,27 @@ class MoneyTest {
         assertEquals(12_500L, convertMinor(9_000, "EUR", "ISK", BigDecimal("138.8889")))
         assertEquals(11L, convertMinor(10, "EUR", "EUR", BigDecimal("1.05")))
     }
+
+    @Test
+    fun parsesATypedRate() {
+        assertEquals(BigDecimal("1.0710"), parseRate("1.0710"))
+        assertEquals(BigDecimal("0.0025"), parseRate(" 0,0025 "))
+        assertEquals(BigDecimal("400"), parseRate("400"))
+        assertEquals(BigDecimal("0.0000000001"), parseRate("0.0000000001"))
+    }
+
+    @Test
+    fun refusesWhatIsNotAPositiveRate() {
+        for (text in listOf("", " ", "0", "0.0", "-1.07", "+1.07", "1.0.7", "1,000.5", "1.", ".5", "abc", "1e-3", "1234567", "1.00000000001")) {
+            assertNull(text, parseRate(text))
+        }
+    }
+
+    @Test
+    fun showsARateWithoutTrailingZeros() {
+        assertEquals("1.071", rateText(BigDecimal("1.0710")))
+        assertEquals("400", rateText(BigDecimal("4E+2")))
+        assertEquals("0.0025", rateText(BigDecimal("0.00250")))
+        assertEquals(BigDecimal("0.0025"), parseRate(rateText(BigDecimal("0.00250"))))
+    }
 }
