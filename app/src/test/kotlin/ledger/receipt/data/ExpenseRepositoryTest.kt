@@ -39,6 +39,17 @@ class ExpenseRepositoryTest {
     }
 
     @Test
+    fun rejectsATypedRateWithoutAValue() = runTest {
+        val account = db.newAccount()
+        val typed = expense(account, currency = "CHF").copy(rateManual = true)
+
+        assertFailsWith<IllegalArgumentException> { repository.add(typed) }
+        assertEquals(emptyList<Expense>(), repository.observeByAccount(account.id).first())
+        repository.add(typed.copy(rate = BigDecimal("1.1")))
+        assertEquals(1, repository.observeByAccount(account.id).first().size)
+    }
+
+    @Test
     fun reportsWhetherAFetchedRateWasStored() = runTest {
         val account = db.newAccount()
         val saved = repository.get(repository.add(expense(account, currency = "CHF")))!!
