@@ -16,6 +16,6 @@ class LedgerApplication : Application() {
     }
 
     val accounts by lazy { AccountRepository(database.accounts()) }
-    val expenses by lazy { ExpenseRepository(database.expenses()) }
+    val expenses by lazy { ExpenseRepository(database.expenses(), filesDir) }
     val exchangeRates by lazy { database.exchangeRates() }
 }

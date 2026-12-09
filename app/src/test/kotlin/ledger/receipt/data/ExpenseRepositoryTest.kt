@@ -1,8 +1,11 @@
 package ledger.receipt.data
 
+import java.io.File
 import java.math.BigDecimal
+import java.nio.file.Files
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
+import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -10,7 +13,13 @@ import org.junit.Test
 
 class ExpenseRepositoryTest {
     private val db = testDatabase()
-    private val repository = ExpenseRepository(db.expenses())
+    private val filesDir = Files.createTempDirectory("files").toFile()
+    private val repository = ExpenseRepository(db.expenses(), filesDir)
+
+    @After
+    fun deleteFiles() {
+        filesDir.deleteRecursively()
+    }
 
     @Test
     fun addsAndEditsAnExpense() = runTest {
@@ -71,5 +80,32 @@ class ExpenseRepositoryTest {
         val id = repository.add(expense(account))
         repository.delete(id)
         assertEquals(emptyList<Expense>(), repository.observeByAccount(account.id).first())
+    }
+
+    @Test
+    fun deletesThePhotoWithItsExpense() = runTest {
+        val account = db.newAccount()
+        File(filesDir, "photos").mkdirs()
+        val photo = File(filesDir, "photos/a.jpg").apply { writeText("jpeg") }
+        val other = File(filesDir, "photos/b.jpg").apply { writeText("jpeg") }
+        val id = repository.add(expense(account).copy(photoPath = "photos/a.jpg"))
+        val keep = repository.add(expense(account).copy(photoPath = "photos/b.jpg"))
+
+        repository.delete(id)
+
+        assertFalse(photo.exists())
+        assertTrue(other.exists())
+        assertEquals(listOf(keep), repository.observeByAccount(account.id).first().map { it.id })
+    }
+
+    @Test
+    fun keepsAFileOutsideTheFilesDirectory() = runTest {
+        val outside = File(filesDir.parentFile, "outside-${filesDir.name}.db").apply { writeText("db") }
+        val id = repository.add(expense(db.newAccount()).copy(photoPath = "../${outside.name}"))
+
+        repository.delete(id)
+
+        assertTrue(outside.exists())
+        outside.delete()
     }
 }

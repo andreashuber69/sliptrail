@@ -1,9 +1,11 @@
 package ledger.receipt.data
 
+import java.io.File
 import java.math.BigDecimal
 import java.time.LocalDate
 
-class ExpenseRepository(private val dao: ExpenseDao) {
+/** [filesDir] is what [Expense.photoPath] is relative to. */
+class ExpenseRepository(private val dao: ExpenseDao, private val filesDir: File) {
     fun observeByAccount(accountId: Long) = dao.observeByAccount(accountId)
 
     fun observe(id: Long) = dao.observe(id)
@@ -19,7 +21,12 @@ class ExpenseRepository(private val dao: ExpenseDao) {
 
     suspend fun update(edit: ExpenseEdit) = dao.update(edit.copy(currency = requireCurrency(edit.currency)))
 
-    suspend fun delete(id: Long) = dao.delete(id)
+    /** Deletes the photo file once the expense is gone, so that a failed delete never leaves a photoless expense. */
+    suspend fun delete(id: Long) {
+        val photo = dao.get(id)?.photoPath?.let { filesDir.resolve(it).normalize() }
+        dao.delete(id)
+        if (photo != null && photo.startsWith(filesDir.normalize())) photo.delete()
+    }
 
     /** Returns false when the expense, or its account's currency, changed, or it got a typed rate, since the lookup. */
     suspend fun setFetchedRate(id: Long, date: LocalDate, currency: String, quote: String, rate: BigDecimal): Boolean =
