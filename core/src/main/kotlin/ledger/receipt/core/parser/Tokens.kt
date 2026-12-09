@@ -60,14 +60,18 @@ private fun plausible(s: String): Boolean {
     return real > 0 && s.count { it in "OoIl|" } <= real + 1
 }
 
+// Currency codes and signs that may stand right before or after an amount, as in "EUR23,45" or "12,50zł".
+private const val SIGN_BEFORE = "EUR|CHF|GBP|PLN|CZK|HUF|RON|SEK|NOK|DKK|ISK|[Kk][Rr]\\.?|S?Fr\\.?"
+private const val SIGN_AFTER = "zł|zl|kr|kč|kc|lei|eur|fr|ft"
+
 // Not part of a longer number such as "23:31:02" or "1.2.3".
 private val amountRegex = Regex(
-    "(?<![\\p{L}\\p{N}|.,'’:])" +
+    "(?:(?<![\\p{L}\\p{N}|.,'’:])|(?<=(?<!\\p{L})(?:$SIGN_BEFORE)))" +
         "(-\\s?)?" + // 1: leading minus
         "($D{1,3}(?:[.,'’ ]$D{3})+|$D+)" + // 2: whole part, maybe grouped
         "(?:([.,:])($D{2})|([.,:])(?:--?|–))?" + // 3: decimal mark, 4: cents, 5: "12,-" or "12:-"
         "(-)?" + // 6: trailing minus
-        "(?![\\p{Ll}\\p{N}|]|[.,'’:]$D)",
+        "(?![\\p{N}|]|(?!(?:$SIGN_AFTER)(?!\\p{L}))\\p{Ll}|[.,'’:]$D)",
 )
 
 private fun findAmounts(text: String): List<Amount> = amountRegex.findAll(text).mapNotNull { m ->

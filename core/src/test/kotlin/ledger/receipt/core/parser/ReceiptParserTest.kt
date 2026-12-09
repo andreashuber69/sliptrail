@@ -133,6 +133,13 @@ class ReceiptParserTest {
     }
 
     @Test
+    fun readsATotalWithAGluedCurrency() {
+        val receipt = parse("Chleb 12,50zł\nSUMA 12,50zł")
+        assertEquals(BigDecimal("12.50"), receipt.total?.value)
+        assertEquals("PLN", receipt.currency?.value)
+    }
+
+    @Test
     fun krWithoutNordicWordsLeavesTheCurrencyOpen() {
         assertNull(parse("Kaffe 25,00 kr\nTotal 25,00 kr").currency)
     }

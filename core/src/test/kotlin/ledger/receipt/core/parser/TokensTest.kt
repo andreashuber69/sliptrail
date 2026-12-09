@@ -34,6 +34,16 @@ class TokensTest {
     }
 
     @Test
+    fun readsAmountsWithAGluedCurrency() {
+        assertEquals(money("12.50"), amounts("SUMA PLN 12,50zł"))
+        assertEquals(money("25.00"), amounts("Att betala 25,00kr"))
+        assertEquals(money("23.45"), amounts("SUMME EUR23,45"))
+        assertEquals(money("23.45"), amounts("Total Fr.23.45"))
+        assertEquals(emptyList(), amounts("Saft 0,75ml"))
+        assertEquals(emptyList(), amounts("Artikel ABC12,50"))
+    }
+
+    @Test
     fun readsColonCentsButNotTimestamps() {
         assertEquals(money("49.50"), amounts("Att betala 49:50"))
         assertEquals(money("12.50"), tokenize("Att betala 12:50", timesAsAmounts = true).amounts.map { it.value })
