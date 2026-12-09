@@ -1,5 +1,7 @@
 package ledger.receipt.ocr;
 
+import ledger.receipt.ocr.OcrResult;
+
 /** Text recognition in the OCR helper app. */
 interface IOcrService {
     /** The helper app's package, and this service's class in it. */
