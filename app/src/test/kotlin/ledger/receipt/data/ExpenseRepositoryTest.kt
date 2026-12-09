@@ -85,7 +85,8 @@ class ExpenseRepositoryTest {
     @Test
     fun deletesThePhotoWithItsExpense() = runTest {
         val account = db.newAccount()
-        val photo = File(filesDir, "photos/a.jpg").apply { parentFile.mkdirs(); writeText("jpeg") }
+        File(filesDir, "photos").mkdirs()
+        val photo = File(filesDir, "photos/a.jpg").apply { writeText("jpeg") }
         val other = File(filesDir, "photos/b.jpg").apply { writeText("jpeg") }
         val id = repository.add(expense(account).copy(photoPath = "photos/a.jpg"))
         val keep = repository.add(expense(account).copy(photoPath = "photos/b.jpg"))
