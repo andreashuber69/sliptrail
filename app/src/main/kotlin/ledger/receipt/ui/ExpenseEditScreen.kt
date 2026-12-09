@@ -32,6 +32,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import java.math.BigDecimal
 import java.time.LocalDate
 import java.time.LocalTime
 import kotlinx.coroutines.launch
@@ -80,6 +81,7 @@ private fun ExpenseForm(
         mutableStateOf(original?.currency ?: accounts.first { it.id == defaultAccountId }.currency)
     }
     var comment by rememberSaveable { mutableStateOf(original?.comment.orEmpty()) }
+    var rateField by rememberSaveable { mutableStateOf(original?.takeIf { it.rateManual }?.rate?.let(::rateText).orEmpty()) }
     var pickingDate by rememberSaveable { mutableStateOf(false) }
     var pickingTime by rememberSaveable { mutableStateOf(false) }
     var confirmingDelete by rememberSaveable { mutableStateOf(false) }
@@ -88,14 +90,22 @@ private fun ExpenseForm(
     val account = accounts.first { it.id == accountId }
     val minor = parseMinor(amount, currency)
     val amountInvalid = amount.isNotBlank() && minor == null
+    val converts = currency != account.currency
+    val typedRate = if (converts) parseRate(rateField) else null
+    val rateInvalid = converts && rateField.isNotBlank() && typedRate == null
 
     fun save() = scope.launch {
         busy = true
         val text = comment.trim()
         if (original == null) {
-            repository.add(Expense(accountId = account.id, date = date, time = time, amountMinor = minor!!, currency = currency, comment = text))
+            repository.add(
+                Expense(
+                    accountId = account.id, date = date, time = time, amountMinor = minor!!, currency = currency,
+                    rate = typedRate, rateManual = typedRate != null, comment = text,
+                ),
+            )
         } else {
-            repository.update(ExpenseEdit(original.id, account.id, date, time, minor!!, currency, text))
+            repository.updateWithRate(ExpenseEdit(original.id, account.id, date, time, minor!!, currency, text), typedRate)
         }
         onBack()
     }
@@ -107,7 +117,7 @@ private fun ExpenseForm(
                 navigationIcon = { TextButton(onClick = onBack) { Text("Back") } },
                 actions = {
                     if (original != null) TextButton(enabled = !busy, onClick = { confirmingDelete = true }) { Text("Delete") }
-                    TextButton(enabled = minor != null && !busy, onClick = { save() }) { Text("Save") }
+                    TextButton(enabled = minor != null && !rateInvalid && !busy, onClick = { save() }) { Text("Save") }
                 },
             )
         },
@@ -143,8 +153,18 @@ private fun ExpenseForm(
                 label = { Text("Comment") },
                 minLines = 2,
             )
-            if (currency != account.currency) {
-                Text(rateNote(original, accounts, account, currency, date, minor), style = MaterialTheme.typography.bodyMedium)
+            if (converts) {
+                OutlinedTextField(
+                    value = rateField,
+                    onValueChange = { rateField = it },
+                    modifier = Modifier.fillMaxWidth(),
+                    label = { Text("Rate: ${account.currency} per $currency (optional)") },
+                    singleLine = true,
+                    isError = rateInvalid,
+                    supportingText = { Text(if (rateInvalid) "A positive number like 1.0710" else "Empty: the ECB rate is looked up") },
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                )
+                Text(rateNote(original, accounts, account, currency, date, minor, typedRate), style = MaterialTheme.typography.bodyMedium)
             }
         }
     }
@@ -171,8 +191,8 @@ private fun ExpenseForm(
 }
 
 /**
- * What the form says about the rate. The expense keeps its saved rate unless the edit changes what it converts,
- * as [ledger.receipt.data.ExpenseDao.update] decides.
+ * What the form says about the rate. A saved, fetched rate stays unless the edit changes what it converts, as
+ * [ledger.receipt.data.ExpenseDao.update] decides; a typed rate is saved as it stands in the field.
  */
 private fun rateNote(
     original: Expense?,
@@ -181,18 +201,20 @@ private fun rateNote(
     currency: String,
     date: LocalDate,
     minor: Long?,
+    typedRate: BigDecimal?,
 ): String {
-    val rate = original?.rate
     val originalAccountCurrency = original?.let { o -> accounts.first { it.id == o.accountId }.currency }
     val keepsRate = original != null && currency == original.currency && account.currency == originalAccountCurrency &&
         (date == original.date || original.rateManual)
+    val fetchedRate = original?.takeIf { keepsRate && !it.rateManual }?.rate
+    val rate = typedRate ?: fetchedRate
     return when {
-        original == null || !keepsRate -> "The rate is looked up after saving."
-        rate == null -> "Rate pending: it is looked up while the app is open."
-        else -> buildString {
-            append("1 $currency = ${rate.stripTrailingZeros().toPlainString()} ${account.currency}")
-            append(if (original.rateManual) " (typed)" else " (ECB)")
+        rate != null -> buildString {
+            append("1 $currency = ${rateText(rate)} ${account.currency}")
+            append(if (typedRate != null) " (typed)" else " (ECB)")
             if (minor != null) append("\n= ${formatMoney(convertMinor(minor, currency, account.currency, rate), account.currency)}")
         }
+        original == null || !keepsRate || original.rateManual -> "The rate is looked up after saving."
+        else -> "Rate pending: it is looked up while the app is open."
     }
 }
