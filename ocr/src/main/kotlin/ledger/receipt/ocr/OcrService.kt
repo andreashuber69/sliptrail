@@ -7,14 +7,9 @@ import android.graphics.Bitmap
 import android.graphics.ImageDecoder
 import android.os.IBinder
 import android.os.ParcelFileDescriptor
-import android.os.Process
 import com.google.android.gms.tasks.Tasks
-import com.google.mlkit.common.internal.CommonComponentRegistrar
-import com.google.mlkit.common.sdkinternal.MlKitContext
 import com.google.mlkit.vision.common.InputImage
-import com.google.mlkit.vision.common.internal.VisionCommonRegistrar
 import com.google.mlkit.vision.text.TextRecognition
-import com.google.mlkit.vision.text.internal.TextRegistrar
 import com.google.mlkit.vision.text.latin.TextRecognizerOptions
 import java.net.InetSocketAddress
 import java.net.Socket
@@ -23,21 +18,13 @@ import java.util.concurrent.ExecutionException
 import java.util.concurrent.TimeUnit
 
 /**
- * Runs ML Kit text recognition in an isolated process (see the manifest), which can neither
- * reach the network nor open the app's files, so images arrive as file descriptors.
+ * Runs ML Kit text recognition in the OCR helper app, which has no INTERNET permission and so can't
+ * open network sockets. Only apps signed with the same key may bind it (see the manifest), and
+ * images arrive as file descriptors.
  * It must never log recognized text: its warnings and errors end up in the shareable self-test report.
  */
 class OcrService : Service() {
-    private val recognizerDelegate = lazy {
-        check(Process.isIsolated()) { "ML Kit may only run in the isolated OCR process" }
-        // ML Kit's own component discovery reads the manifest through PackageManager, which an
-        // isolated process may not be allowed to query, so the registrars are listed here.
-        MlKitContext.initializeIfNeeded(
-            applicationContext,
-            listOf(CommonComponentRegistrar(), VisionCommonRegistrar(), TextRegistrar()),
-        )
-        TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS)
-    }
+    private val recognizerDelegate = lazy { TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS) }
     private val recognizer by recognizerDelegate
 
     override fun onBind(intent: Intent): IBinder = object : IOcrService.Stub() {
@@ -48,8 +35,6 @@ class OcrService : Service() {
 
         override fun processName(): String = Application.getProcessName()
 
-        override fun isIsolated() = Process.isIsolated()
-
         override fun connectionError(): String? =
             try {
                 Socket().use { it.connect(InetSocketAddress(PROBE_ADDRESS, 443), 2_000) }
@@ -57,6 +42,8 @@ class OcrService : Service() {
             } catch (e: Exception) {
                 e.message ?: e.toString()
             }
+
+        override fun exitSince(since: Long): String? = reportingFailures { lastExit(this@OcrService, since) }
     }
 
     override fun onDestroy() {
@@ -76,11 +63,14 @@ private fun decode(bytes: ByteArray): Bitmap =
         decoder.setTargetSampleSize((maxOf(info.size.width, info.size.height) + MAX_EDGE - 1) / MAX_EDGE)
     }
 
-/** Rethrows any failure as IllegalStateException, which Binder passes to the caller, message included. */
+/**
+ * Rethrows any exception as IllegalStateException, which Binder passes to the caller, message
+ * included. An Error ends the process instead of leaving it, and ML Kit in it, broken for the next call.
+ */
 private inline fun <T> reportingFailures(block: () -> T): T =
     try {
         block()
-    } catch (e: Throwable) {
+    } catch (e: Exception) {
         throw IllegalStateException(describe(e))
     }
 

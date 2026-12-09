@@ -1,4 +1,4 @@
-package ledger.receipt.selftest
+package ledger.receipt.ocr
 
 /**
  * Summarizes a native crash record in the format of Android's tombstone.proto: the signal, the

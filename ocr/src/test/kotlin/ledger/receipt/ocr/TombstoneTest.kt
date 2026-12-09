@@ -1,4 +1,4 @@
-package ledger.receipt.selftest
+package ledger.receipt.ocr
 
 import java.io.ByteArrayOutputStream
 import org.junit.Assert.assertEquals
