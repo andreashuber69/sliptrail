@@ -43,7 +43,7 @@ suspend fun <T> withOcrService(context: Context, block: (IOcrService) -> T): T {
 /** The OCR helper app is missing, or this app won't send it images. */
 class OcrHelperUnavailable(message: String) : IllegalStateException(message)
 
-/** Refuses a helper that isn't signed with this app's key or that may use the network. */
+/** Refuses a helper that isn't signed with this app's key, isn't from this app's release, or may use the network. */
 private fun checkHelper(context: Context) {
     val packages = context.packageManager
     val helper = try {
@@ -53,14 +53,26 @@ private fun checkHelper(context: Context) {
     }
     val problem = helperProblem(
         signaturesMatch = packages.checkSignatures(context.packageName, helper.packageName) == PackageManager.SIGNATURE_MATCH,
+        appVersion = packages.getPackageInfo(context.packageName, PackageInfoFlags.of(0)).longVersionCode,
+        helperVersion = helper.longVersionCode,
         helperPermissions = helper.requestedPermissions.orEmpty().asList(),
     )
     if (problem != null) throw OcrHelperUnavailable(problem)
 }
 
-/** Why the helper can't be used, or null if it can. */
-internal fun helperProblem(signaturesMatch: Boolean, helperPermissions: List<String>): String? = when {
+/**
+ * Why the helper can't be used, or null if it can. Both apps get their version code from the same release
+ * build, and the AIDL interface keeps its descriptor when it changes, so a helper from another release
+ * would answer in a format that this app misreads.
+ */
+internal fun helperProblem(
+    signaturesMatch: Boolean,
+    appVersion: Long,
+    helperVersion: Long,
+    helperPermissions: List<String>,
+): String? = when {
     !signaturesMatch -> "The OCR helper app is signed with a different key than this app"
+    helperVersion != appVersion -> "The OCR helper app is from another release. Install both APKs from the same release."
     Manifest.permission.INTERNET in helperPermissions -> "The OCR helper app has the INTERNET permission"
     else -> null
 }
