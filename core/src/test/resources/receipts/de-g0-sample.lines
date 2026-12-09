@@ -1,0 +1,34 @@
+# Germany: the app's bundled synthetic sample (app/src/main/assets/sample-receipt.png), with the text
+# and line order ML Kit returned for it on the phone at the G0 rerun (v0.0.1). Labels come before
+# their amounts, "Vielen Dank!" sits among the amounts, "1 l" became "1 1" and "10%" became "l0%".
+# Boxes and angles were measured on the image, not reported by ML Kit.
+date: 2026-12-08 HIGH
+time: 14:37 HIGH
+total: 23.45 HIGH
+currency: EUR HIGH
+---
+110 307 182 337 -2.4|Brot
+210 118 410 156 -2.2|MUSTERLADEN
+193 163 430 201 -2.3|Hauptstraße 1
+178 205 467 245 -2.3|1010 Musterstadt
+112 345 275 382 -2.1|Milch 1 1
+113 388 330 425 -2.3|Kaffee 500 g
+117 478 190 512 -2.5|Käse
+115 425 297 467 -2.2|Äpfel 1 kg
+125 657 180 690 -2.0|Bar
+118 517 372 557 -2.3|Wasser 6x1,5 l
+123 607 287 645 -2.4|SUMME EUR
+127 697 272 733 -2.2|Rückgeld
+133 826 313 866 -2.3|08.12.2026
+470 289 543 320 -2.6|3,20
+244 910 462 948 -2.3|Vielen Dank!
+473 334 545 365 -2.1|1,49
+475 378 547 410 -2.4|8,99
+477 422 549 455 -2.2|2,79
+478 466 551 499 -2.3|4,58
+480 510 553 543 -2.5|2,40
+466 597 556 632 -2.3|23,45
+468 642 558 676 -2.2|30,00
+130 772 565 822 -2.3|MwSt l0% enthalten 2,13
+487 687 560 721 -2.4|6,55
+476 817 565 853 -2.2|14:37
