@@ -1,0 +1,23 @@
+# Czech Republic, grocery: total rounded to whole crowns ("K ÚHRADĚ"), cash with "Vráceno".
+date: 2026-12-08 HIGH
+time: 14:37 HIGH
+total: 235.00 HIGH
+currency: CZK HIGH
+skew: -1.2
+---
+       POTRAVINY PŘÍKLAD s.r.o.
+  Václavské nám. 1, 110 00 Praha 1
+   IČ: ********  DIČ: CZ********
+
+Mléko 1 l                 24,90
+Chléb                     39,90
+Sýr                       59,90
+Jablka                    44,30
+Káva                      65,90
+CELKEM                234,90 Kč
+Zaokrouhlení               0,10
+K ÚHRADĚ              235,00 Kč
+Hotově                300,00
+Vráceno                65,00
+DPH 12%  základ 209,73    25,17
+08.12.2026 14:37

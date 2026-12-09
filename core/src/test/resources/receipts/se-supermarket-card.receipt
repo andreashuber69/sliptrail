@@ -1,0 +1,25 @@
+# Sweden, supermarket: "Att betala" with kr, card, VAT table without percent signs, item count line.
+date: 2026-12-08 HIGH
+time: 14:37 HIGH
+total: 245.50 HIGH
+currency: SEK MEDIUM
+skew: -2
+---
+          EXEMPELBUTIKEN AB
+   Storgatan 1, 111 22 Stockholm
+        Org.nr ******-****
+
+Mjölk 1,5%                 16,90
+Bröd                       32,50
+Ost                        89,95
+Äpplen                     27,15
+Kaffe                      59,00
+Tvättmedel                 20,00
+Totalt 6 varor
+Att betala             245,50 kr
+Kort                   245,50 kr
+Moms %    Moms     Netto   Brutto
+12,00    24,20    201,70   225,90
+25,00     3,92     15,68    19,60
+2026-12-08 14:37
+Tack för ditt köp!

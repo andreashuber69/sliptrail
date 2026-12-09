@@ -1,0 +1,19 @@
+# Switzerland, restaurant in French: debit card, VAT included, two-digit year next to the table number.
+date: 2026-12-08 HIGH
+time: 20:15 HIGH
+total: 58.50 HIGH
+currency: CHF HIGH
+skew: -0.8
+---
+        RESTAURANT EXEMPLE
+  Rue du Lac 4, 1003 Lausanne
+
+Table 12              08.12.26 20:15
+2 Menu du jour           39.00
+1 Eau minérale 50cl       5.50
+2 Café                    9.00
+1 Dessert                 5.00
+Total CHF                58.50
+Carte de débit           58.50
+TVA 8.1% incluse          4.39
+Merci de votre visite

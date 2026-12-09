@@ -1,0 +1,26 @@
+# United Kingdom, supermarket: subtotal and "balance due", weighed item, Visa contactless, zero change.
+date: 2026-12-08 HIGH
+time: 14:37 HIGH
+total: 23.45 HIGH
+currency: GBP HIGH
+skew: 1.6
+---
+        EXAMPLE SUPERSTORE
+  1 High Street, London W1A 1AA
+      VAT No. GB *** **** **
+
+WHOLEMILK 2 PINTS          1.45
+BAKED BEANS 4PK            3.00
+CHEDDAR 400G               3.75
+BANANAS LOOSE              0.95
+  1.104 kg @ £0.86/kg
+TEA BAGS 80S               2.80
+WASHING UP LIQUID          1.50
+CHICKEN BREAST             5.50
+ORANGE JUICE               2.00
+APPLES 6PK                 2.50
+SUBTOTAL                  23.45
+BALANCE DUE              £23.45
+VISA CONTACTLESS         £23.45
+CHANGE DUE                £0.00
+08/12/26 14:37  ST:1234 OP:56

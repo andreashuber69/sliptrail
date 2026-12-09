@@ -1,0 +1,17 @@
+# Switzerland, electronics: apostrophe as thousands separator, TWINT payment.
+date: 2026-12-08 HIGH
+time: 11:02 HIGH
+total: 1234.50 HIGH
+currency: CHF HIGH
+skew: 1
+---
+       ELEKTRO BEISPIEL AG
+     Marktgasse 8, 3011 Bern
+
+Laptop 15 Zoll        1'199.00
+USB-C Kabel              19.90
+Schutzhülle              15.60
+Total CHF             1'234.50
+TWINT                 1'234.50
+inkl. MWST 8.1%          92.60
+08.12.2026  11:02

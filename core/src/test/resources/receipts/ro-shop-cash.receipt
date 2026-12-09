@@ -1,0 +1,23 @@
+# Romania, fiscal receipt: "TOTAL LEI", cash with "REST", "TOTAL TVA" that is not the total.
+date: 2026-12-08 HIGH
+time: 14:37 HIGH
+total: 45.60 HIGH
+currency: RON HIGH
+skew: 1.3
+---
+       MAGAZIN EXEMPLU S.R.L.
+     Str. Victoriei 1, București
+          CIF: RO********
+             BON FISCAL
+Lapte 1L          1 x 7,99    7,99 B
+Pâine             1 x 5,50    5,50 B
+Brânză            1 x 18,90  18,90 B
+Mere              1 x 6,21    6,21 B
+Cafea             1 x 7,00    7,00 A
+TOTAL LEI                    45,60
+NUMERAR                      50,00
+REST                          4,40
+TOTAL TVA                     5,36
+TVA A 21,00%                  1,22
+TVA B 11,00%                  4,14
+08/12/2026 14:37
