@@ -1,0 +1,64 @@
+package ledger.receipt.core.parser
+
+import java.math.BigDecimal
+
+/** One printed row of the receipt, with what its text says about it. */
+internal class Row(val index: Int, val lines: List<OcrLine>) {
+    val text = lines.joinToString("   ") { it.text }
+    val normalized = normalize(text)
+    val tokens = tokenize(text)
+
+    val isSubtotal = normalized in subtotal
+    val isChange = normalized in change
+    val isCash = !isChange && normalized in cash
+    val isCard = normalized in card
+    private val labelsTotal = normalized in strongTotal || normalized in total
+    private val isNotTotal = normalized in notTotal
+
+    // "inkl. MwSt" on a total row belongs to the total. A percentage alone may be part of an item's
+    // name ("Milch 3,5%"), but with two or more amounts the row is a line of the VAT table.
+    val isTax = (if (labelsTotal) withoutIncluded(normalized) else normalized) in tax ||
+        tokens.hasPercent && tokens.amounts.count { it.hasCents } >= 2
+
+    /**
+     * How clearly the row labels the amount to pay: 3 for "zu zahlen" and the like, 2 for "Summe",
+     * 1 for a label on a table row with three or more amounts, such as the VAT table's last row,
+     * 0 if not at all.
+     */
+    val totalStrength = when {
+        isSubtotal || isChange || isNotTotal -> 0
+        normalized in strongTotal -> 3
+        labelsTotal && !isTax && !isCash && !isCard -> 2
+        else -> 0
+    }.let { if (tokens.amounts.count { a -> a.hasCents } >= 3) minOf(it, 1) else it }
+
+    /** Has no label that says what its amount is. */
+    val isUnlabelled = totalStrength == 0 && !isSubtotal && !isChange && !isCash && !isCard && !isTax && !isNotTotal
+
+    /**
+     * The row's amount: its rightmost one with cents, or, where [integers] are allowed, a rightmost
+     * whole number that ends the row, so that a postcode or a quantity doesn't count.
+     */
+    fun amount(integers: Boolean): BigDecimal? {
+        val last = tokens.amounts.lastOrNull { it.hasCents || integers } ?: return null
+        return last.value.takeIf { last.hasCents || endsRow.matches(text.substring(last.range.last + 1)) }
+    }
+
+    /**
+     * An item's amount, for checking a total against the sum of the items above it. Discounts
+     * count, savings notes don't.
+     */
+    fun itemAmount(integers: Boolean): BigDecimal? {
+        if (tokens.dates.isNotEmpty() || tokens.times.isNotEmpty()) return null
+        val unitPrice = quantity.find(text)?.range
+        if (unitPrice != null && tokens.amounts.none { it.hasCents && it.range.first > unitPrice.last }) return null
+        val amount = amount(integers) ?: return null
+        return amount.takeIf { isUnlabelled || isNotTotal && amount.signum() < 0 }
+    }
+}
+
+// What may follow a whole-number amount at the end of a row: a currency sign or a tax class.
+private val endsRow = Regex("\\s*[\\p{L}€£]{0,3}[.:*-]?\\s*")
+
+// "2 x 1,49" or "1,104 kg @ £0.86": a unit price. Without an amount after it, the item's amount is on another row.
+private val quantity = Regex("(?<=\\d|\\d ?(?:kg|g|l|st|stk|pcs|szt|ks|db)) ?[xX*×@] ?[€£]?\\d+[.,]\\d\\d(?!\\d)")
