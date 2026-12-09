@@ -9,6 +9,7 @@ import android.os.IBinder
 import android.os.ParcelFileDescriptor
 import com.google.android.gms.tasks.Tasks
 import com.google.mlkit.vision.common.InputImage
+import com.google.mlkit.vision.text.Text
 import com.google.mlkit.vision.text.TextRecognition
 import com.google.mlkit.vision.text.latin.TextRecognizerOptions
 import java.net.InetSocketAddress
@@ -28,9 +29,15 @@ class OcrService : Service() {
     private val recognizer by recognizerDelegate
 
     override fun onBind(intent: Intent): IBinder = object : IOcrService.Stub() {
-        override fun recognize(image: ParcelFileDescriptor): String = reportingFailures {
+        override fun recognize(image: ParcelFileDescriptor): OcrResult = reportingFailures {
             val bytes = ParcelFileDescriptor.AutoCloseInputStream(image).use { it.readBytes() }
-            Tasks.await(recognizer.process(InputImage.fromBitmap(decode(bytes), 0)), 1, TimeUnit.MINUTES).text
+            val bitmap = decode(bytes)
+            val text = Tasks.await(recognizer.process(InputImage.fromBitmap(bitmap, 0)), 1, TimeUnit.MINUTES)
+            OcrResult().apply {
+                width = bitmap.width
+                height = bitmap.height
+                lines = text.textBlocks.flatMap { it.lines }.mapNotNull(::recognizedLine).toTypedArray()
+            }
         }
 
         override fun processName(): String = Application.getProcessName()
@@ -48,6 +55,19 @@ class OcrService : Service() {
 
     override fun onDestroy() {
         if (recognizerDelegate.isInitialized()) recognizer.close()
+    }
+}
+
+/** The line with its box and angle, or null if ML Kit gives it no box: the parser can't place such a line. */
+private fun recognizedLine(line: Text.Line): RecognizedLine? {
+    val box = line.boundingBox ?: return null
+    return RecognizedLine().apply {
+        text = line.text
+        left = box.left
+        top = box.top
+        right = box.right
+        bottom = box.bottom
+        angle = line.angle
     }
 }
 
