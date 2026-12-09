@@ -5,10 +5,12 @@ receipt-ledger is a personal Android app that scans paper receipts, reads date, 
 ## Layout
 
 - `:core`: pure Kotlin/JVM, no Android. Receipt parser, currency detection, money and rate arithmetic, report model. Its tests run in seconds without the Android SDK.
-- `:app`: Android (application ID `ledger.receipt`, minSdk 33). Compose UI, Room, WorkManager, the isolated OCR service, PDF rendering, backup.
+- `:app`: Android (application ID `ledger.receipt`, minSdk 33). Compose UI, Room, WorkManager, PDF rendering, backup.
+- `:ocr`: the OCR helper app (application ID `ledger.receipt.ocr`). ML Kit text recognition in a service that only apps signed with the same key may bind, without the INTERNET permission.
+- `:ocr-api`: the OCR service's AIDL interface, shared by `:app` and `:ocr`.
 - `gradle/libs.versions.toml`: all dependency and plugin versions.
 - `scripts/setup-android-sdk.sh`: installs the Android SDK and writes `local.properties`. Run it once in every fresh workspace.
-- `.github/workflows/`: `test.yml` runs the unit tests on every PR; `release.yml` builds a signed APK for every `v*` tag (`v0.*` are pre-releases) from the repo secrets `KEYSTORE_BASE64`, `KEYSTORE_PASSWORD`, `KEY_ALIAS` and `KEY_PASSWORD`.
+- `.github/workflows/`: `test.yml` runs the unit tests on every PR; `release.yml` builds both signed APKs, with the same key, for every `v*` tag (`v0.*` are pre-releases) from the repo secrets `KEYSTORE_BASE64`, `KEYSTORE_PASSWORD`, `KEY_ALIAS` and `KEY_PASSWORD`.
 
 ## Stack and code
 
@@ -29,7 +31,7 @@ receipt-ledger is a personal Android app that scans paper receipts, reads date, 
 ## Privacy
 
 - The only network request is the exchange-rate lookup (a date and currency codes). No analytics, crash reporting or other SDKs.
-- ML Kit runs only inside the isolated OCR process.
+- ML Kit runs only in the OCR helper app, which has no INTERNET permission.
 - Never commit real receipt photos. Test fixtures hold text only, with names and long digit runs masked.
 
 ## Commands
