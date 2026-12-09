@@ -1,0 +1,24 @@
+# Poland, fiscal receipt: "SUMA PLN" after the PTU tax sum, quantities, cash with "Reszta", date and time on separate rows.
+date: 2026-12-08 HIGH
+time: 14:37 HIGH
+total: 23.45 HIGH
+currency: PLN HIGH
+skew: -2
+---
+      SKLEP PRZYKŁAD SP. Z O.O.
+    ul. Długa 1, 00-001 Warszawa
+         NIP ***-***-**-**
+2026-12-08                 nr wydr.123
+          PARAGON FISKALNY
+Mleko 1l        1 x3,49     3,49A
+Chleb           1 x4,20     4,20A
+Ser żółty       1 x8,99     8,99A
+Jabłka 1kg      1 x2,78     2,78A
+Kawa            1 x3,99     3,99A
+SPRZEDAŻ OPODATKOWANA A    23,45
+PTU A 5%                    1,12
+SUMA PTU                    1,12
+SUMA PLN                   23,45
+Gotówka                    50,00
+Reszta                     26,55
+14:37                  #Kasa 1

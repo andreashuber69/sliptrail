@@ -1,0 +1,37 @@
+# Germany, supermarket: girocard, weighed item, deposit return, VAT table, card slip repeating the amount.
+date: 2026-12-08 HIGH
+time: 18:22:41 HIGH
+total: 17.86 HIGH
+currency: EUR HIGH
+skew: 1.5
+---
+           MARKT MUSTERMANN
+   Beispielweg 12, 12345 Musterstadt
+
+                                  EUR
+Vollmilch 3,5%                1,19 A
+Bananen                       1,79 A
+  1,234 kg x 1,45 EUR/kg
+Vollkornbrot                  2,49 A
+Kaffee gemahlen               5,99 A
+Spülmittel                    1,49 B
+Mineralwasser 6x1,5l          3,66 B
+Pfand                         1,50 B
+Pfand Rückgabe               -0,25 B
+------------------------------------
+SUMME                    EUR 17,86
+------------------------------------
+Geg. Girocard            EUR 17,86
+
+Steuer  %      Netto    Steuer   Brutto
+A  7%          10,71      0,75    11,46
+B 19%           5,38      1,02     6,40
+Gesamtbetrag   16,09      1,77    17,86
+
+         Kartenzahlung
+           girocard
+Datum 08.12.2026 Uhrzeit 18:22:41 Uhr
+Beleg-Nr. 4711
+Karte  ************
+Betrag EUR                   17,86
+         Zahlung erfolgt

@@ -1,0 +1,182 @@
+package ledger.receipt.core.parser
+
+import ledger.receipt.core.parser.Confidence.HIGH
+import ledger.receipt.core.parser.Confidence.LOW
+import ledger.receipt.core.parser.Confidence.MEDIUM
+
+/** Currencies whose amounts receipts usually print without cents. */
+internal val wholeUnitCurrencies = setOf("HUF", "ISK")
+
+/**
+ * Finds the currency from ISO codes and currency signs, counting those on the total and payment
+ * rows three times. "kr" is settled by Nordic words; without any sign, VAT numbers and tax words
+ * give a guess.
+ */
+internal fun findCurrency(rows: List<Row>): Field<String>? {
+    val scores = mutableMapOf<String, Int>()
+    val rowsOf = mutableMapOf<String, MutableList<Row>>()
+    val onTotal = mutableSetOf<String>()
+    for (row in rows) {
+        val found = row.currencySigns()
+        // A total's amount may stand on the row under its label.
+        val labelAbove = rows.getOrNull(row.index - 1)?.takeIf { it.totalStrength > 0 && it.tokens.amounts.isEmpty() }
+        val totalRow = row.totalStrength > 0 || labelAbove != null
+        for (code in found) {
+            scores.merge(code, if (totalRow || row.isCash || row.isCard) 3 else 1, Int::plus)
+            rowsOf.getOrPut(code) { mutableListOf() } += row
+            if (totalRow) onTotal += code
+        }
+    }
+
+    val best = scores.entries.maxByOrNull { it.value } ?: return guessFromCues(rows)
+    if (best.key == KR) {
+        val code = nordicCodes.filter { it in scores }.maxByOrNull { scores.getValue(it) }
+            ?: nordic(rows.joinToString("\n") { it.text })
+            ?: return null
+        val reason = "“kr” with ${nordicLanguage.getValue(code)} words"
+        return Field(code, MEDIUM, Evidence(rowsOf.getValue(KR).flatMap { it.lines }, reason))
+    }
+    val contested = scores.any { it.key != best.key && it.value * 2 > best.value }
+    val confidence = when {
+        contested -> LOW
+        best.key in onTotal || best.value >= 3 -> HIGH
+        else -> MEDIUM
+    }
+    val where = if (best.key in onTotal) "on the total row" else "on ${rowsOf.getValue(best.key).size} row(s)"
+    return Field(best.key, confidence, Evidence(rowsOf.getValue(best.key).flatMap { it.lines }, "currency sign $where"))
+}
+
+/** Whether the row shows a currency code or sign, which makes a whole number on it an amount. */
+internal fun Row.hasCurrencySign() = currencySigns().isNotEmpty()
+
+/**
+ * The currencies whose codes or signs the row shows; [KR] for "kr". ISO codes, € and £ count
+ * anywhere; sign words such as "fr" or "ft" only right next to an amount, since they are words or
+ * parts of VAT numbers elsewhere.
+ */
+private fun Row.currencySigns(): Set<String> {
+    val found = isoCodes.findAll(text).map { it.value }.toMutableSet()
+    if ('€' in text) found += "EUR"
+    if ('£' in text) found += "GBP"
+    for (amount in tokens.amounts.filter { it.hasCents || endsRow(it) }) {
+        if (text.substring(amount.range).endsWith(":-")) found += KR
+        val before = normalize(text.substring(0, amount.range.first))
+        val after = normalize(text.substring(amount.range.last + 1))
+        found += signs.filter { it.before.containsMatchIn(before) || it.after.containsMatchIn(after) }.map { it.code }
+    }
+    return found
+}
+
+private const val KR = "kr"
+
+private val isoCodes = Regex("(?<!\\p{L})(EUR|CHF|GBP|PLN|CZK|HUF|RON|SEK|NOK|DKK|ISK)(?!\\p{L})")
+
+/** Words for a currency in normalized text, as they stand right before or after an amount. */
+private class Sign(val code: String, vararg words: String) {
+    private val word = words.joinToString("|", "(?:", ")")
+
+    // Not the end of a domain name such as "exemple.fr".
+    val before = Regex("(?<![\\p{L}./@])$word\\.?\\s*$")
+    val after = Regex("^\\s*$word(?!\\p{L})")
+}
+
+private val signs = listOf(
+    Sign("EUR", "eur", "euro", "euros"),
+    Sign("CHF", "chf", "sfr", "fr", "frs"),
+    Sign("GBP", "gbp"),
+    Sign("PLN", "pln", "zl"),
+    Sign("CZK", "czk", "kc"),
+    Sign("HUF", "huf", "ft"),
+    Sign("RON", "ron", "lei", "leu"),
+    Sign("SEK", "sek"),
+    Sign("NOK", "nok"),
+    Sign("DKK", "dkk"),
+    Sign("ISK", "isk"),
+    Sign(KR, "kr"),
+)
+
+private val nordicCodes = listOf("SEK", "NOK", "DKK", "ISK")
+
+private val nordicLanguage = mapOf("SEK" to "Swedish", "NOK" to "Norwegian", "DKK" to "Danish", "ISK" to "Icelandic")
+
+private val nordicWords = mapOf(
+    "SEK" to Keywords(
+        "att betala", "kvitto", "vaxel", "betalkort", "kortbetalning", "varav moms", "summa", "totalt", "moms",
+        "kontant", "org nr", "tack for",
+    ),
+    "NOK" to Keywords(
+        "a betale", "mva", "herav mva", "kvittering", "bankkort", "veksel", "tilbake", "foretaksregisteret", "totalt",
+        "sum", "kontant", "org nr", "takk",
+    ),
+    "DKK" to Keywords(
+        "at betale", "i alt", "byttepenge", "dankort", "heraf moms", "cvr", "moms", "kvittering", "kontant", "tak",
+    ),
+    "ISK" to Keywords("samtals", "alls", "til greidslu", "kvittun", "vsk", "greitt", "skiptimynt", "takk fyrir", "kt"),
+)
+
+/** The Nordic currency whose language the receipt's words match best, or null if none stands out. */
+private fun nordic(text: String): String? {
+    val normalized = normalize(text)
+    val scores = nordicCodes.associateWith { code ->
+        nordicWords.getValue(code).count(normalized) + when {
+            code == "ISK" && text.any { it in "ðþÐÞ" } -> 3
+            code == "SEK" && Regex("\\d:-").containsMatchIn(text) -> 2
+            else -> 0
+        }
+    }
+    val best = scores.maxBy { it.value }
+    return best.key.takeIf { best.value > 0 && scores.count { it.value == best.value } == 1 }
+}
+
+// Masked digits in fixtures and misread reports, as well as real ones.
+private const val DIGIT = "[0-9*#•]"
+
+private class Cue(val currency: String, val weight: Int, val regex: Regex, val onNormalized: Boolean = true) {
+    fun matches(row: Row) = regex.containsMatchIn(if (onNormalized) row.normalized else row.text)
+}
+
+private fun words(currency: String, weight: Int, vararg words: String) = Cue(
+    currency,
+    weight,
+    Regex(words.joinToString("|", "(?<![\\p{L}\\p{N}])(?:", ")(?!\\p{L})") { it.replace(" ", "[\\s.\\-]*") }),
+)
+
+private fun vatId(currency: String, pattern: String) =
+    Cue(currency, 3, Regex("(?<!\\p{L})(?:$pattern)"), onNormalized = false)
+
+// Country hints for receipts without a currency sign: VAT numbers, tax names and fiscal headings.
+private val cues = listOf(
+    vatId("CHF", "CHE[- ]?$DIGIT{3}"),
+    Cue("CHF", 2, Regex("(?<![\\d.,])(?:8[.,]1|2[.,]6|3[.,]8|7[.,]7) ?%"), onNormalized = false),
+    vatId(
+        "EUR",
+        "(?:ATU|DE|IT|NL|BE ?0|PT|IE|FI|EE|LV|LT|LU|MT|SI|SK|HR|CY|FR ?[0-9A-Z*#•]{2} ?|ES[0-9A-Z*#•])$DIGIT{7}",
+    ),
+    words("EUR", 2, "btw", "alv", "pvn", "pvm", "ddv", "pdv", "siret", "partita iva", "p iva", "kassenbon"),
+    words("EUR", 1, "mwst", "ust", "iva", "tva"),
+    vatId("GBP", "GB ?$DIGIT{3} ?$DIGIT{4} ?$DIGIT{2}"),
+    vatId("PLN", "PL ?$DIGIT{10}"),
+    words("PLN", 3, "paragon fiskalny"),
+    words("PLN", 2, "ptu", "nip"),
+    vatId("CZK", "CZ ?$DIGIT{8}"),
+    words("CZK", 2, "uctenka", "danovy doklad"),
+    vatId("HUF", "HU ?$DIGIT{8}"),
+    words("HUF", 3, "nyugta", "adoszam"),
+    words("HUF", 2, "afa"),
+    vatId("RON", "RO ?$DIGIT{2,10}(?!\\d)"),
+    words("RON", 3, "bon fiscal"),
+    words("RON", 1, "cif", "cui"),
+    vatId("SEK", "SE ?$DIGIT{10}01"),
+    vatId("NOK", "NO ?$DIGIT{9} ?MVA"),
+    vatId("DKK", "DK ?$DIGIT{8}"),
+)
+
+private fun guessFromCues(rows: List<Row>): Field<String>? {
+    val hits = cues.flatMap { cue -> rows.filter(cue::matches).map { cue to it } }
+    val scores = hits.groupBy({ it.first.currency }, { it.first.weight }).mapValues { it.value.sum() }.toMutableMap()
+    nordic(rows.joinToString("\n") { it.text })?.let { scores.merge(it, 2, Int::plus) }
+    val best = scores.maxByOrNull { it.value } ?: return null
+    if (scores.count { it.value == best.value } > 1) return null
+    val lines = hits.filter { it.first.currency == best.key }.flatMap { it.second.lines }.distinct()
+    return Field(best.key, LOW, Evidence(lines, "no currency sign; guessed from VAT numbers and tax words"))
+}

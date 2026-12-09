@@ -1,0 +1,23 @@
+# Italy, supermarket: "TOTALE EURO", electronic payment, slashes in the date.
+date: 2026-12-08 HIGH
+time: 18:44 HIGH
+total: 36.15 HIGH
+currency: EUR HIGH
+skew: 1.2
+---
+     SUPERMERCATO ESEMPIO S.R.L.
+   Corso Italia 25, 20122 Milano
+        P.IVA IT***********
+
+PASTA DI SEMOLA 500G       0,89
+PASSATA DI POMODORO        1,19
+PARMIGIANO REGGIANO        7,90
+OLIO EXTRA VERGINE         9,49
+ACQUA MINERALE 6X1,5L      2,34
+DETERSIVO PIATTI           1,99
+CAFFE MACINATO             4,35
+VINO ROSSO                 8,00
+TOTALE EURO               36,15
+PAGAMENTO ELETTRONICO     36,15
+IMPORTO PAGATO            36,15
+08/12/2026 18:44

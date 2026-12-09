@@ -1,0 +1,23 @@
+# Netherlands, supermarket: "TOTAAL", PIN payment, a column heading that is also a total word.
+date: 2026-12-08 HIGH
+time: 16:48 HIGH
+total: 18.62 HIGH
+currency: EUR LOW
+skew: -3
+---
+        SUPERMARKT VOORBEELD
+  Dorpsstraat 1, 1234 AB Utrecht
+
+OMSCHRIJVING             BEDRAG
+HALFVOLLE MELK             1,29
+BRUIN BROOD                2,49
+GOUDSE KAAS                5,99
+APPELS                     2,79
+KOFFIE                     4,59
+WASMIDDEL                  1,47
+TOTAAL                    18,62
+PINNEN                    18,62
+BTW    OVER     BTW
+9%     15,58    1,40
+21%     2,52    0,53
+08-12-2026 16:48 KASSA 4

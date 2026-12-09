@@ -1,0 +1,18 @@
+# Portugal, pastry shop: Multibanco card, ISO date, postcode with a dash.
+date: 2026-12-08 HIGH
+time: 09:15 HIGH
+total: 3.70 HIGH
+currency: EUR HIGH
+skew: 1.8
+---
+         PASTELARIA EXEMPLO
+ Rua Augusta 100, 1100-053 Lisboa
+          NIF: *********
+
+1 Galão                    1,40 €
+2 Pastel de nata           2,30 €
+TOTAL                      3,70 €
+Multibanco                 3,70 €
+IVA 13%   Base 3,27   IVA 0,43
+2026-12-08 09:15
+Obrigado pela preferência

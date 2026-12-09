@@ -1,0 +1,20 @@
+# Hungary, shop: forints without decimals, spaces as thousands separators, cash with "Visszajáró".
+date: 2026-12-08 HIGH
+time: 14:37 HIGH
+total: 2345 HIGH
+currency: HUF HIGH
+skew: 2
+---
+          PÉLDA BOLT KFT.
+     Fő utca 1, 1011 Budapest
+     Adószám: ********-*-**
+              NYUGTA
+Tej 1 l                  399 Ft
+Kenyér                   649 Ft
+Sajt                     899 Ft
+Alma                     398 Ft
+ÖSSZESEN:              2 345 Ft
+Készpénz               3 000 Ft
+Visszajáró               655 Ft
+ÁFA 27% (C)              499 Ft
+2026.12.08. 14:37

@@ -1,0 +1,153 @@
+package ledger.receipt.core.parser
+
+import java.math.BigDecimal
+import java.time.LocalDate
+import java.time.LocalTime
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertNull
+
+class ReceiptParserTest {
+    private fun parse(text: String) = parseReceipt(OcrLine.stack(text.trimIndent()))
+
+    @Test
+    fun readsPlainTextWithLabelsAndAmountsOnOneLine() {
+        val receipt = parse(
+            """
+            Brot 3,20
+            Milch 1,49
+            SUMME EUR 4,69
+            Bar 5,00
+            Rückgeld 0,31
+            08.12.2026 14:37
+            """,
+        )
+        assertEquals(LocalDate.of(2026, 12, 8), receipt.date?.value)
+        assertEquals(LocalTime.of(14, 37), receipt.time?.value)
+        assertEquals(BigDecimal("4.69"), receipt.total?.value)
+        assertEquals(Confidence.HIGH, receipt.total?.confidence)
+        assertEquals("EUR", receipt.currency?.value)
+        assertEquals(listOf("SUMME EUR 4,69"), receipt.total?.evidence?.lines?.map { it.text })
+    }
+
+    @Test
+    fun emptyInputReadsNothing() {
+        assertEquals(ParsedReceipt(null, null, null, null), parseReceipt(emptyList()))
+    }
+
+    @Test
+    fun withoutATotalLabelGuessesTheLargestAmount() {
+        val total = parse("Brot 3,20\nKäse 4,58\nMwSt 7% 0,51").total
+        assertEquals(BigDecimal("4.58"), total?.value)
+        assertEquals(Confidence.LOW, total?.confidence)
+    }
+
+    @Test
+    fun withoutATotalLabelTakesCashMinusChange() {
+        val total = parse("Brot 3,20\nKäse 4,58\nBar 10,00\nRückgeld 2,22").total
+        assertEquals(BigDecimal("7.78"), total?.value)
+        assertEquals(Confidence.MEDIUM, total?.confidence)
+    }
+
+    @Test
+    fun disagreeingTotalLabelsGiveLowConfidence() {
+        val total = parse("Summe 12,00\nTotal 13,50").total
+        assertEquals(Confidence.LOW, total?.confidence)
+    }
+
+    @Test
+    fun confirmedTotalBeatsAClearerLabel() {
+        // The change row is missing, so "zu zahlen" can't be checked, but the items add up to the "Summe".
+        val total = parse("Brot 3,20\nKäse 4,58\nSumme 7,78\nZu zahlen 7,87").total
+        assertEquals(BigDecimal("7.78"), total?.value)
+    }
+
+    @Test
+    fun aDateWithItsTimeBeatsAnotherDate() {
+        val date = parse("Mitglied seit 01.12.2026\n08.12.2026 14:37\nSumme 5,00").date
+        assertEquals(LocalDate.of(2026, 12, 8), date?.value)
+        assertEquals(Confidence.MEDIUM, date?.confidence)
+    }
+
+    @Test
+    fun validityAndReturnDatesDontCount() {
+        val date = parse("01.12.2026\nSumme 5,00\nGutschein gültig bis 31.12.2026\nUmtausch bis 07.01.2027").date
+        assertEquals(LocalDate.of(2026, 12, 1), date?.value)
+        assertEquals(Confidence.HIGH, date?.confidence)
+    }
+
+    @Test
+    fun unlabelledDatesGiveTheEarliestWithLowConfidence() {
+        val date = parse("08.12.2026\nSumme 5,00\n15.12.2026").date
+        assertEquals(LocalDate.of(2026, 12, 8), date?.value)
+        assertEquals(Confidence.LOW, date?.confidence)
+    }
+
+    @Test
+    fun readsSwedishColonDecimals() {
+        val receipt = parse(
+            """
+            Kaffe 25:50
+            Kanelbulle 24:00
+            Att betala 49:50
+            Kort 49:50
+            2026-12-08 kl. 16:02
+            """,
+        )
+        assertEquals(BigDecimal("49.50"), receipt.total?.value)
+        assertEquals(Confidence.HIGH, receipt.total?.confidence)
+        assertEquals(LocalTime.of(16, 2), receipt.time?.value)
+    }
+
+    @Test
+    fun readsAColonTotalThatLooksLikeATime() {
+        val receipt = parse("Kaffe 12:50\nAtt betala 12:50\n2026-12-08 kl. 16:02")
+        assertEquals(BigDecimal("12.50"), receipt.total?.value)
+        assertEquals(LocalTime.of(16, 2), receipt.time?.value)
+    }
+
+    @Test
+    fun keepsTimesOnReceiptsWithoutColonDecimals() {
+        val receipt = parse("Brot 3,20\nSumme 3,20\nKasse 2 Zeit 14:37")
+        assertEquals(BigDecimal("3.20"), receipt.total?.value)
+        assertEquals(LocalTime.of(14, 37), receipt.time?.value)
+    }
+
+    @Test
+    fun aFrenchVatNumberOrDomainIsNoSwissFranc() {
+        val currency = parse("N° TVA FR 12 345678901\nCafé crème 2,60\nTOTAL 2,60\nwww.cafe-exemple.fr 2,60").currency
+        assertEquals("EUR", currency?.value)
+        assertEquals(Confidence.LOW, currency?.confidence)
+    }
+
+    @Test
+    fun readsASpacedFrenchVatNumberAsAEuroCue() {
+        assertEquals("EUR", parse("FR 12 345678901\nTOTAL 2,60").currency?.value)
+    }
+
+    @Test
+    fun signWordsCountNextToAmounts() {
+        assertEquals("CHF", parse("Total Fr. 23.45").currency?.value)
+        assertEquals("HUF", parse("Összesen 2 345 Ft").currency?.value)
+        assertEquals("PLN", parse("SUMA 12,50 zł").currency?.value)
+    }
+
+    @Test
+    fun readsATotalFollowedByAnItemCount() {
+        val total = parse("Brot 20,00\nMilch 3,45\nSumme EUR 23,45   2 Artikel").total
+        assertEquals(BigDecimal("23.45"), total?.value)
+        assertEquals(Confidence.HIGH, total?.confidence)
+    }
+
+    @Test
+    fun readsATotalWithAGluedCurrency() {
+        val receipt = parse("Chleb 12,50zł\nSUMA 12,50zł")
+        assertEquals(BigDecimal("12.50"), receipt.total?.value)
+        assertEquals("PLN", receipt.currency?.value)
+    }
+
+    @Test
+    fun krWithoutNordicWordsLeavesTheCurrencyOpen() {
+        assertNull(parse("Kaffe 25,00 kr\nTotal 25,00 kr").currency)
+    }
+}

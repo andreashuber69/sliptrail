@@ -1,0 +1,25 @@
+# Germany, drugstore: subtotal, percentage coupon and staff discount, "zu zahlen", cash.
+date: 2026-12-08 HIGH
+time: 16:05 HIGH
+total: 20.47 HIGH
+currency: EUR HIGH
+skew: 3
+---
+         DROGERIE MUSTER
+  Musterstraße 5, 12345 Musterstadt
+
+Zahnpasta                 1,95  1
+Duschgel                  2,45  1
+Shampoo                   3,25  1
+Vitamintabletten          8,95  1
+Taschentücher             1,99  1
+Waschmittel               4,99  1
+Zwischensumme            23,58
+Coupon 10%               -2,36
+Mitarbeiterrabatt        -0,75
+Zu zahlen EUR            20,47
+Bar                      50,00
+Zurück                   29,53
+MwSt 19% von 17,20        3,27
+
+08.12.2026  16:05  Kasse 2

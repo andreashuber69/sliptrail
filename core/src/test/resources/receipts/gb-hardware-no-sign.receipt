@@ -1,0 +1,17 @@
+# United Kingdom, hardware shop: no currency sign anywhere; the VAT number suggests pounds.
+date: 2026-12-08 HIGH
+time: 10:15 HIGH
+total: 12.99 HIGH
+currency: GBP LOW
+skew: 0.3
+---
+       EXAMPLE HARDWARE LTD
+       5 Bridge Road, Leeds
+    VAT Reg No GB *** **** **
+
+PAINT BRUSH SET            6.99
+MASKING TAPE               2.50
+SANDPAPER PACK             3.50
+TOTAL                     12.99
+CARD                      12.99
+08/12/2026 10:15

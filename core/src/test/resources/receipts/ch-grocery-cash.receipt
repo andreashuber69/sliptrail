@@ -1,0 +1,22 @@
+# Switzerland, supermarket: CHF with decimal points, Swiss VAT number and rate, cash.
+date: 2026-12-08 HIGH
+time: 14:37 HIGH
+total: 23.45 HIGH
+currency: CHF HIGH
+skew: 2
+---
+          BEISPIEL MARKT AG
+   Bahnhofstrasse 1, 8001 Zürich
+      CHE-***.***.*** MWST
+
+Vollmilch 1 l             1.65
+Brot hell                 3.20
+Emmentaler                6.95
+Äpfel 1 kg                4.40
+Schokolade                2.25
+Kaffee                    5.00
+Total CHF                23.45
+Bar                      50.00
+Rückgeld                 26.55
+MWST  2.6%  von 23.45     0.59
+08.12.2026 14:37

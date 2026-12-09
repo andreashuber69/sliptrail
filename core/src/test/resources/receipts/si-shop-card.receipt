@@ -1,0 +1,21 @@
+# Slovenia, shop: "SKUPAJ EUR", payment card, date written with spaces after the dots.
+date: 2026-12-08 HIGH
+time: 12:00 HIGH
+total: 22.10 HIGH
+currency: EUR HIGH
+skew: -0.6
+---
+        TRGOVINA PRIMER d.o.o.
+  Slovenska cesta 1, 1000 Ljubljana
+        ID za DDV: SI********
+
+Mleko 1 l                  1,15
+Kruh                       2,30
+Sir                        5,40
+Jabolka                    2,25
+Kava                       6,50
+Čokolada                   4,50
+SKUPAJ EUR                22,10
+Plačilna kartica          22,10
+DDV 9,5%  osnova 20,18     1,92
+Datum: 8. 12. 2026 Ura: 12:00

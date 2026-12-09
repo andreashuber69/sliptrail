@@ -1,0 +1,21 @@
+# Denmark, grocery: "TOTAL" with kr., Dankort, "Heraf moms".
+date: 2026-12-08 HIGH
+time: 12:34 HIGH
+total: 156.75 HIGH
+currency: DKK MEDIUM
+skew: -1.4
+---
+        EKSEMPEL KØBMAND ApS
+   Strøget 1, 1160 København K
+            CVR ********
+
+Mælk 1 l                   12,95
+Rugbrød                    24,00
+Ost                        54,95
+Æbler                      19,95
+Kaffe                      44,90
+TOTAL                 156,75 kr.
+Dankort                   156,75
+Heraf moms                 31,35
+08-12-2026 12:34
+Tak for besøget
