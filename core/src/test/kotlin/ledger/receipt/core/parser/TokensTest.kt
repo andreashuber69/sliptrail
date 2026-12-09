@@ -1,0 +1,105 @@
+package ledger.receipt.core.parser
+
+import java.math.BigDecimal
+import java.time.LocalDate
+import java.time.LocalTime
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertTrue
+
+class TokensTest {
+    private fun amounts(text: String) = tokenize(text).amounts.filter { it.hasCents }.map { it.value }
+    private fun dates(text: String) = tokenize(text).dates.map { it.value }
+    private fun times(text: String) = tokenize(text).times.map { it.value }
+    private fun money(vararg values: String) = values.map(::BigDecimal)
+
+    @Test
+    fun readsAmountsInEuropeanFormats() {
+        assertEquals(money("23.45"), amounts("SUMME EUR 23,45"))
+        assertEquals(money("23.45"), amounts("Total CHF 23.45"))
+        assertEquals(money("1234.56"), amounts("1.234,56"))
+        assertEquals(money("1234.50"), amounts("Total CHF 1'234.50"))
+        assertEquals(money("1234.56"), amounts("TOTAL 1,234.56"))
+        assertEquals(money("1234.56"), amounts("Celkem 1 234,56 Kč"))
+        assertEquals(money("15.47"), amounts("TOTAL €15.47"))
+        assertEquals(money("3.49"), amounts("Mleko 3,49A"))
+    }
+
+    @Test
+    fun readsSignsAndWholeUnitNotations() {
+        assertEquals(money("-2.36"), amounts("Coupon -2,36"))
+        assertEquals(money("-1.00"), amounts("Leergut 1,00-"))
+        assertEquals(listOf(BigDecimal("49")), amounts("Summa 49:-"))
+        assertEquals(listOf(BigDecimal("12")), amounts("Brot 12,-"))
+    }
+
+    @Test
+    fun wholeNumbersHaveNoCents() {
+        val amounts = tokenize("Samtals 4.596 kr.").amounts
+        assertEquals(listOf(BigDecimal("4596")), amounts.map { it.value })
+        assertEquals(listOf(false), amounts.map { it.hasCents })
+    }
+
+    @Test
+    fun readsDigitsThatOcrSwappedForLetters() {
+        assertEquals(money("10.80"), amounts("SUMME EUR l0,80"))
+        assertEquals(money("20.00"), amounts("BAR 20,O0"))
+        assertEquals(money("0.40"), amounts("Semmel 0,4O"))
+        assertEquals(listOf(LocalDate.of(2026, 12, 8)), dates("08.l2.2O26"))
+        assertEquals(listOf(LocalTime.of(17, 5)), times("l7:05"))
+    }
+
+    @Test
+    fun leavesWordsAndVolumesAlone() {
+        assertEquals(emptyList(), tokenize("Il Forno lo Bio").amounts)
+        assertEquals(emptyList(), amounts("Cola 0,5l"))
+        assertEquals(emptyList(), amounts("Cola 1,5l"))
+        assertEquals(emptyList(), amounts("Wasser 6x1,5 l"))
+        assertEquals(emptyList(), amounts("Roggenbrot 750g"))
+    }
+
+    @Test
+    fun masksPercentagesDatesAndTimes() {
+        val tokens = tokenize("MwSt l0% enthalten 2,13")
+        assertTrue(tokens.hasPercent)
+        assertEquals(money("2.13"), tokens.amounts.map { it.value })
+        assertEquals(emptyList(), tokenize("08.12.2026 14:37").amounts)
+    }
+
+    @Test
+    fun readsDateFormats() {
+        val day = LocalDate.of(2026, 12, 8)
+        val formats = listOf(
+            "08.12.2026", "8. 12. 2026", "08/12/26", "08-12-2026", "08.12.2026.", "2026-12-08", "2026.12.08.",
+            "08 Dec 2026", "8. Dezember 2026", "8 déc. 2026",
+        )
+        for (text in formats) {
+            assertEquals(listOf(day), dates("Datum $text"), text)
+        }
+    }
+
+    @Test
+    fun rejectsImpossibleDates() {
+        assertEquals(emptyList(), dates("31.02.2026"))
+        assertEquals(emptyList(), dates("08.12.1987"))
+        assertEquals(emptyList(), dates("Karte gültig bis 12/28"))
+    }
+
+    @Test
+    fun readsTimeFormats() {
+        assertEquals(listOf(LocalTime.of(14, 37)), times("14:37"))
+        assertEquals(listOf(LocalTime.of(14, 37, 5)), times("14:37:05"))
+        assertEquals(listOf(LocalTime.of(8, 12)), times("Le 08/12/26 à 08h12"))
+        assertEquals(listOf(LocalTime.of(14, 37)), times("2:37 PM"))
+        assertEquals(listOf(LocalTime.of(0, 15)), times("12:15 am"))
+        assertEquals(listOf(LocalTime.of(14, 37)), times("8.12.2026 14.37"))
+    }
+
+    @Test
+    fun skipsOpeningHourRangesAndDotAmounts() {
+        assertEquals(emptyList(), times("Mo-Sa 8:00-20:00 Uhr"))
+        assertEquals(emptyList(), times("Mo-Sa 8:00 - 20:00"))
+        assertEquals(emptyList(), times("Brot 14.37"))
+        assertEquals(emptyList(), times("25:61"))
+    }
+}
