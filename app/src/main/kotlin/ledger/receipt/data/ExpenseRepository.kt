@@ -27,7 +27,7 @@ class ExpenseRepository(private val dao: ExpenseDao, private val filesDir: File)
     suspend fun addWithPhoto(expense: Expense, photo: File): Long {
         val path = "photos/${UUID.randomUUID()}.jpg"
         val copy = filesDir.resolve(path)
-        copy.parentFile.mkdirs()
+        filesDir.resolve("photos").mkdirs()
         photo.copyTo(copy)
         try {
             return add(expense.copy(photoPath = path))
