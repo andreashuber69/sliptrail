@@ -3,6 +3,7 @@ package ledger.receipt.data
 import java.io.File
 import java.math.BigDecimal
 import java.time.LocalDate
+import java.util.UUID
 
 /** [filesDir] is what [Expense.photoPath] is relative to. */
 class ExpenseRepository(private val dao: ExpenseDao, private val filesDir: File) {
@@ -17,6 +18,23 @@ class ExpenseRepository(private val dao: ExpenseDao, private val filesDir: File)
     suspend fun add(expense: Expense): Long {
         require(!expense.rateManual || expense.rate != null) { "A typed rate needs a value" }
         return dao.insert(expense.copy(currency = requireCurrency(expense.currency)))
+    }
+
+    /**
+     * Adds the expense with a copy of [photo] under a new UUID name, so that no name shows what the photo
+     * is, and the copy stays out of the way of a failed insert: it is deleted again, and [photo] is left alone.
+     */
+    suspend fun addWithPhoto(expense: Expense, photo: File): Long {
+        val path = "photos/${UUID.randomUUID()}.jpg"
+        val copy = filesDir.resolve(path)
+        copy.parentFile.mkdirs()
+        photo.copyTo(copy)
+        try {
+            return add(expense.copy(photoPath = path))
+        } catch (e: Throwable) {
+            copy.delete()
+            throw e
+        }
     }
 
     suspend fun update(edit: ExpenseEdit) = dao.update(edit.copy(currency = requireCurrency(edit.currency)))

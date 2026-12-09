@@ -99,6 +99,34 @@ class ExpenseRepositoryTest {
     }
 
     @Test
+    fun addsAnExpenseWithACopyOfThePhotoUnderAUuidName() = runTest {
+        val account = db.newAccount()
+        val scan = File(filesDir, "scan.jpg").apply { writeText("jpeg") }
+
+        val id = repository.addWithPhoto(expense(account), scan)
+
+        val path = repository.get(id)!!.photoPath!!
+        assertTrue(Regex("photos/[0-9a-f-]{36}\\.jpg").matches(path))
+        assertEquals("jpeg", File(filesDir, path).readText())
+        assertTrue(scan.exists())
+        repository.delete(id)
+        assertFalse(File(filesDir, path).exists())
+        assertTrue(scan.exists())
+    }
+
+    @Test
+    fun removesTheCopyWhenTheExpenseIsRejected() = runTest {
+        val account = db.newAccount()
+        val scan = File(filesDir, "scan.jpg").apply { writeText("jpeg") }
+
+        assertFailsWith<IllegalArgumentException> { repository.addWithPhoto(expense(account, currency = "XYZ"), scan) }
+
+        assertEquals(emptyList<String>(), File(filesDir, "photos").list()!!.toList())
+        assertTrue(scan.exists())
+        assertEquals(emptyList<Expense>(), repository.observeByAccount(account.id).first())
+    }
+
+    @Test
     fun keepsAFileOutsideTheFilesDirectory() = runTest {
         val outside = File(filesDir.parentFile, "outside-${filesDir.name}.db").apply { writeText("db") }
         val id = repository.add(expense(db.newAccount()).copy(photoPath = "../${outside.name}"))
