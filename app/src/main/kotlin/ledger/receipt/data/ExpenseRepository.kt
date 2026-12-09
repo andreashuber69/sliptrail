@@ -18,9 +18,9 @@ class ExpenseRepository(private val dao: ExpenseDao) {
 
     suspend fun delete(id: Long) = dao.delete(id)
 
-    /** Returns false when the expense changed, or got a typed rate, since the lookup for it started. */
-    suspend fun setFetchedRate(id: Long, date: LocalDate, currency: String, rate: BigDecimal): Boolean =
-        dao.setFetchedRate(id, date, currency, rate) > 0
+    /** Returns false when the expense, or its account's currency, changed, or it got a typed rate, since the lookup. */
+    suspend fun setFetchedRate(id: Long, date: LocalDate, currency: String, quote: String, rate: BigDecimal): Boolean =
+        dao.setFetchedRate(id, date, currency, quote, rate) > 0
 
     suspend fun setManualRate(id: Long, rate: BigDecimal) = dao.setManualRate(id, rate)
 

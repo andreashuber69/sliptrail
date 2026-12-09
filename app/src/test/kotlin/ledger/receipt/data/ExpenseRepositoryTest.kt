@@ -44,13 +44,13 @@ class ExpenseRepositoryTest {
         val saved = repository.get(repository.add(expense(account, currency = "CHF")))!!
         val rate = BigDecimal("1.0710")
 
-        assertFalse(repository.setFetchedRate(saved.id, saved.date.plusDays(1), "CHF", rate))
-        assertTrue(repository.setFetchedRate(saved.id, saved.date, "CHF", rate))
+        assertFalse(repository.setFetchedRate(saved.id, saved.date.plusDays(1), "CHF", "EUR", rate))
+        assertTrue(repository.setFetchedRate(saved.id, saved.date, "CHF", "EUR", rate))
         assertEquals(rate, repository.get(saved.id)!!.rate)
 
         repository.clearRate(saved.id)
         repository.setManualRate(saved.id, BigDecimal("1.2"))
-        assertFalse(repository.setFetchedRate(saved.id, saved.date, "CHF", rate))
+        assertFalse(repository.setFetchedRate(saved.id, saved.date, "CHF", "EUR", rate))
         assertEquals(BigDecimal("1.2"), repository.get(saved.id)!!.rate)
     }
 

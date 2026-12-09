@@ -84,16 +84,30 @@ class ExpenseDaoTest {
         val account = db.newAccount()
         val saved = save(expense(account, currency = "CHF"))
 
-        assertEquals(0, dao.setFetchedRate(saved.id, saved.date.plusDays(1), "CHF", rate))
-        assertEquals(0, dao.setFetchedRate(saved.id, saved.date, "GBP", rate))
+        assertEquals(0, dao.setFetchedRate(saved.id, saved.date.plusDays(1), "CHF", "EUR", rate))
+        assertEquals(0, dao.setFetchedRate(saved.id, saved.date, "GBP", "EUR", rate))
+        assertEquals(0, dao.setFetchedRate(saved.id, saved.date, "CHF", "GBP", rate))
         assertNull(dao.get(saved.id)!!.rate)
 
-        assertEquals(1, dao.setFetchedRate(saved.id, saved.date, "CHF", rate))
+        assertEquals(1, dao.setFetchedRate(saved.id, saved.date, "CHF", "EUR", rate))
         assertEquals(saved.copy(rate = rate), dao.get(saved.id))
 
         dao.setManualRate(saved.id, BigDecimal("1.1"))
-        assertEquals(0, dao.setFetchedRate(saved.id, saved.date, "CHF", rate))
+        assertEquals(0, dao.setFetchedRate(saved.id, saved.date, "CHF", "EUR", rate))
         assertEquals(saved.copy(rate = BigDecimal("1.1"), rateManual = true), dao.get(saved.id))
+    }
+
+    @Test
+    fun dropsALookupThatFinishesAfterTheExpenseMovedToAnotherAccountCurrency() = runTest {
+        val euro = db.newAccount("Euro", "EUR")
+        val pound = db.newAccount("Pound", "GBP")
+        val saved = save(expense(euro, currency = "CHF"))
+
+        dao.update(saved.edit().copy(accountId = pound.id))
+
+        assertEquals(0, dao.setFetchedRate(saved.id, saved.date, "CHF", "EUR", rate))
+        assertNull(dao.get(saved.id)!!.rate)
+        assertEquals(1, dao.setFetchedRate(saved.id, saved.date, "CHF", "GBP", rate))
     }
 
     @Test
@@ -107,7 +121,7 @@ class ExpenseDaoTest {
     @Test
     fun editKeepsTheRateWhenOnlyAmountTimeOrCommentChange() = runTest {
         val saved = save(expense(db.newAccount(), currency = "CHF").copy(photoPath = "p.jpg", ocrText = "text"))
-        dao.setFetchedRate(saved.id, saved.date, "CHF", rate)
+        dao.setFetchedRate(saved.id, saved.date, "CHF", "EUR", rate)
 
         val edit = saved.edit().copy(amountMinor = 99, time = LocalTime.NOON, comment = "fixed")
         dao.update(edit)
@@ -119,7 +133,7 @@ class ExpenseDaoTest {
     @Test
     fun editDropsAFetchedRateWhenTheDateChanges() = runTest {
         val saved = save(expense(db.newAccount(), currency = "CHF"))
-        dao.setFetchedRate(saved.id, saved.date, "CHF", rate)
+        dao.setFetchedRate(saved.id, saved.date, "CHF", "EUR", rate)
 
         val newDate = saved.date.minusDays(3)
         dao.update(saved.edit().copy(date = newDate))

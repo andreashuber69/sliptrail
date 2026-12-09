@@ -61,9 +61,15 @@ abstract class ExpenseDao {
     @Update(entity = Expense::class)
     protected abstract suspend fun updateFields(edit: ExpenseEdit)
 
-    /** Stores a fetched rate unless the expense changed or got a typed rate since the lookup started. */
-    @Query("UPDATE Expense SET rate = :rate WHERE id = :id AND date = :date AND currency = :currency AND NOT rateManual")
-    abstract suspend fun setFetchedRate(id: Long, date: LocalDate, currency: String, rate: BigDecimal): Int
+    /**
+     * Stores a fetched rate for converting [currency] to [quote] on [date], unless the expense changed or got a
+     * typed rate since the lookup started. [quote] must still be the account's currency.
+     */
+    @Query(
+        "UPDATE Expense SET rate = :rate WHERE id = :id AND date = :date AND currency = :currency AND NOT rateManual " +
+            "AND (SELECT currency FROM Account WHERE Account.id = Expense.accountId) = :quote",
+    )
+    abstract suspend fun setFetchedRate(id: Long, date: LocalDate, currency: String, quote: String, rate: BigDecimal): Int
 
     @Query("UPDATE Expense SET rate = :rate, rateManual = 1 WHERE id = :id")
     abstract suspend fun setManualRate(id: Long, rate: BigDecimal)
