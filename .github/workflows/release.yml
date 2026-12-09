@@ -18,7 +18,7 @@ jobs:
           java-version: 21
           cache: gradle
       - run: scripts/setup-android-sdk.sh
-      - name: Test and build the signed APK
+      - name: Test and build the signed APKs
         env:
           KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
           KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
@@ -35,4 +35,5 @@ jobs:
         run: |
           flags=""
           if [[ "$GITHUB_REF_NAME" == v0.* ]]; then flags="--prerelease"; fi
-          gh release create "$GITHUB_REF_NAME" app/build/outputs/apk/release/app-release.apk --generate-notes $flags
+          gh release create "$GITHUB_REF_NAME" app/build/outputs/apk/release/app-release.apk \
+            ocr/build/outputs/apk/release/ocr-release.apk --generate-notes $flags
