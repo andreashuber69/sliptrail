@@ -23,6 +23,12 @@ class ExpenseRepository(private val dao: ExpenseDao, private val filesDir: File)
 
     suspend fun update(edit: ExpenseEdit) = dao.update(edit.copy(currency = requireCurrency(edit.currency)))
 
+    /** [update] with the rate field of the form: a typed rate, or null to have the rate looked up. */
+    suspend fun updateWithRate(edit: ExpenseEdit, typedRate: BigDecimal?) {
+        require(typedRate == null || typedRate.signum() > 0) { "A typed rate must be positive" }
+        dao.updateWithRate(edit.copy(currency = requireCurrency(edit.currency)), typedRate)
+    }
+
     /** Deletes the photo file once the expense is gone, so that a failed delete never leaves a photoless expense. */
     suspend fun delete(id: Long) {
         val photo = dao.get(id)?.photoPath?.let { filesDir.resolve(it).normalize() }

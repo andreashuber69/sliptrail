@@ -170,6 +170,39 @@ class ExpenseDaoTest {
     }
 
     @Test
+    fun editWithATypedRateStoresItAsTyped() = runTest {
+        val saved = save(expense(db.newAccount(), currency = "CHF"))
+        dao.setFetchedRate(saved.id, saved.date, "CHF", "EUR", rate)
+
+        dao.updateWithRate(saved.edit().copy(comment = "typed"), BigDecimal("1.1"))
+
+        assertEquals(saved.copy(comment = "typed", rate = BigDecimal("1.1"), rateManual = true), dao.get(saved.id))
+    }
+
+    @Test
+    fun editWithATypedRateKeepsItAcrossACurrencyChange() = runTest {
+        val saved = save(expense(db.newAccount(), currency = "CHF"))
+
+        dao.updateWithRate(saved.edit().copy(currency = "GBP"), BigDecimal("1.15"))
+
+        assertEquals(saved.copy(currency = "GBP", rate = BigDecimal("1.15"), rateManual = true), dao.get(saved.id))
+    }
+
+    @Test
+    fun editWithoutATypedRateDropsAnEarlierOneAndKeepsAFetchedOne() = runTest {
+        val typed = save(expense(db.newAccount(), currency = "CHF"))
+        dao.setManualRate(typed.id, rate)
+        val fetched = save(expense(db.newAccount("Other"), currency = "CHF"))
+        dao.setFetchedRate(fetched.id, fetched.date, "CHF", "EUR", rate)
+
+        dao.updateWithRate(typed.edit().copy(comment = "emptied"), null)
+        dao.updateWithRate(fetched.edit().copy(comment = "same"), null)
+
+        assertEquals(typed.copy(comment = "emptied"), dao.get(typed.id))
+        assertEquals(fetched.copy(comment = "same", rate = rate), dao.get(fetched.id))
+    }
+
+    @Test
     fun editDropsAnyRateWhenTheReceiptCurrencyChanges() = runTest {
         val saved = save(expense(db.newAccount(), currency = "CHF"))
         dao.setManualRate(saved.id, rate)

@@ -59,6 +59,21 @@ class ExpenseRepositoryTest {
     }
 
     @Test
+    fun rejectsATypedRateThatIsNotPositiveOnEdit() = runTest {
+        val account = db.newAccount()
+        val saved = repository.get(repository.add(expense(account, currency = "CHF")))!!
+        val edit = ExpenseEdit(saved.id, account.id, saved.date, null, 500, "CHF", "")
+
+        for (bad in listOf(BigDecimal.ZERO, BigDecimal("-1.1"))) {
+            assertFailsWith<IllegalArgumentException> { repository.updateWithRate(edit, bad) }
+        }
+        assertEquals(saved, repository.get(saved.id))
+
+        repository.updateWithRate(edit, BigDecimal("1.1"))
+        assertEquals(saved.copy(amountMinor = 500, rate = BigDecimal("1.1"), rateManual = true), repository.get(saved.id))
+    }
+
+    @Test
     fun reportsWhetherAFetchedRateWasStored() = runTest {
         val account = db.newAccount()
         val saved = repository.get(repository.add(expense(account, currency = "CHF")))!!

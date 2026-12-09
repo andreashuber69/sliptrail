@@ -68,6 +68,20 @@ abstract class ExpenseDao {
         updateFields(edit)
     }
 
+    /**
+     * [update], then makes [typedRate] the rate. Null means that the user left the rate empty: a typed rate is
+     * dropped so that the next lookup replaces it, and a fetched rate stays.
+     */
+    @Transaction
+    open suspend fun updateWithRate(edit: ExpenseEdit, typedRate: BigDecimal?) {
+        update(edit)
+        if (typedRate != null) {
+            setManualRate(edit.id, typedRate)
+        } else if (get(edit.id)?.rateManual == true) {
+            clearRate(edit.id)
+        }
+    }
+
     @Query("SELECT currency FROM Account WHERE id = :id")
     protected abstract suspend fun accountCurrency(id: Long): String?
 
