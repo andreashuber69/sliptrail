@@ -9,12 +9,8 @@ import android.os.IBinder
 import android.os.ParcelFileDescriptor
 import android.os.Process
 import com.google.android.gms.tasks.Tasks
-import com.google.mlkit.common.internal.CommonComponentRegistrar
-import com.google.mlkit.common.sdkinternal.MlKitContext
 import com.google.mlkit.vision.common.InputImage
-import com.google.mlkit.vision.common.internal.VisionCommonRegistrar
 import com.google.mlkit.vision.text.TextRecognition
-import com.google.mlkit.vision.text.internal.TextRegistrar
 import com.google.mlkit.vision.text.latin.TextRecognizerOptions
 import java.net.InetSocketAddress
 import java.net.Socket
@@ -23,21 +19,13 @@ import java.util.concurrent.ExecutionException
 import java.util.concurrent.TimeUnit
 
 /**
- * Runs ML Kit text recognition in an isolated process (see the manifest), which can neither
- * reach the network nor open the app's files, so images arrive as file descriptors.
+ * Runs ML Kit text recognition in the OCR helper app, which has no INTERNET permission and so can't
+ * open network sockets. Only apps signed with the same key may bind it (see the manifest), and
+ * images arrive as file descriptors.
  * It must never log recognized text: its warnings and errors end up in the shareable self-test report.
  */
 class OcrService : Service() {
-    private val recognizerDelegate = lazy {
-        check(Process.isIsolated()) { "ML Kit may only run in the isolated OCR process" }
-        // ML Kit's own component discovery reads the manifest through PackageManager, which an
-        // isolated process may not be allowed to query, so the registrars are listed here.
-        MlKitContext.initializeIfNeeded(
-            applicationContext,
-            listOf(CommonComponentRegistrar(), VisionCommonRegistrar(), TextRegistrar()),
-        )
-        TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS)
-    }
+    private val recognizerDelegate = lazy { TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS) }
     private val recognizer by recognizerDelegate
 
     override fun onBind(intent: Intent): IBinder = object : IOcrService.Stub() {

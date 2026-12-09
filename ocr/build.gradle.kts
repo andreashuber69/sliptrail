@@ -18,9 +18,11 @@ android {
         targetSdk = 37
         versionCode = System.getenv("GITHUB_RUN_NUMBER")?.toInt() ?: 1
         versionName = System.getenv("VERSION_NAME") ?: "0.0.0-dev"
+        ndk { abiFilters += "arm64-v8a" }
     }
 }
 
 dependencies {
     implementation(project(":ocr-api"))
+    implementation(libs.mlkit.text.recognition)
 }
