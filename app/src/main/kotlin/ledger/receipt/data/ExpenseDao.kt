@@ -21,6 +21,11 @@ data class ExpenseEdit(
     val comment: String,
 )
 
+private const val PENDING_RATE =
+    "SELECT Expense.id, date, Expense.currency, Account.currency AS accountCurrency " +
+        "FROM Expense JOIN Account ON Account.id = accountId " +
+        "WHERE rate IS NULL AND Expense.currency <> Account.currency ORDER BY date, Expense.id"
+
 /** What a rate lookup needs: it converts [currency] to [accountCurrency] on [date]. */
 data class PendingRate(val id: Long, val date: LocalDate, val currency: String, val accountCurrency: String)
 
@@ -37,12 +42,12 @@ abstract class ExpenseDao {
     abstract suspend fun get(id: Long): Expense?
 
     /** Expenses in another currency than their account's that still wait for a rate, oldest first. */
-    @Query(
-        "SELECT Expense.id, date, Expense.currency, Account.currency AS accountCurrency " +
-            "FROM Expense JOIN Account ON Account.id = accountId " +
-            "WHERE rate IS NULL AND Expense.currency <> Account.currency ORDER BY date, Expense.id",
-    )
+    @Query(PENDING_RATE)
     abstract suspend fun pendingRate(): List<PendingRate>
+
+    /** [pendingRate] again whenever it changes. */
+    @Query(PENDING_RATE)
+    abstract fun observePendingRate(): Flow<List<PendingRate>>
 
     @Insert
     abstract suspend fun insert(expense: Expense): Long

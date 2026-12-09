@@ -84,6 +84,19 @@ class ExpenseDaoTest {
     }
 
     @Test
+    fun observesThePendingRatesAsTheyChange() = runTest {
+        val account = db.newAccount()
+        val flow = dao.observePendingRate()
+        assertEquals(emptyList<PendingRate>(), flow.first())
+
+        val saved = save(expense(account, currency = "CHF"))
+        assertEquals(listOf(PendingRate(saved.id, saved.date, "CHF", "EUR")), flow.first())
+
+        dao.setFetchedRate(saved.id, saved.date, "CHF", "EUR", rate)
+        assertEquals(emptyList<PendingRate>(), flow.first())
+    }
+
+    @Test
     fun storesAFetchedRateOnlyWhileTheExpenseIsUnchangedAndNotTyped() = runTest {
         val account = db.newAccount()
         val saved = save(expense(account, currency = "CHF"))

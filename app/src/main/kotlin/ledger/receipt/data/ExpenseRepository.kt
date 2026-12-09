@@ -14,6 +14,8 @@ class ExpenseRepository(private val dao: ExpenseDao, private val filesDir: File)
 
     suspend fun pendingRate() = dao.pendingRate()
 
+    fun observePendingRate() = dao.observePendingRate()
+
     suspend fun add(expense: Expense): Long {
         require(!expense.rateManual || expense.rate != null) { "A typed rate needs a value" }
         return dao.insert(expense.copy(currency = requireCurrency(expense.currency)))
