@@ -91,7 +91,7 @@ fun ExpenseListScreen(
         },
         floatingActionButton = {
             Box {
-                ExtendedFloatingActionButton(onClick = { adding = true }) { Text("Add expense") }
+                ExtendedFloatingActionButton(onClick = { if (!importing) adding = true }) { Text("Add expense") }
                 DropdownMenu(expanded = adding, onDismissRequest = { adding = false }) {
                     DropdownMenuItem(text = { Text("Take a photo") }, onClick = { adding = false; capture.takePhoto() })
                     DropdownMenuItem(text = { Text("Choose a photo") }, onClick = { adding = false; capture.pickPhoto() })
