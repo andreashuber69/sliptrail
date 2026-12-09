@@ -18,7 +18,7 @@ fun expense(
     currency: String = account.currency,
 ) = Expense(accountId = account.id, date = date, amountMinor = 1250, currency = currency)
 
-suspend inline fun <reified T : Throwable> assertFailsWith(block: () -> Unit) {
+inline fun <reified T : Throwable> assertFailsWith(block: () -> Unit) {
     val failure = runCatching { block() }.exceptionOrNull()
     assertTrue("Expected ${T::class.simpleName}, got $failure", failure is T)
 }
