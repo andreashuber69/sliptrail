@@ -20,6 +20,22 @@ android {
         versionName = System.getenv("VERSION_NAME") ?: "0.0.0-dev"
         ndk { abiFilters += "arm64-v8a" }
     }
+
+    // The main app's key: the OCR service only accepts apps signed with the same key.
+    val releaseSigning = System.getenv("KEYSTORE_FILE")?.let { keystore ->
+        signingConfigs.create("release") {
+            storeFile = file(keystore)
+            storePassword = System.getenv("KEYSTORE_PASSWORD")
+            keyAlias = System.getenv("KEY_ALIAS")
+            keyPassword = System.getenv("KEY_PASSWORD")
+        }
+    }
+
+    buildTypes {
+        release {
+            signingConfig = releaseSigning
+        }
+    }
 }
 
 dependencies {
