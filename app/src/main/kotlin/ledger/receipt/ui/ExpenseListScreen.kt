@@ -1,51 +1,105 @@
 package ledger.receipt.ui
 
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExtendedFloatingActionButton
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.unit.dp
 import java.time.YearMonth
+import kotlin.coroutines.cancellation.CancellationException
+import kotlinx.coroutines.launch
 import ledger.receipt.data.Account
 import ledger.receipt.data.AccountRepository
 import ledger.receipt.data.Expense
 import ledger.receipt.data.ExpenseRepository
+import ledger.receipt.scan.ReceiptScanner
 
-/** The expenses of one account, newest first, under a heading for each month. */
+/**
+ * The expenses of one account, newest first, under a heading for each month. Adding one starts from a
+ * photo (taken or chosen, then [onReview] with the new scan's id) or from nothing ([onAdd]).
+ */
 @Composable
 fun ExpenseListScreen(
     accounts: AccountRepository,
     expenses: ExpenseRepository,
+    scanner: ReceiptScanner,
     accountId: Long,
     onBack: () -> Unit,
     onOpen: (Long) -> Unit,
     onAdd: () -> Unit,
+    onReview: (String) -> Unit,
 ) {
     val account by produceState<Account?>(null, accountId) { value = accounts.get(accountId) }
     val list by remember(accountId) { expenses.observeByAccount(accountId) }.collectAsState(null)
+    val scope = rememberCoroutineScope()
+    val snackbar = remember { SnackbarHostState() }
+    var importing by remember { mutableStateOf(false) }
+    var adding by remember { mutableStateOf(false) }
+    val capture = rememberCapture(
+        scanner,
+        onImage = { image ->
+            scope.launch {
+                importing = true
+                try {
+                    onReview(scanner.import(image))
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    snackbar.showSnackbar("Cannot read this image")
+                } finally {
+                    importing = false
+                }
+            }
+        },
+        onFailed = { scope.launch { snackbar.showSnackbar(it) } },
+    )
 
     Scaffold(
         topBar = {
-            TopAppBar(
-                title = { Text(account?.let { "${it.name} (${it.currency})" }.orEmpty()) },
-                navigationIcon = { TextButton(onClick = onBack) { Text("Back") } },
-            )
+            Column {
+                TopAppBar(
+                    title = { Text(account?.let { "${it.name} (${it.currency})" }.orEmpty()) },
+                    navigationIcon = { TextButton(onClick = onBack) { Text("Back") } },
+                )
+                if (importing) LinearProgressIndicator(Modifier.fillMaxWidth())
+            }
         },
-        floatingActionButton = { ExtendedFloatingActionButton(onClick = onAdd) { Text("Add expense") } },
+        floatingActionButton = {
+            Box {
+                ExtendedFloatingActionButton(onClick = { adding = true }) { Text("Add expense") }
+                DropdownMenu(expanded = adding, onDismissRequest = { adding = false }) {
+                    DropdownMenuItem(text = { Text("Take a photo") }, onClick = { adding = false; capture.takePhoto() })
+                    DropdownMenuItem(text = { Text("Choose a photo") }, onClick = { adding = false; capture.pickPhoto() })
+                    DropdownMenuItem(text = { Text("Enter by hand") }, onClick = { adding = false; onAdd() })
+                }
+            }
+        },
+        snackbarHost = { SnackbarHost(snackbar) },
     ) { padding ->
         val current = account
         val shown = list
