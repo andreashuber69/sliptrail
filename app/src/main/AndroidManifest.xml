@@ -19,7 +19,7 @@
         android:name=".LedgerApplication"
         android:allowBackup="false"
         android:label="@string/app_name"
-        android:theme="@android:style/Theme.DeviceDefault.DayNight">
+        android:theme="@style/Theme.Ledger">
         <activity
             android:name=".MainActivity"
             android:exported="true">
