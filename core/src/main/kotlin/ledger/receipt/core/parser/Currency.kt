@@ -72,7 +72,7 @@ private const val KR = "kr"
 private val isoCodes = Regex("(?<!\\p{L})(EUR|CHF|GBP|PLN|CZK|HUF|RON|SEK|NOK|DKK|ISK)(?!\\p{L})")
 
 /** Words for a currency in normalized text, as they stand right before or after an amount. */
-private class Sign(val code: String, vararg words: String) {
+private class Sign(val code: String, vararg val words: String) {
     private val word = words.joinToString("|", "(?:", ")")
 
     // Not the end of a domain name such as "exemple.fr".
@@ -131,7 +131,13 @@ private fun nordic(text: String): String? {
 // Masked digits in fixtures and misread reports, as well as real ones.
 private const val DIGIT = "[0-9*#•]"
 
-private class Cue(val currency: String, val weight: Int, val regex: Regex, val onNormalized: Boolean = true) {
+private class Cue(
+    val currency: String,
+    val weight: Int,
+    val regex: Regex,
+    val onNormalized: Boolean = true,
+    val words: List<String> = emptyList(),
+) {
     fun matches(row: Row) = regex.containsMatchIn(if (onNormalized) row.normalized else row.text)
 }
 
@@ -139,6 +145,7 @@ private fun words(currency: String, weight: Int, vararg words: String) = Cue(
     currency,
     weight,
     Regex(words.joinToString("|", "(?<![\\p{L}\\p{N}])(?:", ")(?!\\p{L})") { it.replace(" ", "[\\s.\\-]*") }),
+    words = words.asList(),
 )
 
 private fun vatId(currency: String, pattern: String) =
@@ -170,6 +177,10 @@ private val cues = listOf(
     vatId("NOK", "NO ?$DIGIT{9} ?MVA"),
     vatId("DKK", "DK ?$DIGIT{8}"),
 )
+
+/** Every word and phrase that the currency rules look for, as written (normalized). */
+internal val currencyWords: List<String> =
+    signs.flatMap { it.words.asList() } + nordicWords.values.flatMap { it.words.asList() } + cues.flatMap { it.words }
 
 private fun guessFromCues(rows: List<Row>): Field<String>? {
     val hits = cues.flatMap { cue -> rows.filter(cue::matches).map { cue to it } }

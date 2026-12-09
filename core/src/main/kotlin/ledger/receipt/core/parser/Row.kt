@@ -67,8 +67,11 @@ internal class Row(val index: Int, val lines: List<OcrLine>, colonDecimals: Bool
 // What may follow a whole-number amount at the end of a row: a currency sign or a tax class.
 private val rowEnd = Regex("\\s*[\\p{L}€£]{0,3}[.:*-]?\\s*")
 
+/** The units that may stand between a quantity's number and its "x" or "@". */
+internal val units = listOf("kg", "g", "l", "st", "stk", "pcs", "szt", "ks", "db")
+
 // "2 x 1,49" or "1,104 kg @ £0.86": a unit price. Without an amount after it, the item's amount is on another row.
-private val quantity = Regex("(?<=\\d|\\d ?(?:kg|g|l|st|stk|pcs|szt|ks|db)) ?[xX*×@] ?[€£]?\\d+[.,]\\d\\d(?!\\d)")
+private val quantity = Regex("(?<=\\d|\\d ?(?:${units.joinToString("|")})) ?[xX*×@] ?[€£]?\\d+[.,]\\d\\d(?!\\d)")
 
 /**
  * Whether the receipt writes cents after a colon, as Swedish receipts may: a price such as "49:50"

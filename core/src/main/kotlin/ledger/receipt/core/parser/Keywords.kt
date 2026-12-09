@@ -26,7 +26,7 @@ internal fun normalize(text: String): String = buildString {
  * Whole words or phrases in normalized text. A phrase's words may be split by spaces, dots or
  * dashes, or not at all.
  */
-internal class Keywords(vararg words: String) {
+internal class Keywords(vararg val words: String) {
     private val regex = Regex(
         words.sortedByDescending { it.length }.joinToString("|", "(?<![\\p{L}\\p{N}])(?:", ")(?!\\p{L})") { word ->
             word.split(' ').joinToString("[\\s.\\-]*") { Regex.escape(it) }
@@ -86,10 +86,15 @@ internal val tax = Keywords(
     "mva", "herav", "vsk", "alv", "km", "kaibemaks", "pvn", "pvm", "ddv", "pdv", "osnovica", "osnova", "net",
 )
 
+private val includedBefore = listOf(
+    "inkl", "incl", "inklusive", "inclusive", "including", "inc", "inclus", "incluse", "incluido", "incluida", "inclusa",
+    "compresa", "inclusief",
+)
+private val includedAfter = listOf("inclus", "incluse", "incluido", "incluida", "incluidos", "inclusa", "included", "inbegrepen")
+
 private val included = Regex(
-    "(?<!\\p{L})(?:inkl|incl|inklusive|inclusive|including|inc|inclus|incluse|incluido|incluida|inclusa|compresa|" +
-        "inclusief)\\.?\\s*\\S+" +
-        "|\\S+\\s+(?:inclus|incluse|incluido|incluida|incluidos|inclusa|included|inbegrepen)(?!\\p{L})",
+    "(?<!\\p{L})(?:${includedBefore.joinToString("|")})\\.?\\s*\\S+" +
+        "|\\S+\\s+(?:${includedAfter.joinToString("|")})(?!\\p{L})",
 )
 
 /** The text without phrases such as "inkl. MwSt" or "TVA incluse", which belong to the total, not the tax. */
@@ -141,3 +146,8 @@ internal val openingHours = Keywords(
     "godziny otwarcia", "oteviraci doba", "nyitvatartas", "program", "oppettider", "apningstider", "abningstider",
     "aukioloajat", "avatud", "darba laiks", "darbo laikas", "delovni cas", "radno vrijeme", "opnunartimi",
 )
+
+/** Every word and phrase that the lists above and "inkl." look for, as written (normalized). */
+internal val keywordWords: List<String> = listOf(
+    strongTotal, total, subtotal, notTotal, tax, cash, card, change, dateLabel, timeLabel, otherDate, openingHours,
+).flatMap { it.words.asList() } + includedBefore + includedAfter
