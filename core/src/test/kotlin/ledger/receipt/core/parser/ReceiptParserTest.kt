@@ -133,6 +133,13 @@ class ReceiptParserTest {
     }
 
     @Test
+    fun readsATotalFollowedByAnItemCount() {
+        val total = parse("Brot 20,00\nMilch 3,45\nSumme EUR 23,45   2 Artikel").total
+        assertEquals(BigDecimal("23.45"), total?.value)
+        assertEquals(Confidence.HIGH, total?.confidence)
+    }
+
+    @Test
     fun readsATotalWithAGluedCurrency() {
         val receipt = parse("Chleb 12,50zł\nSUMA 12,50zł")
         assertEquals(BigDecimal("12.50"), receipt.total?.value)
