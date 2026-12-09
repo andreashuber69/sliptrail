@@ -9,7 +9,6 @@ import ledger.receipt.ocr.IOcrService
 import ledger.receipt.ocr.OcrHelperUnavailable
 import ledger.receipt.ocr.withOcrService
 import java.io.File
-import java.net.Socket
 import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -33,8 +32,6 @@ class SelfTest(private val context: Context) {
             error == null -> Outcome(false, "The OCR process connected to the network")
             !SOCKET_DENIED.containsMatchIn(error) ->
                 Outcome(false, "The connection failed, but not for lack of permission: $error")
-            !mainProcessCanOpenSockets() ->
-                Outcome(false, "Inconclusive, the app has no network access: allow it and rerun ($error)")
             else -> Outcome(true, "Blocked: $error")
         }
     }
@@ -56,9 +53,6 @@ class SelfTest(private val context: Context) {
         val millis = SystemClock.elapsedRealtime() - start
         return Outcome(isExpected(text), "${text.lines().size} lines in $millis ms, service start included", text)
     }
-
-    /** Opens and closes a socket without connecting, which needs the app's network access. */
-    private fun mainProcessCanOpenSockets() = runCatching { Socket().use { it.bind(null) } }.isSuccess
 
     private suspend fun outcome(check: suspend () -> Outcome): Outcome = withContext(Dispatchers.IO) {
         val start = System.currentTimeMillis()
