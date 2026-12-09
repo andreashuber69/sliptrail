@@ -39,7 +39,7 @@ data class Expense(
     val comment: String = "",
     /** Relative to the app's files directory, so that a restored backup finds it on any device. */
     val photoPath: String? = null,
-    /** Raw recognized text, for the misread export. */
+    /** The recognized lines with their boxes and angles, in `OcrLine.format` form, for the misread export. */
     val ocrText: String? = null,
 ) {
     /** True while a conversion is needed but no rate is known; the same test as [ExpenseDao.pendingRate]. */

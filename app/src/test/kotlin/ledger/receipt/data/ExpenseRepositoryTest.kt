@@ -3,7 +3,9 @@ package ledger.receipt.data
 import java.io.File
 import java.math.BigDecimal
 import java.nio.file.Files
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runTest
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -111,6 +113,47 @@ class ExpenseRepositoryTest {
         assertFalse(photo.exists())
         assertTrue(other.exists())
         assertEquals(listOf(keep), repository.observeByAccount(account.id).first().map { it.id })
+    }
+
+    @Test
+    fun addsAnExpenseWithACopyOfThePhotoUnderAUuidName() = runTest {
+        val account = db.newAccount()
+        val scan = File(filesDir, "scan.jpg").apply { writeText("jpeg") }
+
+        val id = repository.addWithPhoto(expense(account), scan)
+
+        val path = repository.get(id)!!.photoPath!!
+        assertTrue(Regex("photos/[0-9a-f-]{36}\\.jpg").matches(path))
+        assertEquals("jpeg", File(filesDir, path).readText())
+        assertTrue(scan.exists())
+        repository.delete(id)
+        assertFalse(File(filesDir, path).exists())
+        assertTrue(scan.exists())
+    }
+
+    @Test
+    fun removesTheCopyWhenTheExpenseIsRejected() = runTest {
+        val account = db.newAccount()
+        val scan = File(filesDir, "scan.jpg").apply { writeText("jpeg") }
+
+        assertFailsWith<IllegalArgumentException> { repository.addWithPhoto(expense(account, currency = "XYZ"), scan) }
+
+        assertEquals(emptyList<String>(), File(filesDir, "photos").list()!!.toList())
+        assertTrue(scan.exists())
+        assertEquals(emptyList<Expense>(), repository.observeByAccount(account.id).first())
+    }
+
+    @Test
+    fun keepsTheExpenseAndItsPhotoWhenTheCallerLeavesMidway() = runTest {
+        val account = db.newAccount()
+        val scan = File(filesDir, "scan.jpg").apply { writeText("jpeg") }
+
+        val caller = launch(start = CoroutineStart.UNDISPATCHED) { repository.addWithPhoto(expense(account), scan) }
+        caller.cancel()
+        caller.join()
+
+        val saved = repository.observeByAccount(account.id).first().single()
+        assertEquals("jpeg", File(filesDir, saved.photoPath!!).readText())
     }
 
     @Test

@@ -8,6 +8,7 @@ import ledger.receipt.data.AccountRepository
 import ledger.receipt.data.ExpenseRepository
 import ledger.receipt.data.LedgerDatabase
 import ledger.receipt.rates.RateFetcher
+import ledger.receipt.scan.ReceiptScanner
 
 /** Holds the database and the repositories; dependencies are wired by hand. */
 class LedgerApplication : Application() {
@@ -21,4 +22,5 @@ class LedgerApplication : Application() {
     val expenses by lazy { ExpenseRepository(database.expenses(), filesDir) }
     val exchangeRates by lazy { database.exchangeRates() }
     val rates by lazy { RateFetcher(expenses, exchangeRates, FrankfurterClient()) }
+    val scanner by lazy { ReceiptScanner(this) }
 }
