@@ -1,6 +1,5 @@
 package ledger.receipt.ui
 
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
@@ -78,7 +77,7 @@ private fun ExpenseRow(expense: Expense, accountCurrency: String, onClick: () ->
         expense.comment.takeIf { it.isNotBlank() },
     )
     ListItem(
-        headlineContent = { Text(formatMoney(expense.amountMinor, expense.currency)) },
+        onClick = onClick,
         supportingContent = { Text(details.joinToString(" · ")) },
         trailingContent = {
             when {
@@ -87,6 +86,5 @@ private fun ExpenseRow(expense: Expense, accountCurrency: String, onClick: () ->
                 else -> Unit
             }
         },
-        modifier = Modifier.clickable(onClick = onClick),
-    )
+    ) { Text(formatMoney(expense.amountMinor, expense.currency)) }
 }

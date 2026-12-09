@@ -1,6 +1,5 @@
 package ledger.receipt.ui
 
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -106,7 +105,7 @@ fun AccountsScreen(repository: AccountRepository, onOpen: (Long) -> Unit, onSelf
 private fun AccountRow(account: Account, onOpen: () -> Unit, onRename: () -> Unit, onDelete: () -> Unit) {
     var menu by remember { mutableStateOf(false) }
     ListItem(
-        headlineContent = { Text(account.name) },
+        onClick = onOpen,
         supportingContent = { Text(account.currency) },
         trailingContent = {
             Box {
@@ -117,8 +116,7 @@ private fun AccountRow(account: Account, onOpen: () -> Unit, onRename: () -> Uni
                 }
             }
         },
-        modifier = Modifier.clickable(onClick = onOpen),
-    )
+    ) { Text(account.name) }
 }
 
 /**
