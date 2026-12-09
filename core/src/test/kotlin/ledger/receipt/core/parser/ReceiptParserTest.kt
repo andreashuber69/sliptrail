@@ -114,6 +114,20 @@ class ReceiptParserTest {
     }
 
     @Test
+    fun aFrenchVatNumberOrDomainIsNoSwissFranc() {
+        val currency = parse("N° TVA FR 12 345678901\nCafé crème 2,60\nTOTAL 2,60\nwww.cafe-exemple.fr 2,60").currency
+        assertEquals("EUR", currency?.value)
+        assertEquals(Confidence.LOW, currency?.confidence)
+    }
+
+    @Test
+    fun signWordsCountNextToAmounts() {
+        assertEquals("CHF", parse("Total Fr. 23.45").currency?.value)
+        assertEquals("HUF", parse("Összesen 2 345 Ft").currency?.value)
+        assertEquals("PLN", parse("SUMA 12,50 zł").currency?.value)
+    }
+
+    @Test
     fun krWithoutNordicWordsLeavesTheCurrencyOpen() {
         assertNull(parse("Kaffe 25,00 kr\nTotal 25,00 kr").currency)
     }

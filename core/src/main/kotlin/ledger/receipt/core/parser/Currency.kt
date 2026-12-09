@@ -49,12 +49,21 @@ internal fun findCurrency(rows: List<Row>): Field<String>? {
 /** Whether the row shows a currency code or sign, which makes a whole number on it an amount. */
 internal fun Row.hasCurrencySign() = currencySigns().isNotEmpty()
 
-/** The currencies whose codes or signs the row shows; [KR] for "kr". */
+/**
+ * The currencies whose codes or signs the row shows; [KR] for "kr". ISO codes, € and £ count
+ * anywhere; sign words such as "fr" or "ft" only right next to an amount, since they are words or
+ * parts of VAT numbers elsewhere.
+ */
 private fun Row.currencySigns(): Set<String> {
     val found = isoCodes.findAll(text).map { it.value }.toMutableSet()
     if ('€' in text) found += "EUR"
     if ('£' in text) found += "GBP"
-    if (tokens.amounts.isNotEmpty()) found += signs.filter { it.second.containsMatchIn(normalized) }.map { it.first }
+    for (amount in tokens.amounts.filter { it.hasCents || endsRow(it) }) {
+        if (text.substring(amount.range).endsWith(":-")) found += KR
+        val before = normalize(text.substring(0, amount.range.first))
+        val after = normalize(text.substring(amount.range.last + 1))
+        found += signs.filter { it.before.containsMatchIn(before) || it.after.containsMatchIn(after) }.map { it.code }
+    }
     return found
 }
 
@@ -62,24 +71,29 @@ private const val KR = "kr"
 
 private val isoCodes = Regex("(?<!\\p{L})(EUR|CHF|GBP|PLN|CZK|HUF|RON|SEK|NOK|DKK|ISK)(?!\\p{L})")
 
-// Signs in normalized text, looked for only on rows with an amount, since "fr" and "ft" are words
-// elsewhere. ISO codes, € and £ count on any row.
-private val signs = listOf(
-    "EUR" to sign("eur", "euro", "euros"),
-    "CHF" to sign("chf", "sfr", "fr", "frs"),
-    "GBP" to sign("gbp"),
-    "PLN" to sign("pln", "zl"),
-    "CZK" to sign("czk", "kc"),
-    "HUF" to sign("huf", "ft"),
-    "RON" to sign("ron", "lei", "leu"),
-    "SEK" to sign("sek"),
-    "NOK" to sign("nok"),
-    "DKK" to sign("dkk"),
-    "ISK" to sign("isk"),
-    KR to Regex("(?<!\\p{L})kr(?!\\p{L})|\\d:-"),
-)
+/** Words for a currency in normalized text, as they stand right before or after an amount. */
+private class Sign(val code: String, vararg words: String) {
+    private val word = words.joinToString("|", "(?:", ")")
 
-private fun sign(vararg words: String) = Regex(words.joinToString("|", "(?<!\\p{L})(?:", ")(?!\\p{L})"))
+    // Not the end of a domain name such as "exemple.fr".
+    val before = Regex("(?<![\\p{L}./@])$word\\.?\\s*$")
+    val after = Regex("^\\s*$word(?!\\p{L})")
+}
+
+private val signs = listOf(
+    Sign("EUR", "eur", "euro", "euros"),
+    Sign("CHF", "chf", "sfr", "fr", "frs"),
+    Sign("GBP", "gbp"),
+    Sign("PLN", "pln", "zl"),
+    Sign("CZK", "czk", "kc"),
+    Sign("HUF", "huf", "ft"),
+    Sign("RON", "ron", "lei", "leu"),
+    Sign("SEK", "sek"),
+    Sign("NOK", "nok"),
+    Sign("DKK", "dkk"),
+    Sign("ISK", "isk"),
+    Sign(KR, "kr"),
+)
 
 private val nordicCodes = listOf("SEK", "NOK", "DKK", "ISK")
 
