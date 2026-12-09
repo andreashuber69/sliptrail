@@ -1,5 +1,6 @@
 package ledger.receipt.ui
 
+import android.content.ClipData
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -30,6 +31,8 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.ClipEntry
+import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
@@ -39,6 +42,9 @@ import java.math.BigDecimal
 import java.time.LocalDate
 import java.time.LocalTime
 import kotlinx.coroutines.launch
+import ledger.receipt.core.parser.OcrLine
+import ledger.receipt.core.report.Entered
+import ledger.receipt.core.report.misreadReport
 import ledger.receipt.data.Account
 import ledger.receipt.data.AccountRepository
 import ledger.receipt.data.Expense
@@ -108,6 +114,7 @@ internal fun ExpenseForm(
     var pickingDate by rememberSaveable { mutableStateOf(false) }
     var pickingTime by rememberSaveable { mutableStateOf(false) }
     var confirmingDelete by rememberSaveable { mutableStateOf(false) }
+    var reporting by rememberSaveable { mutableStateOf(false) }
     var busy by remember { mutableStateOf(false) }
 
     val account = accounts.first { it.id == accountId }
@@ -116,7 +123,9 @@ internal fun ExpenseForm(
         original == null -> "New expense"
         else -> "Expense"
     }
-    val filesDir = LocalContext.current.filesDir
+    val context = LocalContext.current
+    val clipboard = LocalClipboard.current
+    val ocrText = review?.ocrText ?: original?.ocrText
     val minor = parseMinor(amount, currency)
     val amountInvalid = amount.isNotBlank() && minor == null
     val converts = currency != account.currency
@@ -160,7 +169,7 @@ internal fun ExpenseForm(
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             review?.problem?.let { Check(it) }
-            val photo = review?.photo ?: original?.photoPath?.let { File(filesDir, it) }
+            val photo = review?.photo ?: original?.photoPath?.let { File(context.filesDir, it) }
             if (photo != null) Photo(photo)
             DropdownField("Account", account, accounts, { "${it.name} (${it.currency})" }, { accountId = it.id })
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -206,6 +215,7 @@ internal fun ExpenseForm(
                 )
                 Text(rateNote(original, accounts, account, currency, date, minor, typedRate), style = MaterialTheme.typography.bodyMedium)
             }
+            if (ocrText != null) OutlinedButton(onClick = { reporting = true }, modifier = Modifier.fillMaxWidth()) { Text("Report misread") }
             failure?.let { Check(it) }
         }
     }
@@ -215,6 +225,19 @@ internal fun ExpenseForm(
     }
     if (pickingTime) {
         TimePickerDialogFor(time, onPick = { time = it; edited += Part.TIME; pickingTime = false }, onDismiss = { pickingTime = false })
+    }
+    if (reporting && ocrText != null) {
+        val report = remember(ocrText, date, time, minor, currency) {
+            misreadReport(OcrLine.parse(ocrText), Entered(date, time, minor?.let { amountText(it, currency) }, currency), appVersion(context))
+        }
+        MisreadReportDialog(
+            report,
+            onCopy = {
+                reporting = false
+                scope.launch { clipboard.setClipEntry(ClipEntry(ClipData.newPlainText("Misread report", report))) }
+            },
+            onDismiss = { reporting = false },
+        )
     }
     if (confirmingDelete && original != null) {
         AlertDialog(
