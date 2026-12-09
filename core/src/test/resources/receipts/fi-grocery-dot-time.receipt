@@ -1,0 +1,22 @@
+# Finland, grocery: bank card, no currency sign, time written with dots after the date.
+date: 2026-12-08 HIGH
+time: 14:37 HIGH
+total: 21.35 HIGH
+currency: EUR LOW
+skew: 1.4
+---
+          KAUPPA ESIMERKKI
+  Esimerkkikatu 1, 00100 Helsinki
+       Y-tunnus *******-*
+
+MAITO 1L                   1,25
+RUISLEIPÄ                  2,49
+JUUSTO                     6,95
+OMENAT                     3,19
+KAHVI                      5,99
+BANAANIT                   1,48
+YHTEENSÄ                  21,35
+PANKKIKORTTI              21,35
+ALV %     VEROTON   VERO   VEROLLINEN
+14,00     18,73     2,62   21,35
+8.12.2026 14.37

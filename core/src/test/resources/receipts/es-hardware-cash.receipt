@@ -1,0 +1,19 @@
+# Spain, hardware shop: cash with "cambio", simplified invoice number with a year in it.
+date: 2026-12-08 HIGH
+time: 13:05 HIGH
+total: 12.35 HIGH
+currency: EUR HIGH
+skew: 0
+---
+        FERRETERIA EJEMPLO
+  Av. de la Constitución 7, Sevilla
+          NIF: B********
+FACTURA SIMPLIFICADA 2026/000123
+TORNILLOS 4X40 (100)      3,95
+CINTA AISLANTE            1,80
+BOMBILLA LED              6,60
+TOTAL                12,35 EUR
+EFECTIVO             20,00 EUR
+CAMBIO                7,65 EUR
+IVA 21% INCLUIDO
+08-12-2026 13:05

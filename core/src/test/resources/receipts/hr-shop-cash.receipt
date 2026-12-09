@@ -1,0 +1,22 @@
+# Croatia, shop: "UKUPNO EUR", cash with "Povrat", date with a trailing dot, masked fiscal code.
+date: 2026-12-08 HIGH
+time: 10:11 HIGH
+total: 16.40 HIGH
+currency: EUR HIGH
+skew: 1.1
+---
+       TRGOVINA PRIMJER d.o.o.
+        Ilica 1, 10000 Zagreb
+          OIB: ***********
+
+Mlijeko                    1,19
+Kruh                       1,99
+Sir                        5,29
+Jabuke                     2,13
+Kava                       5,80
+UKUPNO EUR                16,40
+Gotovina                  20,00
+Povrat                     3,60
+PDV 25%   osnovica 13,12   3,28
+08.12.2026. 10:11
+JIR: ********-****-****-****-************

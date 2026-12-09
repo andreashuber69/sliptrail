@@ -1,0 +1,19 @@
+# Germany, bakery: cash with change, quantity in the item name, two-digit year.
+date: 2026-12-08 HIGH
+time: 07:12 HIGH
+total: 6.85 HIGH
+currency: EUR HIGH
+skew: -1
+---
+      Bäckerei Beispiel
+  Am Markt 3, 54321 Musterdorf
+
+2 x Brötchen 0,45          0,90
+Roggenbrot 750g            3,95
+Butterbrezel               2,00
+Summe EUR                  6,85
+Bar                       10,00
+Rückgeld                   3,15
+
+08.12.26  07:12   Bon 0815
+ Vielen Dank für Ihren Einkauf
