@@ -1,14 +1,12 @@
 package ledger.receipt.selftest
 
-import android.app.ActivityManager
-import android.app.ApplicationExitInfo.REASON_CRASH_NATIVE
-import android.app.ApplicationExitInfo.REASON_OTHER
 import android.content.Context
 import android.content.pm.PackageManager.PackageInfoFlags
 import android.net.Uri
 import android.os.ParcelFileDescriptor
 import android.os.SystemClock
 import ledger.receipt.ocr.IOcrService
+import ledger.receipt.ocr.OcrHelperUnavailable
 import ledger.receipt.ocr.withOcrService
 import java.io.File
 import java.net.Socket
@@ -68,26 +66,21 @@ class SelfTest(private val context: Context) {
             check()
         } catch (e: CancellationException) {
             throw e
+        } catch (e: OcrHelperUnavailable) {
+            Outcome(false, e.message.orEmpty())
         } catch (e: Exception) {
             Outcome(false, listOfNotNull(e.message ?: e.toString(), ocrProcessDeath(start)).joinToString("; "))
         }
     }
 
-    /** Describes how the OCR process died since [since], if it did, from the system's exit records. */
+    /**
+     * Describes how the OCR process died since [since], if it did. Only the helper can read its own
+     * exit records, so this asks the helper, which the system restarts if it died.
+     */
     private suspend fun ocrProcessDeath(since: Long): String? {
         delay(1_000) // The system records an exit shortly after the process dies.
-        return runCatching {
-            context.getSystemService(ActivityManager::class.java)
-                .getHistoricalProcessExitReasons(null, 0, 0)
-                // REASON_OTHER is the system stopping the process after the last unbind.
-                .firstOrNull { ":ocr" in it.processName && it.timestamp >= since && it.reason != REASON_OTHER }
-                ?.run {
-                    // The system keeps no tombstone for isolated (non-app) UIDs, so this only works
-                    // once OCR runs in an ordinary process.
-                    val tombstone = if (reason == REASON_CRASH_NATIVE) traceInputStream?.use { summarizeTombstone(it.readBytes()) } else null
-                    "the OCR process died: exit reason $reason, status $status, $description" + tombstone?.let { "\n$it" }.orEmpty()
-                }
-        }.getOrElse { "unreadable exit record: $it" }
+        return runCatching { withOcrService(context) { it.exitSince(since) }?.let { "the OCR process died: $it" } }
+            .getOrElse { "unreadable exit record: ${it.message ?: it}" }
     }
 
     private companion object {

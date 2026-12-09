@@ -25,4 +25,5 @@ android {
 dependencies {
     implementation(project(":ocr-api"))
     implementation(libs.mlkit.text.recognition)
+    testImplementation(libs.junit)
 }

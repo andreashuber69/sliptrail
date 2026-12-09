@@ -42,6 +42,8 @@ class OcrService : Service() {
             } catch (e: Exception) {
                 e.message ?: e.toString()
             }
+
+        override fun exitSince(since: Long): String? = reportingFailures { lastExit(this@OcrService, since) }
     }
 
     override fun onDestroy() {
