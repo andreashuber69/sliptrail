@@ -63,11 +63,14 @@ private fun decode(bytes: ByteArray): Bitmap =
         decoder.setTargetSampleSize((maxOf(info.size.width, info.size.height) + MAX_EDGE - 1) / MAX_EDGE)
     }
 
-/** Rethrows any failure as IllegalStateException, which Binder passes to the caller, message included. */
+/**
+ * Rethrows any exception as IllegalStateException, which Binder passes to the caller, message
+ * included. An Error ends the process instead of leaving it, and ML Kit in it, broken for the next call.
+ */
 private inline fun <T> reportingFailures(block: () -> T): T =
     try {
         block()
-    } catch (e: Throwable) {
+    } catch (e: Exception) {
         throw IllegalStateException(describe(e))
     }
 
