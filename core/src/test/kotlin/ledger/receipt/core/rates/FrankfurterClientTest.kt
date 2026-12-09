@@ -59,11 +59,13 @@ class FrankfurterClientTest {
     fun acceptsTheRateOfAnEarlierWorkingDay() {
         ok(date = "2026-11-27")
         assertEquals(RateResult.Found(BigDecimal("1.0710")), lookup())
+        ok(date = "2026-11-24") // A week earlier is the limit.
+        assertEquals(RateResult.Found(BigDecimal("1.0710")), lookup())
     }
 
     @Test
     fun rejectsARateThatIsTooOldOrFromTheFuture() {
-        ok(date = "2026-11-24")
+        ok(date = "2026-11-23")
         assertEquals(RateResult.None, lookup())
         ok(date = "2026-12-02")
         assertEquals(RateResult.None, lookup())
