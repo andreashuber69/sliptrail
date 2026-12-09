@@ -47,8 +47,11 @@ internal class Row(val index: Int, val lines: List<OcrLine>, colonDecimals: Bool
      */
     fun amount(integers: Boolean): BigDecimal? {
         val last = tokens.amounts.lastOrNull { it.hasCents || integers } ?: return null
-        return last.value.takeIf { last.hasCents || endsRow.matches(text.substring(last.range.last + 1)) }
+        return last.value.takeIf { last.hasCents || endsRow(last) }
     }
+
+    /** Whether at most a currency sign or a tax class follows the amount on its row. */
+    fun endsRow(amount: Amount) = rowEnd.matches(text.substring(amount.range.last + 1))
 
     /**
      * An item's amount, for checking a total against the sum of the items above it. Discounts
@@ -64,7 +67,7 @@ internal class Row(val index: Int, val lines: List<OcrLine>, colonDecimals: Bool
 }
 
 // What may follow a whole-number amount at the end of a row: a currency sign or a tax class.
-private val endsRow = Regex("\\s*[\\p{L}€£]{0,3}[.:*-]?\\s*")
+private val rowEnd = Regex("\\s*[\\p{L}€£]{0,3}[.:*-]?\\s*")
 
 // "2 x 1,49" or "1,104 kg @ £0.86": a unit price. Without an amount after it, the item's amount is on another row.
 private val quantity = Regex("(?<=\\d|\\d ?(?:kg|g|l|st|stk|pcs|szt|ks|db)) ?[xX*×@] ?[€£]?\\d+[.,]\\d\\d(?!\\d)")
