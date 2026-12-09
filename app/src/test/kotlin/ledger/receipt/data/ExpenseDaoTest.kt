@@ -1,0 +1,170 @@
+package ledger.receipt.data
+
+import java.math.BigDecimal
+import java.time.LocalDate
+import java.time.LocalTime
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.test.runTest
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class ExpenseDaoTest {
+    private val db = testDatabase()
+    private val dao = db.expenses()
+    private val rate = BigDecimal("1.0710")
+
+    private suspend fun save(expense: Expense) = expense.copy(id = dao.insert(expense))
+
+    private fun Expense.edit() = ExpenseEdit(id, accountId, date, time, amountMinor, currency, comment)
+
+    @Test
+    fun storesEveryField() = runTest {
+        val account = db.newAccount()
+        val full = Expense(
+            accountId = account.id,
+            date = LocalDate.of(2026, 3, 29),
+            time = LocalTime.of(9, 5),
+            amountMinor = -1999,
+            currency = "CHF",
+            rate = BigDecimal("0.90"),
+            rateManual = true,
+            comment = "Lunch with Ä",
+            photoPath = "photos/1.jpg",
+            ocrText = "TOTAL CHF 19.99\n29.03.2026 09:05",
+        )
+        val minimal = expense(account)
+
+        assertEquals(full.copy(id = 1), save(full).also { assertEquals(it, dao.get(it.id)) })
+        assertEquals(minimal.copy(id = 2), save(minimal).also { assertEquals(it, dao.get(it.id)) })
+    }
+
+    @Test
+    fun listsAnAccountsExpensesNewestFirst() = runTest {
+        val cash = db.newAccount("Cash")
+        val card = db.newAccount("Card")
+        val oldest = save(expense(cash, LocalDate.of(2026, 11, 30)))
+        val noTime = save(expense(cash, LocalDate.of(2026, 12, 1)))
+        val morning = save(expense(cash, LocalDate.of(2026, 12, 1)).copy(time = LocalTime.of(9, 30)))
+        val evening = save(expense(cash, LocalDate.of(2026, 12, 1)).copy(time = LocalTime.of(18, 0)))
+        val sameAgain = save(expense(cash, LocalDate.of(2026, 12, 1)).copy(time = LocalTime.of(18, 0)))
+        save(expense(card))
+
+        assertEquals(listOf(sameAgain, evening, morning, noTime, oldest), dao.observeByAccount(cash.id).first())
+    }
+
+    @Test
+    fun observesASingleExpense() = runTest {
+        val saved = save(expense(db.newAccount()))
+        assertEquals(saved, dao.observe(saved.id).first())
+        dao.delete(saved.id)
+        assertNull(dao.observe(saved.id).first())
+    }
+
+    @Test
+    fun listsExpensesInAnotherCurrencyWithoutRateAsPending() = runTest {
+        val euro = db.newAccount("Euro", "EUR")
+        val franc = db.newAccount("Franc", "CHF")
+        val pending = save(expense(euro, currency = "CHF"))
+        val pendingLater = save(expense(franc, LocalDate.of(2026, 12, 2), "EUR"))
+        save(expense(euro))
+        save(expense(euro, currency = "CHF").copy(rate = rate))
+        save(expense(euro, currency = "CHF").copy(rate = rate, rateManual = true))
+
+        assertEquals(listOf(pending, pendingLater), dao.pendingRate())
+        assertTrue(pending.isRatePending("EUR"))
+        assertFalse(pending.isRatePending("CHF"))
+        assertFalse(pending.copy(rate = rate).isRatePending("EUR"))
+    }
+
+    @Test
+    fun storesAFetchedRateOnlyWhileTheExpenseIsUnchangedAndNotTyped() = runTest {
+        val account = db.newAccount()
+        val saved = save(expense(account, currency = "CHF"))
+
+        assertEquals(0, dao.setFetchedRate(saved.id, saved.date.plusDays(1), "CHF", rate))
+        assertEquals(0, dao.setFetchedRate(saved.id, saved.date, "GBP", rate))
+        assertNull(dao.get(saved.id)!!.rate)
+
+        assertEquals(1, dao.setFetchedRate(saved.id, saved.date, "CHF", rate))
+        assertEquals(saved.copy(rate = rate), dao.get(saved.id))
+
+        dao.setManualRate(saved.id, BigDecimal("1.1"))
+        assertEquals(0, dao.setFetchedRate(saved.id, saved.date, "CHF", rate))
+        assertEquals(saved.copy(rate = BigDecimal("1.1"), rateManual = true), dao.get(saved.id))
+    }
+
+    @Test
+    fun clearsATypedRateBackToPending() = runTest {
+        val saved = save(expense(db.newAccount(), currency = "CHF"))
+        dao.setManualRate(saved.id, rate)
+        dao.clearRate(saved.id)
+        assertEquals(saved, dao.get(saved.id))
+    }
+
+    @Test
+    fun editKeepsTheRateWhenOnlyAmountTimeOrCommentChange() = runTest {
+        val saved = save(expense(db.newAccount(), currency = "CHF").copy(photoPath = "p.jpg", ocrText = "text"))
+        dao.setFetchedRate(saved.id, saved.date, "CHF", rate)
+
+        val edit = saved.edit().copy(amountMinor = 99, time = LocalTime.NOON, comment = "fixed")
+        dao.update(edit)
+
+        val expected = saved.copy(amountMinor = 99, time = LocalTime.NOON, comment = "fixed", rate = rate)
+        assertEquals(expected, dao.get(saved.id))
+    }
+
+    @Test
+    fun editDropsAFetchedRateWhenTheDateChanges() = runTest {
+        val saved = save(expense(db.newAccount(), currency = "CHF"))
+        dao.setFetchedRate(saved.id, saved.date, "CHF", rate)
+
+        val newDate = saved.date.minusDays(3)
+        dao.update(saved.edit().copy(date = newDate))
+
+        assertEquals(saved.copy(date = newDate), dao.get(saved.id))
+    }
+
+    @Test
+    fun editKeepsATypedRateWhenTheDateChanges() = runTest {
+        val saved = save(expense(db.newAccount(), currency = "CHF"))
+        dao.setManualRate(saved.id, rate)
+
+        val newDate = saved.date.minusDays(3)
+        dao.update(saved.edit().copy(date = newDate))
+
+        assertEquals(saved.copy(date = newDate, rate = rate, rateManual = true), dao.get(saved.id))
+    }
+
+    @Test
+    fun editDropsAnyRateWhenTheCurrencyOrAccountChanges() = runTest {
+        val euro = db.newAccount("Euro", "EUR")
+        val other = db.newAccount("Other", "EUR")
+        val saved = save(expense(euro, currency = "CHF"))
+
+        dao.setManualRate(saved.id, rate)
+        dao.update(saved.edit().copy(currency = "GBP"))
+        assertEquals(saved.copy(currency = "GBP"), dao.get(saved.id))
+
+        dao.setManualRate(saved.id, rate)
+        dao.update(saved.edit().copy(currency = "GBP", accountId = other.id))
+        assertEquals(saved.copy(currency = "GBP", accountId = other.id), dao.get(saved.id))
+    }
+
+    @Test
+    fun editOfAMissingExpenseChangesNothing() = runTest {
+        val saved = save(expense(db.newAccount()))
+        dao.update(saved.edit().copy(id = saved.id + 1, comment = "ghost"))
+        assertEquals(listOf(saved), dao.observeByAccount(saved.accountId).first())
+    }
+
+    @Test
+    fun deletesAnExpense() = runTest {
+        val account = db.newAccount()
+        val keep = save(expense(account))
+        dao.delete(save(expense(account)).id)
+        assertEquals(listOf(keep), dao.observeByAccount(account.id).first())
+    }
+}
