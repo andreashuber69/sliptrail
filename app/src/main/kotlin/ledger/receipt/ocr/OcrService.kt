@@ -25,6 +25,7 @@ import java.util.concurrent.TimeUnit
 /**
  * Runs ML Kit text recognition in an isolated process (see the manifest), which can neither
  * reach the network nor open the app's files, so images arrive as file descriptors.
+ * It must never log recognized text: its warnings and errors end up in the shareable self-test report.
  */
 class OcrService : Service() {
     private val recognizerDelegate = lazy {
@@ -80,9 +81,12 @@ private inline fun <T> reportingFailures(block: () -> T): T =
     try {
         block()
     } catch (e: Throwable) {
-        throw IllegalStateException(
-            generateSequence(e) { it.cause }
-                .filter { it !is ExecutionException }
-                .joinToString(" <- ") { "${it.javaClass.simpleName}: ${it.message}" },
-        )
+        throw IllegalStateException(describe(e))
     }
+
+/** The cause chain of [e], and where its root cause was thrown. */
+private fun describe(e: Throwable): String {
+    val chain = generateSequence(e) { it.cause }.filter { it !is ExecutionException }.toList().ifEmpty { listOf(e) }
+    return chain.joinToString(" <- ") { "${it.javaClass.simpleName}: ${it.message}" } +
+        chain.last().stackTrace.take(6).joinToString("") { "\n  at $it" }
+}

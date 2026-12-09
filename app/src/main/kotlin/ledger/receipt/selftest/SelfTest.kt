@@ -1,6 +1,7 @@
 package ledger.receipt.selftest
 
 import android.app.ActivityManager
+import android.app.ApplicationExitInfo.REASON_CRASH_NATIVE
 import android.app.ApplicationExitInfo.REASON_OTHER
 import android.content.Context
 import android.net.Uri
@@ -71,11 +72,18 @@ class SelfTest(private val context: Context) {
     /** Describes how the OCR process died since [since], if it did, from the system's exit records. */
     private suspend fun ocrProcessDeath(since: Long): String? {
         delay(1_000) // The system records an exit shortly after the process dies.
-        return context.getSystemService(ActivityManager::class.java)
-            .getHistoricalProcessExitReasons(null, 0, 0)
-            // REASON_OTHER is the system stopping the process after the last unbind.
-            .firstOrNull { it.processName.endsWith(":ocr") && it.timestamp >= since && it.reason != REASON_OTHER }
-            ?.run { "the OCR process died: exit reason $reason, status $status, $description" }
+        return runCatching {
+            context.getSystemService(ActivityManager::class.java)
+                .getHistoricalProcessExitReasons(null, 0, 0)
+                // REASON_OTHER is the system stopping the process after the last unbind.
+                .firstOrNull { ":ocr" in it.processName && it.timestamp >= since && it.reason != REASON_OTHER }
+                ?.run {
+                    // The system keeps no tombstone for isolated (non-app) UIDs, so this only works
+                    // once OCR runs in an ordinary process.
+                    val tombstone = if (reason == REASON_CRASH_NATIVE) traceInputStream?.use { summarizeTombstone(it.readBytes()) } else null
+                    "the OCR process died: exit reason $reason, status $status, $description" + tombstone?.let { "\n$it" }.orEmpty()
+                }
+        }.getOrElse { "unreadable exit record: $it" }
     }
 
     private companion object {
