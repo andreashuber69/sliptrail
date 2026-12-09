@@ -1,6 +1,5 @@
 package ledger.receipt.core.parser
 
-import java.io.File
 import java.math.BigDecimal
 import java.time.LocalDate
 import java.time.LocalTime
@@ -10,33 +9,23 @@ import kotlin.test.assertTrue
 import kotlin.test.fail
 
 /**
- * Parses every receipt in `src/test/resources/receipts` and compares the result with its expected
- * fields. A fixture is a header of `field: value [CONFIDENCE]` lines (`-` for a field the parser
- * must leave empty), then `---`, then the receipt: drawn in text (`*.receipt`, see [drawReceipt])
- * or as OCR lines (`*.lines`, see [OcrLine.format]). Each is parsed again with its lines reversed
- * and shuffled, which must not change the result.
+ * Parses every receipt fixture (see [Fixture]) and compares the result with its expected fields.
+ * Each is parsed again with its lines reversed and shuffled, which must not change the result.
  */
 class FixtureTest {
     @Test
     fun fixturesParse() {
-        val files = File(javaClass.getResource("/receipts")!!.toURI()).listFiles()!!.sorted()
-        assertTrue(files.isNotEmpty())
-        val failures = files.flatMap { file -> check(file).map { "${file.name}: $it" } }
+        val fixtures = loadFixtures()
+        assertTrue(fixtures.isNotEmpty())
+        val failures = fixtures.flatMap { fixture -> check(fixture).map { "${fixture.name}: $it" } }
         if (failures.isNotEmpty()) {
-            fail("${failures.size} mismatches in ${files.size} fixtures:\n" + failures.joinToString("\n"))
+            fail("${failures.size} mismatches in ${fixtures.size} fixtures:\n" + failures.joinToString("\n"))
         }
     }
 
-    private fun check(file: File): List<String> {
-        val (header, body) = file.readText().split(Regex("\\n---\\n"), limit = 2)
-        val expected = header.lines().filter { it.isNotBlank() && !it.startsWith("#") }.associate { line ->
-            line.substringBefore(':').trim() to line.substringAfter(':').trim()
-        }
-        val lines = when (file.extension) {
-            "receipt" -> drawReceipt(body.trimEnd('\n').lines(), expected["skew"]?.toDouble() ?: 0.0, file.name.hashCode())
-            "lines" -> OcrLine.parse(body)
-            else -> return listOf("unknown fixture type")
-        }
+    private fun check(fixture: Fixture): List<String> {
+        val expected = fixture.expected
+        val lines = fixture.lines
         val result = parseReceipt(lines)
         val mismatches = mutableListOf<String>()
 
