@@ -2,11 +2,14 @@ package ledger.receipt.core.parser
 
 import java.math.BigDecimal
 
-/** One printed row of the receipt, with what its text says about it. */
-internal class Row(val index: Int, val lines: List<OcrLine>) {
+/**
+ * One printed row of the receipt, with what its text says about it. With [colonDecimals], "12:50"
+ * is an amount unless the row also has a date or a time label.
+ */
+internal class Row(val index: Int, val lines: List<OcrLine>, colonDecimals: Boolean = false) {
     val text = lines.joinToString("   ") { it.text }
     val normalized = normalize(text)
-    val tokens = tokenize(text)
+    val tokens = tokenize(text, timesAsAmounts = colonDecimals && normalized !in timeLabel)
 
     val isSubtotal = normalized in subtotal
     val isChange = normalized in change
@@ -31,6 +34,9 @@ internal class Row(val index: Int, val lines: List<OcrLine>) {
         labelsTotal && !isTax && !isCash && !isCard -> 2
         else -> 0
     }.let { if (tokens.amounts.count { a -> a.hasCents } >= 3) minOf(it, 1) else it }
+
+    /** Labelled as a total, subtotal or payment. */
+    val isMoneyRow get() = totalStrength > 0 || isSubtotal || isCash || isCard || isChange
 
     /** Has no label that says what its amount is. */
     val isUnlabelled = totalStrength == 0 && !isSubtotal && !isChange && !isCash && !isCard && !isTax && !isNotTotal
@@ -62,3 +68,13 @@ private val endsRow = Regex("\\s*[\\p{L}€£]{0,3}[.:*-]?\\s*")
 
 // "2 x 1,49" or "1,104 kg @ £0.86": a unit price. Without an amount after it, the item's amount is on another row.
 private val quantity = Regex("(?<=\\d|\\d ?(?:kg|g|l|st|stk|pcs|szt|ks|db)) ?[xX*×@] ?[€£]?\\d+[.,]\\d\\d(?!\\d)")
+
+/**
+ * Whether the receipt writes cents after a colon, as Swedish receipts may: a price such as "49:50"
+ * that can't be a time, or a total or payment row whose only number looks like a time.
+ */
+internal fun usesColonDecimals(rows: List<Row>) = rows.any { row ->
+    val tokens = row.tokens
+    tokens.amounts.any { it.colon } ||
+        row.isMoneyRow && tokens.dates.isEmpty() && tokens.times.isNotEmpty() && tokens.amounts.none { it.hasCents }
+}

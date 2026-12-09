@@ -7,8 +7,11 @@ import java.time.LocalTime
 /** A value read from a row's text, and where in the text it was. */
 internal class Found<T>(val value: T, val range: IntRange)
 
-/** An amount; [hasCents] is false for a bare integer such as a quantity or postcode. */
-internal class Amount(val value: BigDecimal, val hasCents: Boolean, val range: IntRange)
+/**
+ * An amount; [hasCents] is false for a bare integer such as a quantity or postcode. [colon] marks
+ * cents after a colon, as Swedish receipts may write 49:50.
+ */
+internal class Amount(val value: BigDecimal, val hasCents: Boolean, val range: IntRange, val colon: Boolean = false)
 
 /** The dates, times, percentages and amounts in one row's text. */
 internal class Tokens(
@@ -20,15 +23,17 @@ internal class Tokens(
 
 /**
  * Reads a row's dates and times first, then its percentages, then amounts from what's left, so
- * that "08.12.2026" or "10%" never count as amounts.
+ * that "08.12.2026" or "10%" never count as amounts. With [timesAsAmounts], a row without a date
+ * reads "12:50" as an amount instead of a time.
  */
-internal fun tokenize(text: String): Tokens {
+internal fun tokenize(text: String, timesAsAmounts: Boolean = false): Tokens {
     val rest = StringBuilder(text)
     fun mask(range: IntRange) = range.forEach { rest.setCharAt(it, ' ') }
 
     val dates = findDates(text).onEach { mask(it.range) }
     val dotTimes = dates.mapNotNull { dotTimeAfter(text, it.range.last + 1) }.onEach { mask(it.range) }
-    val times = findTimes(rest.toString()).onEach { mask(it.range) } + dotTimes
+    val colonTimes = if (timesAsAmounts && dates.isEmpty()) emptyList() else findTimes(rest.toString())
+    val times = colonTimes.onEach { mask(it.range) } + dotTimes
     val percents = percentRegex.findAll(rest.toString()).filter { plausible(it.groupValues[1]) }.toList()
     percents.forEach { mask(it.range) }
     return Tokens(dates, times, percents.isNotEmpty(), findAmounts(rest.toString()))
@@ -55,17 +60,18 @@ private fun plausible(s: String): Boolean {
     return real > 0 && s.count { it in "OoIl|" } <= real + 1
 }
 
+// Not part of a longer number such as "23:31:02" or "1.2.3".
 private val amountRegex = Regex(
-    "(?<![\\p{L}\\p{N}|.,'’])" +
+    "(?<![\\p{L}\\p{N}|.,'’:])" +
         "(-\\s?)?" + // 1: leading minus
         "($D{1,3}(?:[.,'’ ]$D{3})+|$D+)" + // 2: whole part, maybe grouped
-        "(?:[.,]($D{2})|([.,:])(?:--?|–))?" + // 3: cents, 4: "12,-" or "12:-"
-        "(-)?" + // 5: trailing minus
-        "(?![\\p{Ll}\\p{N}|]|[.,'’]$D)",
+        "(?:([.,:])($D{2})|([.,:])(?:--?|–))?" + // 3: decimal mark, 4: cents, 5: "12,-" or "12:-"
+        "(-)?" + // 6: trailing minus
+        "(?![\\p{Ll}\\p{N}|]|[.,'’:]$D)",
 )
 
 private fun findAmounts(text: String): List<Amount> = amountRegex.findAll(text).mapNotNull { m ->
-    val cents = m.groups[3]?.value
+    val cents = m.groups[4]?.value
     when {
         !plausible(m.value) -> null
         // "1,5l" is a volume, not an amount with a misread last digit.
@@ -73,8 +79,9 @@ private fun findAmounts(text: String): List<Amount> = amountRegex.findAll(text).
         else -> {
             val whole = fixDigits(m.groupValues[2]).filter(Char::isDigit)
             val value = BigDecimal(if (cents == null) whole else "$whole.${fixDigits(cents)}")
-            val negative = m.groups[1] != null || m.groups[5] != null
-            Amount(if (negative) value.negate() else value, cents != null || m.groups[4] != null, m.range)
+            val negative = m.groups[1] != null || m.groups[6] != null
+            val hasCents = cents != null || m.groups[5] != null
+            Amount(if (negative) value.negate() else value, hasCents, m.range, colon = m.groups[3]?.value == ":")
         }
     }
 }.toList()

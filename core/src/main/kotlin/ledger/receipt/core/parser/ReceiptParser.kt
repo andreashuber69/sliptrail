@@ -6,7 +6,10 @@ package ledger.receipt.core.parser
  * only if they happen to be on the same text line.
  */
 fun parseReceipt(lines: List<OcrLine>): ParsedReceipt {
-    val rows = layoutRows(lines).mapIndexed(::Row)
+    val layout = layoutRows(lines)
+    val rows = layout.mapIndexed(::Row).let { rows ->
+        if (usesColonDecimals(rows)) layout.mapIndexed { i, row -> Row(i, row, colonDecimals = true) } else rows
+    }
     val currency = findCurrency(rows)
     val date = findDate(rows)
     return ParsedReceipt(

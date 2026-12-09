@@ -34,6 +34,15 @@ class TokensTest {
     }
 
     @Test
+    fun readsColonCentsButNotTimestamps() {
+        assertEquals(money("49.50"), amounts("Att betala 49:50"))
+        assertEquals(money("12.50"), tokenize("Att betala 12:50", timesAsAmounts = true).amounts.map { it.value })
+        assertEquals(listOf(LocalTime.of(12, 50)), times("Att betala 12:50"))
+        assertEquals(emptyList(), tokenize("TSE 2026-12-08T23:31:02").amounts)
+        assertEquals(emptyList(), tokenize("Ende 23:31:62").amounts)
+    }
+
+    @Test
     fun wholeNumbersHaveNoCents() {
         val amounts = tokenize("Samtals 4.596 kr.").amounts
         assertEquals(listOf(BigDecimal("4596")), amounts.map { it.value })

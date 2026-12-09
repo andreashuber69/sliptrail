@@ -84,6 +84,36 @@ class ReceiptParserTest {
     }
 
     @Test
+    fun readsSwedishColonDecimals() {
+        val receipt = parse(
+            """
+            Kaffe 25:50
+            Kanelbulle 24:00
+            Att betala 49:50
+            Kort 49:50
+            2026-12-08 kl. 16:02
+            """,
+        )
+        assertEquals(BigDecimal("49.50"), receipt.total?.value)
+        assertEquals(Confidence.HIGH, receipt.total?.confidence)
+        assertEquals(LocalTime.of(16, 2), receipt.time?.value)
+    }
+
+    @Test
+    fun readsAColonTotalThatLooksLikeATime() {
+        val receipt = parse("Kaffe 12:50\nAtt betala 12:50\n2026-12-08 kl. 16:02")
+        assertEquals(BigDecimal("12.50"), receipt.total?.value)
+        assertEquals(LocalTime.of(16, 2), receipt.time?.value)
+    }
+
+    @Test
+    fun keepsTimesOnReceiptsWithoutColonDecimals() {
+        val receipt = parse("Brot 3,20\nSumme 3,20\nKasse 2 Zeit 14:37")
+        assertEquals(BigDecimal("3.20"), receipt.total?.value)
+        assertEquals(LocalTime.of(14, 37), receipt.time?.value)
+    }
+
+    @Test
     fun krWithoutNordicWordsLeavesTheCurrencyOpen() {
         assertNull(parse("Kaffe 25,00 kr\nTotal 25,00 kr").currency)
     }
