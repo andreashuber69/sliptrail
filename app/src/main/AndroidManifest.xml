@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <!-- For the exchange-rate lookup. OCR runs in the helper app, which has no network access. -->
+    <uses-permission android:name="android.permission.INTERNET" />
+
+    <!-- Binds the OCR helper app's service. The helper declares the same permission, so that either
+         app can be installed first; both must be signed with the same key. -->
+    <permission
+        android:name="ledger.receipt.permission.OCR"
+        android:protectionLevel="signature" />
+    <uses-permission android:name="ledger.receipt.permission.OCR" />
+
+    <queries>
+        <package android:name="ledger.receipt.ocr" />
+    </queries>
+
+    <application
+        android:allowBackup="false"
+        android:label="@string/app_name"
+        android:theme="@android:style/Theme.DeviceDefault.DayNight">
+        <activity
+            android:name=".MainActivity"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+    </application>
+
+</manifest>

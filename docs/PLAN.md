@@ -99,7 +99,8 @@ Next to it, a one-line `CLAUDE.md` holds just `@AGENTS.md`, because some Claude 
 ### Layout
 
 - `:core`: pure Kotlin/JVM, no Android. Receipt parser, currency detection, money and rate arithmetic, report model. Its tests run in seconds without the Android SDK.
-- `:app`: Android. Compose UI, Room, WorkManager, the isolated OCR service, PDF rendering, backup.
+- `:app`: Android. Compose UI, Room, WorkManager, PDF rendering, backup.
+- `:ocr`, `:ocr-api`: the OCR helper app without the INTERNET permission (package 0.3), and the AIDL interface it shares with `:app`.
 - `docs/PLAN.md`: this plan plus a status checklist. From Phase 0 on, the repo copy is the source of truth.
 - `scripts/setup-android-sdk.sh`: installs the Android SDK in a fresh workspace; every new session runs it once.
 - `.github/workflows/`: unit tests on every PR; a signed release APK for every `v*` tag.
@@ -127,7 +128,7 @@ The default branch is `main`. The empty repo still shows `develop`, so Phase 0 p
 ### Privacy
 
 - The only network request is the exchange-rate lookup (a date and currency codes). No analytics, crash reporting or other SDKs.
-- ML Kit runs only inside the isolated OCR process.
+- ML Kit runs only in the OCR helper app, which has no INTERNET permission.
 - Real receipt photos are never committed. Test fixtures hold text only, with names and long digit runs masked.
 
 ### Commands
@@ -253,12 +254,12 @@ The biggest unknown is whether ML Kit runs in an isolated process; Gate G0 settl
 
 The repo copy of this plan is the source of truth from Phase 0 on. The coordinator ticks items when their work is merged or their gate has passed.
 
-### Phase 0
+### Phase 0 (started 2026-12-08)
 
-- [ ] 0.1 Repo skeleton
-- [ ] 0.2 OCR isolation spike
-- [ ] 0.3 OCR helper app (only if G0 fails)
-- [ ] G0 passed
+- [x] 0.1 Repo skeleton
+- [x] 0.2 OCR isolation spike
+- [x] 0.3 OCR helper app (only if G0 fails)
+- [x] G0 passed (v0.0.1, 2026-12-09)
 
 ### Phase 1
 
