@@ -21,6 +21,11 @@ data class ExpenseEdit(
     val comment: String,
 )
 
+private const val PENDING_RATE =
+    "SELECT Expense.id, date, Expense.currency, Account.currency AS accountCurrency " +
+        "FROM Expense JOIN Account ON Account.id = accountId " +
+        "WHERE rate IS NULL AND Expense.currency <> Account.currency ORDER BY date, Expense.id"
+
 /** What a rate lookup needs: it converts [currency] to [accountCurrency] on [date]. */
 data class PendingRate(val id: Long, val date: LocalDate, val currency: String, val accountCurrency: String)
 
@@ -37,12 +42,12 @@ abstract class ExpenseDao {
     abstract suspend fun get(id: Long): Expense?
 
     /** Expenses in another currency than their account's that still wait for a rate, oldest first. */
-    @Query(
-        "SELECT Expense.id, date, Expense.currency, Account.currency AS accountCurrency " +
-            "FROM Expense JOIN Account ON Account.id = accountId " +
-            "WHERE rate IS NULL AND Expense.currency <> Account.currency ORDER BY date, Expense.id",
-    )
+    @Query(PENDING_RATE)
     abstract suspend fun pendingRate(): List<PendingRate>
+
+    /** [pendingRate] again whenever it changes. */
+    @Query(PENDING_RATE)
+    abstract fun observePendingRate(): Flow<List<PendingRate>>
 
     @Insert
     abstract suspend fun insert(expense: Expense): Long
@@ -61,6 +66,20 @@ abstract class ExpenseDao {
             accountCurrency(old.accountId) != accountCurrency(edit.accountId)
         if (converts || (old.date != edit.date && !old.rateManual)) clearRate(edit.id)
         updateFields(edit)
+    }
+
+    /**
+     * [update], then makes [typedRate] the rate. Null means that the user left the rate empty: a typed rate is
+     * dropped so that the next lookup replaces it, and a fetched rate stays.
+     */
+    @Transaction
+    open suspend fun updateWithRate(edit: ExpenseEdit, typedRate: BigDecimal?) {
+        update(edit)
+        if (typedRate != null) {
+            setManualRate(edit.id, typedRate)
+        } else if (get(edit.id)?.rateManual == true) {
+            clearRate(edit.id)
+        }
     }
 
     @Query("SELECT currency FROM Account WHERE id = :id")
