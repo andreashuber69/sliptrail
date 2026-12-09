@@ -4,6 +4,9 @@ import java.io.File
 import java.math.BigDecimal
 import java.time.LocalDate
 import java.util.UUID
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.withContext
 
 /** [filesDir] is what [Expense.photoPath] is relative to. */
 class ExpenseRepository(private val dao: ExpenseDao, private val filesDir: File) {
@@ -23,14 +26,16 @@ class ExpenseRepository(private val dao: ExpenseDao, private val filesDir: File)
     /**
      * Adds the expense with a copy of [photo] under a new UUID name, so that no name shows what the photo
      * is, and the copy stays out of the way of a failed insert: it is deleted again, and [photo] is left alone.
+     * Copy and insert run off the calling thread and are not cancellable: a caller that leaves meanwhile
+     * would otherwise delete the photo of an expense that is saved after all.
      */
-    suspend fun addWithPhoto(expense: Expense, photo: File): Long {
+    suspend fun addWithPhoto(expense: Expense, photo: File): Long = withContext(Dispatchers.IO + NonCancellable) {
         val path = "photos/${UUID.randomUUID()}.jpg"
         val copy = filesDir.resolve(path)
         filesDir.resolve("photos").mkdirs()
         photo.copyTo(copy)
         try {
-            return add(expense.copy(photoPath = path))
+            add(expense.copy(photoPath = path))
         } catch (e: Throwable) {
             copy.delete()
             throw e

@@ -3,7 +3,9 @@ package ledger.receipt.data
 import java.io.File
 import java.math.BigDecimal
 import java.nio.file.Files
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runTest
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -124,6 +126,19 @@ class ExpenseRepositoryTest {
         assertEquals(emptyList<String>(), File(filesDir, "photos").list()!!.toList())
         assertTrue(scan.exists())
         assertEquals(emptyList<Expense>(), repository.observeByAccount(account.id).first())
+    }
+
+    @Test
+    fun keepsTheExpenseAndItsPhotoWhenTheCallerLeavesMidway() = runTest {
+        val account = db.newAccount()
+        val scan = File(filesDir, "scan.jpg").apply { writeText("jpeg") }
+
+        val caller = launch(start = CoroutineStart.UNDISPATCHED) { repository.addWithPhoto(expense(account), scan) }
+        caller.cancel()
+        caller.join()
+
+        val saved = repository.observeByAccount(account.id).first().single()
+        assertEquals("jpeg", File(filesDir, saved.photoPath!!).readText())
     }
 
     @Test
