@@ -51,16 +51,20 @@ abstract class ExpenseDao {
     abstract suspend fun delete(id: Long)
 
     /**
-     * Saves an edit and drops a rate that no longer fits: always when the account or currency changed, and
-     * when the date changed unless the user typed the rate.
+     * Saves an edit and drops a rate that no longer fits: always when the receipt currency or the account's
+     * currency changed, and when the date changed unless the user typed the rate.
      */
     @Transaction
     open suspend fun update(edit: ExpenseEdit) {
         val old = get(edit.id) ?: return
-        val moved = old.accountId != edit.accountId || old.currency != edit.currency
-        if (moved || (old.date != edit.date && !old.rateManual)) clearRate(edit.id)
+        val converts = old.currency != edit.currency ||
+            accountCurrency(old.accountId) != accountCurrency(edit.accountId)
+        if (converts || (old.date != edit.date && !old.rateManual)) clearRate(edit.id)
         updateFields(edit)
     }
+
+    @Query("SELECT currency FROM Account WHERE id = :id")
+    protected abstract suspend fun accountCurrency(id: Long): String?
 
     @Update(entity = Expense::class)
     protected abstract suspend fun updateFields(edit: ExpenseEdit)

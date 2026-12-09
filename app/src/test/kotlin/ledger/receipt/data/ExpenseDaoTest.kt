@@ -157,18 +157,37 @@ class ExpenseDaoTest {
     }
 
     @Test
-    fun editDropsAnyRateWhenTheCurrencyOrAccountChanges() = runTest {
-        val euro = db.newAccount("Euro", "EUR")
-        val other = db.newAccount("Other", "EUR")
-        val saved = save(expense(euro, currency = "CHF"))
-
+    fun editDropsAnyRateWhenTheReceiptCurrencyChanges() = runTest {
+        val saved = save(expense(db.newAccount(), currency = "CHF"))
         dao.setManualRate(saved.id, rate)
+
         dao.update(saved.edit().copy(currency = "GBP"))
-        assertEquals(saved.copy(currency = "GBP"), dao.get(saved.id))
 
+        assertEquals(saved.copy(currency = "GBP"), dao.get(saved.id))
+    }
+
+    @Test
+    fun editDropsAnyRateWhenTheExpenseMovesToAnAccountOfAnotherCurrency() = runTest {
+        val euro = db.newAccount("Euro", "EUR")
+        val pound = db.newAccount("Pound", "GBP")
+        val saved = save(expense(euro, currency = "CHF"))
         dao.setManualRate(saved.id, rate)
-        dao.update(saved.edit().copy(currency = "GBP", accountId = other.id))
-        assertEquals(saved.copy(currency = "GBP", accountId = other.id), dao.get(saved.id))
+
+        dao.update(saved.edit().copy(accountId = pound.id))
+
+        assertEquals(saved.copy(accountId = pound.id), dao.get(saved.id))
+    }
+
+    @Test
+    fun editKeepsATypedRateWhenTheExpenseMovesToAnAccountOfTheSameCurrency() = runTest {
+        val first = db.newAccount("First", "EUR")
+        val second = db.newAccount("Second", "EUR")
+        val saved = save(expense(first, currency = "CHF"))
+        dao.setManualRate(saved.id, rate)
+
+        dao.update(saved.edit().copy(accountId = second.id))
+
+        assertEquals(saved.copy(accountId = second.id, rate = rate, rateManual = true), dao.get(saved.id))
     }
 
     @Test
