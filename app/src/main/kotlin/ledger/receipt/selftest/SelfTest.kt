@@ -4,9 +4,11 @@ import android.app.ActivityManager
 import android.app.ApplicationExitInfo.REASON_CRASH_NATIVE
 import android.app.ApplicationExitInfo.REASON_OTHER
 import android.content.Context
+import android.content.pm.PackageManager.PackageInfoFlags
 import android.net.Uri
 import android.os.ParcelFileDescriptor
 import android.os.SystemClock
+import ledger.receipt.ocr.IOcrService
 import ledger.receipt.ocr.withOcrService
 import java.io.File
 import java.net.Socket
@@ -20,9 +22,11 @@ data class Outcome(val passed: Boolean, val summary: String, val text: String = 
 
 /** Checks that OCR works in the isolated process and that this process can't reach the network. */
 class SelfTest(private val context: Context) {
-    suspend fun process() = outcome {
-        val (name, isolated) = withOcrService(context) { it.processName() to it.isIsolated() }
-        Outcome(isolated, "$name is ${if (isolated) "isolated" else "NOT isolated"}")
+    /** Passes if the helper can be bound at all, since [withOcrService] refuses one it can't trust. */
+    suspend fun helper() = outcome {
+        val name = withOcrService(context) { it.processName() }
+        val version = context.packageManager.getPackageInfo(IOcrService.PACKAGE, PackageInfoFlags.of(0)).versionName
+        Outcome(true, "OCR runs in $name $version, which has this app's signing key and no INTERNET permission")
     }
 
     suspend fun network() = outcome {

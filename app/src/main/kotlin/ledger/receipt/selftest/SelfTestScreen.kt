@@ -35,11 +35,11 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.launch
 
-private const val PROCESS = "OCR process is isolated"
+private const val HELPER = "OCR runs in the helper app"
 private const val NETWORK = "OCR process can't connect"
 private const val SAMPLE = "OCR of the bundled sample"
 private const val PHOTO = "OCR of a picked photo"
-private val CHECKS = listOf(PROCESS, NETWORK, SAMPLE, PHOTO)
+private val CHECKS = listOf(HELPER, NETWORK, SAMPLE, PHOTO)
 
 /** The isolation self-test for Gate G0: runs on start, then on demand. */
 @Composable
@@ -59,7 +59,7 @@ fun SelfTestScreen() {
         running = false
     }
 
-    suspend fun runAll() = runChecks(PROCESS to test::process, NETWORK to test::network, SAMPLE to test::sample)
+    suspend fun runAll() = runChecks(HELPER to test::helper, NETWORK to test::network, SAMPLE to test::sample)
     val pickPhoto = rememberLauncherForActivityResult(PickVisualMedia()) { uri ->
         if (uri != null) scope.launch { runChecks(PHOTO to { test.photo(uri) }) }
     }

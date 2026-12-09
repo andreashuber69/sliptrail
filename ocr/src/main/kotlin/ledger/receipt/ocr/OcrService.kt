@@ -7,7 +7,6 @@ import android.graphics.Bitmap
 import android.graphics.ImageDecoder
 import android.os.IBinder
 import android.os.ParcelFileDescriptor
-import android.os.Process
 import com.google.android.gms.tasks.Tasks
 import com.google.mlkit.vision.common.InputImage
 import com.google.mlkit.vision.text.TextRecognition
@@ -35,8 +34,6 @@ class OcrService : Service() {
         }
 
         override fun processName(): String = Application.getProcessName()
-
-        override fun isIsolated() = Process.isIsolated()
 
         override fun connectionError(): String? =
             try {
