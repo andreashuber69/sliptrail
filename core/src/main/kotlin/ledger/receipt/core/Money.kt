@@ -17,5 +17,5 @@ fun toMinorUnits(amount: BigDecimal, currency: String): Long? {
     } catch (_: ArithmeticException) {
         return null
     }
-    return if (minor.signum() > 0 && minor.bitLength() < Long.SIZE) minor.toLong() else null
+    return if (minor.signum() > 0 && minor.bitLength() < Long.SIZE_BITS) minor.toLong() else null
 }
