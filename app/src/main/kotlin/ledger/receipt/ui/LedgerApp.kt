@@ -5,6 +5,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import java.io.Serializable
 import ledger.receipt.LedgerApplication
@@ -25,25 +26,33 @@ sealed interface Route : Serializable {
 @Composable
 fun LedgerApp(app: LedgerApplication) {
     var stack by rememberSaveable { mutableStateOf<List<Route>>(listOf(Route.Accounts)) }
+    // Keeps the state (scroll position, typed text) of the screens below the top one until they are popped.
+    val states = rememberSaveableStateHolder()
     val open = { route: Route -> stack = stack + route }
-    val back = { stack = stack.dropLast(1) }
+    val back = {
+        states.removeState(stack.last())
+        stack = stack.dropLast(1)
+    }
     BackHandler(enabled = stack.size > 1, onBack = back)
 
-    when (val route = stack.last()) {
-        is Route.Accounts -> AccountsScreen(
-            app.accounts,
-            onOpen = { open(Route.Expenses(it)) },
-            onSelfTest = { open(Route.SelfTest) },
-        )
-        is Route.Expenses -> ExpenseListScreen(
-            app.accounts,
-            app.expenses,
-            route.accountId,
-            onBack = back,
-            onOpen = { open(Route.Edit(route.accountId, it)) },
-            onAdd = { open(Route.Edit(route.accountId, null)) },
-        )
-        is Route.Edit -> ExpenseEditScreen(app.accounts, app.expenses, route.accountId, route.expenseId, onBack = back)
-        is Route.SelfTest -> SelfTestScreen()
+    val route = stack.last()
+    states.SaveableStateProvider(route) {
+        when (route) {
+            is Route.Accounts -> AccountsScreen(
+                app.accounts,
+                onOpen = { open(Route.Expenses(it)) },
+                onSelfTest = { open(Route.SelfTest) },
+            )
+            is Route.Expenses -> ExpenseListScreen(
+                app.accounts,
+                app.expenses,
+                route.accountId,
+                onBack = back,
+                onOpen = { open(Route.Edit(route.accountId, it)) },
+                onAdd = { open(Route.Edit(route.accountId, null)) },
+            )
+            is Route.Edit -> ExpenseEditScreen(app.accounts, app.expenses, route.accountId, route.expenseId, onBack = back)
+            is Route.SelfTest -> SelfTestScreen()
+        }
     }
 }
