@@ -258,8 +258,8 @@ The repo copy of this plan is the source of truth from Phase 0 on. The coordinat
 
 - [x] 0.1 Repo skeleton
 - [x] 0.2 OCR isolation spike
-- [ ] 0.3 OCR helper app (only if G0 fails)
-- [ ] G0 passed
+- [x] 0.3 OCR helper app (only if G0 fails)
+- [x] G0 passed (v0.0.1, 2026-12-09)
 
 ### Phase 1
 
