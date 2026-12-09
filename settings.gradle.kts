@@ -16,4 +16,4 @@ dependencyResolutionManagement {
     }
 }
 
-include(":app", ":core", ":ocr-api")
+include(":app", ":core", ":ocr", ":ocr-api")
