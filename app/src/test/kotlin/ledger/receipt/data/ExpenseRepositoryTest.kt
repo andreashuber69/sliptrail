@@ -23,7 +23,7 @@ class ExpenseRepositoryTest {
         val edited = saved.copy(amountMinor = 500, currency = "CHF", comment = "tea")
         assertEquals(edited, repository.observe(id).first())
         assertEquals(listOf(edited), repository.observeByAccount(account.id).first())
-        assertEquals(listOf(edited), repository.pendingRate())
+        assertEquals(listOf(PendingRate(id, saved.date, "CHF", "EUR")), repository.pendingRate())
     }
 
     @Test

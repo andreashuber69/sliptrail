@@ -73,7 +73,11 @@ class ExpenseDaoTest {
         save(expense(euro, currency = "CHF").copy(rate = rate))
         save(expense(euro, currency = "CHF").copy(rate = rate, rateManual = true))
 
-        assertEquals(listOf(pending, pendingLater), dao.pendingRate())
+        val expected = listOf(
+            PendingRate(pending.id, pending.date, "CHF", "EUR"),
+            PendingRate(pendingLater.id, pendingLater.date, "EUR", "CHF"),
+        )
+        assertEquals(expected, dao.pendingRate())
         assertTrue(pending.isRatePending("EUR"))
         assertFalse(pending.isRatePending("CHF"))
         assertFalse(pending.copy(rate = rate).isRatePending("EUR"))
