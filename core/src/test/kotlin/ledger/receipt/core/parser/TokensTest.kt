@@ -90,11 +90,28 @@ class TokensTest {
         val day = LocalDate.of(2026, 12, 8)
         val formats = listOf(
             "08.12.2026", "8. 12. 2026", "08/12/26", "08-12-2026", "08.12.2026.", "2026-12-08", "2026.12.08.",
-            "08 Dec 2026", "8. Dezember 2026", "8 déc. 2026",
+            "08 Dec 2026", "8. Dezember 2026", "8 déc. 2026", "December 08, 2026", "Dec. 8 2026", "Dec 8th, 2026",
         )
         for (text in formats) {
             assertEquals(listOf(day), dates("Datum $text"), text)
         }
+    }
+
+    @Test
+    fun aStreetNamedLikeAMonthBeforeAPostcodeIsNoDate() {
+        // Postcodes of 2000 to 2099 look like years, and "Mar", "Mai" or "Meir" begin like months.
+        for (text in listOf("Marktweg 12, 2000 Neuchâtel", "Grote Markt 1, 2000 Antwerpen", "Meir 12, 2000 Antwerpen", "Decimus 5 2012")) {
+            assertEquals(emptyList(), dates(text), text)
+        }
+    }
+
+    @Test
+    fun aMonthNameBeforeTheDayNeedsAFourDigitYear() {
+        assertEquals(emptyList(), dates("Dec 12 26"))
+        assertEquals(emptyList(), dates("Total 12, 2026"))
+        assertEquals(listOf(LocalDate.of(2026, 12, 9)), dates("December 09, 2026 23:50:44 CET"))
+        assertEquals(listOf(LocalDate.of(2026, 9, 8)), dates("SEPT 8, 2026"))
+        assertEquals(emptyList(), amounts("December 09, 2026 23:50:44 CET"))
     }
 
     @Test

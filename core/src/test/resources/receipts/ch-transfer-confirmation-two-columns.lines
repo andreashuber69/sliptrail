@@ -1,0 +1,47 @@
+# Switzerland, money transfer confirmation in two columns: the details on the left, the fees and the
+# exchange rate on the right, CHF sent and EUR received. Each amount is printed under its label, and
+# the amount sent shares its row with a fee. The total is the amount sent, 838.06 CHF, the largest
+# amount in the receipt's currency; "Total 2.37" is the fees' total. A guess, since the receipt names
+# neither. From misread report #28, with the month names restored: the report masked them, as the
+# parser did not read "December 09, 2026" as a date then.
+date: 2026-12-09 HIGH
+time: 23:50:44 LOW
+total: 838.06 LOW
+currency: CHF LOW
+---
+365 221 583 339 0.0|XXXx
+221 623 800 681 -0.553902|Xxxxxxxx xxxxxxxxxxxx
+227 801 537 838 0.0|Xxxxxxxx xxxxxxx
+240 842 860 905 -1.507771|December 09, 2026 23:50:44 XXX
+228 994 380 1027 0.0|Xxxx xxx
+228 1042 592 1087 -1.3766309|December 09, 2026
+225 1173 452 1216 -0.8021117|Xxxxxxxxxx
+225 1230 414 1265 -0.82580346|p*******
+218 1481 541 1528 0.0|Xxxx xxxxxxx
+214 1647 321 1677 0.0|Xxxx
+213 1696 748 1736 -0.6486484|Xxxxxxx Xxxxxx Xxxxx Xxxxx
+210 2065 710 2116 0.0|Xxxxxxxx xxxxxxxx
+208 2218 1060 2272 -1.1945106|Amount xxxx xx Xxxxxxx Xxxxxx Xxxxx Xxxxx
+209 2287 438 2326 -1.5255312|838.06 CHF
+206 2531 563 2573 -1.3292332|Amount xxxxxxxxx
+207 2590 436 2631 -2.1984315|835.69 CHF
+207 2708 884 2764 -1.5732143|Total to Xxxxxxxxx Xxxxxxxx Xxxxxxx
+206 2776 435 2820 -2.5590935|899.00 EUR
+1327 780 1463 816 -0.54557645|Xxxxxx
+208 3523 716 3590 -3.8011515|Xxxx xxxx? Xxxxx xxxx.xxx/xxxx
+1327 824 1956 880 -1.0258831|December 09, 2026 23:50:53 XXX
+1325 968 1482 1006 0.58484066|Xxxxxxxx
+1325 1024 1583 1062 -1.2463771|#**********
+1323 1634 1473 1665 0.0|Xxxxxxx
+1324 1687 1482 1722 -0.7533397|Xxxxxxxx
+1323 1741 1637 1781 -0.57879615|Xxxxxxxxxx, 8606
+1324 1800 1535 1833 -0.51432854|Xxxxxxxxxxx
+1322 2210 1567 2247 -0.88399|Xxxxxxxx xxxx
+1322 2264 1710 2303 -0.9183095|Xxxxxxxxxx 2.37 CHF
+1322 2380 1595 2417 -1.0940228|Total 2.37 CHF
+1322 2515 1588 2553 0.0|Xxxxxxxx xxxx
+1342 2563 1685 2609 -0.7446076|1 CHF = 1.0758 EUR
+211 3319 2389 3383 -0.7308705|Xxxx Xxxxxxxx Xxxxxxx, xxxxxxx xx Xxxx, xx xxx Xxxxxxxxxx Xxxxxxxxxx Xxxxx Xxxxxxxxxxx xxxxx xxxx xxxxxxxxx xxxxxx 900507 xxxx xxx K
+209 3372 2401 3423 0.0|xxxxxxxxx Xxxxxxxxx (XXX), Xxxx Xxxxxxxx Xxxxxxx is xxxxxxxxxx xx Xxxxxxx xxx Xxxxx xxxx Xxxxxxxxx Xxxxx xxxxx xxxx xxxxxx
+208 3418 1168 3489 -1.9590328|*******. Xxx: +44 (0) 203 6950 999 xxxxx://xxx.xxxx.xxx
+2433 3539 2600 3584 2.47134|Xxxx 1 xx 2
