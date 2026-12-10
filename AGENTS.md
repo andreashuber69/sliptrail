@@ -28,6 +28,7 @@ receipt-ledger is a personal Android app that scans paper receipts, reads date, 
 - Formatting, comments, docs and behaviour-neutral refactors go in commits of their own, separate from functional changes.
 - Merge with rebase or merge commits, never squash, so the small commits survive.
 - PR descriptions are a short summary; nothing the diff already shows.
+- A PR into `phase-N` names the issue it fixes as `Refs #N`, because closing keywords only act on a merge into `main`. The `phase-N` -> `main` PR lists `Closes #N` for every issue the phase fixed.
 
 ## Privacy
 
