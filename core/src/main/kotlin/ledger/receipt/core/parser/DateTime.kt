@@ -16,16 +16,19 @@ internal class Located<T>(val field: Field<T>, val row: Row)
  * date next to a time or a "Datum" label wins, then the latest, since an invoice lists the days of
  * a stay or an order before its own date. A date that may have lost a digit is only a guess, unless
  * another row shows the same date plainly. So is the pick when a better placed date was dropped as
- * future, or when every date is in the future. The other dates found are the field's alternatives,
- * best first.
+ * future, or when every date is in the future. A year that lost its last digit stands for the
+ * latest year that isn't in the future, but counts only if that is within the last twelve months,
+ * and is only a guess, too. Of dates placed alike a plain one beats it, since a printed year is
+ * evidence and a cut-off's is a guess. The other dates found are the field's alternatives, best first.
  */
 internal fun findDate(rows: List<Row>, today: LocalDate): Located<LocalDate>? {
+    val limit = today.plusDays(1)
     val all = rows.filter { it.normalized !in otherDate }.flatMap { row ->
         val score = (if (row.tokens.times.isNotEmpty()) 2 else 0) + (if (row.normalized in dateLabel) 1 else 0)
-        row.tokens.dates.map { Scored(it.value, row, score, it.suspect) }
+        row.tokens.dates.mapNotNull { found -> found.on(limit)?.let { Scored(it, row, score, found.doubt) } }
     }
-    val (past, future) = all.partition { it.value <= today.plusDays(1) }
-    val order = compareByDescending<Scored<LocalDate>> { it.score }.thenByDescending { it.value }
+    val (past, future) = all.partition { it.value <= limit }
+    val order = compareByDescending<Scored<LocalDate>> { it.score }.thenBy { it.doubt == CUT_OFF }.thenByDescending { it.value }
     val found = pick(past.ifEmpty { all }, order, "date", "latest") ?: return null
     return when {
         past.isEmpty() -> found.reasoned(LOW, "every date on the receipt is in the future")
@@ -35,6 +38,13 @@ internal fun findDate(rows: List<Row>, today: LocalDate): Located<LocalDate>? {
         else -> found
     }
 }
+
+/**
+ * The date; for a cut-off year, the latest of its options up to [limit] if that is less than a year before it, since
+ * another decade is more likely an ID or a price than a year that faded from print, and none otherwise.
+ */
+private fun Found<LocalDate>.on(limit: LocalDate) =
+    if (doubt != CUT_OFF) value else options.lastOrNull { it <= limit }?.takeIf { it >= limit.minusYears(1) }
 
 private fun <T> Located<T>.reasoned(confidence: Confidence, reason: String) =
     Located(field.copy(confidence = confidence, evidence = Evidence(field.evidence.lines, reason)), row)
@@ -51,7 +61,7 @@ internal fun findTime(rows: List<Row>, date: Located<LocalDate>?): Field<LocalTi
     return pick(candidates, compareByDescending<Scored<LocalTime>> { it.score }.thenBy { it.value }, "time", "earliest")?.field
 }
 
-private class Scored<T>(val value: T, val row: Row, val score: Int, val suspect: Boolean = false)
+private class Scored<T>(val value: T, val row: Row, val score: Int, val doubt: String? = null)
 
 /** The best of [candidates] by [order]; when no placement separates it from the next, it is [tie], such as "earliest", of the rest. */
 private fun <T> pick(candidates: List<Scored<T>>, order: Comparator<Scored<T>>, what: String, tie: String): Located<T>? {
@@ -60,9 +70,10 @@ private fun <T> pick(candidates: List<Scored<T>>, order: Comparator<Scored<T>>, 
     val rival = ranked.firstOrNull { it.value != best.value }
     val distinct = ranked.map { it.value }.distinct().size
     val (confidence, reason) = when {
-        best.suspect && ranked.none { it.value == best.value && !it.suspect } -> LOW to "a digit may be missing: the $what's day has a leading zero, its month doesn't"
+        best.doubt != null && ranked.none { it.value == best.value && it.doubt == null } -> LOW to best.doubt
         rival == null -> HIGH to "the receipt's only $what"
         rival.score < best.score -> MEDIUM to "best placed of $distinct different ${what}s"
+        rival.doubt == CUT_OFF -> LOW to "another date's year may be cut off"
         else -> LOW to "$tie of $distinct different ${what}s"
     }
     val alternatives = ranked.map { it.value }.distinct().drop(1)

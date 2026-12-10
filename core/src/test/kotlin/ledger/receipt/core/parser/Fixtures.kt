@@ -11,7 +11,10 @@ import java.time.LocalDate
 /** The day that tests parse on, so that no result depends on the clock. */
 internal val testToday: LocalDate = LocalDate.of(2030, 1, 1)
 
-class Fixture(val name: String, val expected: Map<String, String>, val lines: List<OcrLine>)
+class Fixture(val name: String, val expected: Map<String, String>, val lines: List<OcrLine>) {
+    /** The day to parse on: the header's `today:`, for a result that depends on it, else [testToday]. */
+    val today: LocalDate = expected["today"]?.let(LocalDate::parse) ?: testToday
+}
 
 fun loadFixtures(): List<Fixture> = File(Fixture::class.java.getResource("/receipts")!!.toURI()).listFiles()!!.sorted().map { file ->
     val (header, body) = file.readText().split(Regex("\\n---\\n"), limit = 2)

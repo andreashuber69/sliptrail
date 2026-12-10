@@ -26,7 +26,7 @@ class FixtureTest {
     private fun check(fixture: Fixture): List<String> {
         val expected = fixture.expected
         val lines = fixture.lines
-        val result = parseReceipt(lines, testToday)
+        val result = parseReceipt(lines, fixture.today)
         val mismatches = mutableListOf<String>()
 
         fun <T> compare(name: String, field: Field<T>?, read: (String) -> T, same: (T, T) -> Boolean = { a, b -> a == b }) {
@@ -52,7 +52,7 @@ class FixtureTest {
 
         val orders = listOf("reversed" to lines.reversed()) + (1..3).map { "shuffle $it" to lines.shuffled(Random(it)) }
         for ((name, order) in orders) {
-            val other = summary(parseReceipt(order, testToday))
+            val other = summary(parseReceipt(order, fixture.today))
             if (other != summary(result)) mismatches += "$name order gives $other instead of ${summary(result)}"
         }
         return mismatches
