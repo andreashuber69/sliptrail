@@ -13,8 +13,9 @@ import ledger.receipt.core.parser.Confidence.MEDIUM
  * a second total row), then the clearer label, then the lower row. Without a labelled row, it
  * falls back to the payments, then to the largest amount. On a receipt that also shows amounts in
  * another currency than [currency], as a transfer or conversion does, only those in [currency]
- * count, and of those that nothing confirms the largest comes before the lower row, since fees and
- * conversions make the amounts that follow the first smaller.
+ * count, and of those that nothing confirms (one item doesn't: a fee total matches its fee) the
+ * largest comes before the lower row, since fees and conversions make the amounts that follow the
+ * first smaller.
  */
 internal fun findTotal(rows: List<Row>, currency: String?): Field<BigDecimal>? {
     val total = readTotal(rows, currency) ?: return null
@@ -57,17 +58,19 @@ private fun readTotal(rows: List<Row>, currency: String?): Field<BigDecimal>? {
         if (subtotals.any { it same c.amount }) add("subtotal")
         val items = rows.take(c.row.index).filter { it.index !in underLabels }.mapNotNull { it.itemAmount(integers) }
         if (items.isNotEmpty() && items.fold(BigDecimal.ZERO, BigDecimal::add) same c.amount) {
-            add("sum of ${items.size} item${if (items.size == 1) "" else "s"}")
+            add(if (items.size == 1) ONE_ITEM else "sum of ${items.size} items")
         }
         if (candidates.any { it.row != c.row && it.amount same c.amount }) add("second total row")
     }
 
+    // On a receipt in several currencies a fee total matches its one fee, so one item confirms nothing there.
+    fun ranks(confirmedBy: List<String>) = confirmedBy.any { others.isEmpty() || it != ONE_ITEM }
     val ranked = candidates.map { it to confirmations(it) }.sortedWith(
-        compareByDescending<Pair<Candidate, List<String>>> { it.second.isNotEmpty() }
+        compareByDescending<Pair<Candidate, List<String>>> { ranks(it.second) }
             .thenByDescending { it.first.strength }
             // Only reached for candidates that are both confirmed or both not.
             .thenComparator { a, b ->
-                if (others.isEmpty() || a.second.isNotEmpty()) b.first.row.index - a.first.row.index
+                if (others.isEmpty() || ranks(a.second)) b.first.row.index - a.first.row.index
                 else b.first.amount.compareTo(a.first.amount)
             },
     )
@@ -97,6 +100,8 @@ private fun readTotal(rows: List<Row>, currency: String?): Field<BigDecimal>? {
         ?: fallback(cardRow, card.lastOrNull(), MEDIUM, "card payment")
         ?: fallback(largest?.first, largest?.second, LOW, "largest amount")
 }
+
+private const val ONE_ITEM = "sum of 1 item"
 
 /** A total-labelled row and its amount, which may be on the next row. */
 private class Candidate(val rows: List<Row>, val amount: BigDecimal, val strength: Int) {

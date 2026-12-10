@@ -401,6 +401,21 @@ class ReceiptParserTest {
     }
 
     @Test
+    fun aFeeTotalIsNoTotalEvenWhenItsColumnIsShiftedAgainstTheOther() {
+        // The transfer above with the fees a line lower: "Total 2.37" matches its one fee, which proves nothing.
+        val receipt = parseReceipt(
+            listOf(
+                at("Amount sent", 100, 100), at("838.06 CHF", 100, 160),
+                at("Fee 2.37 CHF", 700, 216), at("Total 2.37 CHF", 700, 296),
+                at("Amount converted", 100, 360), at("835.69 CHF", 100, 420),
+                at("Total to recipient", 100, 520), at("899.00 EUR", 100, 580),
+            ),
+        )
+        assertEquals(BigDecimal("838.06"), receipt.total?.value)
+        assertEquals(Confidence.LOW, receipt.total?.confidence)
+    }
+
+    @Test
     fun anAmountAwayFromTheLabelsEdgeIsNotUnderTheLabel() {
         val receipt = parseReceipt(listOf(at("Total", 100, 100), at("Bread", 100, 160), at("12.50", 700, 160), at("4.00", 700, 220)))
         assertEquals("no total row; largest amount", receipt.total?.evidence?.reason)
