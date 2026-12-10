@@ -126,6 +126,19 @@ class ReceiptParserTest {
     }
 
     @Test
+    fun aPlainDateBeatsAYearThatLostItsLastDigit() {
+        val today = LocalDate.of(2026, 12, 10)
+        // The cut-off would be 2026-12-01, the later date, but the printed year is evidence and its guess isn't.
+        val date = parse("28.11.2026\nCharge 1.12.202", today).date
+        assertEquals(LocalDate.of(2026, 11, 28), date?.value)
+        assertEquals(Confidence.LOW, date?.confidence)
+        assertEquals("another date's year may be cut off", date?.evidence?.reason)
+        assertEquals(listOf(LocalDate.of(2026, 12, 1)), date?.alternatives)
+        // With no plain date it is the pick, and the latest of two such dates wins.
+        assertEquals(LocalDate.of(2026, 12, 1), parse("Charge 1.12.202\n28.11.202", today).date?.value)
+    }
+
+    @Test
     fun aYearThatLostItsLastDigitMustBeFromTheLastTwelveMonths() {
         val today = LocalDate.of(2026, 12, 10)
         // IDs and prices of other decades: "02-12-205", "2.10.201", "1.5.200 g".

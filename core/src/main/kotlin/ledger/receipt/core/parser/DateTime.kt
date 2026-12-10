@@ -18,7 +18,8 @@ internal class Located<T>(val field: Field<T>, val row: Row)
  * another row shows the same date plainly. So is the pick when a better placed date was dropped as
  * future, or when every date is in the future. A year that lost its last digit stands for the
  * latest year that isn't in the future, but counts only if that is within the last twelve months,
- * and is only a guess, too. The other dates found are the field's alternatives, best first.
+ * and is only a guess, too. Of dates placed alike a plain one beats it, since a printed year is
+ * evidence and a cut-off's is a guess. The other dates found are the field's alternatives, best first.
  */
 internal fun findDate(rows: List<Row>, today: LocalDate): Located<LocalDate>? {
     val limit = today.plusDays(1)
@@ -27,7 +28,7 @@ internal fun findDate(rows: List<Row>, today: LocalDate): Located<LocalDate>? {
         row.tokens.dates.mapNotNull { found -> found.on(limit)?.let { Scored(it, row, score, found.doubt) } }
     }
     val (past, future) = all.partition { it.value <= limit }
-    val order = compareByDescending<Scored<LocalDate>> { it.score }.thenByDescending { it.value }
+    val order = compareByDescending<Scored<LocalDate>> { it.score }.thenBy { it.doubt == CUT_OFF }.thenByDescending { it.value }
     val found = pick(past.ifEmpty { all }, order, "date", "latest") ?: return null
     return when {
         past.isEmpty() -> found.reasoned(LOW, "every date on the receipt is in the future")
@@ -72,6 +73,7 @@ private fun <T> pick(candidates: List<Scored<T>>, order: Comparator<Scored<T>>, 
         best.doubt != null && ranked.none { it.value == best.value && it.doubt == null } -> LOW to best.doubt
         rival == null -> HIGH to "the receipt's only $what"
         rival.score < best.score -> MEDIUM to "best placed of $distinct different ${what}s"
+        rival.doubt == CUT_OFF -> LOW to "another date's year may be cut off"
         else -> LOW to "$tie of $distinct different ${what}s"
     }
     val alternatives = ranked.map { it.value }.distinct().drop(1)
