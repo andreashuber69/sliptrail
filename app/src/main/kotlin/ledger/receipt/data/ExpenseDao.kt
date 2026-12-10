@@ -9,6 +9,7 @@ import java.math.BigDecimal
 import java.time.LocalDate
 import java.time.LocalTime
 import kotlinx.coroutines.flow.Flow
+import ledger.receipt.core.Share
 
 /** The fields an edit may change; the rate fields follow from them, see [ExpenseDao.update]. */
 data class ExpenseEdit(
@@ -18,6 +19,7 @@ data class ExpenseEdit(
     val time: LocalTime?,
     val amountMinor: Long,
     val currency: String,
+    val share: Share,
     val comment: String,
 )
 

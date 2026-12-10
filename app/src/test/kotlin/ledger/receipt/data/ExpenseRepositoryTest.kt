@@ -7,6 +7,7 @@ import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runTest
+import ledger.receipt.core.Share
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -29,7 +30,7 @@ class ExpenseRepositoryTest {
         val id = repository.add(expense(account))
         val saved = repository.get(id)!!
 
-        repository.update(ExpenseEdit(id, account.id, saved.date, null, 500, "CHF", "tea"))
+        repository.update(ExpenseEdit(id, account.id, saved.date, null, 500, "CHF", Share.ALL, "tea"))
 
         val edited = saved.copy(amountMinor = 500, currency = "CHF", comment = "tea")
         assertEquals(edited, repository.observe(id).first())
@@ -44,7 +45,7 @@ class ExpenseRepositoryTest {
         val id = repository.add(expense(account))
         val saved = repository.get(id)!!
         assertFailsWith<IllegalArgumentException> {
-            repository.update(ExpenseEdit(id, account.id, saved.date, null, 1, "chf", ""))
+            repository.update(ExpenseEdit(id, account.id, saved.date, null, 1, "chf", Share.ALL, ""))
         }
         assertEquals(saved, repository.get(id))
     }
@@ -64,7 +65,7 @@ class ExpenseRepositoryTest {
     fun rejectsATypedRateThatIsNotPositiveOnEdit() = runTest {
         val account = db.newAccount()
         val saved = repository.get(repository.add(expense(account, currency = "CHF")))!!
-        val edit = ExpenseEdit(saved.id, account.id, saved.date, null, 500, "CHF", "")
+        val edit = ExpenseEdit(saved.id, account.id, saved.date, null, 500, "CHF", Share.ALL, "")
 
         for (bad in listOf(BigDecimal.ZERO, BigDecimal("-1.1"))) {
             assertFailsWith<IllegalArgumentException> { repository.updateWithRate(edit, bad) }

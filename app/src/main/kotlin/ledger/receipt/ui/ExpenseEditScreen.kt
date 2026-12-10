@@ -141,7 +141,7 @@ internal fun ExpenseForm(
         val text = comment.trim()
         try {
             if (original != null) {
-                repository.updateWithRate(ExpenseEdit(original.id, account.id, date, time, minor!!, currency, text), typedRate)
+                repository.updateWithRate(ExpenseEdit(original.id, account.id, date, time, minor!!, currency, original.share, text), typedRate)
             } else {
                 val expense = Expense(
                     accountId = account.id, date = date, time = time, amountMinor = minor!!, currency = currency,
