@@ -11,6 +11,7 @@ import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import ledger.receipt.core.Share
 
 internal fun expense(
     id: Long,
@@ -23,8 +24,9 @@ internal fun expense(
     comment: String = "",
     photo: String? = null,
     ocr: String? = null,
+    share: Share = Share.ALL,
 ) = ReportExpense(
-    id, LocalDate.parse(date), time?.let(LocalTime::parse), minor, currency, rate?.let(::BigDecimal), typed, comment, photo, ocr,
+    id, LocalDate.parse(date), time?.let(LocalTime::parse), minor, currency, rate?.let(::BigDecimal), typed, comment, photo, ocr, share,
 )
 
 class ExpenseReportTest {
@@ -100,6 +102,21 @@ class ExpenseReportTest {
     fun anExpenseInTheAccountsCurrencyNeedsNoRate() {
         val report = report(expense(1, "2026-11-02", 2000, "EUR", "1.5"))
         assertEquals(2000L, report.rows.single().convertedMinor)
+    }
+
+    @Test
+    fun countsOnlyTheShareOfAReceiptInTheTotalAndKeepsTheWholeAmount() {
+        val half = Share.of(1, 2)!!
+        val report = report(
+            expense(1, "2026-11-02", 1250, "CHF", "1.0696", share = Share.of(1, 3)!!),
+            expense(2, "2026-11-03", 2001, share = half),
+            expense(3, "2026-11-04", 3000),
+            expense(4, "2026-11-05", 1000, "CHF", share = half),
+        )
+        assertEquals(listOf(446L, 1001L, 3000L, null), report.rows.map { it.convertedMinor })
+        assertEquals(446L + 1001L + 3000L, report.totalMinor)
+        assertEquals(listOf(1250L, 2001L, 3000L, 1000L), report.rows.map { it.expense.amountMinor })
+        assertEquals(1, report.pendingCount)
     }
 
     @Test

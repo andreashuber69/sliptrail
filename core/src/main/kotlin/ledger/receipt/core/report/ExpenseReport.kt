@@ -6,6 +6,7 @@ import java.time.LocalTime
 import java.time.YearMonth
 import java.time.format.DateTimeFormatter
 import java.util.Locale
+import ledger.receipt.core.Share
 import ledger.receipt.core.convertMinor
 
 /** The days that a report covers, both ends included. */
@@ -50,7 +51,8 @@ operator fun ReportPeriod.contains(date: LocalDate) = date >= from && date <= to
 /**
  * An expense as the report needs it. [rate] is the account's currency per unit of [currency], and null while it is
  * pending or when [currency] is the account's; [photoPath] is relative to the app's files directory. [ocrText] is what
- * was read from the photo, as `OcrLine.format` writes it, and null for an expense that was typed in.
+ * was read from the photo, as `OcrLine.format` writes it, and null for an expense that was typed in. [amountMinor] is
+ * the whole receipt; only its [share] counts in the report.
  */
 class ReportExpense(
     val id: Long,
@@ -63,14 +65,18 @@ class ReportExpense(
     val comment: String,
     val photoPath: String?,
     val ocrText: String? = null,
+    val share: Share = Share.ALL,
 )
 
-/** A line of the report: [number] counts from 1 in date order, [convertedMinor] is null while the rate is pending. */
+/**
+ * A line of the report: [number] counts from 1 in date order. [convertedMinor] is the expense's share in the account's
+ * currency, and null while the rate is pending.
+ */
 class ReportRow(val number: Int, val expense: ReportExpense, val convertedMinor: Long?)
 
 /**
- * The expenses of one account in [period], oldest first. The total adds up what has a rate; an expense whose rate
- * is pending is listed, and left out of the total.
+ * The expenses of one account in [period], oldest first. The total adds up the shares of what has a rate; an expense
+ * whose rate is pending is listed, and left out of the total.
  */
 class ExpenseReport(val accountName: String, val currency: String, val period: ReportPeriod, val rows: List<ReportRow>) {
     val totalMinor: Long = rows.sumOf { it.convertedMinor ?: 0L }
@@ -82,8 +88,8 @@ fun buildReport(accountName: String, currency: String, period: ReportPeriod, exp
     val inPeriod = expenses.filter { it.date in period }.sortedWith(compareBy({ it.date }, { it.time }, { it.id }))
     val rows = inPeriod.mapIndexed { index, expense ->
         val converted = when {
-            expense.currency == currency -> expense.amountMinor
-            expense.rate != null -> convertMinor(expense.amountMinor, expense.currency, currency, expense.rate)
+            expense.currency == currency -> expense.share.of(expense.amountMinor)
+            expense.rate != null -> convertMinor(expense.amountMinor, expense.currency, currency, expense.rate, expense.share)
             else -> null
         }
         ReportRow(index + 1, expense, converted)
