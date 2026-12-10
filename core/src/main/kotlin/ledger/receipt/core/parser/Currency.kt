@@ -52,6 +52,9 @@ internal fun findCurrency(rows: List<Row>): Field<String>? {
 /** Whether the row shows a currency code or sign, which makes a whole number on it an amount. */
 internal fun Row.hasCurrencySign() = currencySigns().isNotEmpty()
 
+/** The ISO codes that the row's signs stand for; "kr" alone settles none. */
+internal fun Row.currencyCodes() = currencySigns() - KR
+
 /**
  * The currencies whose codes or signs the row shows; [KR] for "kr". The codes of the target
  * currencies, € and £ count anywhere; sign words such as "fr" or "ft" only right next to an amount,

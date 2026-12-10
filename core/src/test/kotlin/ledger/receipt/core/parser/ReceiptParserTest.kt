@@ -382,4 +382,27 @@ class ReceiptParserTest {
         assertEquals("no total row; largest amount", receipt.total?.evidence?.reason)
         assertEquals(BigDecimal("12.50"), receipt.total?.value)
     }
+
+    @Test
+    fun onAReceiptInSeveralCurrenciesTheLargestAmountInTheReceiptsCurrencyIsTheTotal() {
+        val receipt = parse("Amount sent 838.06 CHF\nTotal fees 2.37 CHF\nAmount converted 835.69 CHF\nTotal to recipient 899.00 EUR")
+        assertEquals("CHF", receipt.currency?.value)
+        assertEquals(BigDecimal("838.06"), receipt.total?.value)
+        assertEquals(Confidence.LOW, receipt.total?.confidence)
+        assertEquals("labelled “amount”; ignoring amounts in EUR", receipt.total?.evidence?.reason)
+    }
+
+    @Test
+    fun aTotalInAnotherCurrencyIsNeverTheTotalOfTheReceiptsCurrency() {
+        val receipt = parse("Total CHF 52.00\nTotal EUR 48.20")
+        assertEquals("CHF", receipt.currency?.value)
+        assertEquals(BigDecimal("52.00"), receipt.total?.value)
+        assertEquals(Confidence.LOW, receipt.total?.confidence)
+    }
+
+    @Test
+    fun inOneCurrencyTheLowerOfTwoDisagreeingTotalsStillWins() {
+        assertEquals(BigDecimal("13.50"), parse("Summe 14,00\nTotal 13,50").total?.value)
+        assertEquals(BigDecimal("14.00"), parse("Summe 13,50\nTotal 14,00").total?.value)
+    }
 }

@@ -11,7 +11,10 @@ import ledger.receipt.core.parser.Confidence.MEDIUM
  * Finds the total: the amount on a row labelled as the amount to pay, preferring one that another
  * part of the receipt confirms (cash minus change, a card payment, a subtotal, the items' sum, or
  * a second total row), then the clearer label, then the lower row. Without a labelled row, it
- * falls back to the payments, then to the largest amount.
+ * falls back to the payments, then to the largest amount. On a receipt that also shows amounts in
+ * another currency than [currency], as a transfer or conversion does, only those in [currency]
+ * count, and the largest of them comes before the lower row, since fees and conversions make the
+ * amounts that follow the first smaller.
  */
 internal fun findTotal(rows: List<Row>, currency: String?): Field<BigDecimal>? {
     val total = readTotal(rows, currency) ?: return null
@@ -25,7 +28,7 @@ private fun readTotal(rows: List<Row>, currency: String?): Field<BigDecimal>? {
     val integers = printsWholeUnits(currency) || rows.none { row -> row.tokens.amounts.any { it.hasCents } }
     fun amountOf(row: Row) = row.amount(integers || row.hasCurrencySign())
 
-    val candidates = rows.filter { it.totalStrength > 0 }.mapNotNull { row ->
+    val all = rows.filter { it.totalStrength > 0 }.mapNotNull { row ->
         val amount = amountOf(row)
         val below = amountBelow(row, rows.getOrNull(row.index + 1))
         when {
@@ -35,6 +38,10 @@ private fun readTotal(rows: List<Row>, currency: String?): Field<BigDecimal>? {
             else -> null
         }
     }.filter { it.amount.signum() > 0 }
+    // An amount in another currency than the receipt's is no total, unless every amount is.
+    val own = all.filter { currency == null || it.codes.isEmpty() || currency in it.codes }
+    val candidates = own.ifEmpty { all }
+    val others = if (own.isEmpty()) emptyList() else all - own.toSet()
     // The row of an amount under a label belongs to the label, not to the items that a later total adds up.
     val underLabels = candidates.flatMap { it.rows.drop(1) }.map { it.index }.toSet()
 
@@ -55,21 +62,25 @@ private fun readTotal(rows: List<Row>, currency: String?): Field<BigDecimal>? {
         if (candidates.any { it.row != c.row && it.amount same c.amount }) add("second total row")
     }
 
+    val byPlace: Comparator<Pair<Candidate, List<String>>> =
+        if (others.isEmpty()) compareByDescending { it.first.row.index } else compareByDescending { it.first.amount }
     val ranked = candidates.map { it to confirmations(it) }.sortedWith(
         compareByDescending<Pair<Candidate, List<String>>> { it.second.isNotEmpty() }
             .thenByDescending { it.first.strength }
-            .thenByDescending { it.first.row.index },
+            .then(byPlace),
     )
     ranked.firstOrNull()?.let { (best, confirmedBy) ->
         val rivals = ranked.any { it.first.strength == best.strength && !(it.first.amount same best.amount) }
         val confidence = when {
             confirmedBy.isNotEmpty() -> HIGH
-            rivals -> LOW
+            rivals || others.isNotEmpty() -> LOW
             else -> MEDIUM
         }
         val label = strongTotal.find(best.row.normalized) ?: total.find(best.row.normalized)
         val checks = confirmedBy.takeIf { it.isNotEmpty() }?.joinToString(prefix = "; matches ").orEmpty()
-        return Field(best.amount, confidence, Evidence(best.rows.flatMap { it.lines }, "labelled “$label”$checks"))
+        val ignored = others.flatMap { it.codes }.distinct().takeIf { it.isNotEmpty() }
+            ?.joinToString(prefix = "; ignoring amounts in ").orEmpty()
+        return Field(best.amount, confidence, Evidence(best.rows.flatMap { it.lines }, "labelled “$label”$checks$ignored"))
     }
 
     fun fallback(row: Row?, amount: BigDecimal?, confidence: Confidence, reason: String) =
@@ -88,6 +99,9 @@ private fun readTotal(rows: List<Row>, currency: String?): Field<BigDecimal>? {
 /** A total-labelled row and its amount, which may be on the next row. */
 private class Candidate(val rows: List<Row>, val amount: BigDecimal, val strength: Int) {
     val row get() = rows.first()
+
+    /** The currencies that the row of the amount shows. */
+    val codes get() = rows.last().currencyCodes()
 }
 
 /**
