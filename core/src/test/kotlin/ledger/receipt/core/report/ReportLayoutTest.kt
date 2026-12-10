@@ -1,0 +1,189 @@
+package ledger.receipt.core.report
+
+import java.time.LocalDate
+import java.time.YearMonth
+import java.util.Locale
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertTrue
+
+/** Every character is as wide as half the font size, so that tests can count on where text breaks. */
+private val MEASURER = TextMeasurer { text, style -> text.length * style.size / 2 }
+
+class ReportLayoutTest {
+    private val november = ReportPeriod.Month(YearMonth.of(2026, 11))
+    private val created = LocalDate.of(2026, 12, 1)
+
+    private fun layout(
+        expenses: List<ReportExpense>,
+        locale: Locale = Locale.US,
+        photoAspect: ((String) -> Float?)? = null,
+    ): List<ReportPage> = layoutReport(buildReport("Travel", "EUR", november, expenses), locale, created, MEASURER, photoAspect)
+
+    private fun List<ReportPage>.texts() = flatMap { page -> page.draws.filterIsInstance<DrawText>() }
+
+    private fun List<ReportPage>.noteLines() = texts().filter { it.x == 158f && it.style == TextStyle.Body }
+
+    private fun many(count: Int) = (1..count).map { expense(it.toLong(), "2026-11-%02d".format(1 + it % 28), 1000L + it, comment = "Lunch $it") }
+
+    @Test
+    fun aShortReportIsOnePageWithTitleRowsAndTotal() {
+        val pages = layout(
+            listOf(
+                expense(1, "2026-11-02", 1250, "CHF", "1.0696", time = "12:30", comment = "Lunch"),
+                expense(2, "2026-11-03", 2000),
+            ),
+        )
+        assertEquals(1, pages.size)
+        val texts = pages.texts().map { it.text }
+        for (expected in listOf(
+            "Expense report", "Account: Travel (EUR)", "Period: November 2026", "Created: 2026-12-01",
+            "2026-11-02 12:30", "Lunch", "12.50 CHF", "1.0696", "13.37 EUR", "20.00 EUR",
+            "Total (2 expenses)", "33.37 EUR", "Page 1 of 1", "Travel · November 2026",
+        )) {
+            assertTrue(expected in texts, "$expected is missing from $texts")
+        }
+    }
+
+    @Test
+    fun aLongReportRepeatsTheHeaderAndNumbersItsPages() {
+        val pages = layout(many(120))
+        assertTrue(pages.size > 2)
+        for ((index, page) in pages.withIndex()) {
+            val texts = page.draws.filterIsInstance<DrawText>().map { it.text }
+            assertTrue("Page ${index + 1} of ${pages.size}" in texts)
+            assertTrue("Amount" in texts, "no table header on page ${index + 1}")
+        }
+        val numbers = pages.texts().filter { it.x == 40f && it.text.all(Char::isDigit) }.map { it.text.toInt() }
+        assertEquals((1..120).toList(), numbers)
+        assertEquals(1, pages.texts().count { it.text == "Expense report" })
+    }
+
+    @Test
+    fun nothingLeavesThePageOrCrossesTheMargins() {
+        for (page in layout(many(120) + expense(500, "2026-11-30", 5, comment = "x ".repeat(300))).also { assertTrue(it.size > 2) }) {
+            for (draw in page.draws) {
+                if (draw is DrawText) {
+                    assertTrue(draw.baseline in 0f..PAGE_HEIGHT, "$draw")
+                    val width = MEASURER.width(draw.text, draw.style)
+                    val (left, right) = if (draw.rightAligned) draw.x - width to draw.x else draw.x to draw.x + width
+                    assertTrue(left >= 40f && right <= PAGE_WIDTH - 40f, "$draw")
+                }
+            }
+        }
+    }
+
+    @Test
+    fun wrapsALongNoteInsideItsColumnAndShowsTheTail() {
+        val pages = layout(listOf(expense(1, "2026-11-02", 100, comment = "Taxi from the airport to the hotel near the central station")))
+        val noteLines = pages.noteLines().map { it.text }
+        assertTrue(noteLines.size > 1)
+        assertEquals("Taxi from the airport to the hotel near the central station", noteLines.joinToString(" "))
+        assertTrue(noteLines.all { MEASURER.width(it, TextStyle.Body) <= 148f })
+    }
+
+    @Test
+    fun cutsAnAbsurdNoteShortSoARowAlwaysFitsAPage() {
+        val pages = layout(listOf(expense(1, "2026-11-02", 100, comment = "word ".repeat(2000) + "z".repeat(500))))
+        val noteLines = pages.noteLines()
+        assertEquals(8, noteLines.size)
+        assertTrue(noteLines.last().text.endsWith("…"))
+    }
+
+    @Test
+    fun breaksAWordThatIsWiderThanTheColumn() {
+        val pages = layout(listOf(expense(1, "2026-11-02", 100, comment = "x".repeat(100))))
+        val noteLines = pages.noteLines().map { it.text }
+        assertTrue(noteLines.size > 1)
+        assertEquals("x".repeat(100), noteLines.joinToString(""))
+    }
+
+    @Test
+    fun marksARatePendingAndSaysItIsNotInTheTotal() {
+        val pages = layout(listOf(expense(1, "2026-11-02", 1250, "CHF"), expense(2, "2026-11-03", 2000)))
+        val texts = pages.texts().map { it.text }
+        assertTrue("rate pending" in texts)
+        assertTrue("1 expense without an exchange rate yet is not in the total." in texts)
+        assertTrue("Total (1 expense)" in texts)
+        assertTrue("20.00 EUR" in texts)
+    }
+
+    @Test
+    fun marksATypedRateAndExplainsRates() {
+        val texts = layout(
+            listOf(expense(1, "2026-11-02", 1250, "CHF", "1.07", typed = true), expense(2, "2026-11-03", 1250, "CHF", "1.0696")),
+        ).texts()
+        assertEquals(1, texts.count { it.text == "*" })
+        assertTrue(texts.any { it.text == "* Rate entered by hand." })
+        assertTrue(texts.any { it.text.startsWith("Other rates: ECB reference rate") })
+    }
+
+    @Test
+    fun printsAtMostEightDecimalsOfARate() {
+        val texts = layout(listOf(expense(1, "2026-11-02", 100_000, "ISK", "0.0072031234567"))).texts().map { it.text }
+        assertTrue("0.00720312" in texts)
+    }
+
+    @Test
+    fun printsARateAndAmountsWithTheLocalesSeparators() {
+        val texts = layout(listOf(expense(1, "2026-11-02", 123_450, "CHF", "1.0696")), Locale.GERMANY).texts().map { it.text }
+        assertTrue("1,0696" in texts)
+        assertTrue("1.234,50 CHF" in texts)
+    }
+
+    @Test
+    fun anEmptyPeriodSaysSo() {
+        val texts = layout(emptyList()).texts().map { it.text }
+        assertTrue("No expenses in this period." in texts)
+        assertTrue("Total (0 expenses)" in texts)
+    }
+
+    @Test
+    fun withoutPhotosNoPageIsAdded() {
+        val expenses = listOf(expense(1, "2026-11-02", 100, photo = "photos/a.jpg"))
+        val pages = layout(expenses)
+        assertEquals(1, pages.size)
+        assertTrue(pages.all { page -> page.draws.none { it is DrawPhoto } })
+    }
+
+    @Test
+    fun appendsTwoPhotosToAPageInReceiptOrder() {
+        val expenses = (1..5).map { expense(it.toLong(), "2026-11-0$it", 100, photo = "photos/$it.jpg") } + expense(9, "2026-11-09", 100)
+        val pages = layout(expenses) { 0.5f }
+        assertEquals(1 + 3, pages.size)
+        val photos = pages.drop(1).map { page -> page.draws.filterIsInstance<DrawPhoto>() }
+        assertEquals(listOf(2, 2, 1), photos.map { it.size })
+        assertEquals((1..5).map { "photos/$it.jpg" }, photos.flatten().map { it.path })
+        assertTrue("#3 · 2026-11-03 · 1.00 EUR" in pages[2].draws.filterIsInstance<DrawText>().map { it.text })
+        assertTrue("Page 4 of 4" in pages.last().draws.filterIsInstance<DrawText>().map { it.text })
+    }
+
+    @Test
+    fun fitsEachPhotoIntoItsHalfOfThePageWithoutDistortion() {
+        val expenses = listOf(
+            expense(1, "2026-11-01", 100, photo = "tall"),
+            expense(2, "2026-11-02", 100, photo = "wide"),
+            expense(3, "2026-11-03", 100, photo = "huge"),
+        )
+        val aspects = mapOf("tall" to 0.2f, "wide" to 1.5f, "huge" to 0.7f)
+        val pages = layout(expenses) { aspects.getValue(it) }
+        val photos = pages.drop(1).flatMap { page -> page.draws.filterIsInstance<DrawPhoto>() }.associateBy { it.path }
+        for ((path, photo) in photos) {
+            assertEquals(aspects.getValue(path), photo.width / photo.height, 0.001f, path)
+            assertTrue(photo.left >= 40f && photo.left + photo.width <= PAGE_WIDTH - 40f + 0.01f, path)
+            assertTrue(photo.top >= 0f && photo.top + photo.height <= PAGE_HEIGHT - 52f + 0.01f, path)
+        }
+        // Side by side on one page: the first starts at the left margin, the second right of the first's half.
+        assertEquals(40f, photos.getValue("tall").left)
+        assertTrue(photos.getValue("wide").left > PAGE_WIDTH / 2 - 40f)
+        assertEquals((PAGE_WIDTH - 80f - 16f) / 2, photos.getValue("wide").width, 0.01f)
+    }
+
+    @Test
+    fun saysWhenAPhotoCannotBeRead() {
+        val pages = layout(listOf(expense(1, "2026-11-02", 100, photo = "photos/gone.jpg"))) { null }
+        assertEquals(2, pages.size)
+        assertTrue("Photo unavailable" in pages.drop(1).texts().map { it.text })
+        assertTrue(pages[1].draws.none { it is DrawPhoto })
+    }
+}

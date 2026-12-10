@@ -1,0 +1,18 @@
+# United States, airport shop: the code after each amount instead of a sign, card.
+date: 2026-12-08 HIGH
+time: 18:12 HIGH
+total: 17.75 HIGH
+currency: USD HIGH
+skew: 1.1
+---
+        AIRPORT SHOP EXAMPLE
+        Gate B12, Terminal 2
+
+Water 1 l                 3.50 USD
+Sandwich                  8.95 USD
+Sweets                    4.00 USD
+Subtotal                 16.45 USD
+Sales tax                 1.30 USD
+Total                    17.75 USD
+Card payment             17.75 USD
+2026-12-08 18:12

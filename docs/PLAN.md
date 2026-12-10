@@ -103,7 +103,7 @@ Next to it, a one-line `CLAUDE.md` holds just `@AGENTS.md`, because some Claude 
 - `:ocr`, `:ocr-api`: the OCR helper app without the INTERNET permission (package 0.3), and the AIDL interface it shares with `:app`.
 - `docs/PLAN.md`: this plan plus a status checklist. From Phase 0 on, the repo copy is the source of truth.
 - `scripts/setup-android-sdk.sh`: installs the Android SDK in a fresh workspace; every new session runs it once.
-- `.github/workflows/`: unit tests on every PR; a signed release APK for every `v*` tag.
+- `.github/workflows/`: unit tests on every PR; a signed release APK for every `v*` tag, or when the release workflow is started by hand.
 - `.github/ISSUE_TEMPLATE/misread.md`: the misread report that the app's debug export fills in.
 
 ### Stack and code
@@ -158,6 +158,10 @@ Only G0 can change the plan's shape: if ML Kit won't run isolated, package 0.3 a
 | 2.1 | PDF report: account and period picker (month, year, custom), table with original amount, rate and converted amount, totals, page numbers, photos appended | Sonnet, Extra | Sample PDFs are attached to the PR; a year with photos stays a manageable size |
 | 2.2 | Backup and restore: ZIP of database and photos through the system file picker | Sonnet, Extra | A round trip restores identical data |
 | 2.3 | Parser fixes from G1 issues | Sonnet, Extra | Every issue has a passing fixture |
+| 2.4 | Live scan: in-app camera (CameraX) with a live receipt outline; the photo is cropped to it and straightened; the camera app and photo picker stay; every photo is turned to read top to bottom | Sonnet, Extra | On the phone the outline follows the receipt and the crop reads as well as an uncropped photo |
+| 2.5 | Release workflow that an agent can start by hand with a tag and a commit, because agents cannot push tags | Sonnet, Extra | A hand-started run publishes the release and its tag |
+| 2.6 | Any ISO currency: a searchable currency picker for accounts and receipts, ISO codes in the parser; currencies without an ECB rate use a typed rate | Sonnet, Extra | A receipt in a currency without an ECB rate saves with a typed rate; parser fixtures for extra codes pass |
+| 2.7 | Date choice: no date after today, the latest of several dates wins, and the review screen offers the other dates found | Sonnet, Extra | A receipt with several dates reads the latest and one tap picks another |
 | 3.x | Hardening round: triage new issues, fix, release | Sonnet, Extra | A round ends with no new misreads from you |
 
 - G0 passes: the app stays one APK. ML Kit fails in the isolated process: package 0.3, then G0 again.
@@ -172,7 +176,7 @@ The coordinator runs one phase at a time in the project conversation and stops a
 3. Have `phase-N` created from `main` and this phase's checklist in `docs/PLAN.md` marked as started.
 4. Start threads for the phase's work packages, in dependency order and at most three at a time, each told its model, branch and check.
 5. Have an Opus thread review the risky PRs (OCR service, parser, database schema); check the rest by diff. Send fixes back to the thread, or merge into `phase-N`.
-6. Build and test `phase-N`, tag pre-release `v0.N.0` so CI signs the APK, and open the PR `phase-N` → `main`.
+6. Build and test `phase-N`, release the pre-release `v0.N.0` (see `AGENTS.md`), and open the PR `phase-N` → `main`.
 7. Post the gate's test steps on that PR, tick the plan's checklist, and stop.
 
 ### Thread task
@@ -273,9 +277,13 @@ The repo copy of this plan is the source of truth from Phase 0 on. The coordinat
 
 ### Phase 2
 
-- [ ] 2.1 PDF report
-- [ ] 2.2 Backup and restore
-- [ ] 2.3 Parser fixes from G1 issues
+- [x] 2.1 PDF report
+- [x] 2.2 Backup and restore
+- [x] 2.3 Parser fixes from G1 issues
+- [x] 2.4 Live scan
+- [x] 2.5 Release workflow started by hand
+- [x] 2.6 Any ISO currency
+- [x] 2.7 Date choice
 - [ ] G2 passed
 
 ### Phase 3

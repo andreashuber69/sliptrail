@@ -49,6 +49,13 @@ abstract class ExpenseDao {
     @Query(PENDING_RATE)
     abstract fun observePendingRate(): Flow<List<PendingRate>>
 
+    @Query("SELECT COUNT(*) FROM Expense")
+    abstract suspend fun count(): Int
+
+    /** The photo files that expenses refer to, relative to the app's files directory. */
+    @Query("SELECT photoPath FROM Expense WHERE photoPath IS NOT NULL")
+    abstract suspend fun photoPaths(): List<String>
+
     @Insert
     abstract suspend fun insert(expense: Expense): Long
 

@@ -10,7 +10,8 @@ receipt-ledger is a personal Android app that scans paper receipts, reads date, 
 - `:ocr-api`: the OCR service's AIDL interface, shared by `:app` and `:ocr`.
 - `gradle/libs.versions.toml`: all dependency and plugin versions.
 - `scripts/setup-android-sdk.sh`: installs the Android SDK and writes `local.properties`. Run it once in every fresh workspace.
-- `.github/workflows/`: `test.yml` runs the unit tests on every PR; `release.yml` builds both signed APKs, with the same key, for every `v*` tag (`v0.*` are pre-releases) from the repo secrets `KEYSTORE_BASE64`, `KEYSTORE_PASSWORD`, `KEY_ALIAS` and `KEY_PASSWORD`.
+- `.github/workflows/`: `test.yml` runs the unit tests on every PR; `release.yml` builds both signed APKs, with the same key, for every `v*` tag (`v0.*` are pre-releases), or when started by hand, from the repo secrets `KEYSTORE_BASE64`, `KEYSTORE_PASSWORD`, `KEY_ALIAS` and `KEY_PASSWORD`.
+  Agents release with `gh workflow run release.yml --ref phase-N -f tag=v0.N.M -f commit=<full SHA>`; the run refuses an existing tag, then builds, creates the tag and publishes. Agents cannot push tags or create releases through the API.
 
 ## Stack and code
 

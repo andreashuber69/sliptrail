@@ -1,0 +1,18 @@
+# Switzerland, hotel invoice: the days of the stay come before the invoice day, no time.
+date: 2026-12-09 LOW
+time: -
+total: 419.70 HIGH
+currency: CHF HIGH
+---
+      HOTEL BEISPIEL AG
+   Musterstrasse 1, 8000 Zuerich
+
+Rechnung
+Anreise 07.12.2026
+Abreise 09.12.2026
+2 Nacht Doppelzimmer    380.00
+Kurtaxe                  12.00
+Fruehstueck              27.70
+Total CHF               419.70
+Zahlung Visa            419.70
+09.12.2026

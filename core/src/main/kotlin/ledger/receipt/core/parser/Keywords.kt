@@ -138,6 +138,9 @@ internal val otherDate = Keywords(
     "gultig", "gultig bis", "bis", "valid", "valable", "expiry", "expires", "exp", "ablauf", "mhd", "best before",
     "scadenza", "caduca", "vence", "geldig", "wazne", "platnost", "ervenyes", "valabil", "giltig", "gyldig",
     "voimassa", "kehtib", "deriga", "galioja", "veljavno", "vrijedi", "gildir", "umtausch", "ruckgabe", "return",
+    // Due dates and deadlines, which only a receipt scanned late can leave in the past.
+    "fallig", "faellig", "zahlbar", "due", "payable", "echeance", "frist", "einlosbar", "einloesbar", "splatnost",
+    "termin platnosci", "esedekesseg", "forfald", "forfall", "erapaiva", "vervaldatum",
 )
 
 // Opening hours, whose times aren't the purchase time.

@@ -30,11 +30,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.launch
+import ledger.receipt.core.targetCurrencies
 import ledger.receipt.data.Account
 import ledger.receipt.data.AccountRepository
 
 @Composable
-fun AccountsScreen(repository: AccountRepository, onOpen: (Long) -> Unit, onSelfTest: () -> Unit) {
+fun AccountsScreen(repository: AccountRepository, onOpen: (Long) -> Unit, onBackup: () -> Unit, onSelfTest: () -> Unit) {
     val accounts by repository.accounts.collectAsState(null)
     val scope = rememberCoroutineScope()
     val snackbar = remember { SnackbarHostState() }
@@ -47,7 +48,10 @@ fun AccountsScreen(repository: AccountRepository, onOpen: (Long) -> Unit, onSelf
         topBar = {
             TopAppBar(
                 title = { Text("Accounts") },
-                actions = { TextButton(onClick = onSelfTest) { Text("OCR self-test") } },
+                actions = {
+                    TextButton(onClick = onBackup) { Text("Backup") }
+                    TextButton(onClick = onSelfTest) { Text("OCR self-test") }
+                },
             )
         },
         floatingActionButton = { ExtendedFloatingActionButton(onClick = { creating = true }) { Text("New account") } },
@@ -126,7 +130,7 @@ private fun AccountRow(account: Account, onOpen: () -> Unit, onRename: () -> Uni
 @Composable
 private fun AccountDialog(title: String, account: Account?, onDismiss: () -> Unit, save: suspend (String, String) -> Boolean) {
     var name by rememberSaveable { mutableStateOf(account?.name.orEmpty()) }
-    var currency by rememberSaveable { mutableStateOf(account?.currency ?: CURRENCIES.first()) }
+    var currency by rememberSaveable { mutableStateOf(account?.currency ?: targetCurrencies.first()) }
     var taken by rememberSaveable { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
     AlertDialog(
@@ -143,7 +147,7 @@ private fun AccountDialog(title: String, account: Account?, onDismiss: () -> Uni
                     supportingText = { if (taken) Text("Another account has this name") },
                 )
                 // An account's currency is fixed: its converted amounts depend on it.
-                DropdownField("Currency", currency, CURRENCIES, { it }, { currency = it }, enabled = account == null)
+                CurrencyField(currency, { currency = it }, enabled = account == null)
             }
         },
         confirmButton = {

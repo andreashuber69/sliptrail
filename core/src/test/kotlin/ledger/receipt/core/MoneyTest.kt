@@ -1,7 +1,10 @@
 package ledger.receipt.core
 
 import java.math.BigDecimal
+import java.util.Currency
+import java.util.Locale
 import kotlin.test.Test
+import kotlin.test.assertContains
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
 
@@ -39,5 +42,37 @@ class MoneyTest {
     fun refusesAnAmountThatDoesNotFitALong() {
         assertEquals(Long.MAX_VALUE, minor("92233720368547758.07", "EUR"))
         assertNull(minor("92233720368547758.08", "EUR"))
+    }
+
+    @Test
+    fun formatsWithTheLocalesSeparators() {
+        assertEquals("1,234.50 EUR", formatMoney(123450, "EUR", Locale.US))
+        assertEquals("1.234,50 EUR", formatMoney(123450, "EUR", Locale.GERMANY))
+        assertEquals("0.05 CHF", formatMoney(5, "CHF", Locale.US))
+        assertEquals("1,250 ISK", formatMoney(1250, "ISK", Locale.US))
+    }
+
+    @Test
+    fun convertsBetweenCurrenciesWithDifferentDigits() {
+        assertEquals(1337L, convertMinor(1250, "CHF", "EUR", BigDecimal("1.0696")))
+        assertEquals(9_000L, convertMinor(12_500, "ISK", "EUR", BigDecimal("0.0072")))
+        assertEquals(12_500L, convertMinor(9_000, "EUR", "ISK", BigDecimal("138.8889")))
+        assertEquals(11L, convertMinor(10, "EUR", "EUR", BigDecimal("1.05")))
+    }
+
+    @Test
+    fun listsTheTargetCurrenciesFirstAndTheOtherIsoCurrenciesAfterThem() {
+        assertEquals(targetCurrencies, isoCurrencies.take(targetCurrencies.size))
+        assertEquals(isoCurrencies.drop(targetCurrencies.size).sorted(), isoCurrencies.drop(targetCurrencies.size))
+        assertEquals(isoCurrencies.size, isoCurrencies.toSet().size)
+        listOf("USD", "JPY", "KWD", "AED").forEach { assertContains(isoCurrencies, it) }
+    }
+
+    @Test
+    fun usesTheIsoMinorUnitsWhateverTheRuntimeKnows() {
+        assertEquals(0, fractionDigits("JPY"))
+        assertEquals(2, fractionDigits("HUF"))
+        assertEquals(3, fractionDigits("KWD"))
+        for (code in isoCurrencies) assertEquals(Currency.getInstance(code).defaultFractionDigits, fractionDigits(code), code)
     }
 }

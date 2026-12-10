@@ -1,11 +1,14 @@
 package ledger.receipt.core.parser
 
+import ledger.receipt.core.fractionDigits
+import ledger.receipt.core.isoCurrencies
 import ledger.receipt.core.parser.Confidence.HIGH
 import ledger.receipt.core.parser.Confidence.LOW
 import ledger.receipt.core.parser.Confidence.MEDIUM
+import ledger.receipt.core.targetCurrencies
 
-/** Currencies whose amounts receipts usually print without cents. */
-internal val wholeUnitCurrencies = setOf("HUF", "ISK")
+/** Whether receipts in [currency] usually print amounts without cents: it has no minor unit, or is HUF. */
+internal fun printsWholeUnits(currency: String?) = currency != null && (currency == "HUF" || fractionDigits(currency) == 0)
 
 /**
  * Finds the currency from ISO codes and currency signs, counting those on the total and payment
@@ -50,18 +53,23 @@ internal fun findCurrency(rows: List<Row>): Field<String>? {
 internal fun Row.hasCurrencySign() = currencySigns().isNotEmpty()
 
 /**
- * The currencies whose codes or signs the row shows; [KR] for "kr". ISO codes, € and £ count
- * anywhere; sign words such as "fr" or "ft" only right next to an amount, since they are words or
- * parts of VAT numbers elsewhere.
+ * The currencies whose codes or signs the row shows; [KR] for "kr". The codes of the target
+ * currencies, € and £ count anywhere; sign words such as "fr" or "ft" only right next to an amount,
+ * since they are words or parts of VAT numbers elsewhere; the codes of all other currencies only
+ * right next to an amount on a total, subtotal or payment row, since items and addresses spell them too.
  */
 private fun Row.currencySigns(): Set<String> {
-    val found = isoCodes.findAll(text).map { it.value }.toMutableSet()
+    val found = targetCodes.findAll(text).map { it.value }.toMutableSet()
     if ('€' in text) found += "EUR"
     if ('£' in text) found += "GBP"
     for (amount in tokens.amounts.filter { it.hasCents || endsRow(it) }) {
         if (text.substring(amount.range).endsWith(":-")) found += KR
         val before = normalize(text.substring(0, amount.range.first))
         val after = normalize(text.substring(amount.range.last + 1))
+        if (isMoneyRow) {
+            otherCodeBefore.find(text.substring(0, amount.range.first))?.let { found += it.groupValues[1] }
+            otherCodeAfter.find(text.substring(amount.range.last + 1))?.let { found += it.groupValues[1] }
+        }
         found += signs.filter { it.before.containsMatchIn(before) || it.after.containsMatchIn(after) }.map { it.code }
     }
     return found
@@ -69,7 +77,15 @@ private fun Row.currencySigns(): Set<String> {
 
 private const val KR = "kr"
 
-private val isoCodes = Regex("(?<!\\p{L})(EUR|CHF|GBP|PLN|CZK|HUF|RON|SEK|NOK|DKK|ISK)(?!\\p{L})")
+private val targetCodes = Regex("(?<!\\p{L})(${targetCurrencies.joinToString("|")})(?!\\p{L})")
+
+// Codes that are also words in some language, which a shop's items may use; the user picks these.
+private val wordCodes = setOf("ALL", "BOB", "COP", "CUP", "DOP", "GEL", "MAD", "MOP", "PEN", "SOS", "TOP", "TRY")
+
+/** The codes of the other ISO currencies, counted only in capitals right next to an amount on a money row. */
+internal val otherCodes = isoCurrencies - targetCurrencies.toSet() - wordCodes
+private val otherCodeBefore = Regex("(?<!\\p{L})(${otherCodes.joinToString("|")})\\s*$")
+private val otherCodeAfter = Regex("^\\s*(${otherCodes.joinToString("|")})(?!\\p{L})")
 
 /** Words for a currency in normalized text, as they stand right before or after an amount. */
 private class Sign(val code: String, vararg val words: String) {
@@ -128,6 +144,10 @@ private fun nordic(text: String): String? {
     return best.key.takeIf { best.value > 0 && scores.count { it.value == best.value } == 1 }
 }
 
+/** Whether the text shows Swedish words, "kr", "SEK" or ":-", which is what makes a colon in a price likely. */
+internal fun looksSwedish(text: String) =
+    nordic(text) == "SEK" || Regex("(?<!\\p{L})(?:sek|kr)(?!\\p{L})", RegexOption.IGNORE_CASE).containsMatchIn(text)
+
 // Masked digits in fixtures and misread reports, as well as real ones.
 private const val DIGIT = "[0-9*#•]"
 
@@ -155,6 +175,8 @@ private fun vatId(currency: String, pattern: String) =
 private val cues = listOf(
     vatId("CHF", "CHE[- ]?$DIGIT{3}"),
     Cue("CHF", 2, Regex("(?<![\\d.,])(?:8[.,]1|2[.,]6|3[.,]8|7[.,]7) ?%"), onNormalized = false),
+    // Beside a tax word the rate is enough, as OCR may misread the "%": "MWST 2.6Z".
+    Cue("CHF", 3, Regex("(?<!\\p{L})(?:mwst|tva|iva)[^\\d]{0,12}(?:8[.,]1|2[.,]6|3[.,]8|7[.,]7)(?![.,]?\\d)")),
     vatId(
         "EUR",
         "(?:ATU|DE|IT|NL|BE ?0|PT|IE|FI|EE|LV|LT|LU|MT|SI|SK|HR|CY|FR ?[0-9A-Z*#•]{2} ?|ES[0-9A-Z*#•])$DIGIT{7}",

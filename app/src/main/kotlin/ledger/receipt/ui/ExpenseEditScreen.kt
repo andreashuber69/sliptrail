@@ -1,6 +1,7 @@
 package ledger.receipt.ui
 
 import android.content.ClipData
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -13,6 +14,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.AssistChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -42,6 +44,8 @@ import java.math.BigDecimal
 import java.time.LocalDate
 import java.time.LocalTime
 import kotlinx.coroutines.launch
+import ledger.receipt.core.convertMinor
+import ledger.receipt.core.formatMoney
 import ledger.receipt.core.parser.OcrLine
 import ledger.receipt.core.report.Entered
 import ledger.receipt.core.report.misreadReport
@@ -179,6 +183,15 @@ internal fun ExpenseForm(
                 }
             }
             checks[Part.DATE]?.let { Check("Date: $it") }
+            val receiptDates = listOfNotNull(draft?.date) + draft?.otherDates.orEmpty()
+            if (receiptDates.size > 1) {
+                Text("Dates on the receipt", style = MaterialTheme.typography.bodySmall)
+                Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    for (other in receiptDates.filter { it != date }) {
+                        AssistChip(onClick = { date = other; edited += Part.DATE }, label = { Text(formatDate(other)) })
+                    }
+                }
+            }
             checks[Part.TIME]?.let { Check("Time: $it") }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedTextField(
@@ -191,7 +204,7 @@ internal fun ExpenseForm(
                     supportingText = { if (amountInvalid) Text("A positive amount that fits $currency") },
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                 )
-                DropdownField("Currency", currency, CURRENCIES, { it }, { currency = it; edited += Part.CURRENCY }, Modifier.width(128.dp))
+                CurrencyField(currency, { currency = it; edited += Part.CURRENCY }, Modifier.width(128.dp))
             }
             checks[Part.AMOUNT]?.let { Check("Amount: $it") }
             checks[Part.CURRENCY]?.let { Check("Currency: $it") }
@@ -210,7 +223,7 @@ internal fun ExpenseForm(
                     label = { Text("Rate: ${account.currency} per $currency (optional)") },
                     singleLine = true,
                     isError = rateInvalid,
-                    supportingText = { Text(if (rateInvalid) "A positive number like 1.0710" else "Empty: the ECB rate is looked up") },
+                    supportingText = { Text(if (rateInvalid) "A positive number like 1.0710" else "Empty: the ECB rate is looked up. If the ECB has none for $currency, type one") },
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                 )
                 Text(rateNote(original, accounts, account, currency, date, minor, typedRate), style = MaterialTheme.typography.bodyMedium)
@@ -285,6 +298,6 @@ private fun rateNote(
             if (minor != null) append("\n= ${formatMoney(convertMinor(minor, currency, account.currency, rate), account.currency)}")
         }
         original == null || !keepsRate || original.rateManual -> "The rate is looked up after saving."
-        else -> "Rate pending: it is looked up while the app is open."
+        else -> "Rate pending: it is looked up while the app is open. If the ECB has none for $currency, type one above."
     }
 }
