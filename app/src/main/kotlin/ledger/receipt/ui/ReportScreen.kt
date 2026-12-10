@@ -208,7 +208,7 @@ private fun ReportForm(accounts: List<Account>, repository: ExpenseRepository, d
     }
 }
 
-private fun Expense.toReportExpense() = ReportExpense(id, date, time, amountMinor, currency, rate, rateManual, comment, photoPath, ocrText)
+private fun Expense.toReportExpense() = ReportExpense(id, date, time, amountMinor, currency, rate, rateManual, comment, photoPath, ocrText, share)
 
 private fun summary(report: ExpenseReport, withPhotos: Boolean): String {
     val rows = report.rows
