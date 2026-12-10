@@ -64,6 +64,7 @@ Your part is about 30 minutes of setup, one pasted prompt per phase, and 2–4 h
 | G1, end of Phase 1 | Create your accounts, scan 15–20 real receipts in several currencies, file misreads with the in-app export | 45–60 min |
 | G2, end of Phase 2 | Export monthly, yearly and custom-period PDFs with and without photos; test backup and restore | 30 min |
 | G3, each hardening round (2–4) | Install the new release, rescan problem receipts, file new issues or close fixed ones | 15–30 min |
+| G4, end of Phase 4 | Install the release, give receipts a share and check the list and the PDF totals, back up and restore, rescan the Wise receipt of issue #28 | 20–30 min |
 | Done | Merge the final PR; the coordinator tags v1.0 | 5 min |
 
 Keep GrapheneOS's Network permission on for the main app, which needs it for exchange rates. The OCR process can't use the network either way.
@@ -167,6 +168,8 @@ Only G0 can change the plan's shape: if ML Kit won't run isolated, package 0.3 a
 | 3.3 | Paper format A4 or Letter on the report screen, Letter by default where CLDR lists it as the usual paper (US, CA, MX, PH, CL, CO, VE, GT, CR, PA, SV, NI, BZ, PR) (low priority) | Sonnet, Extra | A Letter report lays out on Letter pages; A4 reports are unchanged |
 | 3.4 | Remove OCR helper: a menu entry on the accounts screen opens Android's uninstall prompt for the helper app (permission `REQUEST_DELETE_PACKAGES`, approved by the owner), shown only while the helper is installed, with a dialog that says scanning stops without it | Sonnet, Extra | With the helper installed the entry opens the prompt and disappears once the helper is gone |
 | 3.x | Hardening round: triage new issues, fix, release | Sonnet, Extra | A round ends with no new misreads from you |
+| 4.1 | Receipt share: each expense has a share of its receipt, 1/1 by default, presets 1/2, 1/3, 2/3, 1/4, 3/4 and a custom fraction (numerator and denominator, not a float); the PDF report counts only the share in the totals, shows the full receipt total next to it and still includes the photo; the database schema changes without a migration (the owner agreed that old data is dropped) and the backup format carries the share and refuses older backups | Sonnet, Extra; Opus reviews the schema and backup | A share of 1/3 on a receipt shows in the list and the report total counts a third of it; a backup round trip keeps the share |
+| 4.2 | Parser fixes from G3 and later misreads, starting with issue #28 (Wise transfer confirmation: the largest amount rule did not apply, and the receipt currency should be pickable from the currencies found) | Sonnet, Extra; Opus reviews the parser diff | Every issue has a passing fixture |
 
 - G0 passes: the app stays one APK. ML Kit fails in the isolated process: package 0.3, then G0 again.
 - Gate results arrive as PR comments and issues; each phase's coordinator reads them before anything else.
@@ -297,5 +300,11 @@ The repo copy of this plan is the source of truth from Phase 0 on. The coordinat
 - [x] 3.3 Paper format A4 or Letter
 - [x] 3.4 Remove the OCR helper from the app
 - [ ] Hardening rounds (2 to 4) until a round ends with no new misreads
-- [ ] G3 passed
+- [x] G3 passed (v0.3.0, 2026-12-10, steps 1 to 4); deferred by the owner, not failed: step 5, the optional checks left over from G2
 - [ ] v1.0 tagged
+
+### Phase 4 (started 2026-12-10)
+
+- [ ] 4.1 Receipt share
+- [ ] 4.2 Parser fixes from G3 and later misreads
+- [ ] G4 passed
