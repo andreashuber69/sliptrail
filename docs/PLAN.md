@@ -284,7 +284,7 @@ The repo copy of this plan is the source of truth from Phase 0 on. The coordinat
 - [x] 2.5 Release workflow started by hand
 - [x] 2.6 Any ISO currency
 - [x] 2.7 Date choice
-- [ ] G2 passed
+- [x] G2 passed (v0.2.2, 2026-12-10); deferred by the owner, not failed: the rate check for a Sunday receipt, the rate check for a receipt before and after 17:00 Berlin time, and the repeated table header on page 2 of the PDF
 
 ### Phase 3
 
