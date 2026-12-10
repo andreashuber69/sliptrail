@@ -49,6 +49,20 @@ class DraftTest {
     }
 
     @Test
+    fun offersTheOtherDatesOfTheReceipt() {
+        val other = LocalDate.of(2026, 11, 29)
+        val parsed = ParsedReceipt(
+            Field(date, Confidence.LOW, Evidence(emptyList(), "latest of 2 different dates"), listOf(other)),
+            null,
+            null,
+            null,
+        )
+
+        assertEquals(listOf(other), draftOf(parsed, "EUR").otherDates)
+        assertEquals(emptyList<LocalDate>(), draftOf(ParsedReceipt(field(date), null, null, null), "EUR").otherDates)
+    }
+
+    @Test
     fun marksWhatWasNotFound() {
         val draft = draftOf(ParsedReceipt(null, null, null, null), "SEK")
 

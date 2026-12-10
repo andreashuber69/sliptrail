@@ -13,6 +13,7 @@ enum class Part { DATE, TIME, AMOUNT, CURRENCY }
 /**
  * What a scan makes of the expense form: starting values, and for each part that the user should check, why.
  * A null [date] or [amountMinor] means the receipt showed none. [currency] is the account's when none was found.
+ * [otherDates] are the other dates that the receipt showed, best first, for the user to pick instead.
  */
 class Draft(
     val date: LocalDate?,
@@ -20,6 +21,7 @@ class Draft(
     val amountMinor: Long?,
     val currency: String,
     val checks: Map<Part, String>,
+    val otherDates: List<LocalDate> = emptyList(),
 )
 
 /** The draft for [parsed], or an empty one when the receipt could not be read. */
@@ -43,5 +45,5 @@ fun draftOf(parsed: ParsedReceipt?, accountCurrency: String): Draft {
     if (total != null && amountMinor == null) {
         checks[Part.AMOUNT] = "Read ${total.toPlainString()}, which does not fit $currency."
     }
-    return Draft(date, time, amountMinor, currency, checks)
+    return Draft(date, time, amountMinor, currency, checks, parsed?.date?.alternatives.orEmpty())
 }
