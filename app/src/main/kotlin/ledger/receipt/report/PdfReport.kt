@@ -28,6 +28,9 @@ import ledger.receipt.core.report.layoutReport
  * file small while a receipt, about as wide as on paper, still reads well.
  */
 private const val PHOTO_DPI = 96f
+
+/** A photo with a page to itself is one with small text, and gets more pixels so that the text stays sharp. */
+private const val FULL_PAGE_PHOTO_DPI = 150f
 private const val POINTS_PER_INCH = 72f
 
 /**
@@ -95,13 +98,15 @@ class PdfReport(private val filesDir: File, private val locale: Locale = Locale.
     }
 
     /**
-     * Draws the photo downscaled to [PHOTO_DPI] for its box. The page only records the draw and reads the pixels when
-     * the document is written, so the bitmap stays alive until then; 565 halves what that costs.
+     * Draws the photo downscaled to [PHOTO_DPI] for its box, or to [FULL_PAGE_PHOTO_DPI] if it has a page to itself.
+     * The page only records the draw and reads the pixels when the document is written, so the bitmap stays alive
+     * until then; 565 halves what that costs.
      */
     private fun drawPhoto(canvas: Canvas, photo: DrawPhoto) {
         val file = photoFile(photo.path) ?: return
-        val wantWidth = (photo.width * PHOTO_DPI / POINTS_PER_INCH).roundToInt().coerceAtLeast(1)
-        val wantHeight = (photo.height * PHOTO_DPI / POINTS_PER_INCH).roundToInt().coerceAtLeast(1)
+        val dpi = if (photo.fullPage) FULL_PAGE_PHOTO_DPI else PHOTO_DPI
+        val wantWidth = (photo.width * dpi / POINTS_PER_INCH).roundToInt().coerceAtLeast(1)
+        val wantHeight = (photo.height * dpi / POINTS_PER_INCH).roundToInt().coerceAtLeast(1)
         val size = bounds(file)
         var sample = 1
         while (size.outWidth / (sample * 2) >= wantWidth && size.outHeight / (sample * 2) >= wantHeight) sample *= 2
