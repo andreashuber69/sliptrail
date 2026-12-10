@@ -306,5 +306,5 @@ The repo copy of this plan is the source of truth from Phase 0 on. The coordinat
 ### Phase 4 (started 2026-12-10)
 
 - [x] 4.1 Receipt share
-- [ ] 4.2 Parser fixes from G3 and later misreads
+- [x] 4.2 Parser fixes from G3 and later misreads (issue #28 fixed in PR #50; further misreads get their own fixtures)
 - [ ] G4 passed
