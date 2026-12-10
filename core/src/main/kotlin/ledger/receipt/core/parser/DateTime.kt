@@ -17,14 +17,14 @@ internal class Located<T>(val field: Field<T>, val row: Row)
  * a stay or an order before its own date. A date that may have lost a digit is only a guess, unless
  * another row shows the same date plainly. So is the pick when a better placed date was dropped as
  * future, or when every date is in the future. A year that lost its last digit stands for the
- * latest year that isn't in the future, and only guesses, too. The other dates found are the
- * field's alternatives, best first.
+ * latest year that isn't in the future, but counts only if that is within the last twelve months,
+ * and is only a guess, too. The other dates found are the field's alternatives, best first.
  */
 internal fun findDate(rows: List<Row>, today: LocalDate): Located<LocalDate>? {
     val limit = today.plusDays(1)
     val all = rows.filter { it.normalized !in otherDate }.flatMap { row ->
         val score = (if (row.tokens.times.isNotEmpty()) 2 else 0) + (if (row.normalized in dateLabel) 1 else 0)
-        row.tokens.dates.map { Scored(it.latestUpTo(limit), row, score, it.doubt) }
+        row.tokens.dates.mapNotNull { found -> found.on(limit)?.let { Scored(it, row, score, found.doubt) } }
     }
     val (past, future) = all.partition { it.value <= limit }
     val order = compareByDescending<Scored<LocalDate>> { it.score }.thenByDescending { it.value }
@@ -38,8 +38,12 @@ internal fun findDate(rows: List<Row>, today: LocalDate): Located<LocalDate>? {
     }
 }
 
-/** The latest of the date's options up to [limit], which for all but a cut-off year is the date itself. */
-private fun Found<LocalDate>.latestUpTo(limit: LocalDate) = options.lastOrNull { it <= limit } ?: value
+/**
+ * The date; for a cut-off year, the latest of its options up to [limit] if that is less than a year before it, since
+ * another decade is more likely an ID or a price than a year that faded from print, and none otherwise.
+ */
+private fun Found<LocalDate>.on(limit: LocalDate) =
+    if (doubt != CUT_OFF) value else options.lastOrNull { it <= limit }?.takeIf { it >= limit.minusYears(1) }
 
 private fun <T> Located<T>.reasoned(confidence: Confidence, reason: String) =
     Located(field.copy(confidence = confidence, evidence = Evidence(field.evidence.lines, reason)), row)

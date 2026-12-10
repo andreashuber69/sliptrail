@@ -103,7 +103,7 @@ private val yearFirst = Regex("$NO_NUMBER_BEFORE($D{4})([./-]) ?($D{1,2})\\2 ?($
 private val monthName = Regex("$NO_NUMBER_BEFORE($D{1,2})\\.? ?(\\p{L}{3,9})\\.?[ ,-]? ?($D{4}|$D{2})(?![\\p{N}])")
 
 private const val LEADING_ZERO = "a digit may be missing: the date's day has a leading zero, its month doesn't"
-private const val CUT_OFF = "the year may be cut off"
+internal const val CUT_OFF = "the year may be cut off"
 
 private fun findDates(text: String): List<Found<LocalDate>> {
     fun Regex.dates(day: Int, month: Int, year: Int, monthOf: (String) -> Int? = ::number) = findAll(text).mapNotNull {

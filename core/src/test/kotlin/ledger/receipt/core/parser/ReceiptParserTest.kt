@@ -126,6 +126,20 @@ class ReceiptParserTest {
     }
 
     @Test
+    fun aYearThatLostItsLastDigitMustBeFromTheLastTwelveMonths() {
+        val today = LocalDate.of(2026, 12, 10)
+        // IDs and prices of other decades: "02-12-205", "2.10.201", "1.5.200 g".
+        for (text in listOf("Tel 02-12-205", "V 2.10.201", "1.5.200 g")) {
+            assertNull(parse("Summe 5,00\n$text", today).date, text)
+        }
+        val date = parse("28.11.2026\nBon 01.02.205 14:37", today).date
+        assertEquals(LocalDate.of(2026, 11, 28), date?.value)
+        assertEquals(Confidence.HIGH, date?.confidence)
+        // The decade of the last twelve months, as 2029 is on the first day of 2030.
+        assertEquals(LocalDate.of(2029, 12, 28), parse("28-12-202", today = LocalDate.of(2030, 1, 1)).date?.value)
+    }
+
+    @Test
     fun datesAfterTodayDontCount() {
         val date = parse("08.12.2026\nSumme 5,00\n15.12.2026", today = LocalDate.of(2026, 12, 10)).date
         assertEquals(LocalDate.of(2026, 12, 8), date?.value)
