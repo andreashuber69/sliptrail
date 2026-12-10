@@ -154,9 +154,14 @@ fun ExpenseListScreen(
 
 @Composable
 private fun ExpenseRow(expense: Expense, accountCurrency: String, onClick: () -> Unit) {
-    val converted = expense.rate?.let { convertMinor(expense.amountMinor, expense.currency, accountCurrency, it) }
+    // What counts in the account's currency: the share of the receipt, which the headline amount shows whole.
+    val counted = when {
+        expense.currency == accountCurrency -> if (expense.share.isAll) null else expense.share.of(expense.amountMinor)
+        else -> expense.rate?.let { convertMinor(expense.amountMinor, expense.currency, accountCurrency, it, expense.share) }
+    }
     val details = listOfNotNull(
         formatDate(expense.date) + expense.time?.let { " ${formatTime(it)}" }.orEmpty(),
+        expense.share.takeIf { !it.isAll }?.let { "share $it" },
         expense.comment.takeIf { it.isNotBlank() },
     )
     ListItem(
@@ -164,7 +169,7 @@ private fun ExpenseRow(expense: Expense, accountCurrency: String, onClick: () ->
         supportingContent = { Text(details.joinToString(" · ")) },
         trailingContent = {
             when {
-                converted != null -> Text(formatMoney(converted, accountCurrency))
+                counted != null -> Text(formatMoney(counted, accountCurrency))
                 expense.isRatePending(accountCurrency) -> Text("rate pending", fontStyle = FontStyle.Italic)
                 else -> Unit
             }
