@@ -26,6 +26,8 @@ import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalTime
 import java.time.ZoneOffset
+import java.util.Currency
+import ledger.receipt.core.isoCurrencies
 
 /** A read-only field that opens a menu of [options]; [text] says how an option reads. */
 @Composable
@@ -55,6 +57,52 @@ fun <T> DropdownField(
             }
         }
     }
+}
+
+/** A currency field that lists the codes and names matching what the user types; the field shows the chosen code. */
+@Composable
+fun CurrencyField(value: String, onSelect: (String) -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true) {
+    var expanded by remember { mutableStateOf(false) }
+    var query by remember { mutableStateOf("") }
+    ExposedDropdownMenuBox(
+        expanded = expanded,
+        onExpandedChange = { expanded = it; query = "" },
+        modifier = modifier,
+    ) {
+        OutlinedTextField(
+            value = if (expanded) query else value,
+            onValueChange = { query = it; expanded = true },
+            enabled = enabled,
+            singleLine = true,
+            label = { Text("Currency") },
+            placeholder = { Text(value) },
+            trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded) },
+            modifier = Modifier.menuAnchor(ExposedDropdownMenuAnchorType.PrimaryEditable, enabled).fillMaxWidth(),
+        )
+        ExposedDropdownMenu(
+            expanded = expanded,
+            onDismissRequest = { expanded = false; query = "" },
+            modifier = Modifier.exposedDropdownSize(matchTextFieldWidth = false),
+        ) {
+            val matches = currenciesMatching(query)
+            if (matches.isEmpty()) DropdownMenuItem(text = { Text("No currency matches") }, onClick = {}, enabled = false)
+            for (code in matches) {
+                DropdownMenuItem(
+                    text = { Text("$code  ${Currency.getInstance(code).displayName}") },
+                    onClick = { onSelect(code); expanded = false; query = "" },
+                )
+            }
+        }
+    }
+}
+
+/** The ISO currencies whose code or name contains [query], those whose code starts with it first; all if it is blank. */
+internal fun currenciesMatching(query: String): List<String> {
+    val text = query.trim()
+    if (text.isEmpty()) return isoCurrencies
+    return isoCurrencies
+        .filter { it.contains(text, ignoreCase = true) || Currency.getInstance(it).displayName.contains(text, ignoreCase = true) }
+        .sortedBy { !it.startsWith(text, ignoreCase = true) }
 }
 
 @Composable

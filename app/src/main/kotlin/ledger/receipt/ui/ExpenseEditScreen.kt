@@ -193,7 +193,7 @@ internal fun ExpenseForm(
                     supportingText = { if (amountInvalid) Text("A positive amount that fits $currency") },
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                 )
-                DropdownField("Currency", currency, CURRENCIES, { it }, { currency = it; edited += Part.CURRENCY }, Modifier.width(128.dp))
+                CurrencyField(currency, { currency = it; edited += Part.CURRENCY }, Modifier.width(128.dp))
             }
             checks[Part.AMOUNT]?.let { Check("Amount: $it") }
             checks[Part.CURRENCY]?.let { Check("Currency: $it") }

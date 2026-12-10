@@ -3,9 +3,6 @@ package ledger.receipt.ui
 import java.math.BigDecimal
 import ledger.receipt.core.fractionDigits
 
-/** The currencies that accounts and receipts can have: the euro area plus the other target countries. */
-val CURRENCIES = listOf("EUR", "CHF", "GBP", "PLN", "CZK", "HUF", "RON", "SEK", "NOK", "DKK", "ISK")
-
 /** The amount as typed into a field: plain digits and a point, for example "1234.50". */
 fun amountText(minor: Long, currency: String): String = BigDecimal.valueOf(minor, fractionDigits(currency)).toPlainString()
 
