@@ -31,6 +31,21 @@ class ReceiptParserTest {
     }
 
     @Test
+    fun aDayWithALeadingZeroAndAOneDigitMonthIsOnlyAGuess() {
+        // ML Kit read "07.11.26" as "07.1.26"; nobody writes a month like that next to a day like that.
+        val date = parse("Summe 5,00\n07.1.26 17:39").date
+        assertEquals(LocalDate.of(2026, 1, 7), date?.value)
+        assertEquals(Confidence.LOW, date?.confidence)
+    }
+
+    @Test
+    fun datesWithoutLeadingZerosAreNotDoubted() {
+        val date = parse("Summe 5,00\n7.1.2026 17:39").date
+        assertEquals(LocalDate.of(2026, 1, 7), date?.value)
+        assertEquals(Confidence.HIGH, date?.confidence)
+    }
+
+    @Test
     fun emptyInputReadsNothing() {
         assertEquals(ParsedReceipt(null, null, null, null), parseReceipt(emptyList()))
     }

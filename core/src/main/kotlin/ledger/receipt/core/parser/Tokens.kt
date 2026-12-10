@@ -4,8 +4,8 @@ import java.math.BigDecimal
 import java.time.LocalDate
 import java.time.LocalTime
 
-/** A value read from a row's text, and where in the text it was. */
-internal class Found<T>(val value: T, val range: IntRange)
+/** A value read from a row's text, and where in the text it was. A [suspect] value may have lost a digit to OCR. */
+internal class Found<T>(val value: T, val range: IntRange, val suspect: Boolean = false)
 
 /**
  * An amount; [hasCents] is false for a bare integer such as a quantity or postcode. [colon] marks
@@ -102,7 +102,9 @@ private fun findDates(text: String): List<Found<LocalDate>> {
         val (d, m, y) = listOf(day, month, year).map { group -> it.groupValues[group] }
         val monthNumber = monthOf(m)
         if (!plausible(d + y) || monthNumber == null) return@mapNotNull null
-        date(number(d), monthNumber, number(y))?.let { date -> Found(date, it.range) }
+        // "07.1.26" is probably "07.11.26": no format writes the day with a leading zero but the month without.
+        val suspect = d.length == 2 && number(d) < 10 && m.length == 1
+        date(number(d), monthNumber, number(y))?.let { date -> Found(date, it.range, suspect) }
     }
 
     return (dayFirst.dates(1, 3, 4) + yearFirst.dates(4, 3, 1) + monthName.dates(1, 2, 3, ::monthOf)).toList()
