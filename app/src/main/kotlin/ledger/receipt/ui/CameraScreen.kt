@@ -116,8 +116,8 @@ private fun LiveCamera(newCapture: () -> Uri, onImage: (Uri, Boolean) -> Unit, o
     var working by remember { mutableStateOf(false) }
     val shown = remember { AtomicBoolean(true) }
     val executor = remember { Executors.newSingleThreadExecutor() }
-    // The photo is 4:3 at about 12 megapixels, which is what the scan keeps anyway; the preview and the frames that the outline is found in are 4:3 too, so that all three show the same view.
-    val photo = remember { ImageCapture.Builder().setCaptureMode(ImageCapture.CAPTURE_MODE_MAXIMIZE_QUALITY).setResolutionSelector(selector(4000, 3000, ResolutionStrategy.FALLBACK_RULE_CLOSEST_LOWER_THEN_HIGHER)).build() }
+    // The photo is 4:3 and at most 4096 pixels wide, which is what the scan keeps anyway; the preview and the frames that the outline is found in are 4:3 too, so that all three show the same view.
+    val photo = remember { ImageCapture.Builder().setCaptureMode(ImageCapture.CAPTURE_MODE_MAXIMIZE_QUALITY).setResolutionSelector(selector(4096, 3072, ResolutionStrategy.FALLBACK_RULE_CLOSEST_LOWER_THEN_HIGHER)).build() }
     DisposableEffect(Unit) { onDispose { shown.set(false) } }
 
     LaunchedEffect(Unit) {
