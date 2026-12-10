@@ -98,6 +98,16 @@ class TokensTest {
     }
 
     @Test
+    fun readsAYearThatLostItsLastDigitAsAnyYearOfItsDecade() {
+        val found = tokenize("28-11-202").dates.single()
+        assertEquals((2020..2029).map { LocalDate.of(it, 11, 28) }, found.options)
+        assertEquals(LocalDate.of(2020, 11, 28), found.value)
+        assertEquals(listOf(2020, 2024, 2028), tokenize("29.02.202").dates.single().options.map { it.year })
+        assertEquals(emptyList(), dates("28-11-123"))
+        assertEquals(emptyList(), dates("28-11-20267"))
+    }
+
+    @Test
     fun rejectsImpossibleDates() {
         assertEquals(emptyList(), dates("31.02.2026"))
         assertEquals(emptyList(), dates("08.12.1987"))

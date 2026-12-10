@@ -4,8 +4,11 @@ import java.math.BigDecimal
 import java.time.LocalDate
 import java.time.LocalTime
 
-/** A value read from a row's text, and where in the text it was. A value with a [doubt], the reason why, may have lost a digit to OCR. */
-internal class Found<T>(val value: T, val range: IntRange, val doubt: String? = null)
+/**
+ * A value read from a row's text, and where in the text it was. A value with a [doubt], the reason why, may
+ * have lost a digit to OCR. If the lost digit leaves several readings, [options] lists them, [value] first.
+ */
+internal class Found<T>(val value: T, val range: IntRange, val doubt: String? = null, val options: List<T> = listOf(value))
 
 /**
  * An amount; [hasCents] is false for a bare integer such as a quantity or postcode. [colon] marks
@@ -95,23 +98,31 @@ private fun findAmounts(text: String): List<Amount> = amountRegex.findAll(text).
 private const val NO_NUMBER_BEFORE = "(?<![\\p{L}\\p{N}.,/-])"
 private const val NO_NUMBER_AFTER = "(?![\\p{N}]|[.,]$D)"
 
-private val dayFirst = Regex("$NO_NUMBER_BEFORE($D{1,2})([./-]) ?($D{1,2})\\2 ?($D{4}|$D{2})$NO_NUMBER_AFTER")
+private val dayFirst = Regex("$NO_NUMBER_BEFORE($D{1,2})([./-]) ?($D{1,2})\\2 ?($D{4}|$D{3}|$D{2})$NO_NUMBER_AFTER")
 private val yearFirst = Regex("$NO_NUMBER_BEFORE($D{4})([./-]) ?($D{1,2})\\2 ?($D{1,2})\\.?$NO_NUMBER_AFTER")
 private val monthName = Regex("$NO_NUMBER_BEFORE($D{1,2})\\.? ?(\\p{L}{3,9})\\.?[ ,-]? ?($D{4}|$D{2})(?![\\p{N}])")
 
 private const val LEADING_ZERO = "a digit may be missing: the date's day has a leading zero, its month doesn't"
+private const val CUT_OFF = "the year may be cut off"
 
 private fun findDates(text: String): List<Found<LocalDate>> {
     fun Regex.dates(day: Int, month: Int, year: Int, monthOf: (String) -> Int? = ::number) = findAll(text).mapNotNull {
         val (d, m, y) = listOf(day, month, year).map { group -> it.groupValues[group] }
         val monthNumber = monthOf(m)
         if (!plausible(d + y) || monthNumber == null) return@mapNotNull null
+        if (y.length == 3) return@mapNotNull cutOffYear(number(d), monthNumber, number(y), it.range)
         // "07.1.26" is probably "07.11.26": no format writes the day with a leading zero but the month without.
         val doubt = LEADING_ZERO.takeIf { d.length == 2 && number(d) < 10 && m.length == 1 }
         date(number(d), monthNumber, number(y))?.let { date -> Found(date, it.range, doubt) }
     }
 
     return (dayFirst.dates(1, 3, 4) + yearFirst.dates(4, 3, 1) + monthName.dates(1, 2, 3, ::monthOf)).toList()
+}
+
+/** "28-11-202" is a year that lost its last digit, as a label printer's fading print may leave it: any year of that decade may be meant. */
+private fun cutOffYear(day: Int, month: Int, decade: Int, range: IntRange): Found<LocalDate>? {
+    val options = (0..9).mapNotNull { date(day, month, decade * 10 + it) }
+    return options.firstOrNull()?.let { Found(it, range, CUT_OFF, options) }
 }
 
 private fun date(day: Int, month: Int, year: Int): LocalDate? {

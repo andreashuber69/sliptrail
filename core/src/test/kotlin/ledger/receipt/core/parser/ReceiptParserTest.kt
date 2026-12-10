@@ -108,6 +108,24 @@ class ReceiptParserTest {
     }
 
     @Test
+    fun aYearThatLostItsLastDigitIsTheLatestOneUpToTodayAndOnlyAGuess() {
+        // A label printer's fading print left "28-11-2026" as "28-11-202".
+        val text = "Summe 33,90\n28-11-202"
+        val date = parse(text, today = LocalDate.of(2026, 12, 10)).date
+        assertEquals(LocalDate.of(2026, 11, 28), date?.value)
+        assertEquals(Confidence.LOW, date?.confidence)
+        assertEquals("the year may be cut off", date?.evidence?.reason)
+        assertEquals(LocalDate.of(2025, 11, 28), parse(text, today = LocalDate.of(2026, 11, 26)).date?.value)
+    }
+
+    @Test
+    fun aYearThatLostItsLastDigitIsNotDoubtedWhereAnotherRowShowsTheDate() {
+        val date = parse("Summe 33,90\n28-11-202\n28.11.2026", today = LocalDate.of(2026, 12, 10)).date
+        assertEquals(LocalDate.of(2026, 11, 28), date?.value)
+        assertEquals(Confidence.HIGH, date?.confidence)
+    }
+
+    @Test
     fun datesAfterTodayDontCount() {
         val date = parse("08.12.2026\nSumme 5,00\n15.12.2026", today = LocalDate.of(2026, 12, 10)).date
         assertEquals(LocalDate.of(2026, 12, 8), date?.value)
