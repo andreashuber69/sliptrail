@@ -6,7 +6,7 @@ import java.math.BigDecimal
  * One printed row of the receipt, with what its text says about it. With [colonDecimals], "12:50"
  * is an amount unless the row also has a date or a time label.
  */
-internal class Row(val index: Int, val lines: List<OcrLine>, colonDecimals: Boolean = false) {
+internal class Row(val index: Int, val lines: List<OcrLine>, val colonDecimals: Boolean = false) {
     val text = lines.joinToString("   ") { it.text }
     val normalized = normalize(text)
     val tokens = tokenize(text, timesAsAmounts = colonDecimals && normalized !in timeLabel)

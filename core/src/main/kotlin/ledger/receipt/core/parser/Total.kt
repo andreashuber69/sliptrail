@@ -1,6 +1,7 @@
 package ledger.receipt.core.parser
 
 import java.math.BigDecimal
+import kotlin.math.abs
 import ledger.receipt.core.fractionDigits
 import ledger.receipt.core.parser.Confidence.HIGH
 import ledger.receipt.core.parser.Confidence.LOW
@@ -26,7 +27,7 @@ private fun readTotal(rows: List<Row>, currency: String?): Field<BigDecimal>? {
 
     val candidates = rows.filter { it.totalStrength > 0 }.mapNotNull { row ->
         val amount = amountOf(row)
-        val below = rows.getOrNull(row.index + 1)?.takeIf { it.isUnlabelled && it.isBareAmount() }
+        val below = amountBelow(row, rows.getOrNull(row.index + 1))
         when {
             amount != null -> Candidate(listOf(row), amount, row.totalStrength)
             // The amount printed under its label, as some receipts do in large type.
@@ -34,6 +35,8 @@ private fun readTotal(rows: List<Row>, currency: String?): Field<BigDecimal>? {
             else -> null
         }
     }.filter { it.amount.signum() > 0 }
+    // The row of an amount under a label belongs to the label, not to the items that a later total adds up.
+    val underLabels = candidates.flatMap { it.rows.drop(1) }.map { it.index }.toSet()
 
     val paid = rows.filter { it.isCash }.mapNotNull(::amountOf).lastOrNull()
     val change = rows.filter { it.isChange }.mapNotNull(::amountOf).lastOrNull()
@@ -45,7 +48,7 @@ private fun readTotal(rows: List<Row>, currency: String?): Field<BigDecimal>? {
         if (cash same c.amount) add(if (change == null) "cash paid" else "cash minus change")
         if (card.any { it same c.amount }) add("card payment")
         if (subtotals.any { it same c.amount }) add("subtotal")
-        val items = rows.take(c.row.index).mapNotNull { it.itemAmount(integers) }
+        val items = rows.take(c.row.index).filter { it.index !in underLabels }.mapNotNull { it.itemAmount(integers) }
         if (items.isNotEmpty() && items.fold(BigDecimal.ZERO, BigDecimal::add) same c.amount) {
             add("sum of ${items.size} item${if (items.size == 1) "" else "s"}")
         }
@@ -85,6 +88,22 @@ private fun readTotal(rows: List<Row>, currency: String?): Field<BigDecimal>? {
 /** A total-labelled row and its amount, which may be on the next row. */
 private class Candidate(val rows: List<Row>, val amount: BigDecimal, val strength: Int) {
     val row get() = rows.first()
+}
+
+/**
+ * The amount printed under a label: the [next] row, if it is only an amount. Where the receipt has
+ * columns, a line of another column may share that row, and then it is the amount line that starts
+ * where the label's line does.
+ */
+private fun amountBelow(row: Row, next: Row?): Row? {
+    if (next == null) return null
+    if (next.isUnlabelled && next.isBareAmount()) return next
+    if (next.lines.size < 2) return null
+    val label = row.lines.firstOrNull { normalize(it.text).let { text -> text in strongTotal || text in total } }
+        ?: row.lines.first()
+    return next.lines.map { Row(next.index, listOf(it), next.colonDecimals) }.firstOrNull {
+        it.isUnlabelled && it.isBareAmount() && abs(it.lines.single().box.left - label.box.left) <= label.box.height
+    }
 }
 
 private infix fun BigDecimal?.same(other: BigDecimal) = this != null && compareTo(other) == 0

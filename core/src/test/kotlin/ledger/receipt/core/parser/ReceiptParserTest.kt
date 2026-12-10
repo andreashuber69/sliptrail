@@ -352,4 +352,34 @@ class ReceiptParserTest {
         assertEquals(Confidence.LOW, receipt.total?.confidence)
         assertEquals(Confidence.HIGH, receipt.currency?.confidence)
     }
+
+    // A line of text 40 pixels high, 20 pixels per character.
+    private fun at(text: String, left: Int, top: Int) = OcrLine(text, Box(left, top, left + 20 * text.length, top + 40))
+
+    @Test
+    fun readsAnAmountUnderItsLabelBesideAnotherColumn() {
+        // The "838.06 CHF" line shares its row with a fee of the other column.
+        val receipt = parseReceipt(listOf(at("Amount sent", 100, 100), at("838.06 CHF", 100, 160), at("Fee 2.37 CHF", 700, 150)))
+        assertEquals(BigDecimal("838.06"), receipt.total?.value)
+        assertEquals("labelled “amount”", receipt.total?.evidence?.reason)
+        assertEquals(listOf("Amount sent", "838.06 CHF"), receipt.total?.evidence?.lines?.map { it.text })
+    }
+
+    @Test
+    fun anAmountUnderALabelIsNoItemOfALaterTotal() {
+        // The fee total of the right column would be "confirmed" by the 2.37 on the row of the left column's amount.
+        val receipt = parseReceipt(
+            listOf(
+                at("Amount sent", 100, 100), at("838.06 CHF", 100, 160), at("Fee 2.37 CHF", 700, 150), at("Total 2.37 CHF", 700, 230),
+            ),
+        )
+        assertEquals(Confidence.LOW, receipt.total?.confidence)
+    }
+
+    @Test
+    fun anAmountAwayFromTheLabelsEdgeIsNotUnderTheLabel() {
+        val receipt = parseReceipt(listOf(at("Total", 100, 100), at("Bread", 100, 160), at("12.50", 700, 160), at("4.00", 700, 220)))
+        assertEquals("no total row; largest amount", receipt.total?.evidence?.reason)
+        assertEquals(BigDecimal("12.50"), receipt.total?.value)
+    }
 }
