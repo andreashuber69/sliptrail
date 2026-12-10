@@ -276,7 +276,7 @@ The repo copy of this plan is the source of truth from Phase 0 on. The coordinat
 - [x] 1.4 Receipt parser v1
 - [x] 1.5 Exchange rates
 - [x] 1.6 Debug export
-- [ ] G1 passed
+- [x] G1 passed (ticked 2026-12-10: its misreads were fixed in 2.3, its rate checks ran in G2)
 
 ### Phase 2
 
