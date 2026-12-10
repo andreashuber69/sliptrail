@@ -8,6 +8,7 @@ import ledger.receipt.core.rates.FrankfurterClient
 import ledger.receipt.data.AccountRepository
 import ledger.receipt.data.ExpenseRepository
 import ledger.receipt.data.LedgerDatabase
+import ledger.receipt.data.allowDroppingVersion1
 import ledger.receipt.rates.RateFetcher
 import ledger.receipt.scan.ReceiptScanner
 
@@ -16,6 +17,7 @@ class LedgerApplication : Application() {
     private val database by lazy {
         Room.databaseBuilder<LedgerDatabase>(this, getDatabasePath("ledger.db").path)
             .setDriver(AndroidSQLiteDriver())
+            .allowDroppingVersion1()
             .build()
     }
 
