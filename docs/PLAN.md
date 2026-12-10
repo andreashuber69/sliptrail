@@ -278,7 +278,8 @@ The repo copy of this plan is the source of truth from Phase 0 on. The coordinat
 - [ ] 2.1 PDF report
 - [ ] 2.2 Backup and restore
 - [ ] 2.3 Parser fixes from G1 issues
-- [ ] 2.4 Live scan
+- [x] 2.4 Live scan
+- [ ] 2.5 Release workflow started by hand
 - [ ] G2 passed
 
 ### Phase 3
