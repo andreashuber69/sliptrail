@@ -5,6 +5,7 @@ import kotlin.test.assertEquals
 import ledger.receipt.core.parser.OcrLine
 import ledger.receipt.core.parser.loadFixtures
 import ledger.receipt.core.parser.parseReceipt
+import ledger.receipt.core.parser.testToday
 
 class MaskingTest {
     @Test
@@ -66,7 +67,7 @@ class MaskingTest {
         assertEquals(emptyList(), differences)
     }
 
-    private fun summary(lines: List<OcrLine>) = parseReceipt(lines).let { r ->
+    private fun summary(lines: List<OcrLine>) = parseReceipt(lines, testToday).let { r ->
         listOf(r.date, r.time, r.total, r.currency).joinToString { "${it?.value} ${it?.confidence} ${it?.evidence?.reason}" }
     }
 }

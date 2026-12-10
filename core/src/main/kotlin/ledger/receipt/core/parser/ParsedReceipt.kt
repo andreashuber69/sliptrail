@@ -19,8 +19,8 @@ data class ParsedReceipt(
     val currency: Field<String>?,
 )
 
-/** A value the parser read, how sure it is, and why. */
-data class Field<T>(val value: T, val confidence: Confidence, val evidence: Evidence)
+/** A value the parser read, how sure it is, and why. [alternatives] are the other values that it found for the same field, best first. */
+data class Field<T>(val value: T, val confidence: Confidence, val evidence: Evidence, val alternatives: List<T> = emptyList())
 
 enum class Confidence {
     /** A guess, such as the largest amount when no total line was found: the user should check it. */

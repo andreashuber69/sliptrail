@@ -8,7 +8,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertNull
 
 class ReceiptParserTest {
-    private fun parse(text: String) = parseReceipt(OcrLine.stack(text.trimIndent()))
+    private fun parse(text: String, today: LocalDate = testToday) = parseReceipt(OcrLine.stack(text.trimIndent()), today)
 
     @Test
     fun readsPlainTextWithLabelsAndAmountsOnOneLine() {
@@ -99,10 +99,59 @@ class ReceiptParserTest {
     }
 
     @Test
-    fun unlabelledDatesGiveTheEarliestWithLowConfidence() {
-        val date = parse("08.12.2026\nSumme 5,00\n15.12.2026").date
-        assertEquals(LocalDate.of(2026, 12, 8), date?.value)
+    fun unlabelledDatesGiveTheLatestWithLowConfidenceAndTheOthersAsAlternatives() {
+        val date = parse("08.12.2026\nSumme 5,00\n15.12.2026\n03.12.2026").date
+        assertEquals(LocalDate.of(2026, 12, 15), date?.value)
         assertEquals(Confidence.LOW, date?.confidence)
+        assertEquals("latest of 3 different dates", date?.evidence?.reason)
+        assertEquals(listOf(LocalDate.of(2026, 12, 8), LocalDate.of(2026, 12, 3)), date?.alternatives)
+    }
+
+    @Test
+    fun datesAfterTodayDontCount() {
+        val date = parse("08.12.2026\nSumme 5,00\n15.12.2026", today = LocalDate.of(2026, 12, 10)).date
+        assertEquals(LocalDate.of(2026, 12, 8), date?.value)
+        assertEquals(Confidence.HIGH, date?.confidence)
+        assertEquals("the only date up to today", date?.evidence?.reason)
+        assertEquals(emptyList(), date?.alternatives)
+    }
+
+    @Test
+    fun aBetterPlacedDateInTheFutureMakesThePickAGuess() {
+        val date = parse("08.12.2028 14:37\nSumme 5,00\nKunde seit 01.03.2019", today = LocalDate.of(2026, 12, 10)).date
+        assertEquals(LocalDate.of(2019, 3, 1), date?.value)
+        assertEquals(Confidence.LOW, date?.confidence)
+        assertEquals("the date next to a time or label is in the future", date?.evidence?.reason)
+    }
+
+    @Test
+    fun dueDatesDontCountEvenOnceTheyArePast() {
+        val date = parse("Rechnung 01.12.2026\nFällig am 31.12.2026\nZahlbar bis 15.01.2027\nSumme 5,00", today = LocalDate.of(2027, 2, 1)).date
+        assertEquals(LocalDate.of(2026, 12, 1), date?.value)
+        assertEquals(Confidence.HIGH, date?.confidence)
+    }
+
+    @Test
+    fun aDateOneDayAheadIsAReceiptFromAnotherTimeZone() {
+        val date = parse("10.12.2026 08:15\nSumme 5,00", today = LocalDate.of(2026, 12, 9)).date
+        assertEquals(LocalDate.of(2026, 12, 10), date?.value)
+        assertEquals(Confidence.HIGH, date?.confidence)
+    }
+
+    @Test
+    fun aReceiptWithOnlyFutureDatesIsAGuess() {
+        val date = parse("08.12.2026\nSumme 5,00\n15.12.2026", today = LocalDate.of(2026, 11, 1)).date
+        assertEquals(LocalDate.of(2026, 12, 15), date?.value)
+        assertEquals(Confidence.LOW, date?.confidence)
+        assertEquals("every date on the receipt is in the future", date?.evidence?.reason)
+        assertEquals(listOf(LocalDate.of(2026, 12, 8)), date?.alternatives)
+    }
+
+    @Test
+    fun timeKeepsTheEarliestOfSeveral() {
+        val receipt = parse("08.12.2026\nSumme 5,00\n14:37\n15:02")
+        assertEquals(LocalTime.of(14, 37), receipt.time?.value)
+        assertEquals("earliest of 2 different times", receipt.time?.evidence?.reason)
     }
 
     @Test

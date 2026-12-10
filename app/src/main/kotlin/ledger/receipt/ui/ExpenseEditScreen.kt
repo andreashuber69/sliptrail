@@ -1,6 +1,7 @@
 package ledger.receipt.ui
 
 import android.content.ClipData
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -13,6 +14,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.AssistChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -181,6 +183,15 @@ internal fun ExpenseForm(
                 }
             }
             checks[Part.DATE]?.let { Check("Date: $it") }
+            val receiptDates = listOfNotNull(draft?.date) + draft?.otherDates.orEmpty()
+            if (receiptDates.size > 1) {
+                Text("Dates on the receipt", style = MaterialTheme.typography.bodySmall)
+                Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    for (other in receiptDates.filter { it != date }) {
+                        AssistChip(onClick = { date = other; edited += Part.DATE }, label = { Text(formatDate(other)) })
+                    }
+                }
+            }
             checks[Part.TIME]?.let { Check("Time: $it") }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedTextField(
