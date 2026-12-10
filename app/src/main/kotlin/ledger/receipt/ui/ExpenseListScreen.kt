@@ -60,6 +60,7 @@ fun ExpenseListScreen(
     onOpen: (Long) -> Unit,
     onAdd: () -> Unit,
     onReview: (String) -> Unit,
+    onReport: () -> Unit,
 ) {
     val account by produceState<Account?>(null, accountId) { value = accounts.get(accountId) }
     val list by remember(accountId) { expenses.observeByAccount(accountId) }.collectAsState(null)
@@ -111,6 +112,7 @@ fun ExpenseListScreen(
                 TopAppBar(
                     title = { Text(account?.let { "${it.name} (${it.currency})" }.orEmpty()) },
                     navigationIcon = { TextButton(onClick = onBack) { Text("Back") } },
+                    actions = { TextButton(onClick = onReport) { Text("PDF report") } },
                 )
                 if (importing) LinearProgressIndicator(Modifier.fillMaxWidth())
             }
