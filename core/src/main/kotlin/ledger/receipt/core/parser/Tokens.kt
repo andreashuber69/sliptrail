@@ -22,9 +22,9 @@ internal class Tokens(
 )
 
 /**
- * Reads a row's dates and times first, then its percentages, then amounts from what's left, so
- * that "08.12.2026" or "10%" never count as amounts. With [timesAsAmounts], a row without a date
- * reads "12:50" as an amount instead of a time.
+ * Reads a row's dates and times first, then its percentages and opening hours, then amounts from
+ * what's left, so that "08.12.2026", "10%" or "08:00-18:00" never count as amounts. With
+ * [timesAsAmounts], a row without a date reads "12:50" as an amount instead of a time.
  */
 internal fun tokenize(text: String, timesAsAmounts: Boolean = false): Tokens {
     val rest = StringBuilder(text)
