@@ -22,7 +22,7 @@ internal class Located<T>(val field: Field<T>, val row: Row)
 internal fun findDate(rows: List<Row>, today: LocalDate): Located<LocalDate>? {
     val all = rows.filter { it.normalized !in otherDate }.flatMap { row ->
         val score = (if (row.tokens.times.isNotEmpty()) 2 else 0) + (if (row.normalized in dateLabel) 1 else 0)
-        row.tokens.dates.map { Scored(it.value, row, score, it.suspect) }
+        row.tokens.dates.map { Scored(it.value, row, score, it.doubt) }
     }
     val (past, future) = all.partition { it.value <= today.plusDays(1) }
     val order = compareByDescending<Scored<LocalDate>> { it.score }.thenByDescending { it.value }
@@ -51,7 +51,7 @@ internal fun findTime(rows: List<Row>, date: Located<LocalDate>?): Field<LocalTi
     return pick(candidates, compareByDescending<Scored<LocalTime>> { it.score }.thenBy { it.value }, "time", "earliest")?.field
 }
 
-private class Scored<T>(val value: T, val row: Row, val score: Int, val suspect: Boolean = false)
+private class Scored<T>(val value: T, val row: Row, val score: Int, val doubt: String? = null)
 
 /** The best of [candidates] by [order]; when no placement separates it from the next, it is [tie], such as "earliest", of the rest. */
 private fun <T> pick(candidates: List<Scored<T>>, order: Comparator<Scored<T>>, what: String, tie: String): Located<T>? {
@@ -60,7 +60,7 @@ private fun <T> pick(candidates: List<Scored<T>>, order: Comparator<Scored<T>>, 
     val rival = ranked.firstOrNull { it.value != best.value }
     val distinct = ranked.map { it.value }.distinct().size
     val (confidence, reason) = when {
-        best.suspect && ranked.none { it.value == best.value && !it.suspect } -> LOW to "a digit may be missing: the $what's day has a leading zero, its month doesn't"
+        best.doubt != null && ranked.none { it.value == best.value && it.doubt == null } -> LOW to best.doubt
         rival == null -> HIGH to "the receipt's only $what"
         rival.score < best.score -> MEDIUM to "best placed of $distinct different ${what}s"
         else -> LOW to "$tie of $distinct different ${what}s"
