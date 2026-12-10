@@ -17,8 +17,10 @@ enum class PaperSize(val width: Float, val height: Float) {
     ;
 
     companion object {
-        /** Letter is the usual paper in the US and Canada, A4 everywhere else. */
-        fun defaultFor(locale: Locale) = if (locale.country == "US" || locale.country == "CA") Letter else A4
+        /** The countries where CLDR lists Letter as the usual paper; everywhere else it is A4. */
+        private val LETTER_COUNTRIES = setOf("BZ", "CA", "CL", "CO", "CR", "GT", "MX", "NI", "PA", "PH", "PR", "SV", "US", "VE")
+
+        fun defaultFor(locale: Locale) = if (locale.country in LETTER_COUNTRIES) Letter else A4
     }
 }
 

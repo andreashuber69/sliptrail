@@ -115,10 +115,13 @@ class ReportLayoutTest {
 
     @Test
     fun usesLetterWhereLetterIsTheUsualPaper() {
-        for (locale in listOf(Locale.US, Locale.CANADA, Locale.CANADA_FRENCH, Locale.forLanguageTag("es-US"))) {
+        val letter = listOf(Locale.US, Locale.CANADA, Locale.CANADA_FRENCH) +
+            listOf("es-US", "es-MX", "es-CL", "es-CO", "es-VE", "es-GT", "es-CR", "es-PA", "es-SV", "es-NI", "es-PR", "en-PH", "en-BZ")
+                .map(Locale::forLanguageTag)
+        for (locale in letter) {
             assertEquals(PaperSize.Letter, PaperSize.defaultFor(locale), "$locale")
         }
-        for (locale in listOf(Locale.GERMANY, Locale.UK, Locale.FRANCE, Locale.forLanguageTag("de-CH"), Locale.ENGLISH, Locale.ROOT)) {
+        for (locale in listOf(Locale.GERMANY, Locale.UK, Locale.FRANCE, Locale.forLanguageTag("de-CH"), Locale.forLanguageTag("es-ES"), Locale.forLanguageTag("es-AR"), Locale.ENGLISH, Locale.ROOT)) {
             assertEquals(PaperSize.A4, PaperSize.defaultFor(locale), "$locale")
         }
     }
