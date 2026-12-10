@@ -175,6 +175,11 @@ class ReceiptParserTest {
     }
 
     @Test
+    fun aTaxWordInsideAnotherWordIsNoSwissCue() {
+        assertNull(parse("Festival 2.6\nSumme 2.6").currency)
+    }
+
+    @Test
     fun readsASpacedFrenchVatNumberAsAEuroCue() {
         assertEquals("EUR", parse("FR 12 345678901\nTOTAL 2,60").currency?.value)
     }
