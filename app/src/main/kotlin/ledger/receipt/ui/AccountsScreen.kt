@@ -28,17 +28,25 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.launch
 import ledger.receipt.core.targetCurrencies
 import ledger.receipt.data.Account
 import ledger.receipt.data.AccountRepository
+import ledger.receipt.ocr.isOcrHelperInstalled
+import ledger.receipt.ocr.ocrHelperUninstallIntent
 
 @Composable
 fun AccountsScreen(repository: AccountRepository, onOpen: (Long) -> Unit, onBackup: () -> Unit, onSelfTest: () -> Unit) {
     val accounts by repository.accounts.collectAsState(null)
     val scope = rememberCoroutineScope()
+    val context = LocalContext.current
     val snackbar = remember { SnackbarHostState() }
+    var menu by remember { mutableStateOf(false) }
+    // Looked up whenever the menu opens, because the helper can be uninstalled in Android's settings too.
+    var helperInstalled by remember { mutableStateOf(false) }
+    var removingHelper by rememberSaveable { mutableStateOf(false) }
     var creating by rememberSaveable { mutableStateOf(false) }
     var renaming by rememberSaveable { mutableStateOf<Long?>(null) }
     var deleting by rememberSaveable { mutableStateOf<Long?>(null) }
@@ -50,7 +58,15 @@ fun AccountsScreen(repository: AccountRepository, onOpen: (Long) -> Unit, onBack
                 title = { Text("Accounts") },
                 actions = {
                     TextButton(onClick = onBackup) { Text("Backup") }
-                    TextButton(onClick = onSelfTest) { Text("OCR self-test") }
+                    Box {
+                        TextButton(onClick = { helperInstalled = isOcrHelperInstalled(context); menu = true }) { Text("⋮") }
+                        DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+                            DropdownMenuItem(text = { Text("OCR self-test") }, onClick = { menu = false; onSelfTest() })
+                            if (helperInstalled) {
+                                DropdownMenuItem(text = { Text("Remove OCR helper") }, onClick = { menu = false; removingHelper = true })
+                            }
+                        }
+                    }
                 },
             )
         },
@@ -75,6 +91,23 @@ fun AccountsScreen(repository: AccountRepository, onOpen: (Long) -> Unit, onBack
         }
     }
 
+    if (removingHelper) {
+        AlertDialog(
+            onDismissRequest = { removingHelper = false },
+            title = { Text("Remove the OCR helper?") },
+            text = {
+                Text(
+                    "The OCR helper app reads the text on your receipts. Without it, scanning stops working until you " +
+                        "install it again. Your saved expenses and photos are not affected. Uninstalling Receipt Ledger " +
+                        "leaves the helper behind, so remove it here first. Android asks you to confirm.",
+                )
+            },
+            confirmButton = {
+                TextButton(onClick = { removingHelper = false; context.startActivity(ocrHelperUninstallIntent()) }) { Text("Remove") }
+            },
+            dismissButton = { TextButton(onClick = { removingHelper = false }) { Text("Cancel") } },
+        )
+    }
     if (creating) {
         AccountDialog("New account", null, onDismiss = { creating = false }) { name, currency ->
             repository.create(name, currency) != null
