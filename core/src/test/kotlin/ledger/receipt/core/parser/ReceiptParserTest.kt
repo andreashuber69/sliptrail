@@ -150,6 +150,13 @@ class ReceiptParserTest {
     }
 
     @Test
+    fun aSwissVatRateBesideATaxWordIsACueEvenWithoutItsPercentSign() {
+        val currency = parse("Bar 43.00\nMWST 2.6Z 1.09").currency
+        assertEquals("CHF", currency?.value)
+        assertEquals(Confidence.LOW, currency?.confidence)
+    }
+
+    @Test
     fun readsASpacedFrenchVatNumberAsAEuroCue() {
         assertEquals("EUR", parse("FR 12 345678901\nTOTAL 2,60").currency?.value)
     }

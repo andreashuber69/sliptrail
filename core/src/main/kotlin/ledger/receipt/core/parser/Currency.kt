@@ -155,6 +155,8 @@ private fun vatId(currency: String, pattern: String) =
 private val cues = listOf(
     vatId("CHF", "CHE[- ]?$DIGIT{3}"),
     Cue("CHF", 2, Regex("(?<![\\d.,])(?:8[.,]1|2[.,]6|3[.,]8|7[.,]7) ?%"), onNormalized = false),
+    // Beside a tax word the rate is enough, as OCR may misread the "%": "MWST 2.6Z".
+    Cue("CHF", 3, Regex("(?:mwst|tva|iva)[^\\d]{0,12}(?:8[.,]1|2[.,]6|3[.,]8|7[.,]7)(?![.,]?\\d)")),
     vatId(
         "EUR",
         "(?:ATU|DE|IT|NL|BE ?0|PT|IE|FI|EE|LV|LT|LU|MT|SI|SK|HR|CY|FR ?[0-9A-Z*#•]{2} ?|ES[0-9A-Z*#•])$DIGIT{7}",
