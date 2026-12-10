@@ -1,0 +1,20 @@
+# Austria, café: "Summe EUR", cash with "Retour", two VAT rates, seconds in the time.
+date: 2026-12-08 HIGH
+time: 09:41 HIGH
+total: 12.60 HIGH
+currency: EUR HIGH
+skew: 0.5
+---
+          CAFÉ BEISPIEL
+     Ringstraße 1, 1010 Wien
+        UID: ATU********
+
+Tisch 7        Bed. 3
+2 Melange                 9,00
+1 Apfelstrudel            3,60
+Summe EUR                12,60
+Bar                      20,00
+Retour                    7,40
+MwSt 10%   Netto 8,18     0,82
+MwSt 20%   Netto 3,00     0,60
+08.12.2026 09:41:00

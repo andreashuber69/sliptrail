@@ -1,0 +1,67 @@
+package ledger.receipt.ui
+
+import androidx.activity.compose.BackHandler
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
+import androidx.compose.runtime.setValue
+import java.io.Serializable
+import ledger.receipt.LedgerApplication
+import ledger.receipt.selftest.SelfTestScreen
+
+/** A screen. A [Serializable] route lets the back stack survive rotation and process death. */
+sealed interface Route : Serializable {
+    data object Accounts : Route
+
+    data class Expenses(val accountId: Long) : Route
+
+    /** [expenseId] is null for a new expense in the account. */
+    data class Edit(val accountId: Long, val expenseId: Long?) : Route
+
+    /** A new expense in the account, read from the scan with this id. */
+    data class Review(val accountId: Long, val scanId: String) : Route
+
+    data object SelfTest : Route
+}
+
+@Composable
+fun LedgerApp(app: LedgerApplication) {
+    var stack by rememberSaveable { mutableStateOf<List<Route>>(listOf(Route.Accounts)) }
+    // Keeps the state (scroll position, typed text) of the screens below the top one until they are popped.
+    val states = rememberSaveableStateHolder()
+    val open = { route: Route -> stack = stack + route }
+    val back = {
+        val top = stack.last()
+        // The scan's file is no longer needed: either the expense has its own copy, or the user gave up.
+        if (top is Route.Review) app.scanner.discard(top.scanId)
+        states.removeState(top)
+        stack = stack.dropLast(1)
+    }
+    BackHandler(enabled = stack.size > 1, onBack = back)
+
+    val route = stack.last()
+    states.SaveableStateProvider(route) {
+        when (route) {
+            is Route.Accounts -> AccountsScreen(
+                app.accounts,
+                onOpen = { open(Route.Expenses(it)) },
+                onSelfTest = { open(Route.SelfTest) },
+            )
+            is Route.Expenses -> ExpenseListScreen(
+                app.accounts,
+                app.expenses,
+                app.scanner,
+                route.accountId,
+                onBack = back,
+                onOpen = { open(Route.Edit(route.accountId, it)) },
+                onAdd = { open(Route.Edit(route.accountId, null)) },
+                onReview = { open(Route.Review(route.accountId, it)) },
+            )
+            is Route.Edit -> ExpenseEditScreen(app.accounts, app.expenses, route.accountId, route.expenseId, onBack = back)
+            is Route.Review -> ReviewScreen(app.accounts, app.expenses, app.scanner, route.accountId, route.scanId, onBack = back)
+            is Route.SelfTest -> SelfTestScreen()
+        }
+    }
+}

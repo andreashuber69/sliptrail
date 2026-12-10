@@ -1,0 +1,23 @@
+# Italy, bar: "documento commerciale" with VAT per item, cash with "resto", dashes in the date.
+date: 2026-12-08 HIGH
+time: 10:22 HIGH
+total: 4.30 HIGH
+currency: EUR MEDIUM
+skew: -1
+---
+         BAR ESEMPIO
+   Via Roma 1, 00100 Roma
+     P.IVA ***********
+   DOCUMENTO COMMERCIALE
+ di vendita o prestazione
+DESCRIZIONE      IVA    Prezzo(€)
+CAPPUCCINO       10%       1,60
+CORNETTO         10%       1,40
+SPREMUTA         10%       1,30
+TOTALE COMPLESSIVO         4,30
+DI CUI IVA                 0,39
+PAGAMENTO CONTANTE         5,00
+RESTO                      0,70
+IMPORTO PAGATO             5,00
+08-12-2026 10:22
+DOC.N. 0042-0017

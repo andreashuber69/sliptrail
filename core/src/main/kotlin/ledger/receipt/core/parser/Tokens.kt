@@ -1,0 +1,173 @@
+package ledger.receipt.core.parser
+
+import java.math.BigDecimal
+import java.time.LocalDate
+import java.time.LocalTime
+
+/** A value read from a row's text, and where in the text it was. */
+internal class Found<T>(val value: T, val range: IntRange)
+
+/**
+ * An amount; [hasCents] is false for a bare integer such as a quantity or postcode. [colon] marks
+ * cents after a colon, as Swedish receipts may write 49:50.
+ */
+internal class Amount(val value: BigDecimal, val hasCents: Boolean, val range: IntRange, val colon: Boolean = false)
+
+/** The dates, times, percentages and amounts in one row's text. */
+internal class Tokens(
+    val dates: List<Found<LocalDate>>,
+    val times: List<Found<LocalTime>>,
+    val hasPercent: Boolean,
+    val amounts: List<Amount>,
+)
+
+/**
+ * Reads a row's dates and times first, then its percentages, then amounts from what's left, so
+ * that "08.12.2026" or "10%" never count as amounts. With [timesAsAmounts], a row without a date
+ * reads "12:50" as an amount instead of a time.
+ */
+internal fun tokenize(text: String, timesAsAmounts: Boolean = false): Tokens {
+    val rest = StringBuilder(text)
+    fun mask(range: IntRange) = range.forEach { rest.setCharAt(it, ' ') }
+
+    val dates = findDates(text).onEach { mask(it.range) }
+    val dotTimes = dates.mapNotNull { dotTimeAfter(text, it.range.last + 1) }.onEach { mask(it.range) }
+    val colonTimes = if (timesAsAmounts && dates.isEmpty()) emptyList() else findTimes(rest.toString())
+    val times = colonTimes.onEach { mask(it.range) } + dotTimes
+    val percents = percentRegex.findAll(rest.toString()).filter { plausible(it.groupValues[1]) }.toList()
+    percents.forEach { mask(it.range) }
+    return Tokens(dates, times, percents.isNotEmpty(), findAmounts(rest.toString()))
+}
+
+/** A digit, or a character ML Kit reads in a digit's place: O and o for 0, I, l and | for 1. */
+private const val D = "[0-9OoIl|]"
+
+private fun fixDigits(s: String) = buildString(s.length) {
+    for (c in s) append(
+        when (c) {
+            'O', 'o' -> '0'
+            'I', 'l', '|' -> '1'
+            else -> c
+        },
+    )
+}
+
+private fun number(s: String) = fixDigits(s).toInt()
+
+/** Takes stand-ins for digits only next to real digits, at most one more stand-in than real digits. */
+private fun plausible(s: String): Boolean {
+    val real = s.count { it in '0'..'9' }
+    return real > 0 && s.count { it in "OoIl|" } <= real + 1
+}
+
+// Currency codes and signs that may stand right before or after an amount, as in "EUR23,45" or "12,50zł".
+private const val SIGN_BEFORE = "EUR|CHF|GBP|PLN|CZK|HUF|RON|SEK|NOK|DKK|ISK|[Kk][Rr]\\.?|S?Fr\\.?"
+private const val SIGN_AFTER = "zł|zl|kr|kč|kc|lei|eur|fr|ft"
+
+// Not part of a longer number such as "23:31:02" or "1.2.3".
+private val amountRegex = Regex(
+    "(?:(?<![\\p{L}\\p{N}|.,'’:])|(?<=(?<!\\p{L})(?:$SIGN_BEFORE)))" +
+        "(-\\s?)?" + // 1: leading minus
+        "($D{1,3}(?:[.,'’ ]$D{3})+|$D+)" + // 2: whole part, maybe grouped
+        "(?:([.,:])($D{2})|([.,:])(?:--?|–))?" + // 3: decimal mark, 4: cents, 5: "12,-" or "12:-"
+        "(-)?" + // 6: trailing minus
+        "(?![\\p{N}|]|(?!(?:$SIGN_AFTER)(?!\\p{L}))\\p{Ll}|[.,'’:]$D)",
+)
+
+private fun findAmounts(text: String): List<Amount> = amountRegex.findAll(text).mapNotNull { m ->
+    val cents = m.groups[4]?.value
+    when {
+        !plausible(m.value) -> null
+        // "1,5l" is a volume, not an amount with a misread last digit.
+        cents != null && cents[0].isDigit() && cents[1] in "Il|" -> null
+        else -> {
+            val whole = fixDigits(m.groupValues[2]).filter(Char::isDigit)
+            val value = BigDecimal(if (cents == null) whole else "$whole.${fixDigits(cents)}")
+            val negative = m.groups[1] != null || m.groups[6] != null
+            val hasCents = cents != null || m.groups[5] != null
+            Amount(if (negative) value.negate() else value, hasCents, m.range, colon = m.groups[3]?.value == ":")
+        }
+    }
+}.toList()
+
+private const val NO_NUMBER_BEFORE = "(?<![\\p{L}\\p{N}.,/-])"
+private const val NO_NUMBER_AFTER = "(?![\\p{N}]|[.,]$D)"
+
+private val dayFirst = Regex("$NO_NUMBER_BEFORE($D{1,2})([./-]) ?($D{1,2})\\2 ?($D{4}|$D{2})$NO_NUMBER_AFTER")
+private val yearFirst = Regex("$NO_NUMBER_BEFORE($D{4})([./-]) ?($D{1,2})\\2 ?($D{1,2})\\.?$NO_NUMBER_AFTER")
+private val monthName = Regex("$NO_NUMBER_BEFORE($D{1,2})\\.? ?(\\p{L}{3,9})\\.?[ ,-]? ?($D{4}|$D{2})(?![\\p{N}])")
+
+private fun findDates(text: String): List<Found<LocalDate>> {
+    fun Regex.dates(day: Int, month: Int, year: Int, monthOf: (String) -> Int? = ::number) = findAll(text).mapNotNull {
+        val (d, m, y) = listOf(day, month, year).map { group -> it.groupValues[group] }
+        val monthNumber = monthOf(m)
+        if (!plausible(d + y) || monthNumber == null) return@mapNotNull null
+        date(number(d), monthNumber, number(y))?.let { date -> Found(date, it.range) }
+    }
+
+    return (dayFirst.dates(1, 3, 4) + yearFirst.dates(4, 3, 1) + monthName.dates(1, 2, 3, ::monthOf)).toList()
+}
+
+private fun date(day: Int, month: Int, year: Int): LocalDate? {
+    val fullYear = if (year < 100) 2000 + year else year
+    if (fullYear !in 2000..2099) return null
+    return runCatching { LocalDate.of(fullYear, month, day) }.getOrNull()
+}
+
+private fun monthOf(name: String): Int? {
+    val n = normalize(name)
+    return when {
+        n.startsWith("juin") -> 6
+        n.startsWith("juil") -> 7
+        else -> months[n.take(3)]
+    }
+}
+
+// English, German, French, Italian, Spanish and Dutch month abbreviations.
+private val months = mapOf(
+    "jan" to 1, "ene" to 1, "gen" to 1,
+    "feb" to 2, "fev" to 2,
+    "mar" to 3, "mrt" to 3, "mrz" to 3,
+    "apr" to 4, "avr" to 4, "abr" to 4,
+    "may" to 5, "mai" to 5, "mag" to 5, "mei" to 5,
+    "jun" to 6, "giu" to 6,
+    "jul" to 7, "lug" to 7,
+    "aug" to 8, "aou" to 8, "ago" to 8,
+    "sep" to 9, "set" to 9,
+    "oct" to 10, "okt" to 10, "ott" to 10,
+    "nov" to 11,
+    "dec" to 12, "dez" to 12, "dic" to 12,
+)
+
+// Not part of an opening-hours range such as "8:00-20:00".
+private val timeRegex = Regex(
+    "(?<![\\p{L}\\p{N}.,:])(?<![0-9][:h.][0-9]{2} ?[-–] ?)" +
+        "($D{1,2})[:h]($D{2})(?::($D{2}))?(?: ?([AaPp])\\.?[Mm]\\.?(?!\\p{L}))?" +
+        "(?![\\p{N}]| ?[-–] ?$D{1,2}[:h.]$D{2})",
+)
+
+// "14.37" is a time only right after a date, as on Finnish receipts; elsewhere it's an amount.
+private val dotTime = Regex("^,? +($D{1,2})\\.($D{2})(?:\\.($D{2}))?$NO_NUMBER_AFTER")
+
+private fun findTimes(text: String) = timeRegex.findAll(text).mapNotNull { m ->
+    time(m, m.groupValues[1], m.groupValues[2], m.groupValues[3], m.groupValues[4])?.let { Found(it, m.range) }
+}.toList()
+
+private fun dotTimeAfter(text: String, start: Int): Found<LocalTime>? {
+    val m = dotTime.find(text.substring(start)) ?: return null
+    val time = time(m, m.groupValues[1], m.groupValues[2], m.groupValues[3], "") ?: return null
+    return Found(time, start + m.range.first..start + m.range.last)
+}
+
+private fun time(m: MatchResult, hour: String, minute: String, second: String, amPm: String): LocalTime? {
+    if (!plausible(m.value)) return null
+    var h = number(hour)
+    if (amPm.isNotEmpty()) {
+        if (h !in 1..12) return null
+        h = h % 12 + if (amPm.lowercase() == "p") 12 else 0
+    }
+    val s = if (second.isEmpty()) 0 else number(second)
+    return runCatching { LocalTime.of(h, number(minute), s) }.getOrNull()
+}
+
+private val percentRegex = Regex("(?<![\\p{L}\\p{N}.,])($D{1,2}(?:[.,]$D{1,2})?) ?%")

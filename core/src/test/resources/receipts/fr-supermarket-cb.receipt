@@ -1,0 +1,25 @@
+# France, supermarket: "TOTAL TTC" with euro signs, bank card (CB), VAT table and "TOTAL HT".
+date: 2026-12-08 HIGH
+time: 14:37:05 HIGH
+total: 23.45 HIGH
+currency: EUR HIGH
+skew: -2
+---
+          SUPERMARCHÉ EXEMPLE
+   12 rue de la Paix 75002 Paris
+        SIRET ***************
+
+BAGUETTE                  1,10 €
+LAIT DEMI-ECREME          1,05 €
+EMMENTAL RAPE             2,79 €
+POMMES GOLDEN 1KG         2,95 €
+CAFE MOULU 250G           4,29 €
+VIN ROUGE 75CL            8,90 €
+LESSIVE                   2,37 €
+TOTAL TTC                23,45 €
+CB                       23,45 €
+TVA      HT       TVA      TTC
+5,50%   11,55     0,63    12,18
+20,00%   9,39     1,88    11,27
+TOTAL HT                 20,94
+08/12/2026 14:37:05  Caisse 3

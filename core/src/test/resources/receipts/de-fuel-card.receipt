@@ -1,0 +1,20 @@
+# Germany, petrol station: litres times price per litre, card payment without an amount on its row.
+date: 2026-12-08 HIGH
+time: 18:05:12 HIGH
+total: 75.69 HIGH
+currency: EUR HIGH
+skew: -2.5
+---
+       TANKSTELLE BEISPIEL
+  Landstraße 99, 12345 Musterstadt
+       Tel. 0123 / ******
+
+Säule 4  Super E10
+  42,31 l x 1,789 EUR/l      75,69 A
+Gesamtbetrag            EUR  75,69
+Kartenzahlung Debit Mastercard
+Betrag                  EUR  75,69
+Netto A                      63,61
+MwSt A 19%                   12,08
+Datum: 08.12.2026   Zeit: 18:05:12
+UST-ID: DE*********

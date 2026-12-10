@@ -1,0 +1,15 @@
+# Germany, snack bar: nothing confirms the total, as there are no item prices and no payment lines.
+date: 2026-12-08 HIGH
+time: 12:15 HIGH
+total: 9.50 MEDIUM
+currency: EUR HIGH
+skew: 1.7
+---
+          IMBISS BEISPIEL
+   Bahnhofsplatz 1, Musterstadt
+
+1x Currywurst Pommes
+1x Cola 0,5l
+Summe EUR                  9,50
+MwSt 19%                   1,52
+08.12.2026 12:15

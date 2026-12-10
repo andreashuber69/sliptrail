@@ -1,0 +1,36 @@
+package ledger.receipt.ui
+
+import android.graphics.BitmapFactory
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.produceState
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.unit.dp
+import java.io.File
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+
+private const val PREVIEW_EDGE = 1600
+
+/** A receipt photo as wide as the screen. Nothing shows while it loads, or if the file is gone. */
+@Composable
+fun Photo(file: File, modifier: Modifier = Modifier) {
+    val preview by produceState<ImageBitmap?>(null, file) { value = withContext(Dispatchers.IO) { decodePreview(file) } }
+    preview?.let {
+        Image(it, "Receipt photo", modifier.fillMaxWidth().heightIn(max = 360.dp), contentScale = ContentScale.Fit)
+    }
+}
+
+/** The image at about [PREVIEW_EDGE] pixels on its longer edge, which is plenty for the screen and light on memory. */
+private fun decodePreview(file: File): ImageBitmap? {
+    val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+    BitmapFactory.decodeFile(file.path, bounds)
+    val options = BitmapFactory.Options().apply { inSampleSize = maxOf(1, maxOf(bounds.outWidth, bounds.outHeight) / PREVIEW_EDGE) }
+    return BitmapFactory.decodeFile(file.path, options)?.asImageBitmap()
+}

@@ -261,14 +261,14 @@ The repo copy of this plan is the source of truth from Phase 0 on. The coordinat
 - [x] 0.3 OCR helper app (only if G0 fails)
 - [x] G0 passed (v0.0.1, 2026-12-09)
 
-### Phase 1
+### Phase 1 (started 2026-12-09)
 
-- [ ] 1.1 Data layer
-- [ ] 1.2 Screens
-- [ ] 1.3 Capture and review
-- [ ] 1.4 Receipt parser v1
-- [ ] 1.5 Exchange rates
-- [ ] 1.6 Debug export
+- [x] 1.1 Data layer
+- [x] 1.2 Screens
+- [x] 1.3 Capture and review
+- [x] 1.4 Receipt parser v1
+- [x] 1.5 Exchange rates
+- [x] 1.6 Debug export
 - [ ] G1 passed
 
 ### Phase 2

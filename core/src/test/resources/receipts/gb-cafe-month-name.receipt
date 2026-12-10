@@ -1,0 +1,18 @@
+# United Kingdom, café: date with a month name, 12-hour time, cash and change.
+date: 2026-12-08 HIGH
+time: 14:37 HIGH
+total: 7.20 HIGH
+currency: GBP HIGH
+skew: -1
+---
+          THE EXAMPLE CAFE
+       2 Market Square, York
+
+08 Dec 2026                 2:37 PM
+Flat White                  3.20
+Toasted Teacake             2.40
+Orange Juice                1.60
+Total                      £7.20
+Cash                      £10.00
+Change                     £2.80
+Thank you for visiting!

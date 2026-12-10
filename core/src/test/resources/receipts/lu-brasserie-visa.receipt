@@ -1,0 +1,19 @@
+# Luxembourg, brasserie in French: "Net à payer", Visa, date before the items.
+date: 2026-12-08 HIGH
+time: 12:48 HIGH
+total: 27.30 HIGH
+currency: EUR HIGH
+skew: -1.3
+---
+        BRASSERIE EXEMPLE
+ Place d'Armes 5, L-1136 Luxembourg
+         TVA LU********
+08.12.2026 12:48   Table 3
+1 Plat du jour            16,50
+1 Eau plate                3,80
+1 Verre de vin             5,20
+1 Espresso                 1,80
+Net à payer          27,30 EUR
+VISA                     27,30
+TVA 17%  base 4,39        0,75
+TVA 3%   base 18,34       0,55

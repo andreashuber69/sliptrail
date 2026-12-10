@@ -1,0 +1,16 @@
+# Hungary, electronics: "FIZETENDŐ", bank card, year-first date without a trailing dot.
+date: 2026-12-08 HIGH
+time: 09:05 HIGH
+total: 12990 HIGH
+currency: HUF HIGH
+skew: -1.8
+---
+       PÉLDA ELEKTRONIKA KFT.
+     Váci út 10, 1132 Budapest
+
+Fejhallgató              9 990 Ft
+Töltőkábel               3 000 Ft
+FIZETENDŐ:              12 990 Ft
+Bankkártya              12 990 Ft
+ÁFA 27%                  2 762 Ft
+2026.12.08 09:05

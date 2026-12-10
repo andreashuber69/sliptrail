@@ -16,9 +16,10 @@
     </queries>
 
     <application
+        android:name=".LedgerApplication"
         android:allowBackup="false"
         android:label="@string/app_name"
-        android:theme="@android:style/Theme.DeviceDefault.DayNight">
+        android:theme="@style/Theme.Ledger">
         <activity
             android:name=".MainActivity"
             android:exported="true">
@@ -27,6 +28,18 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+
+        <!-- Where the camera app writes the photo that the user takes: a file in the cache, which only that
+             app can open, and only for that one photo. -->
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.captures"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/captures" />
+        </provider>
     </application>
 
 </manifest>

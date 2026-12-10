@@ -1,0 +1,19 @@
+# Germany, hardware store: opening hours in the header must not become the purchase time.
+date: 2026-12-08 HIGH
+time: 17:58 HIGH
+total: 31.47 HIGH
+currency: EUR HIGH
+skew: -2
+---
+        BAUMARKT BEISPIEL
+  Industriestraße 4, 12345 Musterstadt
+  Öffnungszeiten Mo-Sa 8:00-20:00 Uhr
+
+Schrauben 4x40             4,99
+Dübel                      3,49
+Silikon                    7,99
+Pinsel                     2,50
+Abdeckfolie               12,50
+Summe EUR                 31,47
+EC-Karte                  31,47
+08.12.2026 17:58

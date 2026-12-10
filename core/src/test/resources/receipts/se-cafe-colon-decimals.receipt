@@ -1,0 +1,19 @@
+# Sweden, café: prices with a colon as the decimal mark, some of which look like times ("12:00", "6:59").
+date: 2026-12-08 HIGH
+time: 16:02 HIGH
+total: 61.50 HIGH
+currency: SEK MEDIUM
+skew: -1.2
+---
+            KAFÉ EXEMPEL
+        Hamngatan 3, Göteborg
+        Org.nr ******-****
+
+Kaffe                       25:50
+Kanelbulle                  24:00
+Mineralvatten               12:00
+Att betala kr               61:50
+Kort                        61:50
+Varav moms 12%               6:59
+2026-12-08 kl. 16:02
+Tack för besöket!
