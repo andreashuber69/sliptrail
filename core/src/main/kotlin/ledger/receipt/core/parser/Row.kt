@@ -75,10 +75,17 @@ private val quantity = Regex("(?<=\\d|\\d ?(?:${units.joinToString("|")})) ?[xX*
 
 /**
  * Whether the receipt writes cents after a colon, as Swedish receipts may: a price such as "49:50"
- * that can't be a time, or a total or payment row whose only number looks like a time.
+ * that can't be a time, or a total, subtotal, cash or change row whose only number looks like a
+ * time. "24:00", which is midnight in opening hours, and a card row's time, as in "Kartenzahlung
+ * 18:22", count only on a Swedish receipt.
  */
-internal fun usesColonDecimals(rows: List<Row>) = rows.any { row ->
-    val tokens = row.tokens
-    tokens.amounts.any { it.colon } ||
-        row.isMoneyRow && tokens.dates.isEmpty() && tokens.times.isNotEmpty() && tokens.amounts.none { it.hasCents }
+internal fun usesColonDecimals(rows: List<Row>): Boolean {
+    val swedish by lazy { looksSwedish(rows.joinToString("\n") { it.text }) }
+    return rows.any { row ->
+        val tokens = row.tokens
+        // "49:50" can't be a time, but "24:00" may be midnight, as in opening hours.
+        tokens.amounts.any { it.colon && (it.value.abs().toInt() != 24 || swedish) } ||
+            row.isMoneyRow && tokens.dates.isEmpty() && tokens.times.isNotEmpty() &&
+            tokens.amounts.none { it.hasCents } && (!row.isCard || swedish)
+    }
 }

@@ -4,8 +4,8 @@ import java.math.BigDecimal
 import java.time.LocalDate
 import java.time.LocalTime
 
-/** A value read from a row's text, and where in the text it was. */
-internal class Found<T>(val value: T, val range: IntRange)
+/** A value read from a row's text, and where in the text it was. A [suspect] value may have lost a digit to OCR. */
+internal class Found<T>(val value: T, val range: IntRange, val suspect: Boolean = false)
 
 /**
  * An amount; [hasCents] is false for a bare integer such as a quantity or postcode. [colon] marks
@@ -22,9 +22,9 @@ internal class Tokens(
 )
 
 /**
- * Reads a row's dates and times first, then its percentages, then amounts from what's left, so
- * that "08.12.2026" or "10%" never count as amounts. With [timesAsAmounts], a row without a date
- * reads "12:50" as an amount instead of a time.
+ * Reads a row's dates and times first, then its percentages and opening hours, then amounts from
+ * what's left, so that "08.12.2026", "10%" or "08:00-18:00" never count as amounts. With
+ * [timesAsAmounts], a row without a date reads "12:50" as an amount instead of a time.
  */
 internal fun tokenize(text: String, timesAsAmounts: Boolean = false): Tokens {
     val rest = StringBuilder(text)
@@ -36,6 +36,8 @@ internal fun tokenize(text: String, timesAsAmounts: Boolean = false): Tokens {
     val times = colonTimes.onEach { mask(it.range) } + dotTimes
     val percents = percentRegex.findAll(rest.toString()).filter { plausible(it.groupValues[1]) }.toList()
     percents.forEach { mask(it.range) }
+    hoursRange.findAll(rest.toString()).filter { number(it.groupValues[1]) <= 24 && number(it.groupValues[2]) <= 24 }
+        .forEach { mask(it.range) }
     return Tokens(dates, times, percents.isNotEmpty(), findAmounts(rest.toString()))
 }
 
@@ -102,7 +104,9 @@ private fun findDates(text: String): List<Found<LocalDate>> {
         val (d, m, y) = listOf(day, month, year).map { group -> it.groupValues[group] }
         val monthNumber = monthOf(m)
         if (!plausible(d + y) || monthNumber == null) return@mapNotNull null
-        date(number(d), monthNumber, number(y))?.let { date -> Found(date, it.range) }
+        // "07.1.26" is probably "07.11.26": no format writes the day with a leading zero but the month without.
+        val suspect = d.length == 2 && number(d) < 10 && m.length == 1
+        date(number(d), monthNumber, number(y))?.let { date -> Found(date, it.range, suspect) }
     }
 
     return (dayFirst.dates(1, 3, 4) + yearFirst.dates(4, 3, 1) + monthName.dates(1, 2, 3, ::monthOf)).toList()
@@ -169,5 +173,8 @@ private fun time(m: MatchResult, hour: String, minute: String, second: String, a
     val s = if (second.isEmpty()) 0 else number(second)
     return runCatching { LocalTime.of(h, number(minute), s) }.getOrNull()
 }
+
+// Opening hours such as "08:00-18:00" or "0-24:00", which are neither prices nor the purchase time.
+private val hoursRange = Regex("(?<![\\p{L}\\p{N}.,:])($D{1,2})(?::$D{2})? ?[-–] ?($D{1,2}):$D{2}(?!\\p{N})")
 
 private val percentRegex = Regex("(?<![\\p{L}\\p{N}.,])($D{1,2}(?:[.,]$D{1,2})?) ?%")
