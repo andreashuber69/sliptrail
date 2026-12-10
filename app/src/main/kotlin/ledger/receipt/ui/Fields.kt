@@ -82,7 +82,7 @@ fun CurrencyField(value: String, onSelect: (String) -> Unit, modifier: Modifier 
         ExposedDropdownMenu(
             expanded = expanded,
             onDismissRequest = { expanded = false; query = "" },
-            modifier = Modifier.exposedDropdownSize(matchTextFieldWidth = false),
+            modifier = Modifier.exposedDropdownSize(matchAnchorWidth = false),
         ) {
             val matches = currenciesMatching(query)
             if (matches.isEmpty()) DropdownMenuItem(text = { Text("No currency matches") }, onClick = {}, enabled = false)
