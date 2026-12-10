@@ -161,6 +161,7 @@ Only G0 can change the plan's shape: if ML Kit won't run isolated, package 0.3 a
 | 2.4 | Live scan: in-app camera (CameraX) with a live receipt outline; the photo is cropped to it and straightened; the camera app and photo picker stay; every photo is turned to read top to bottom | Sonnet, Extra | On the phone the outline follows the receipt and the crop reads as well as an uncropped photo |
 | 2.5 | Release workflow that an agent can start by hand with a tag and a commit, because agents cannot push tags | Sonnet, Extra | A hand-started run publishes the release and its tag |
 | 2.6 | Any ISO currency: a searchable currency picker for accounts and receipts, ISO codes in the parser; currencies without an ECB rate use a typed rate | Sonnet, Extra | A receipt in a currency without an ECB rate saves with a typed rate; parser fixtures for extra codes pass |
+| 2.7 | Date choice: no date after today, the latest of several dates wins, and the review screen offers the other dates found | Sonnet, Extra | A receipt with several dates reads the latest and one tap picks another |
 | 3.x | Hardening round: triage new issues, fix, release | Sonnet, Extra | A round ends with no new misreads from you |
 
 - G0 passes: the app stays one APK. ML Kit fails in the isolated process: package 0.3, then G0 again.
@@ -282,6 +283,7 @@ The repo copy of this plan is the source of truth from Phase 0 on. The coordinat
 - [x] 2.4 Live scan
 - [ ] 2.5 Release workflow started by hand
 - [ ] 2.6 Any ISO currency
+- [x] 2.7 Date choice
 - [ ] G2 passed
 
 ### Phase 3
