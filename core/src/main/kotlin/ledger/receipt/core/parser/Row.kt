@@ -35,9 +35,6 @@ internal class Row(val index: Int, val lines: List<OcrLine>, colonDecimals: Bool
         else -> 0
     }.let { if (tokens.amounts.count { a -> a.hasCents } >= 3) minOf(it, 1) else it }
 
-    /** Labelled as a total, subtotal or payment. */
-    val isMoneyRow get() = totalStrength > 0 || isSubtotal || isCash || isCard || isChange
-
     /** Has no label that says what its amount is. */
     val isUnlabelled = totalStrength == 0 && !isSubtotal && !isChange && !isCash && !isCard && !isTax && !isNotTotal
 
@@ -80,5 +77,6 @@ private val quantity = Regex("(?<=\\d|\\d ?(?:${units.joinToString("|")})) ?[xX*
 internal fun usesColonDecimals(rows: List<Row>) = rows.any { row ->
     val tokens = row.tokens
     tokens.amounts.any { it.colon } ||
-        row.isMoneyRow && tokens.dates.isEmpty() && tokens.times.isNotEmpty() && tokens.amounts.none { it.hasCents }
+        row.totalStrength > 0 && tokens.dates.isEmpty() && tokens.times.isNotEmpty() &&
+        tokens.amounts.none { it.hasCents }
 }
