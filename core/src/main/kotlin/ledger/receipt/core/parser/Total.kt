@@ -12,7 +12,7 @@ import ledger.receipt.core.parser.Confidence.MEDIUM
  * falls back to the payments, then to the largest amount.
  */
 internal fun findTotal(rows: List<Row>, currency: String?): Field<BigDecimal>? {
-    val integers = currency in wholeUnitCurrencies || rows.none { row -> row.tokens.amounts.any { it.hasCents } }
+    val integers = printsWholeUnits(currency) || rows.none { row -> row.tokens.amounts.any { it.hasCents } }
     fun amountOf(row: Row) = row.amount(integers || row.hasCurrencySign())
 
     val candidates = rows.filter { it.totalStrength > 0 }.mapNotNull { row ->

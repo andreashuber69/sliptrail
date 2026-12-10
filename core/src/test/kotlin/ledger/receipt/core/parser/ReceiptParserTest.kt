@@ -235,4 +235,11 @@ class ReceiptParserTest {
     fun ignoresCodesThatAreAlsoWords() {
         assertNull(parse("PEN 1,20\nTOP 3,50\nSumme 4,70").currency)
     }
+
+    @Test
+    fun readsAWholeTotalOfACurrencyWithoutMinorUnitsEvenWhenAnotherRowHasCents() {
+        val receipt = parse("Pfand 0.50\nTotal 1280\nCash JPY 1500")
+        assertEquals("JPY", receipt.currency?.value)
+        assertEquals(BigDecimal("1280"), receipt.total?.value)
+    }
 }

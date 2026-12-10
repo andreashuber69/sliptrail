@@ -1,13 +1,14 @@
 package ledger.receipt.core.parser
 
+import ledger.receipt.core.fractionDigits
 import ledger.receipt.core.isoCurrencies
 import ledger.receipt.core.parser.Confidence.HIGH
 import ledger.receipt.core.parser.Confidence.LOW
 import ledger.receipt.core.parser.Confidence.MEDIUM
 import ledger.receipt.core.targetCurrencies
 
-/** Currencies whose amounts receipts usually print without cents. */
-internal val wholeUnitCurrencies = setOf("HUF", "ISK")
+/** Whether receipts in [currency] usually print amounts without cents: it has no minor unit, or is HUF. */
+internal fun printsWholeUnits(currency: String?) = currency != null && (currency == "HUF" || fractionDigits(currency) == 0)
 
 /**
  * Finds the currency from ISO codes and currency signs, counting those on the total and payment
