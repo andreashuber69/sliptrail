@@ -158,6 +158,7 @@ Only G0 can change the plan's shape: if ML Kit won't run isolated, package 0.3 a
 | 2.1 | PDF report: account and period picker (month, year, custom), table with original amount, rate and converted amount, totals, page numbers, photos appended | Sonnet, Extra | Sample PDFs are attached to the PR; a year with photos stays a manageable size |
 | 2.2 | Backup and restore: ZIP of database and photos through the system file picker | Sonnet, Extra | A round trip restores identical data |
 | 2.3 | Parser fixes from G1 issues | Sonnet, Extra | Every issue has a passing fixture |
+| 2.4 | Live scan: in-app camera (CameraX) with a live receipt outline; the photo is cropped to it and straightened; the camera app and photo picker stay | Sonnet, Extra | On the phone the outline follows the receipt and the crop reads as well as an uncropped photo |
 | 3.x | Hardening round: triage new issues, fix, release | Sonnet, Extra | A round ends with no new misreads from you |
 
 - G0 passes: the app stays one APK. ML Kit fails in the isolated process: package 0.3, then G0 again.
@@ -276,6 +277,7 @@ The repo copy of this plan is the source of truth from Phase 0 on. The coordinat
 - [ ] 2.1 PDF report
 - [ ] 2.2 Backup and restore
 - [ ] 2.3 Parser fixes from G1 issues
+- [ ] 2.4 Live scan
 - [ ] G2 passed
 
 ### Phase 3
