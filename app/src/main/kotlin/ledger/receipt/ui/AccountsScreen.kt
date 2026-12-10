@@ -34,7 +34,7 @@ import ledger.receipt.data.Account
 import ledger.receipt.data.AccountRepository
 
 @Composable
-fun AccountsScreen(repository: AccountRepository, onOpen: (Long) -> Unit, onSelfTest: () -> Unit) {
+fun AccountsScreen(repository: AccountRepository, onOpen: (Long) -> Unit, onBackup: () -> Unit, onSelfTest: () -> Unit) {
     val accounts by repository.accounts.collectAsState(null)
     val scope = rememberCoroutineScope()
     val snackbar = remember { SnackbarHostState() }
@@ -47,7 +47,10 @@ fun AccountsScreen(repository: AccountRepository, onOpen: (Long) -> Unit, onSelf
         topBar = {
             TopAppBar(
                 title = { Text("Accounts") },
-                actions = { TextButton(onClick = onSelfTest) { Text("OCR self-test") } },
+                actions = {
+                    TextButton(onClick = onBackup) { Text("Backup") }
+                    TextButton(onClick = onSelfTest) { Text("OCR self-test") }
+                },
             )
         },
         floatingActionButton = { ExtendedFloatingActionButton(onClick = { creating = true }) { Text("New account") } },

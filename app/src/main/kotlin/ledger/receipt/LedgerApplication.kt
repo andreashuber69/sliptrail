@@ -3,6 +3,7 @@ package ledger.receipt
 import android.app.Application
 import androidx.room3.Room
 import androidx.sqlite.driver.AndroidSQLiteDriver
+import ledger.receipt.backup.LedgerBackup
 import ledger.receipt.core.rates.FrankfurterClient
 import ledger.receipt.data.AccountRepository
 import ledger.receipt.data.ExpenseRepository
@@ -23,4 +24,7 @@ class LedgerApplication : Application() {
     val exchangeRates by lazy { database.exchangeRates() }
     val rates by lazy { RateFetcher(expenses, exchangeRates, FrankfurterClient()) }
     val scanner by lazy { ReceiptScanner(this) }
+    val backup by lazy {
+        LedgerBackup(database, filesDir, cacheDir, packageManager.getPackageInfo(packageName, 0).versionName.orEmpty(), AndroidSQLiteDriver())
+    }
 }
