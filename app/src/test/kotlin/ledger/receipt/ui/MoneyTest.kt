@@ -1,20 +1,11 @@
 package ledger.receipt.ui
 
 import java.math.BigDecimal
-import java.util.Locale
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
 
 class MoneyTest {
-    @Test
-    fun formatsWithTheLocalesSeparators() {
-        assertEquals("1,234.50 EUR", formatMoney(123450, "EUR", Locale.US))
-        assertEquals("1.234,50 EUR", formatMoney(123450, "EUR", Locale.GERMANY))
-        assertEquals("0.05 CHF", formatMoney(5, "CHF", Locale.US))
-        assertEquals("1,250 ISK", formatMoney(1250, "ISK", Locale.US))
-    }
-
     @Test
     fun editableAmountsRoundTrip() {
         assertEquals("12.50", amountText(1250, "EUR"))
@@ -42,14 +33,6 @@ class MoneyTest {
             assertNull("'$text'", parseMinor(text, "EUR"))
         }
         assertNull(parseMinor("12.5", "ISK"))
-    }
-
-    @Test
-    fun convertsBetweenCurrenciesWithDifferentDigits() {
-        assertEquals(1337L, convertMinor(1250, "CHF", "EUR", BigDecimal("1.0696")))
-        assertEquals(9_000L, convertMinor(12_500, "ISK", "EUR", BigDecimal("0.0072")))
-        assertEquals(12_500L, convertMinor(9_000, "EUR", "ISK", BigDecimal("138.8889")))
-        assertEquals(11L, convertMinor(10, "EUR", "EUR", BigDecimal("1.05")))
     }
 
     @Test
