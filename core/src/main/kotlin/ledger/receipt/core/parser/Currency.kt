@@ -128,6 +128,10 @@ private fun nordic(text: String): String? {
     return best.key.takeIf { best.value > 0 && scores.count { it.value == best.value } == 1 }
 }
 
+/** Whether the text shows Swedish words, "kr", "SEK" or ":-", which is what makes a colon in a price likely. */
+internal fun looksSwedish(text: String) =
+    nordic(text) == "SEK" || Regex("(?<!\\p{L})(?:sek|kr)(?!\\p{L})", RegexOption.IGNORE_CASE).containsMatchIn(text)
+
 // Masked digits in fixtures and misread reports, as well as real ones.
 private const val DIGIT = "[0-9*#•]"
 

@@ -136,6 +136,17 @@ class ReceiptParserTest {
     }
 
     @Test
+    fun readsASubtotalOrCashRowThatLooksLikeATime() {
+        assertEquals(BigDecimal("12.50"), parse("Kaffe 12:50\nDelsumma 12:50\n2026-12-08").total?.value)
+        assertEquals(BigDecimal("12.50"), parse("Kaffe 12:50\nKontant 20:00\nVäxel 7:50").total?.value)
+    }
+
+    @Test
+    fun readsACardRowThatLooksLikeATimeOnlyOnASwedishReceipt() {
+        assertEquals(BigDecimal("12.50"), parse("Kaffe 12:50 kr\nKort 12:50 kr\n2026-12-08").total?.value)
+    }
+
+    @Test
     fun keepsTimesOnReceiptsWithoutColonDecimals() {
         val receipt = parse("Brot 3,20\nSumme 3,20\nKasse 2 Zeit 14:37")
         assertEquals(BigDecimal("3.20"), receipt.total?.value)
