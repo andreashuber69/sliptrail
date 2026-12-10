@@ -50,10 +50,13 @@ fun formatMoney(minor: Long, currency: String, locale: Locale = Locale.getDefaul
     return "${format.format(BigDecimal.valueOf(minor, digits))} $currency"
 }
 
-/** [minor] of [from] converted to minor units of [to], at [rate] units of [to] per unit of [from]. */
-fun convertMinor(minor: Long, from: String, to: String, rate: BigDecimal): Long =
-    BigDecimal.valueOf(minor, fractionDigits(from)).multiply(rate)
-        .setScale(fractionDigits(to), RoundingMode.HALF_UP).unscaledValue().longValueExact()
+/**
+ * [minor] of [from] converted to minor units of [to], at [rate] units of [to] per unit of [from]. Of the receipt only
+ * [share] counts; it is applied before the one rounding, so that a third of 100.00 does not lose a cent twice.
+ */
+fun convertMinor(minor: Long, from: String, to: String, rate: BigDecimal, share: Share = Share.ALL): Long =
+    BigDecimal.valueOf(minor, fractionDigits(from)).multiply(rate).multiply(BigDecimal(share.numerator))
+        .divide(BigDecimal(share.denominator), fractionDigits(to), RoundingMode.HALF_UP).unscaledValue().longValueExact()
 
 /**
  * [amount] as printed on a receipt, in minor units of [currency] (an ISO 4217 code), by the

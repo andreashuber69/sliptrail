@@ -61,6 +61,16 @@ class MoneyTest {
     }
 
     @Test
+    fun convertsOnlyTheShareAndRoundsOnce() {
+        val third = Share.of(1, 3)!!
+        assertEquals(3333L, convertMinor(10_000, "EUR", "EUR", BigDecimal.ONE, third))
+        // A third of 100.00 CHF at 0.95 is 31.6666... and rounds once to 31.67; sharing first (33.33) would give 31.66.
+        assertEquals(3167L, convertMinor(10_000, "CHF", "EUR", BigDecimal("0.95"), third))
+        assertEquals(4_500L, convertMinor(12_500, "ISK", "EUR", BigDecimal("0.0072"), Share.of(1, 2)!!))
+        assertEquals(1337L, convertMinor(1250, "CHF", "EUR", BigDecimal("1.0696"), Share.ALL))
+    }
+
+    @Test
     fun listsTheTargetCurrenciesFirstAndTheOtherIsoCurrenciesAfterThem() {
         assertEquals(targetCurrencies, isoCurrencies.take(targetCurrencies.size))
         assertEquals(isoCurrencies.drop(targetCurrencies.size).sorted(), isoCurrencies.drop(targetCurrencies.size))
