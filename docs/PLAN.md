@@ -306,5 +306,6 @@ The repo copy of this plan is the source of truth from Phase 0 on. The coordinat
 ### Phase 4 (started 2026-12-10)
 
 - [x] 4.1 Receipt share
-- [ ] 4.2 Parser fixes from G3 and later misreads
+- [x] 4.2 Parser fixes from G3 and later misreads (issue #28 fixed in PR #50; further misreads get their own fixtures)
+- [ ] Later, after G4 testing of v0.4.0 (owner, 2026-12-10): pick the receipt currency from those found, with the account's currency as the default; needs a total per currency from the parser, and perhaps the other totals as chips like the dates
 - [ ] G4 passed
