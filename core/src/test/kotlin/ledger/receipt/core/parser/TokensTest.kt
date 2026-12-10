@@ -115,6 +115,14 @@ class TokensTest {
     }
 
     @Test
+    fun leavesOpeningHoursOutOfTheAmounts() {
+        assertEquals(emptyList(), tokenize("Mo-Fr 08:00-18:00   Sa 0-24:00").amounts)
+        // Not hours: a discount of 10:00 and a price of 39:50.
+        val prices = tokenize("Rabatt 10:00- 39:50", timesAsAmounts = true).amounts.map { it.value }
+        assertEquals(money("-10.00", "39.50"), prices)
+    }
+
+    @Test
     fun skipsOpeningHourRangesAndDotAmounts() {
         assertEquals(emptyList(), times("Mo-Sa 8:00-20:00 Uhr"))
         assertEquals(emptyList(), times("Mo-Sa 8:00 - 20:00"))

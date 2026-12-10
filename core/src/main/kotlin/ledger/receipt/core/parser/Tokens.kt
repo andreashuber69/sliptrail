@@ -36,7 +36,8 @@ internal fun tokenize(text: String, timesAsAmounts: Boolean = false): Tokens {
     val times = colonTimes.onEach { mask(it.range) } + dotTimes
     val percents = percentRegex.findAll(rest.toString()).filter { plausible(it.groupValues[1]) }.toList()
     percents.forEach { mask(it.range) }
-    hoursRange.findAll(rest.toString()).forEach { mask(it.range) }
+    hoursRange.findAll(rest.toString()).filter { number(it.groupValues[1]) <= 24 && number(it.groupValues[2]) <= 24 }
+        .forEach { mask(it.range) }
     return Tokens(dates, times, percents.isNotEmpty(), findAmounts(rest.toString()))
 }
 
@@ -174,6 +175,6 @@ private fun time(m: MatchResult, hour: String, minute: String, second: String, a
 }
 
 // Opening hours such as "08:00-18:00" or "0-24:00", which are neither prices nor the purchase time.
-private val hoursRange = Regex("(?<![\\p{L}\\p{N}.,:])$D{1,2}(?::$D{2})? ?[-–] ?$D{1,2}:$D{2}(?!\\p{N})")
+private val hoursRange = Regex("(?<![\\p{L}\\p{N}.,:])($D{1,2})(?::$D{2})? ?[-–] ?($D{1,2}):$D{2}(?!\\p{N})")
 
 private val percentRegex = Regex("(?<![\\p{L}\\p{N}.,])($D{1,2}(?:[.,]$D{1,2})?) ?%")
