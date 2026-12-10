@@ -7,12 +7,28 @@ import kotlin.math.roundToInt
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
+import ledger.receipt.core.parser.Box
+import ledger.receipt.core.parser.OcrLine
 
 /** Every character is as wide as half the font size, so that tests can count on where text breaks. */
 private val MEASURER = TextMeasurer { text, style -> text.length * style.size / 2 }
 
 /** A photo of 1000 pixels in height with the given width over height. */
 private fun photo(aspect: Float) = PhotoSize((1000 * aspect).roundToInt(), 1000)
+
+/** [count] lines of text that is [height] pixels tall, in the form that the scanner saves. */
+private fun printed(count: Int, height: Int) =
+    OcrLine.format((0 until count).map { OcrLine("x".repeat(40), Box(100, 100 + it * (height + 5), 900, 100 + it * (height + 5) + height)) })
+
+// An A4 bill photographed in 3000 by 4000 pixels, a till slip in 1200 by 3000, and a slip as narrow as a page is tall.
+private val SIZES = mapOf("bill" to PhotoSize(3000, 4000), "slip" to PhotoSize(1200, 3000), "narrow" to PhotoSize(800, 4000))
+private val PRINT = mapOf("bill" to printed(80, 40), "slip" to printed(40, 40), "narrow" to printed(40, 30))
+
+/** An expense with the photo of a [kind] of receipt, named after it, and the text that was read from it. */
+private fun scanned(id: Int, kind: String, ocr: String? = PRINT.getValue(kind)) =
+    expense(id.toLong(), "2026-11-%02d".format(id), 100, photo = "$kind$id", ocr = ocr)
+
+private fun size(path: String) = SIZES.getValue(path.takeWhile { it.isLetter() })
 
 class ReportLayoutTest {
     private val november = ReportPeriod.Month(YearMonth.of(2026, 11))
@@ -189,5 +205,54 @@ class ReportLayoutTest {
         assertEquals(2, pages.size)
         assertTrue("Photo unavailable" in pages.drop(1).texts().map { it.text })
         assertTrue(pages[1].draws.none { it is DrawPhoto })
+    }
+
+    private fun List<ReportPage>.photos() = drop(1).map { page -> page.draws.filterIsInstance<DrawPhoto>() }
+
+    @Test
+    fun givesAReceiptWithSmallTextAPageOfItsOwnAndPairsTheOthersInOrder() {
+        val pages = layout(listOf(scanned(1, "slip"), scanned(2, "bill"), scanned(3, "slip"), scanned(4, "slip")), photoSize = ::size)
+        val photos = pages.photos()
+        assertEquals(listOf(listOf("slip1"), listOf("bill2"), listOf("slip3", "slip4")), photos.map { page -> page.map { it.path } })
+        assertEquals(listOf(listOf(false), listOf(true), listOf(false, false)), photos.map { page -> page.map { it.fullPage } })
+        assertTrue("#2 · 2026-11-02 · 1.00 EUR" in pages[2].draws.filterIsInstance<DrawText>().map { it.text })
+        assertTrue("Page 4 of 4" in pages.last().draws.filterIsInstance<DrawText>().map { it.text })
+    }
+
+    @Test
+    fun fillsThePageWithAFullPagePhotoWithoutDistortion() {
+        val photo = layout(listOf(scanned(1, "bill")), photoSize = ::size).photos().single().single()
+        assertEquals(0.75f, photo.width / photo.height, 0.001f)
+        assertEquals(PAGE_WIDTH - 80f, photo.width, 0.01f)
+        assertTrue(photo.left == 40f && photo.top + photo.height <= PAGE_HEIGHT - 52f + 0.01f)
+    }
+
+    @Test
+    fun keepsPairingReceiptsWhoseTextIsBigEnough() {
+        val pages = layout((1..4).map { scanned(it, "slip") }, photoSize = ::size)
+        assertEquals(listOf(2, 2), pages.photos().map { it.size })
+        assertTrue(pages.photos().flatten().none { it.fullPage })
+    }
+
+    @Test
+    fun keepsTwoToAPageWithoutReadableLinesOfText() {
+        for (ocr in listOf(null, "", "not an OCR line")) {
+            val pages = layout(listOf(scanned(1, "bill", ocr), scanned(2, "bill", ocr)), photoSize = ::size)
+            assertEquals(listOf(2), pages.photos().map { it.size }, "$ocr")
+            assertTrue(pages.photos().flatten().none { it.fullPage })
+        }
+    }
+
+    @Test
+    fun keepsAReceiptInItsHalfIfAPageWouldNotMakeItLarger() {
+        val pages = layout(listOf(scanned(1, "narrow"), scanned(2, "narrow")), photoSize = ::size)
+        assertEquals(listOf(2), pages.photos().map { it.size })
+    }
+
+    @Test
+    fun keepsAnUnreadablePhotoInItsHalf() {
+        val pages = layout(listOf(scanned(1, "bill"), scanned(2, "bill")), photoSize = { null })
+        assertEquals(2, pages.size)
+        assertEquals(2, pages[1].draws.filterIsInstance<DrawText>().count { it.text == "Photo unavailable" })
     }
 }
