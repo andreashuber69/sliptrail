@@ -10,17 +10,24 @@ import ledger.receipt.core.parser.Confidence.MEDIUM
 internal class Located<T>(val field: Field<T>, val row: Row)
 
 /**
- * Finds the purchase date. Dates labelled as validity, expiry or return deadlines don't count; of
- * the rest, a date next to a time or a "Datum" label wins, then the earliest, since the other
- * dates on a receipt tend to be later ones. A date that may have lost a digit is only a guess,
- * unless another row shows the same date plainly.
+ * Finds the purchase date. Dates labelled as validity, expiry or return deadlines don't count, and
+ * nor do dates after [today] plus a day, for a receipt from a time zone ahead: a purchase can't lie
+ * in the future, so such a date is a deadline without a label, or a misread year. Of the rest, a date next to a time or a "Datum" label wins,
+ * then the latest, since an invoice lists the days of a stay or an order before its own date. A
+ * date that may have lost a digit is only a guess, unless another row shows the same date plainly.
+ * If every date is in the future they are all that there is, and the pick is a guess.
+ * The other dates found are the field's alternatives, best first.
  */
-internal fun findDate(rows: List<Row>): Located<LocalDate>? {
-    val candidates = rows.filter { it.normalized !in otherDate }.flatMap { row ->
+internal fun findDate(rows: List<Row>, today: LocalDate): Located<LocalDate>? {
+    val all = rows.filter { it.normalized !in otherDate }.flatMap { row ->
         val score = (if (row.tokens.times.isNotEmpty()) 2 else 0) + (if (row.normalized in dateLabel) 1 else 0)
         row.tokens.dates.map { Scored(it.value, row, score, it.suspect) }
     }
-    return pick(candidates, compareByDescending<Scored<LocalDate>> { it.score }.thenBy { it.value }, "date")
+    val past = all.filter { it.value <= today.plusDays(1) }
+    val found = pick(past.ifEmpty { all }, compareByDescending<Scored<LocalDate>> { it.score }.thenByDescending { it.value }, "date", "latest")
+    if (found == null || past.isNotEmpty()) return found
+    val reason = Evidence(found.field.evidence.lines, "every date on the receipt is in the future")
+    return Located(found.field.copy(confidence = LOW, evidence = reason), found.row)
 }
 
 /**
@@ -32,12 +39,13 @@ internal fun findTime(rows: List<Row>, date: Located<LocalDate>?): Field<LocalTi
         val score = (if (row == date?.row) 2 else 0) + (if (row.normalized in timeLabel) 1 else 0)
         row.tokens.times.map { Scored(it.value, row, score) }
     }
-    return pick(candidates, compareByDescending<Scored<LocalTime>> { it.score }.thenBy { it.value }, "time")?.field
+    return pick(candidates, compareByDescending<Scored<LocalTime>> { it.score }.thenBy { it.value }, "time", "earliest")?.field
 }
 
 private class Scored<T>(val value: T, val row: Row, val score: Int, val suspect: Boolean = false)
 
-private fun <T> pick(candidates: List<Scored<T>>, order: Comparator<Scored<T>>, what: String): Located<T>? {
+/** The best of [candidates] by [order]; when no placement separates it from the next, it is [tie], such as "earliest", of the rest. */
+private fun <T> pick(candidates: List<Scored<T>>, order: Comparator<Scored<T>>, what: String, tie: String): Located<T>? {
     val ranked = candidates.sortedWith(order)
     val best = ranked.firstOrNull() ?: return null
     val rival = ranked.firstOrNull { it.value != best.value }
@@ -46,7 +54,8 @@ private fun <T> pick(candidates: List<Scored<T>>, order: Comparator<Scored<T>>, 
         best.suspect && ranked.none { it.value == best.value && !it.suspect } -> LOW to "a digit may be missing: the $what's day has a leading zero, its month doesn't"
         rival == null -> HIGH to "the receipt's only $what"
         rival.score < best.score -> MEDIUM to "best placed of $distinct different ${what}s"
-        else -> LOW to "earliest of $distinct different ${what}s"
+        else -> LOW to "$tie of $distinct different ${what}s"
     }
-    return Located(Field(best.value, confidence, Evidence(best.row.lines, reason)), best.row)
+    val alternatives = ranked.map { it.value }.distinct().drop(1)
+    return Located(Field(best.value, confidence, Evidence(best.row.lines, reason), alternatives), best.row)
 }
