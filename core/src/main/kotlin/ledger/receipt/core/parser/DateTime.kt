@@ -12,7 +12,8 @@ internal class Located<T>(val field: Field<T>, val row: Row)
 /**
  * Finds the purchase date. Dates labelled as validity, expiry or return deadlines don't count; of
  * the rest, a date next to a time or a "Datum" label wins, then the earliest, since the other
- * dates on a receipt tend to be later ones. A date that may have lost a digit is only a guess.
+ * dates on a receipt tend to be later ones. A date that may have lost a digit is only a guess,
+ * unless another row shows the same date plainly.
  */
 internal fun findDate(rows: List<Row>): Located<LocalDate>? {
     val candidates = rows.filter { it.normalized !in otherDate }.flatMap { row ->
