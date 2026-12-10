@@ -1,0 +1,18 @@
+# Germany, stationery shop: items whose names are ISO codes of some currency (PEN, CUP, TOP, GEL), no currency sign.
+date: 2026-12-08 HIGH
+time: 11:05 HIGH
+total: 11.10 HIGH
+currency: EUR LOW
+skew: 0.3
+---
+       SCHREIBWAREN BEISPIEL
+      USt-IdNr. DE*********
+
+Kugelschreiber PEN          1,20
+Tasse CUP                   2,30
+Marker TOP                  3,50
+Haargel GEL                 4,10
+Summe                      11,10
+Bar                        20,00
+Rückgeld                    8,90
+08.12.2026 11:05

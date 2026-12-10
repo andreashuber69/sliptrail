@@ -1,0 +1,17 @@
+# Australia, cafe: the code before the amounts, card, GST.
+date: 2026-12-08 HIGH
+time: 09:21 HIGH
+total: 14.60 HIGH
+currency: AUD HIGH
+skew: 0.6
+---
+          CAFE EXAMPLE
+        12 Beach Road, Sydney
+
+Flat white            AUD 4.80
+Banana bread          AUD 6.20
+Orange juice          AUD 3.60
+Total                AUD 14.60
+Card                 AUD 14.60
+GST included          AUD 1.33
+2026-12-08 09:21

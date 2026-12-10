@@ -265,4 +265,46 @@ class ReceiptParserTest {
     fun krWithoutNordicWordsLeavesTheCurrencyOpen() {
         assertNull(parse("Kaffe 25,00 kr\nTotal 25,00 kr").currency)
     }
+
+    @Test
+    fun readsTheCodeOfAnyIsoCurrencyNextToAnAmount() {
+        assertEquals("USD", parse("Total 23.45 USD").currency?.value)
+        assertEquals("AED", parse("Total AED 23.45").currency?.value)
+        assertEquals("JPY", parse("Total JPY 1,280").currency?.value)
+    }
+
+    @Test
+    fun ignoresTheCodeOfAnotherCurrencyAwayFromAnAmountOrInLowerCase() {
+        assertNull(parse("Zahlung in USD erfolgt\nSumme 12,50").currency)
+        assertNull(parse("Total 23.45 usd").currency)
+        assertEquals("EUR", parse("Summe 12,50 EUR\nUSD-Konto").currency?.value)
+    }
+
+    @Test
+    fun ignoresCodesThatAreAlsoWords() {
+        assertNull(parse("PEN 1,20\nTOP 3,50\nSumme 4,70").currency)
+    }
+
+    @Test
+    fun readsAWholeTotalOfACurrencyWithoutMinorUnitsEvenWhenAnotherRowHasCents() {
+        val receipt = parse("Pfand 0.50\nTotal 1280\nCash JPY 1500")
+        assertEquals("JPY", receipt.currency?.value)
+        assertEquals(BigDecimal("1280"), receipt.total?.value)
+    }
+
+    @Test
+    fun ignoresTheCodeOfAnotherCurrencyOnItemRows() {
+        val receipt = parse("USt-IdNr. DE123456789\nDRY RUB 3,49\nBananas 1.234 KGS\nSumme 3,49\nBar 5,00\nRückgeld 1,51")
+        assertEquals("EUR", receipt.currency?.value)
+        assertEquals(Confidence.LOW, receipt.currency?.confidence)
+        assertEquals(BigDecimal("3.49"), receipt.total?.value)
+    }
+
+    @Test
+    fun aWholeTotalInACurrencyWithThreeDecimalsIsOnlyAGuess() {
+        val receipt = parse("Milk 0.450\nTotal KWD 12.500\nCash KWD 15.000")
+        assertEquals(BigDecimal("12500"), receipt.total?.value)
+        assertEquals(Confidence.LOW, receipt.total?.confidence)
+        assertEquals(Confidence.HIGH, receipt.currency?.confidence)
+    }
 }

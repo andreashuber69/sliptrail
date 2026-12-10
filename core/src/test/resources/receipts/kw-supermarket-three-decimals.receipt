@@ -1,0 +1,18 @@
+# Kuwait, supermarket: three decimals ("12.500") read as thousands, so the total is flagged LOW.
+date: 2026-12-08 HIGH
+time: 19:40 HIGH
+total: 12500 LOW
+currency: KWD HIGH
+skew: 0.5
+---
+        SUPERMARKET EXAMPLE
+          Salmiya, Kuwait
+
+Bread                     0.350
+Milk 1 l                  0.450
+Dates 1 kg                3.200
+Chicken                   8.500
+Total              KWD   12.500
+Cash               KWD   15.000
+Change             KWD    2.500
+2026-12-08 19:40
