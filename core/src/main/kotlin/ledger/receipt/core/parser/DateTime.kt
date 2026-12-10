@@ -10,13 +10,14 @@ import ledger.receipt.core.parser.Confidence.MEDIUM
 internal class Located<T>(val field: Field<T>, val row: Row)
 
 /**
- * Finds the purchase date. Dates labelled as validity, expiry or return deadlines don't count, and
+ * Finds the purchase date. Dates labelled as validity, expiry, due or return dates don't count, and
  * nor do dates after [today] plus a day, for a receipt from a time zone ahead: a purchase can't lie
- * in the future, so such a date is a deadline without a label, or a misread year. Of the rest, a date next to a time or a "Datum" label wins,
- * then the latest, since an invoice lists the days of a stay or an order before its own date. A
- * date that may have lost a digit is only a guess, unless another row shows the same date plainly.
- * If every date is in the future they are all that there is, and the pick is a guess.
- * The other dates found are the field's alternatives, best first.
+ * in the future, so such a date is a deadline without a label, or a misread year. Of the rest, a
+ * date next to a time or a "Datum" label wins, then the latest, since an invoice lists the days of
+ * a stay or an order before its own date. A date that may have lost a digit is only a guess, unless
+ * another row shows the same date plainly. So is the pick when a better placed date was dropped as
+ * future, or when every date is in the future. The other dates found are the field's alternatives,
+ * best first.
  */
 internal fun findDate(rows: List<Row>, today: LocalDate): Located<LocalDate>? {
     val all = rows.filter { it.normalized !in otherDate }.flatMap { row ->
