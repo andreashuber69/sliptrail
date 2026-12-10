@@ -17,7 +17,7 @@ internal fun findTotal(rows: List<Row>, currency: String?): Field<BigDecimal>? {
     // "12.500 KWD" is twelve and a half dinars, but three digits after a point are read as thousands.
     val thousandths = currency != null && fractionDigits(currency) == 3 && total.value.scale() <= 0
     val reason = "${total.evidence.reason}; a whole amount in a currency with three decimals, maybe read as thousands"
-    return if (thousandths) Field(total.value, LOW, total.evidence.copy(reason = reason)) else total
+    return if (thousandths) total.copy(confidence = LOW, evidence = total.evidence.copy(reason = reason)) else total
 }
 
 private fun readTotal(rows: List<Row>, currency: String?): Field<BigDecimal>? {
