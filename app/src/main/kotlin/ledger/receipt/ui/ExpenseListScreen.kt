@@ -36,6 +36,8 @@ import androidx.compose.ui.unit.dp
 import java.time.YearMonth
 import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.launch
+import ledger.receipt.core.convertMinor
+import ledger.receipt.core.formatMoney
 import ledger.receipt.core.outline.Quad
 import ledger.receipt.data.Account
 import ledger.receipt.data.AccountRepository
@@ -58,6 +60,7 @@ fun ExpenseListScreen(
     onOpen: (Long) -> Unit,
     onAdd: () -> Unit,
     onReview: (String) -> Unit,
+    onReport: () -> Unit,
 ) {
     val account by produceState<Account?>(null, accountId) { value = accounts.get(accountId) }
     val list by remember(accountId) { expenses.observeByAccount(accountId) }.collectAsState(null)
@@ -109,6 +112,7 @@ fun ExpenseListScreen(
                 TopAppBar(
                     title = { Text(account?.let { "${it.name} (${it.currency})" }.orEmpty()) },
                     navigationIcon = { TextButton(onClick = onBack) { Text("Back") } },
+                    actions = { TextButton(onClick = onReport) { Text("PDF report") } },
                 )
                 if (importing) LinearProgressIndicator(Modifier.fillMaxWidth())
             }

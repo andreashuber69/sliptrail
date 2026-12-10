@@ -1,0 +1,226 @@
+package ledger.receipt.ui
+
+import android.content.Context
+import android.net.Uri
+import android.provider.DocumentsContract
+import android.provider.OpenableColumns
+import android.text.format.Formatter
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Button
+import androidx.compose.material3.Checkbox
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.TopAppBar
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.unit.dp
+import java.io.BufferedOutputStream
+import java.io.IOException
+import java.time.LocalDate
+import java.time.YearMonth
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import ledger.receipt.core.report.ExpenseReport
+import ledger.receipt.core.report.ReportExpense
+import ledger.receipt.core.report.ReportPeriod
+import ledger.receipt.core.report.buildReport
+import ledger.receipt.data.Account
+import ledger.receipt.data.AccountRepository
+import ledger.receipt.data.Expense
+import ledger.receipt.data.ExpenseRepository
+import ledger.receipt.report.PdfReport
+
+private enum class PeriodKind(val label: String) { MONTH("Month"), YEAR("Year"), CUSTOM("Custom period") }
+
+private enum class Edge { FROM, TO }
+
+/** Makes a PDF of one account's expenses in a month, a year or a period of your own, and saves it through the file picker. */
+@Composable
+fun ReportScreen(accounts: AccountRepository, expenses: ExpenseRepository, accountId: Long, onBack: () -> Unit) {
+    val accountList by accounts.accounts.collectAsState(null)
+    accountList?.takeIf { it.isNotEmpty() }?.let { ReportForm(it, expenses, accountId, onBack) }
+}
+
+@Composable
+private fun ReportForm(accounts: List<Account>, repository: ExpenseRepository, defaultAccountId: Long, onBack: () -> Unit) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val snackbar = remember { SnackbarHostState() }
+    var accountId by rememberSaveable { mutableStateOf(defaultAccountId) }
+    val account = accounts.firstOrNull { it.id == accountId } ?: accounts.first()
+    val expenses by remember(account.id) { repository.observeByAccount(account.id) }.collectAsState(null)
+    var kind by rememberSaveable { mutableStateOf(PeriodKind.MONTH) }
+    var month by rememberSaveable { mutableStateOf<YearMonth?>(null) }
+    var year by rememberSaveable { mutableStateOf<Int?>(null) }
+    var from by rememberSaveable { mutableStateOf<LocalDate?>(null) }
+    var to by rememberSaveable { mutableStateOf<LocalDate?>(null) }
+    var picking by rememberSaveable { mutableStateOf<Edge?>(null) }
+    var withPhotos by rememberSaveable { mutableStateOf(true) }
+    // The picked file, kept as text so that it survives the app being ended while the picker is open.
+    var target by rememberSaveable { mutableStateOf<String?>(null) }
+    var busy by remember { mutableStateOf(false) }
+
+    val list = expenses
+    val newestFirst = list.orEmpty()
+    val months = remember(list) { newestFirst.map { YearMonth.from(it.date) }.distinct() }
+    val years = remember(months) { months.map { it.year }.distinct() }
+    val newest = newestFirst.firstOrNull()?.date ?: LocalDate.now()
+    val start = from ?: newest.withDayOfMonth(1)
+    val end = to ?: newest
+    val shownMonth = month?.takeIf { it in months } ?: months.firstOrNull()
+    val shownYear = year?.takeIf { it in years } ?: years.firstOrNull()
+    val period = when (kind) {
+        PeriodKind.MONTH -> shownMonth?.let { ReportPeriod.Month(it) }
+        PeriodKind.YEAR -> shownYear?.let { ReportPeriod.Year(it) }
+        PeriodKind.CUSTOM -> if (end.isBefore(start)) null else ReportPeriod.Custom(start, end)
+    }
+    val report = remember(account, list, period) {
+        if (list == null || period == null) null else buildReport(account.name, account.currency, period, list.map { it.toReportExpense() })
+    }
+
+    fun export(uri: Uri, report: ExpenseReport) {
+        val photos = withPhotos
+        scope.launch {
+            busy = true
+            val message = try {
+                val (pages, size) = savePdf(context, uri, report, photos)
+                "Saved $pages ${if (pages == 1) "page" else "pages"}" + size?.let { ", ${Formatter.formatShortFileSize(context, it)}" }.orEmpty()
+            } catch (e: OutOfMemoryError) {
+                "Not enough memory for the photos: try a shorter period, or none"
+            } catch (e: Exception) {
+                "Cannot create the PDF: ${e.message}"
+            }
+            busy = false
+            snackbar.showSnackbar(message)
+        }
+    }
+    val picker = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/pdf")) { uri ->
+        if (uri != null) target = uri.toString()
+    }
+    LaunchedEffect(target, report) {
+        val uri = target
+        if (uri != null && report != null) {
+            target = null
+            export(Uri.parse(uri), report)
+        }
+    }
+
+    Scaffold(
+        topBar = {
+            Column {
+                TopAppBar(
+                    title = { Text("PDF report") },
+                    navigationIcon = { TextButton(onClick = onBack) { Text("Back") } },
+                )
+                if (busy) LinearProgressIndicator(Modifier.fillMaxWidth())
+            }
+        },
+        snackbarHost = { SnackbarHost(snackbar) },
+    ) { padding ->
+        Column(
+            Modifier.padding(padding).verticalScroll(rememberScrollState()).padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            DropdownField("Account", account, accounts, { "${it.name} (${it.currency})" }, { accountId = it.id })
+            DropdownField("Period", kind, PeriodKind.entries, { it.label }, { kind = it })
+            when (kind) {
+                PeriodKind.MONTH ->
+                    if (shownMonth == null) Text("No expenses yet.") else DropdownField("Month", shownMonth, months, ::formatMonth, { month = it })
+                PeriodKind.YEAR ->
+                    if (shownYear == null) Text("No expenses yet.") else DropdownField("Year", shownYear, years, { it.toString() }, { year = it })
+                PeriodKind.CUSTOM -> {
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        OutlinedButton(onClick = { picking = Edge.FROM }, modifier = Modifier.weight(1f)) { Text("From ${formatDate(start)}") }
+                        OutlinedButton(onClick = { picking = Edge.TO }, modifier = Modifier.weight(1f)) { Text("To ${formatDate(end)}") }
+                    }
+                    if (period == null) Text("The end is before the start.", color = MaterialTheme.colorScheme.error)
+                }
+            }
+            Row(
+                Modifier.fillMaxWidth().toggleable(withPhotos, role = Role.Checkbox, onValueChange = { withPhotos = it }),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Checkbox(withPhotos, onCheckedChange = null)
+                Text("Append the receipt photos")
+            }
+            if (report != null) Text(summary(report, withPhotos), style = MaterialTheme.typography.bodyMedium)
+            Button(
+                onClick = { period?.let { picker.launch(fileName(account, it)) } },
+                enabled = report != null && report.rows.isNotEmpty() && !busy,
+                modifier = Modifier.fillMaxWidth(),
+            ) { Text("Create PDF") }
+        }
+    }
+
+    picking?.let { edge ->
+        DatePickerDialogFor(
+            if (edge == Edge.FROM) start else end,
+            onPick = {
+                if (edge == Edge.FROM) from = it else to = it
+                picking = null
+            },
+            onDismiss = { picking = null },
+        )
+    }
+}
+
+private fun Expense.toReportExpense() = ReportExpense(id, date, time, amountMinor, currency, rate, rateManual, comment, photoPath)
+
+private fun summary(report: ExpenseReport, withPhotos: Boolean): String {
+    val rows = report.rows
+    val parts = buildList {
+        add(if (rows.size == 1) "1 expense" else "${rows.size} expenses")
+        if (report.pendingCount > 0) add("${report.pendingCount} without a rate yet, left out of the total")
+        if (withPhotos) rows.count { it.expense.photoPath != null }.let { add(if (it == 1) "1 photo" else "$it photos") }
+    }
+    return parts.joinToString(", ")
+}
+
+/** A name for the new file, without anything that a file picker might object to. */
+private fun fileName(account: Account, period: ReportPeriod) = "${account.name.replace(Regex("[^\\p{L}\\p{N}._-]+"), "_")}-${period.fileName}.pdf"
+
+/**
+ * Writes the report into the new document at [uri], and deletes the document if that fails. Returns the number of
+ * pages and the size of the file, if the file provider tells it. Runs to the end even if the screen is left, so that
+ * a file is never left half written.
+ */
+private suspend fun savePdf(context: Context, uri: Uri, report: ExpenseReport, withPhotos: Boolean): Pair<Int, Long?> =
+    withContext(Dispatchers.IO + NonCancellable) {
+        val resolver = context.contentResolver
+        try {
+            val stream = resolver.openOutputStream(uri) ?: throw IOException("Cannot open the file")
+            val pages = BufferedOutputStream(stream).use { PdfReport(context.filesDir).write(report, withPhotos, LocalDate.now(), it) }
+            val size = resolver.query(uri, arrayOf(OpenableColumns.SIZE), null, null, null)?.use { if (it.moveToFirst()) it.getLong(0) else null }
+            pages to size
+        } catch (e: Throwable) {
+            runCatching { DocumentsContract.deleteDocument(resolver, uri) }
+            throw e
+        }
+    }

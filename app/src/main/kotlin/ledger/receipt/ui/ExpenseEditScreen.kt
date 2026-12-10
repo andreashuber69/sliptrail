@@ -42,6 +42,8 @@ import java.math.BigDecimal
 import java.time.LocalDate
 import java.time.LocalTime
 import kotlinx.coroutines.launch
+import ledger.receipt.core.convertMinor
+import ledger.receipt.core.formatMoney
 import ledger.receipt.core.parser.OcrLine
 import ledger.receipt.core.report.Entered
 import ledger.receipt.core.report.misreadReport
