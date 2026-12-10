@@ -98,7 +98,7 @@ private fun findAmounts(text: String): List<Amount> = amountRegex.findAll(text).
 private const val NO_NUMBER_BEFORE = "(?<![\\p{L}\\p{N}.,/-])"
 private const val NO_NUMBER_AFTER = "(?![\\p{N}]|[.,]$D)"
 
-private val dayFirst = Regex("$NO_NUMBER_BEFORE($D{1,2})([./-]) ?($D{1,2})\\2 ?($D{4}|$D{3}|$D{2})$NO_NUMBER_AFTER")
+private val dayFirst = Regex("$NO_NUMBER_BEFORE($D{1,2})([./-]) ?($D{1,2})\\2 ?($D{4}|2[0Oo][0-9]|$D{2})$NO_NUMBER_AFTER")
 private val yearFirst = Regex("$NO_NUMBER_BEFORE($D{4})([./-]) ?($D{1,2})\\2 ?($D{1,2})\\.?$NO_NUMBER_AFTER")
 private val monthName = Regex("$NO_NUMBER_BEFORE($D{1,2})\\.? ?(\\p{L}{3,9})\\.?[ ,-]? ?($D{4}|$D{2})(?![\\p{N}])")
 
@@ -119,7 +119,10 @@ private fun findDates(text: String): List<Found<LocalDate>> {
     return (dayFirst.dates(1, 3, 4) + yearFirst.dates(4, 3, 1) + monthName.dates(1, 2, 3, ::monthOf)).toList()
 }
 
-/** "28-11-202" is a year that lost its last digit, as a label printer's fading print may leave it: any year of that decade may be meant. */
+/**
+ * "28-11-202" is a year that lost its last digit, as a label printer's fading print may leave it: any year of that decade
+ * may be meant. The regex takes only a real digit last, so that "26|" stays a year of two digits followed by a stray mark.
+ */
 private fun cutOffYear(day: Int, month: Int, decade: Int, range: IntRange): Found<LocalDate>? {
     val options = (0..9).mapNotNull { date(day, month, decade * 10 + it) }
     return options.firstOrNull()?.let { Found(it, range, CUT_OFF, options) }

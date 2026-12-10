@@ -105,6 +105,18 @@ class TokensTest {
         assertEquals(listOf(2020, 2024, 2028), tokenize("29.02.202").dates.single().options.map { it.year })
         assertEquals(emptyList(), dates("28-11-123"))
         assertEquals(emptyList(), dates("28-11-20267"))
+        assertEquals((2020..2029).map { LocalDate.of(it, 11, 28) }, tokenize("28.11.2O2").dates.single().options)
+    }
+
+    @Test
+    fun aStrayMarkAfterATwoDigitYearIsNotACutOff() {
+        val day = LocalDate.of(2026, 11, 12)
+        for (text in listOf("12.11.26|", "12.11.26l", "12.11.26I 14:37")) {
+            assertEquals(listOf(day), dates(text), text)
+            assertEquals(listOf(null), tokenize(text).dates.map { it.doubt }, text)
+        }
+        assertEquals(listOf(LocalDate.of(2020, 11, 12)), dates("12.11.20|"))
+        assertEquals(emptyList(), dates("Art 12-03-002"))
     }
 
     @Test
