@@ -3,12 +3,32 @@ package ledger.receipt.core.report
 import java.time.LocalDate
 import java.time.YearMonth
 import java.util.Locale
+import kotlin.math.roundToInt
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
+import ledger.receipt.core.parser.Box
+import ledger.receipt.core.parser.OcrLine
 
 /** Every character is as wide as half the font size, so that tests can count on where text breaks. */
 private val MEASURER = TextMeasurer { text, style -> text.length * style.size / 2 }
+
+/** A photo of 1000 pixels in height with the given width over height. */
+private fun photo(aspect: Float) = PhotoSize((1000 * aspect).roundToInt(), 1000)
+
+/** [count] lines of text that is [height] pixels tall, in the form that the scanner saves. */
+private fun printed(count: Int, height: Int) =
+    OcrLine.format((0 until count).map { OcrLine("x".repeat(40), Box(100, 100 + it * (height + 5), 900, 100 + it * (height + 5) + height)) })
+
+// An A4 bill photographed in 3000 by 4000 pixels, a till slip in 1200 by 3000, and a slip as narrow as a page is tall.
+private val SIZES = mapOf("bill" to PhotoSize(3000, 4000), "slip" to PhotoSize(1200, 3000), "narrow" to PhotoSize(800, 4000))
+private val PRINT = mapOf("bill" to printed(80, 40), "slip" to printed(40, 40), "narrow" to printed(40, 30))
+
+/** An expense with the photo of a [kind] of receipt, named after it, and the text that was read from it. */
+private fun scanned(id: Int, kind: String, ocr: String? = PRINT.getValue(kind)) =
+    expense(id.toLong(), "2026-11-%02d".format(id), 100, photo = "$kind$id", ocr = ocr)
+
+private fun size(path: String) = SIZES.getValue(path.takeWhile { it.isLetter() })
 
 class ReportLayoutTest {
     private val november = ReportPeriod.Month(YearMonth.of(2026, 11))
@@ -17,8 +37,9 @@ class ReportLayoutTest {
     private fun layout(
         expenses: List<ReportExpense>,
         locale: Locale = Locale.US,
-        photoAspect: ((String) -> Float?)? = null,
-    ): List<ReportPage> = layoutReport(buildReport("Travel", "EUR", november, expenses), locale, created, MEASURER, photoAspect)
+        paper: PaperSize = PaperSize.A4,
+        photoSize: ((String) -> PhotoSize?)? = null,
+    ): List<ReportPage> = layoutReport(buildReport("Travel", "EUR", november, expenses), locale, paper, created, MEASURER, photoSize)
 
     private fun List<ReportPage>.texts() = flatMap { page -> page.draws.filterIsInstance<DrawText>() }
 
@@ -47,29 +68,61 @@ class ReportLayoutTest {
 
     @Test
     fun aLongReportRepeatsTheHeaderAndNumbersItsPages() {
-        val pages = layout(many(120))
-        assertTrue(pages.size > 2)
-        for ((index, page) in pages.withIndex()) {
-            val texts = page.draws.filterIsInstance<DrawText>().map { it.text }
-            assertTrue("Page ${index + 1} of ${pages.size}" in texts)
-            assertTrue("Amount" in texts, "no table header on page ${index + 1}")
+        for (paper in PaperSize.entries) {
+            val pages = layout(many(120), paper = paper)
+            assertTrue(pages.size > 2)
+            for ((index, page) in pages.withIndex()) {
+                val texts = page.draws.filterIsInstance<DrawText>().map { it.text }
+                assertTrue("Page ${index + 1} of ${pages.size}" in texts)
+                assertTrue("Amount" in texts, "no table header on page ${index + 1} of $paper")
+            }
+            val numbers = pages.texts().filter { it.x == 40f && it.text.all(Char::isDigit) }.map { it.text.toInt() }
+            assertEquals((1..120).toList(), numbers, "$paper")
+            assertEquals(1, pages.texts().count { it.text == "Expense report" })
         }
-        val numbers = pages.texts().filter { it.x == 40f && it.text.all(Char::isDigit) }.map { it.text.toInt() }
-        assertEquals((1..120).toList(), numbers)
-        assertEquals(1, pages.texts().count { it.text == "Expense report" })
     }
 
     @Test
     fun nothingLeavesThePageOrCrossesTheMargins() {
-        for (page in layout(many(120) + expense(500, "2026-11-30", 5, comment = "x ".repeat(300))).also { assertTrue(it.size > 2) }) {
-            for (draw in page.draws) {
+        for (paper in PaperSize.entries) {
+            val pages = layout(many(120) + expense(500, "2026-11-30", 5, comment = "x ".repeat(300)), paper = paper)
+            assertTrue(pages.size > 2)
+            for (draw in pages.flatMap { it.draws }) {
                 if (draw is DrawText) {
-                    assertTrue(draw.baseline in 0f..PAGE_HEIGHT, "$draw")
+                    assertTrue(draw.baseline in 0f..paper.height, "$paper $draw")
                     val width = MEASURER.width(draw.text, draw.style)
                     val (left, right) = if (draw.rightAligned) draw.x - width to draw.x else draw.x to draw.x + width
-                    assertTrue(left >= 40f && right <= PAGE_WIDTH - 40f, "$draw")
+                    assertTrue(left >= 40f && right <= paper.width - 40f, "$paper $draw")
                 }
             }
+        }
+    }
+
+    @Test
+    fun keepsA4ColumnsWhereTheyWereAndMovesTheRightHandOnesWithLetterMargin() {
+        val expenses = listOf(expense(1, "2026-11-02", 1250, "CHF", "1.0696", typed = true))
+        for ((paper, right) in mapOf(PaperSize.A4 to 555f, PaperSize.Letter to 572f)) {
+            val texts = layout(expenses, paper = paper).texts()
+            fun x(text: String) = texts.first { it.text == text }.x
+            assertEquals(right, x("In EUR"), "$paper")
+            assertEquals(right - 163f, x("12.50 CHF"), "$paper")
+            assertEquals(right - 98f, x("1.0696"), "$paper")
+            assertEquals(right - 96f, x("*"), "$paper")
+            assertEquals(right, x("Page 1 of 1"), "$paper")
+            assertEquals(paper.height - 28f, texts.first { it.text == "Page 1 of 1" }.baseline, "$paper")
+        }
+    }
+
+    @Test
+    fun usesLetterWhereLetterIsTheUsualPaper() {
+        val letter = listOf(Locale.US, Locale.CANADA, Locale.CANADA_FRENCH) +
+            listOf("es-US", "es-MX", "es-CL", "es-CO", "es-VE", "es-GT", "es-CR", "es-PA", "es-SV", "es-NI", "es-PR", "en-PH", "en-BZ")
+                .map(Locale::forLanguageTag)
+        for (locale in letter) {
+            assertEquals(PaperSize.Letter, PaperSize.defaultFor(locale), "$locale")
+        }
+        for (locale in listOf(Locale.GERMANY, Locale.UK, Locale.FRANCE, Locale.forLanguageTag("de-CH"), Locale.forLanguageTag("es-ES"), Locale.forLanguageTag("es-AR"), Locale.ENGLISH, Locale.ROOT)) {
+            assertEquals(PaperSize.A4, PaperSize.defaultFor(locale), "$locale")
         }
     }
 
@@ -149,7 +202,7 @@ class ReportLayoutTest {
     @Test
     fun appendsTwoPhotosToAPageInReceiptOrder() {
         val expenses = (1..5).map { expense(it.toLong(), "2026-11-0$it", 100, photo = "photos/$it.jpg") } + expense(9, "2026-11-09", 100)
-        val pages = layout(expenses) { 0.5f }
+        val pages = layout(expenses) { photo(0.5f) }
         assertEquals(1 + 3, pages.size)
         val photos = pages.drop(1).map { page -> page.draws.filterIsInstance<DrawPhoto>() }
         assertEquals(listOf(2, 2, 1), photos.map { it.size })
@@ -166,17 +219,19 @@ class ReportLayoutTest {
             expense(3, "2026-11-03", 100, photo = "huge"),
         )
         val aspects = mapOf("tall" to 0.2f, "wide" to 1.5f, "huge" to 0.7f)
-        val pages = layout(expenses) { aspects.getValue(it) }
-        val photos = pages.drop(1).flatMap { page -> page.draws.filterIsInstance<DrawPhoto>() }.associateBy { it.path }
-        for ((path, photo) in photos) {
-            assertEquals(aspects.getValue(path), photo.width / photo.height, 0.001f, path)
-            assertTrue(photo.left >= 40f && photo.left + photo.width <= PAGE_WIDTH - 40f + 0.01f, path)
-            assertTrue(photo.top >= 0f && photo.top + photo.height <= PAGE_HEIGHT - 52f + 0.01f, path)
+        for (paper in PaperSize.entries) {
+            val pages = layout(expenses, paper = paper) { photo(aspects.getValue(it)) }
+            val photos = pages.drop(1).flatMap { page -> page.draws.filterIsInstance<DrawPhoto>() }.associateBy { it.path }
+            for ((path, photo) in photos) {
+                assertEquals(aspects.getValue(path), photo.width / photo.height, 0.001f, path)
+                assertTrue(photo.left >= 40f && photo.left + photo.width <= paper.width - 40f + 0.01f, "$paper $path")
+                assertTrue(photo.top >= 0f && photo.top + photo.height <= paper.height - 52f + 0.01f, "$paper $path")
+            }
+            // Side by side on one page: the first starts at the left margin, the second right of the first's half.
+            assertEquals(40f, photos.getValue("tall").left)
+            assertTrue(photos.getValue("wide").left > paper.width / 2 - 40f)
+            assertEquals((paper.width - 80f - 16f) / 2, photos.getValue("wide").width, 0.01f)
         }
-        // Side by side on one page: the first starts at the left margin, the second right of the first's half.
-        assertEquals(40f, photos.getValue("tall").left)
-        assertTrue(photos.getValue("wide").left > PAGE_WIDTH / 2 - 40f)
-        assertEquals((PAGE_WIDTH - 80f - 16f) / 2, photos.getValue("wide").width, 0.01f)
     }
 
     @Test
@@ -185,5 +240,70 @@ class ReportLayoutTest {
         assertEquals(2, pages.size)
         assertTrue("Photo unavailable" in pages.drop(1).texts().map { it.text })
         assertTrue(pages[1].draws.none { it is DrawPhoto })
+    }
+
+    private fun List<ReportPage>.photos() = drop(1).map { page -> page.draws.filterIsInstance<DrawPhoto>() }
+
+    @Test
+    fun givesAReceiptWithSmallTextAPageOfItsOwnAndPairsTheOthersInOrder() {
+        for (paper in PaperSize.entries) {
+            val pages = layout(listOf(scanned(1, "slip"), scanned(2, "bill"), scanned(3, "slip"), scanned(4, "slip")), paper = paper, photoSize = ::size)
+            val photos = pages.photos()
+            assertEquals(listOf(listOf("slip1"), listOf("bill2"), listOf("slip3", "slip4")), photos.map { page -> page.map { it.path } }, "$paper")
+            assertEquals(listOf(listOf(false), listOf(true), listOf(false, false)), photos.map { page -> page.map { it.fullPage } }, "$paper")
+            assertTrue("#2 · 2026-11-02 · 1.00 EUR" in pages[2].draws.filterIsInstance<DrawText>().map { it.text })
+            assertTrue("Page 4 of 4" in pages.last().draws.filterIsInstance<DrawText>().map { it.text })
+        }
+    }
+
+    @Test
+    fun fillsThePageWithAFullPagePhotoWithoutDistortion() {
+        for (paper in PaperSize.entries) {
+            val photo = layout(listOf(scanned(1, "bill")), paper = paper, photoSize = ::size).photos().single().single()
+            assertEquals(0.75f, photo.width / photo.height, 0.001f)
+            assertTrue(photo.left == 40f && photo.top + photo.height <= paper.height - 52f + 0.01f, "$paper")
+        }
+    }
+
+    @Test
+    fun fitsAFullPagePhotoToTheWidthOfA4AndTheHeightOfLetter() {
+        val a4 = layout(listOf(scanned(1, "bill")), paper = PaperSize.A4, photoSize = ::size).photos().single().single()
+        assertEquals(PaperSize.A4.width - 80f, a4.width, 0.01f)
+        val letter = layout(listOf(scanned(1, "bill")), paper = PaperSize.Letter, photoSize = ::size).photos().single().single()
+        assertEquals(PaperSize.Letter.height - 52f, letter.top + letter.height, 0.01f)
+        assertTrue(letter.width < PaperSize.Letter.width - 80f)
+    }
+
+    @Test
+    fun keepsPairingReceiptsWhoseTextIsBigEnough() {
+        for (paper in PaperSize.entries) {
+            val pages = layout((1..4).map { scanned(it, "slip") }, paper = paper, photoSize = ::size)
+            assertEquals(listOf(2, 2), pages.photos().map { it.size }, "$paper")
+            assertTrue(pages.photos().flatten().none { it.fullPage })
+        }
+    }
+
+    @Test
+    fun keepsTwoToAPageWithoutReadableLinesOfText() {
+        for (ocr in listOf(null, "", "not an OCR line")) {
+            val pages = layout(listOf(scanned(1, "bill", ocr), scanned(2, "bill", ocr)), photoSize = ::size)
+            assertEquals(listOf(2), pages.photos().map { it.size }, "$ocr")
+            assertTrue(pages.photos().flatten().none { it.fullPage })
+        }
+    }
+
+    @Test
+    fun keepsAReceiptInItsHalfIfAPageWouldNotMakeItLarger() {
+        for (paper in PaperSize.entries) {
+            val pages = layout(listOf(scanned(1, "narrow"), scanned(2, "narrow")), paper = paper, photoSize = ::size)
+            assertEquals(listOf(2), pages.photos().map { it.size }, "$paper")
+        }
+    }
+
+    @Test
+    fun keepsAnUnreadablePhotoInItsHalf() {
+        val pages = layout(listOf(scanned(1, "bill"), scanned(2, "bill")), photoSize = { null })
+        assertEquals(2, pages.size)
+        assertEquals(2, pages[1].draws.filterIsInstance<DrawText>().count { it.text == "Photo unavailable" })
     }
 }

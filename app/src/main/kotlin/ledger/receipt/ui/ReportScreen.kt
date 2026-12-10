@@ -1,6 +1,7 @@
 package ledger.receipt.ui
 
 import android.content.Context
+import android.content.SharedPreferences
 import android.net.Uri
 import android.provider.DocumentsContract
 import android.provider.OpenableColumns
@@ -43,11 +44,13 @@ import java.io.BufferedOutputStream
 import java.io.IOException
 import java.time.LocalDate
 import java.time.YearMonth
+import java.util.Locale
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import ledger.receipt.core.report.ExpenseReport
+import ledger.receipt.core.report.PaperSize
 import ledger.receipt.core.report.ReportExpense
 import ledger.receipt.core.report.ReportPeriod
 import ledger.receipt.core.report.buildReport
@@ -60,6 +63,13 @@ import ledger.receipt.report.PdfReport
 private enum class PeriodKind(val label: String) { MONTH("Month"), YEAR("Year"), CUSTOM("Custom period") }
 
 private enum class Edge { FROM, TO }
+
+private const val PREFERENCES = "report"
+private const val PAPER = "paper"
+
+/** The paper chosen last time, or the usual one where the user lives. */
+private fun SharedPreferences.paper() =
+    PaperSize.entries.firstOrNull { it.name == getString(PAPER, null) } ?: PaperSize.defaultFor(Locale.getDefault())
 
 /** Makes a PDF of one account's expenses in a month, a year or a period of your own, and saves it through the file picker. */
 @Composable
@@ -82,6 +92,8 @@ private fun ReportForm(accounts: List<Account>, repository: ExpenseRepository, d
     var from by rememberSaveable { mutableStateOf<LocalDate?>(null) }
     var to by rememberSaveable { mutableStateOf<LocalDate?>(null) }
     var picking by rememberSaveable { mutableStateOf<Edge?>(null) }
+    val preferences = remember { context.getSharedPreferences(PREFERENCES, Context.MODE_PRIVATE) }
+    var paper by rememberSaveable { mutableStateOf(preferences.paper()) }
     var withPhotos by rememberSaveable { mutableStateOf(true) }
     // The picked file, kept as text so that it survives the app being ended while the picker is open.
     var target by rememberSaveable { mutableStateOf<String?>(null) }
@@ -107,10 +119,11 @@ private fun ReportForm(accounts: List<Account>, repository: ExpenseRepository, d
 
     fun export(uri: Uri, report: ExpenseReport) {
         val photos = withPhotos
+        val chosenPaper = paper
         scope.launch {
             busy = true
             val message = try {
-                val (pages, size) = savePdf(context, uri, report, photos)
+                val (pages, size) = savePdf(context, uri, report, chosenPaper, photos)
                 "Saved $pages ${if (pages == 1) "page" else "pages"}" + size?.let { ", ${Formatter.formatShortFileSize(context, it)}" }.orEmpty()
             } catch (e: OutOfMemoryError) {
                 "Not enough memory for the photos: try a shorter period, or none"
@@ -163,6 +176,10 @@ private fun ReportForm(accounts: List<Account>, repository: ExpenseRepository, d
                     if (period == null) Text("The end is before the start.", color = MaterialTheme.colorScheme.error)
                 }
             }
+            DropdownField("Paper", paper, PaperSize.entries, { it.name }, {
+                paper = it
+                preferences.edit().putString(PAPER, it.name).apply()
+            })
             Row(
                 Modifier.fillMaxWidth().toggleable(withPhotos, role = Role.Checkbox, onValueChange = { withPhotos = it }),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -191,7 +208,7 @@ private fun ReportForm(accounts: List<Account>, repository: ExpenseRepository, d
     }
 }
 
-private fun Expense.toReportExpense() = ReportExpense(id, date, time, amountMinor, currency, rate, rateManual, comment, photoPath)
+private fun Expense.toReportExpense() = ReportExpense(id, date, time, amountMinor, currency, rate, rateManual, comment, photoPath, ocrText)
 
 private fun summary(report: ExpenseReport, withPhotos: Boolean): String {
     val rows = report.rows
@@ -211,12 +228,12 @@ private fun fileName(account: Account, period: ReportPeriod) = "${account.name.r
  * pages and the size of the file, if the file provider tells it. Runs to the end even if the screen is left, so that
  * a file is never left half written.
  */
-private suspend fun savePdf(context: Context, uri: Uri, report: ExpenseReport, withPhotos: Boolean): Pair<Int, Long?> =
+private suspend fun savePdf(context: Context, uri: Uri, report: ExpenseReport, paper: PaperSize, withPhotos: Boolean): Pair<Int, Long?> =
     withContext(Dispatchers.IO + NonCancellable) {
         val resolver = context.contentResolver
         try {
             val stream = resolver.openOutputStream(uri) ?: throw IOException("Cannot open the file")
-            val pages = BufferedOutputStream(stream).use { PdfReport(context.filesDir).write(report, withPhotos, LocalDate.now(), it) }
+            val pages = BufferedOutputStream(stream).use { PdfReport(context.filesDir).write(report, paper, withPhotos, LocalDate.now(), it) }
             val size = resolver.query(uri, arrayOf(OpenableColumns.SIZE), null, null, null)?.use { if (it.moveToFirst()) it.getLong(0) else null }
             pages to size
         } catch (e: Throwable) {

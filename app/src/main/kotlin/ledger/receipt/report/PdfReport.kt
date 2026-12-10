@@ -16,8 +16,8 @@ import ledger.receipt.core.report.DrawPhoto
 import ledger.receipt.core.report.DrawRule
 import ledger.receipt.core.report.DrawText
 import ledger.receipt.core.report.ExpenseReport
-import ledger.receipt.core.report.PAGE_HEIGHT
-import ledger.receipt.core.report.PAGE_WIDTH
+import ledger.receipt.core.report.PaperSize
+import ledger.receipt.core.report.PhotoSize
 import ledger.receipt.core.report.TextMeasurer
 import ledger.receipt.core.report.TextStyle
 import ledger.receipt.core.report.layoutReport
@@ -27,6 +27,9 @@ import ledger.receipt.core.report.layoutReport
  * file small while a receipt, about as wide as on paper, still reads well.
  */
 private const val PHOTO_DPI = 96f
+
+/** A photo with a page to itself is one with small text, and gets more pixels so that the text stays sharp. */
+private const val FULL_PAGE_PHOTO_DPI = 150f
 private const val POINTS_PER_INCH = 72f
 
 /**
@@ -52,14 +55,14 @@ class PdfReport(private val filesDir: File, private val locale: Locale = Locale.
     private val heavy = Paint().apply { strokeWidth = 0.8f; color = 0xFF333333.toInt() }
     private val photoPaint = Paint(Paint.FILTER_BITMAP_FLAG)
 
-    /** Writes [report] to [out], with its receipt photos if [withPhotos]; returns the number of pages. */
-    fun write(report: ExpenseReport, withPhotos: Boolean, created: LocalDate, out: OutputStream): Int {
+    /** Writes [report] to [out] on pages of [paper], with its receipt photos if [withPhotos]; returns the number of pages. */
+    fun write(report: ExpenseReport, paper: PaperSize, withPhotos: Boolean, created: LocalDate, out: OutputStream): Int {
         val measurer = TextMeasurer { string, style -> text.getValue(style).measureText(string) }
-        val pages = layoutReport(report, locale, created, measurer, if (withPhotos) ::photoAspect else null)
+        val pages = layoutReport(report, locale, paper, created, measurer, if (withPhotos) ::photoSize else null)
         val document = PdfDocument()
         try {
             for ((index, page) in pages.withIndex()) {
-                val pdfPage = document.startPage(PdfDocument.PageInfo.Builder(PAGE_WIDTH.toInt(), PAGE_HEIGHT.toInt(), index + 1).create())
+                val pdfPage = document.startPage(PdfDocument.PageInfo.Builder(paper.width.toInt(), paper.height.toInt(), index + 1).create())
                 for (draw in page.draws) {
                     when (draw) {
                         is DrawText -> {
@@ -88,19 +91,21 @@ class PdfReport(private val filesDir: File, private val locale: Locale = Locale.
         BitmapFactory.decodeFile(file.path, this)
     }
 
-    private fun photoAspect(path: String): Float? {
+    private fun photoSize(path: String): PhotoSize? {
         val bounds = photoFile(path)?.let(::bounds) ?: return null
-        return if (bounds.outWidth > 0 && bounds.outHeight > 0) bounds.outWidth.toFloat() / bounds.outHeight else null
+        return if (bounds.outWidth > 0 && bounds.outHeight > 0) PhotoSize(bounds.outWidth, bounds.outHeight) else null
     }
 
     /**
-     * Draws the photo downscaled to [PHOTO_DPI] for its box. The page only records the draw and reads the pixels when
-     * the document is written, so the bitmap stays alive until then; 565 halves what that costs.
+     * Draws the photo downscaled to [PHOTO_DPI] for its box, or to [FULL_PAGE_PHOTO_DPI] if it has a page to itself.
+     * The page only records the draw and reads the pixels when the document is written, so the bitmap stays alive
+     * until then; 565 halves what that costs.
      */
     private fun drawPhoto(canvas: Canvas, photo: DrawPhoto) {
         val file = photoFile(photo.path) ?: return
-        val wantWidth = (photo.width * PHOTO_DPI / POINTS_PER_INCH).roundToInt().coerceAtLeast(1)
-        val wantHeight = (photo.height * PHOTO_DPI / POINTS_PER_INCH).roundToInt().coerceAtLeast(1)
+        val dpi = if (photo.fullPage) FULL_PAGE_PHOTO_DPI else PHOTO_DPI
+        val wantWidth = (photo.width * dpi / POINTS_PER_INCH).roundToInt().coerceAtLeast(1)
+        val wantHeight = (photo.height * dpi / POINTS_PER_INCH).roundToInt().coerceAtLeast(1)
         val size = bounds(file)
         var sample = 1
         while (size.outWidth / (sample * 2) >= wantWidth && size.outHeight / (sample * 2) >= wantHeight) sample *= 2

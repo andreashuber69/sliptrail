@@ -10,9 +10,19 @@ import kotlin.math.max
 import kotlin.math.min
 import ledger.receipt.core.formatMoney
 
-/** An A4 page in points, the unit of everything below. */
-const val PAGE_WIDTH = 595f
-const val PAGE_HEIGHT = 842f
+/** A paper format, in points (1/72 inch), the unit of everything below. */
+enum class PaperSize(val width: Float, val height: Float) {
+    A4(595f, 842f),
+    Letter(612f, 792f),
+    ;
+
+    companion object {
+        /** The countries where CLDR lists Letter as the usual paper; everywhere else it is A4. */
+        private val LETTER_COUNTRIES = setOf("BZ", "CA", "CL", "CO", "CR", "GT", "MX", "NI", "PA", "PH", "PR", "SV", "US", "VE")
+
+        fun defaultFor(locale: Locale) = if (locale.country in LETTER_COUNTRIES) Letter else A4
+    }
+}
 
 enum class TextStyle(val size: Float, val bold: Boolean = false, val italic: Boolean = false) {
     Title(16f, bold = true),
@@ -34,44 +44,77 @@ data class DrawText(val text: String, val x: Float, val baseline: Float, val sty
 
 data class DrawRule(val y: Float, val left: Float, val right: Float, val heavy: Boolean = false) : Draw
 
-/** The photo in the file at [path] (relative to the app's files directory), scaled to the box. */
-data class DrawPhoto(val path: String, val left: Float, val top: Float, val width: Float, val height: Float) : Draw
+/**
+ * The photo in the file at [path] (relative to the app's files directory), scaled to the box. A photo with a [fullPage]
+ * to itself is drawn larger than one of two, and wants more pixels.
+ */
+data class DrawPhoto(
+    val path: String,
+    val left: Float,
+    val top: Float,
+    val width: Float,
+    val height: Float,
+    val fullPage: Boolean = false,
+) : Draw
 
 class ReportPage(val draws: List<Draw>)
 
+/** The size of a photo file in pixels. */
+data class PhotoSize(val width: Int, val height: Int) {
+    val aspect get() = width.toFloat() / height
+}
+
 private const val LEFT = 40f
-private const val RIGHT = PAGE_WIDTH - 40f
 private const val TOP = 48f
-private const val BOTTOM = PAGE_HEIGHT - 52f
-private const val FOOTER = PAGE_HEIGHT - 28f
 private const val LINE = 11.5f
 private const val MAX_NOTE_LINES = 8
 
 private const val DATE_X = LEFT + 24f
 private const val NOTE_X = DATE_X + 94f
-private const val AMOUNT_RIGHT = 392f
-private const val NOTE_RIGHT = AMOUNT_RIGHT - 86f
-private const val RATE_RIGHT = 464f
-private const val RATE_DIGITS_RIGHT = RATE_RIGHT - 7f
 private const val CONVERTED_WIDTH = 84f
 
 private const val GUTTER = 16f
-private const val CELL_WIDTH = (RIGHT - LEFT - GUTTER) / 2
+private const val PHOTO_TOP = TOP + 16f
+
+/** Where things go on a page of [width] by [height] points. */
+private class Grid(width: Float, height: Float) {
+    val right = width - 40f
+    val bottom = height - 52f
+    val footer = height - 28f
+
+    // The columns right of the note keep their distance from the right margin, so a wider page gives the note more room.
+    val amountRight = right - 163f
+    val noteRight = amountRight - 86f
+    val rateRight = right - 91f
+    val rateDigitsRight = rateRight - 7f
+
+    val fullWidth = right - LEFT
+    val cellWidth = (fullWidth - GUTTER) / 2
+
+    /** The width of a photo of [aspect] in a cell of [cellWidth], which the cell's height may limit. */
+    fun fitWidth(cellWidth: Float, aspect: Float) = min(cellWidth, (bottom - PHOTO_TOP) * aspect)
+
+    /** The points that one pixel of a photo of [size] covers if it is as large as fits a cell [cellWidth] wide. */
+    fun pointsPerPixel(size: PhotoSize, cellWidth: Float) = fitWidth(cellWidth, size.aspect) / size.width
+}
 
 private val TIME = DateTimeFormatter.ofPattern("HH:mm")
 
 /**
- * Lays [report] out on A4 pages: a table with a repeated header row, the total, and, if [photoAspect] is given, two
- * receipt photos to a page after it. [photoAspect] returns a photo's width over height, or null if it can't be read.
+ * Lays [report] out on pages of [paper]: a table with a repeated header row, the total, and, if [photoSize] is given, two
+ * receipt photos to a page after it, in the report's order. A photo whose text would be too small to read at that size
+ * gets a page of its own, if the page makes it larger. [photoSize] returns a photo's size, or null if it can't be read.
  */
 fun layoutReport(
     report: ExpenseReport,
     locale: Locale,
+    paper: PaperSize,
     created: LocalDate,
     measurer: TextMeasurer,
-    photoAspect: ((String) -> Float?)?,
+    photoSize: ((String) -> PhotoSize?)?,
 ): List<ReportPage> {
-    val pager = Pager(measurer)
+    val grid = Grid(paper.width, paper.height)
+    val pager = Pager(measurer, grid)
     val currency = report.currency
 
     fun tableHeader() {
@@ -79,9 +122,9 @@ fun layoutReport(
         pager.text("#", LEFT, base, TextStyle.Bold)
         pager.text("Date", DATE_X, base, TextStyle.Bold)
         pager.text("Note", NOTE_X, base, TextStyle.Bold)
-        pager.text("Amount", AMOUNT_RIGHT, base, TextStyle.Bold, rightAligned = true)
-        pager.text("Rate", RATE_DIGITS_RIGHT, base, TextStyle.Bold, rightAligned = true)
-        pager.text("In $currency", RIGHT, base, TextStyle.Bold, rightAligned = true)
+        pager.text("Amount", grid.amountRight, base, TextStyle.Bold, rightAligned = true)
+        pager.text("Rate", grid.rateDigitsRight, base, TextStyle.Bold, rightAligned = true)
+        pager.text("In $currency", grid.right, base, TextStyle.Bold, rightAligned = true)
         pager.y += LINE + 5f
         pager.rule(pager.y, heavy = true)
         pager.y += 2f
@@ -90,7 +133,7 @@ fun layoutReport(
     pager.text("Expense report", LEFT, pager.y + 16f, TextStyle.Title)
     pager.y += 36f
     for (line in listOf("Account: ${report.accountName} ($currency)", "Period: ${report.period.label(locale)}", "Created: $created")) {
-        pager.text(pager.fit(line, RIGHT - LEFT, TextStyle.Body), LEFT, pager.y + 9f, TextStyle.Body)
+        pager.text(pager.fit(line, grid.right - LEFT, TextStyle.Body), LEFT, pager.y + 9f, TextStyle.Body)
         pager.y += LINE + 2f
     }
     pager.y += 10f
@@ -102,7 +145,7 @@ fun layoutReport(
     }
     for (row in report.rows) {
         val expense = row.expense
-        val note = pager.wrap(expense.comment, NOTE_RIGHT - NOTE_X, TextStyle.Body, MAX_NOTE_LINES)
+        val note = pager.wrap(expense.comment, grid.noteRight - NOTE_X, TextStyle.Body, MAX_NOTE_LINES)
         val height = max(note.size, 1) * LINE + 5f
         if (pager.ensure(height)) tableHeader()
         val base = pager.y + 10f
@@ -110,16 +153,16 @@ fun layoutReport(
         pager.text(dateAndTime(expense), DATE_X, base, TextStyle.Body)
         note.forEachIndexed { i, line -> pager.text(line, NOTE_X, base + i * LINE, TextStyle.Body) }
         val amount = formatMoney(expense.amountMinor, expense.currency, locale)
-        pager.text(pager.fit(amount, AMOUNT_RIGHT - NOTE_RIGHT - 6f, TextStyle.Body), AMOUNT_RIGHT, base, TextStyle.Body, rightAligned = true)
+        pager.text(pager.fit(amount, grid.amountRight - grid.noteRight - 6f, TextStyle.Body), grid.amountRight, base, TextStyle.Body, rightAligned = true)
         if (expense.rate != null && expense.currency != currency) {
-            pager.text(rateText(expense.rate, locale), RATE_DIGITS_RIGHT, base, TextStyle.Body, rightAligned = true)
-            if (expense.rateTyped) pager.text("*", RATE_RIGHT - 5f, base, TextStyle.Body)
+            pager.text(rateText(expense.rate, locale), grid.rateDigitsRight, base, TextStyle.Body, rightAligned = true)
+            if (expense.rateTyped) pager.text("*", grid.rateRight - 5f, base, TextStyle.Body)
         }
         if (row.convertedMinor != null) {
             val converted = formatMoney(row.convertedMinor, currency, locale)
-            pager.text(pager.fit(converted, CONVERTED_WIDTH, TextStyle.Body), RIGHT, base, TextStyle.Body, rightAligned = true)
+            pager.text(pager.fit(converted, CONVERTED_WIDTH, TextStyle.Body), grid.right, base, TextStyle.Body, rightAligned = true)
         } else {
-            pager.text("rate pending", RIGHT, base, TextStyle.Italic, rightAligned = true)
+            pager.text("rate pending", grid.right, base, TextStyle.Italic, rightAligned = true)
         }
         pager.y += height
         pager.rule(pager.y)
@@ -134,46 +177,65 @@ fun layoutReport(
         if (report.rows.any { !it.expense.rateTyped && it.expense.rate != null && it.expense.currency != currency }) {
             add("Other rates: ECB reference rate of the receipt date, or of the last day before it that has one.")
         }
-    }.flatMap { pager.wrap(it, RIGHT - LEFT, TextStyle.Small, MAX_NOTE_LINES) }
+    }.flatMap { pager.wrap(it, grid.right - LEFT, TextStyle.Small, MAX_NOTE_LINES) }
     pager.ensure(40f + notes.size * (LINE - 1f))
     pager.y += 4f
     pager.rule(pager.y, heavy = true)
     pager.text("Total (${expenses(counted)})", DATE_X, pager.y + 14f, TextStyle.Bold)
-    pager.text(formatMoney(report.totalMinor, currency, locale), RIGHT, pager.y + 14f, TextStyle.Bold, rightAligned = true)
+    pager.text(formatMoney(report.totalMinor, currency, locale), grid.right, pager.y + 14f, TextStyle.Bold, rightAligned = true)
     pager.y += LINE + 14f
     for (line in notes) {
         pager.text(line, LEFT, pager.y + 8f, TextStyle.Small)
         pager.y += LINE - 1f
     }
 
-    if (photoAspect != null) {
-        for (pair in report.rows.filter { it.expense.photoPath != null }.chunked(2)) {
+    if (photoSize != null) {
+        val photos = report.rows.filter { it.expense.photoPath != null }.map { Photo(it, photoSize(it.expense.photoPath!!), grid) }
+        for (page in photoPages(photos)) {
             pager.newPage()
-            pair.forEachIndexed { i, row -> photoCell(pager, row, LEFT + i * (CELL_WIDTH + GUTTER), locale, photoAspect) }
+            page.forEachIndexed { i, photo ->
+                photoCell(grid, pager, photo, LEFT + i * (grid.cellWidth + GUTTER), if (photo.fullPage) grid.fullWidth else grid.cellWidth, locale)
+            }
         }
     }
 
-    val footer = pager.fit("${report.accountName} · ${report.period.label(locale)}", RIGHT - LEFT - 80f, TextStyle.Small)
+    val footer = pager.fit("${report.accountName} · ${report.period.label(locale)}", grid.right - LEFT - 80f, TextStyle.Small)
     return pager.pages.mapIndexed { index, draws ->
         ReportPage(
-            draws + DrawText(footer, LEFT, FOOTER, TextStyle.Small) +
-                DrawText("Page ${index + 1} of ${pager.pages.size}", RIGHT, FOOTER, TextStyle.Small, rightAligned = true),
+            draws + DrawText(footer, LEFT, grid.footer, TextStyle.Small) +
+                DrawText("Page ${index + 1} of ${pager.pages.size}", grid.right, grid.footer, TextStyle.Small, rightAligned = true),
         )
     }
 }
 
-private fun photoCell(pager: Pager, row: ReportRow, left: Float, locale: Locale, photoAspect: (String) -> Float?) {
-    val expense = row.expense
-    val caption = "#${row.number} · ${expense.date} · ${formatMoney(expense.amountMinor, expense.currency, locale)}" +
+/** A receipt photo, with its [size] if it can be read, and whether it gets a page of its own. */
+private class Photo(val row: ReportRow, read: PhotoSize?, grid: Grid) {
+    val size = read?.takeIf { it.width > 0 && it.height > 0 }
+    val fullPage = size != null &&
+        needsFullPage(row.expense.ocrText, grid.pointsPerPixel(size, grid.cellWidth), grid.pointsPerPixel(size, grid.fullWidth))
+}
+
+/** The photos in order, two to a page, but alone on a page if either is a full page. */
+private fun photoPages(photos: List<Photo>): List<List<Photo>> {
+    val pages = mutableListOf<MutableList<Photo>>()
+    for (photo in photos) {
+        val open = pages.lastOrNull()
+        if (open == null || open.size == 2 || open[0].fullPage || photo.fullPage) pages += mutableListOf(photo) else open += photo
+    }
+    return pages
+}
+
+private fun photoCell(grid: Grid, pager: Pager, photo: Photo, left: Float, cellWidth: Float, locale: Locale) {
+    val expense = photo.row.expense
+    val caption = "#${photo.row.number} · ${expense.date} · ${formatMoney(expense.amountMinor, expense.currency, locale)}" +
         expense.comment.takeIf { it.isNotBlank() }?.let { " · ${it.replace('\n', ' ')}" }.orEmpty()
-    pager.text(pager.fit(caption, CELL_WIDTH, TextStyle.Small), left, TOP + 8f, TextStyle.Small)
-    val top = TOP + 16f
-    val aspect = photoAspect(expense.photoPath!!)?.takeIf { it > 0f }
-    if (aspect == null) {
-        pager.text("Photo unavailable", left, top + 10f, TextStyle.Italic)
+    pager.text(pager.fit(caption, cellWidth, TextStyle.Small), left, TOP + 8f, TextStyle.Small)
+    val size = photo.size
+    if (size == null) {
+        pager.text("Photo unavailable", left, PHOTO_TOP + 10f, TextStyle.Italic)
     } else {
-        val width = min(CELL_WIDTH, (BOTTOM - top) * aspect)
-        pager.draw(DrawPhoto(expense.photoPath, left, top, width, width / aspect))
+        val width = grid.fitWidth(cellWidth, size.aspect)
+        pager.draw(DrawPhoto(expense.photoPath!!, left, PHOTO_TOP, width, width / size.aspect, photo.fullPage))
     }
 }
 
@@ -187,7 +249,7 @@ private fun rateText(rate: BigDecimal, locale: Locale): String =
         .replace('.', DecimalFormatSymbols.getInstance(locale).decimalSeparator)
 
 /** The pages built so far; [y] is where the next thing goes on the last one. */
-private class Pager(private val measurer: TextMeasurer) {
+private class Pager(private val measurer: TextMeasurer, private val grid: Grid) {
     val pages = mutableListOf(mutableListOf<Draw>())
     var y = TOP
 
@@ -198,7 +260,7 @@ private class Pager(private val measurer: TextMeasurer) {
 
     /** Starts a new page unless [height] fits below [y]; returns whether it did. */
     fun ensure(height: Float): Boolean {
-        if (y + height <= BOTTOM) return false
+        if (y + height <= grid.bottom) return false
         newPage()
         return true
     }
@@ -210,7 +272,7 @@ private class Pager(private val measurer: TextMeasurer) {
     fun text(text: String, x: Float, baseline: Float, style: TextStyle, rightAligned: Boolean = false) =
         draw(DrawText(text, x, baseline, style, rightAligned))
 
-    fun rule(y: Float, heavy: Boolean = false) = draw(DrawRule(y, LEFT, RIGHT, heavy))
+    fun rule(y: Float, heavy: Boolean = false) = draw(DrawRule(y, LEFT, grid.right, heavy))
 
     private fun width(text: String, style: TextStyle) = measurer.width(text, style)
 

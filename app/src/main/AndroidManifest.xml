@@ -5,6 +5,9 @@
     <uses-permission android:name="android.permission.INTERNET" />
     <!-- For the in-app camera, asked for when it is first opened. The camera app and the photo picker need none. -->
     <uses-permission android:name="android.permission.CAMERA" />
+    <!-- Lets the accounts screen open Android's own prompt that uninstalls the OCR helper app, which has no
+         launcher entry. Android grants it at install without asking. -->
+    <uses-permission android:name="android.permission.REQUEST_DELETE_PACKAGES" />
 
     <!-- Binds the OCR helper app's service. The helper declares the same permission, so that either
          app can be installed first; both must be signed with the same key. -->

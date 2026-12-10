@@ -108,6 +108,51 @@ class ReceiptParserTest {
     }
 
     @Test
+    fun aYearThatLostItsLastDigitIsTheLatestOneUpToTodayAndOnlyAGuess() {
+        // A label printer's fading print left "28-11-2026" as "28-11-202".
+        val text = "Summe 33,90\n28-11-202"
+        val date = parse(text, today = LocalDate.of(2026, 12, 10)).date
+        assertEquals(LocalDate.of(2026, 11, 28), date?.value)
+        assertEquals(Confidence.LOW, date?.confidence)
+        assertEquals("the year may be cut off", date?.evidence?.reason)
+        assertEquals(LocalDate.of(2025, 11, 28), parse(text, today = LocalDate.of(2026, 11, 26)).date?.value)
+    }
+
+    @Test
+    fun aYearThatLostItsLastDigitIsNotDoubtedWhereAnotherRowShowsTheDate() {
+        val date = parse("Summe 33,90\n28-11-202\n28.11.2026", today = LocalDate.of(2026, 12, 10)).date
+        assertEquals(LocalDate.of(2026, 11, 28), date?.value)
+        assertEquals(Confidence.HIGH, date?.confidence)
+    }
+
+    @Test
+    fun aPlainDateBeatsAYearThatLostItsLastDigit() {
+        val today = LocalDate.of(2026, 12, 10)
+        // The cut-off would be 2026-12-01, the later date, but the printed year is evidence and its guess isn't.
+        val date = parse("28.11.2026\nCharge 1.12.202", today).date
+        assertEquals(LocalDate.of(2026, 11, 28), date?.value)
+        assertEquals(Confidence.LOW, date?.confidence)
+        assertEquals("another date's year may be cut off", date?.evidence?.reason)
+        assertEquals(listOf(LocalDate.of(2026, 12, 1)), date?.alternatives)
+        // With no plain date it is the pick, and the latest of two such dates wins.
+        assertEquals(LocalDate.of(2026, 12, 1), parse("Charge 1.12.202\n28.11.202", today).date?.value)
+    }
+
+    @Test
+    fun aYearThatLostItsLastDigitMustBeFromTheLastTwelveMonths() {
+        val today = LocalDate.of(2026, 12, 10)
+        // IDs and prices of other decades: "02-12-205", "2.10.201", "1.5.200 g".
+        for (text in listOf("Tel 02-12-205", "V 2.10.201", "1.5.200 g")) {
+            assertNull(parse("Summe 5,00\n$text", today).date, text)
+        }
+        val date = parse("28.11.2026\nBon 01.02.205 14:37", today).date
+        assertEquals(LocalDate.of(2026, 11, 28), date?.value)
+        assertEquals(Confidence.HIGH, date?.confidence)
+        // The decade of the last twelve months, as 2029 is on the first day of 2030.
+        assertEquals(LocalDate.of(2029, 12, 28), parse("28-12-202", today = LocalDate.of(2030, 1, 1)).date?.value)
+    }
+
+    @Test
     fun datesAfterTodayDontCount() {
         val date = parse("08.12.2026\nSumme 5,00\n15.12.2026", today = LocalDate.of(2026, 12, 10)).date
         assertEquals(LocalDate.of(2026, 12, 8), date?.value)
