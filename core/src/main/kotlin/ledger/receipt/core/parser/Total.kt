@@ -108,7 +108,7 @@ private class Candidate(val rows: List<Row>, val amount: BigDecimal, val strengt
     val row get() = rows.first()
 
     /** The currencies that the row of the amount shows. */
-    val codes get() = rows.last().currencyCodes()
+    val codes get() = rows.last().currencyCodes(underLabel = rows.size > 1)
 }
 
 /**

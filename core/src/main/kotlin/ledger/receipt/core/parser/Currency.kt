@@ -20,9 +20,9 @@ internal fun findCurrency(rows: List<Row>): Field<String>? {
     val rowsOf = mutableMapOf<String, MutableList<Row>>()
     val onTotal = mutableSetOf<String>()
     for (row in rows) {
-        val found = row.currencySigns()
         // A total's amount may stand on the row under its label.
         val labelAbove = rows.getOrNull(row.index - 1)?.takeIf { it.totalStrength > 0 && it.tokens.amounts.isEmpty() }
+        val found = row.currencySigns(underLabel = labelAbove != null)
         val totalRow = row.totalStrength > 0 || labelAbove != null
         for (code in found) {
             scores.merge(code, if (totalRow || row.isCash || row.isCard) 3 else 1, Int::plus)
@@ -57,16 +57,17 @@ internal fun findCurrency(rows: List<Row>): Field<String>? {
 /** Whether the row shows a currency code or sign, which makes a whole number on it an amount. */
 internal fun Row.hasCurrencySign() = currencySigns().isNotEmpty()
 
-/** The ISO codes that the row's signs stand for; "kr" alone settles none. */
-internal fun Row.currencyCodes() = currencySigns() - KR
+/** The ISO codes that the row's signs stand for; "kr" alone settles none. [underLabel]: see [currencySigns]. */
+internal fun Row.currencyCodes(underLabel: Boolean = false) = currencySigns(underLabel) - KR
 
 /**
  * The currencies whose codes or signs the row shows; [KR] for "kr". The codes of the target
  * currencies, € and £ count anywhere; sign words such as "fr" or "ft" only right next to an amount,
  * since they are words or parts of VAT numbers elsewhere; the codes of all other currencies only
- * right next to an amount on a total, subtotal or payment row, since items and addresses spell them too.
+ * right next to an amount on a total, subtotal or payment row, or, with [underLabel], on the row
+ * under a total's label, since items and addresses spell them too.
  */
-private fun Row.currencySigns(): Set<String> {
+private fun Row.currencySigns(underLabel: Boolean = false): Set<String> {
     val found = targetCodes.findAll(text).map { it.value }.toMutableSet()
     if ('€' in text) found += "EUR"
     if ('£' in text) found += "GBP"
@@ -74,7 +75,7 @@ private fun Row.currencySigns(): Set<String> {
         if (text.substring(amount.range).endsWith(":-")) found += KR
         val before = normalize(text.substring(0, amount.range.first))
         val after = normalize(text.substring(amount.range.last + 1))
-        if (isMoneyRow) {
+        if (isMoneyRow || underLabel) {
             otherCodeBefore.find(text.substring(0, amount.range.first))?.let { found += it.groupValues[1] }
             otherCodeAfter.find(text.substring(amount.range.last + 1))?.let { found += it.groupValues[1] }
         }

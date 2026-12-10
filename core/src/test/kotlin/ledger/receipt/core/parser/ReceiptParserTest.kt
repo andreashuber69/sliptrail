@@ -416,6 +416,22 @@ class ReceiptParserTest {
     }
 
     @Test
+    fun readsTheCodeOfAnyCurrencyOnTheRowUnderATotalLabel() {
+        // Dollars are no target currency, so their code counts on money rows only, and the amount under a label is on none.
+        val receipt = parseReceipt(
+            listOf(
+                at("Amount sent", 100, 100), at("838.06 CHF", 100, 160),
+                at("Fee 2.37 CHF", 700, 150), at("Total 2.37 CHF", 700, 230),
+                at("Amount converted", 100, 260), at("835.69 CHF", 100, 320),
+                at("Total to recipient", 100, 420), at("950.12 USD", 100, 480),
+            ),
+        )
+        assertEquals("CHF", receipt.currency?.value)
+        assertEquals(BigDecimal("838.06"), receipt.total?.value)
+        assertEquals("labelled “amount”; ignoring amounts in USD", receipt.total?.evidence?.reason)
+    }
+
+    @Test
     fun anAmountAwayFromTheLabelsEdgeIsNotUnderTheLabel() {
         val receipt = parseReceipt(listOf(at("Total", 100, 100), at("Bread", 100, 160), at("12.50", 700, 160), at("4.00", 700, 220)))
         assertEquals("no total row; largest amount", receipt.total?.evidence?.reason)
