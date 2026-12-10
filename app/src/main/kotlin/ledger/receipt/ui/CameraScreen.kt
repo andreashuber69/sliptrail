@@ -62,6 +62,7 @@ import androidx.core.content.ContextCompat
 import androidx.lifecycle.LifecycleOwner
 import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicBoolean
+import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.launch
 import ledger.receipt.core.outline.Luma
@@ -121,33 +122,40 @@ private fun LiveCamera(newCapture: () -> Uri, onImage: (Uri, Boolean) -> Unit, o
     DisposableEffect(Unit) { onDispose { shown.set(false) } }
 
     LaunchedEffect(Unit) {
-        val provider = ProcessCameraProvider.awaitInstance(context)
-        val preview = Preview.Builder().setResolutionSelector(selector(1280, 960, ResolutionStrategy.FALLBACK_RULE_CLOSEST_HIGHER_THEN_LOWER)).build()
-        preview.setSurfaceProvider { request = it }
-        val tracker = OutlineTracker()
-        val frames = ImageAnalysis.Builder()
-            .setResolutionSelector(selector(640, 480, ResolutionStrategy.FALLBACK_RULE_CLOSEST_HIGHER_THEN_LOWER))
-            .setBackpressureStrategy(ImageAnalysis.STRATEGY_KEEP_ONLY_LATEST)
-            .build()
-        frames.setAnalyzer(executor) { frame ->
-            try {
-                val plane = frame.planes[0]
-                val luma = Luma.ofPlane(plane.buffer, frame.width, frame.height, plane.rowStride, plane.pixelStride, OUTLINE_EDGE)
-                    .rotated(frame.imageInfo.rotationDegrees)
-                aspect = luma.width.toFloat() / luma.height
-                outline = tracker.update(findReceipt(luma))
-            } catch (e: Exception) {
-                // A frame that can't be read shows no outline; it must not stop the camera.
-                outline = tracker.update(null)
-            } finally {
-                frame.close()
-            }
-        }
         try {
+            val provider = ProcessCameraProvider.awaitInstance(context)
+            val preview = Preview.Builder().setResolutionSelector(selector(1280, 960, ResolutionStrategy.FALLBACK_RULE_CLOSEST_HIGHER_THEN_LOWER)).build()
+            preview.setSurfaceProvider { request = it }
+            val tracker = OutlineTracker()
+            val frames = ImageAnalysis.Builder()
+                .setResolutionSelector(selector(640, 480, ResolutionStrategy.FALLBACK_RULE_CLOSEST_HIGHER_THEN_LOWER))
+                .setBackpressureStrategy(ImageAnalysis.STRATEGY_KEEP_ONLY_LATEST)
+                .build()
+            frames.setAnalyzer(executor) { frame ->
+                try {
+                    val plane = frame.planes[0]
+                    val luma = Luma.ofPlane(plane.buffer, frame.width, frame.height, plane.rowStride, plane.pixelStride, OUTLINE_EDGE)
+                        .rotated(frame.imageInfo.rotationDegrees)
+                    aspect = luma.width.toFloat() / luma.height
+                    outline = tracker.update(findReceipt(luma))
+                } catch (e: Exception) {
+                    // A frame that can't be read shows no outline; it must not stop the camera.
+                    outline = tracker.update(null)
+                } finally {
+                    frame.close()
+                }
+            }
             provider.bindToLifecycle(lifecycleOwner, CameraSelector.DEFAULT_BACK_CAMERA, preview, frames, photo)
-            awaitCancellation()
+            try {
+                awaitCancellation()
+            } finally {
+                provider.unbindAll()
+            }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            snackbar.showSnackbar("Cannot open the camera")
         } finally {
-            provider.unbindAll()
             executor.shutdown()
         }
     }
