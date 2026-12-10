@@ -125,6 +125,13 @@ class ReceiptParserTest {
     }
 
     @Test
+    fun dueDatesDontCountEvenOnceTheyArePast() {
+        val date = parse("Rechnung 01.12.2026\nFällig am 31.12.2026\nZahlbar bis 15.01.2027\nSumme 5,00", today = LocalDate.of(2027, 2, 1)).date
+        assertEquals(LocalDate.of(2026, 12, 1), date?.value)
+        assertEquals(Confidence.HIGH, date?.confidence)
+    }
+
+    @Test
     fun aDateOneDayAheadIsAReceiptFromAnotherTimeZone() {
         val date = parse("10.12.2026 08:15\nSumme 5,00", today = LocalDate.of(2026, 12, 9)).date
         assertEquals(LocalDate.of(2026, 12, 10), date?.value)
