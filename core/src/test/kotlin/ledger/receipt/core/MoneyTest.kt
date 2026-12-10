@@ -1,12 +1,12 @@
 package ledger.receipt.core
 
 import java.math.BigDecimal
+import java.util.Currency
 import java.util.Locale
 import kotlin.test.Test
 import kotlin.test.assertContains
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
-import kotlin.test.assertTrue
 
 class MoneyTest {
     private fun minor(amount: String, currency: String) = toMinorUnits(BigDecimal(amount), currency)
@@ -69,9 +69,10 @@ class MoneyTest {
     }
 
     @Test
-    fun everyListedCurrencyHasAMinorUnit() {
-        for (code in isoCurrencies) assertTrue(fractionDigits(code) in 0..3, code)
+    fun usesTheIsoMinorUnitsWhateverTheRuntimeKnows() {
         assertEquals(0, fractionDigits("JPY"))
+        assertEquals(2, fractionDigits("HUF"))
         assertEquals(3, fractionDigits("KWD"))
+        for (code in isoCurrencies) assertEquals(Currency.getInstance(code).defaultFractionDigits, fractionDigits(code), code)
     }
 }

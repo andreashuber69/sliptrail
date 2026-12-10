@@ -15,17 +15,30 @@ val targetCurrencies = listOf("EUR", "CHF", "GBP", "PLN", "CZK", "HUF", "RON", "
  */
 val isoCurrencies: List<String> = (
     targetCurrencies + (
-        "AED AFN ALL AMD ANG AOA ARS AUD AWG AZN BAM BBD BDT BHD BIF BMD BND BOB BRL BSD BTN BWP BYN BZD CAD CDF CLP CNY " +
+        "AED AFN ALL AMD AOA ARS AUD AWG AZN BAM BBD BDT BHD BIF BMD BND BOB BRL BSD BTN BWP BYN BZD CAD CDF CLP CNY " +
             "COP CRC CUP CVE DJF DOP DZD EGP ERN ETB FJD FKP GEL GHS GIP GMD GNF GTQ GYD HKD HNL HTG IDR ILS INR IQD " +
             "IRR JMD JOD JPY KES KGS KHR KMF KPW KRW KWD KYD KZT LAK LBP LKR LRD LSL LYD MAD MDL MGA MKD MMK MNT MOP " +
             "MRU MUR MVR MWK MXN MYR MZN NAD NGN NIO NPR NZD OMR PAB PEN PGK PHP PKR PYG QAR RSD RUB RWF SAR SBD SCR " +
             "SDG SGD SHP SLE SOS SRD SSP STN SVC SYP SZL THB TJS TMT TND TOP TRY TTD TWD TZS UAH UGX USD UYU UZS VES " +
-            "VND VUV WST XAF XCD XOF XPF YER ZAR ZMW ZWG"
+            "VND VUV WST XAF XCD XCG XOF XPF YER ZAR ZMW ZWG"
         ).split(' ')
     ).filter { code -> Currency.getAvailableCurrencies().any { it.currencyCode == code } }
 
-/** The decimals in the minor unit of [currency], an ISO 4217 code: 2 for EUR, 0 for ISK. */
-fun fractionDigits(currency: String): Int = Currency.getInstance(currency).defaultFractionDigits
+private val noMinorUnit =
+    setOf("BIF", "CLP", "DJF", "GNF", "ISK", "JPY", "KMF", "KRW", "PYG", "RWF", "UGX", "VND", "VUV", "XAF", "XOF", "XPF")
+
+private val thousandths = setOf("BHD", "IQD", "JOD", "KWD", "LYD", "OMR", "TND")
+
+/**
+ * The decimals in the minor unit of [currency], an ISO 4217 code: 2 for EUR, 0 for ISK, 3 for KWD. Stored amounts
+ * depend on this, so it is a fixed table of the ISO values: the phone's ICU data differs between Android versions
+ * (CLDR 48 made HUF 0), which would change the meaning of stored amounts.
+ */
+fun fractionDigits(currency: String): Int = when (currency) {
+    in noMinorUnit -> 0
+    in thousandths -> 3
+    else -> 2
+}
 
 /** For example "1,234.50 EUR": the locale's separators, then the currency code. */
 fun formatMoney(minor: Long, currency: String, locale: Locale = Locale.getDefault()): String {
