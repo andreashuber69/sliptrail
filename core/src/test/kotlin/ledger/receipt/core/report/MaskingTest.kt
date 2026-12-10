@@ -30,6 +30,11 @@ class MaskingTest {
     }
 
     @Test
+    fun aStreetNamedLikeAMonthIsMaskedLikeAnyName() {
+        assertEquals("Xxxxxxxx 12, 2000 Xxxxxxxxx", maskText("Marktweg 12, 2000 Neuchâtel"))
+    }
+
+    @Test
     fun currencyCodesStayOnlyInCapitals() {
         assertEquals("Total 23.45 USD", maskText("Total 23.45 USD"))
         assertEquals("Xxx du Xxx 12", maskText("Rue du Mur 12"))

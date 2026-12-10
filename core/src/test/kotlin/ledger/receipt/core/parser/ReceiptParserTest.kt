@@ -53,6 +53,14 @@ class ReceiptParserTest {
     }
 
     @Test
+    fun anAddressWithAStreetNamedLikeAMonthIsNoDate() {
+        assertNull(parse("Marktweg 12, 2000 Neuchâtel\nSumme 5,00").date)
+        val date = parse("Marktweg 12, 2000 Neuchâtel\nDatum 08.12.2026\nSumme 5,00").date
+        assertEquals(LocalDate.of(2026, 12, 8), date?.value)
+        assertEquals(Confidence.HIGH, date?.confidence)
+    }
+
+    @Test
     fun emptyInputReadsNothing() {
         assertEquals(ParsedReceipt(null, null, null, null), parseReceipt(emptyList()))
     }

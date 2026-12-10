@@ -123,7 +123,7 @@ private fun findDates(text: String): List<Found<LocalDate>> {
         dayFirst.dates(1, 3, 4),
         yearFirst.dates(4, 3, 1),
         monthName.dates(1, 2, 3, ::monthOf),
-        monthFirst.dates(2, 1, 3, ::monthOf),
+        monthFirst.dates(2, 1, 3) { englishMonths[normalize(it)] },
     ).flatMap { it.toList() }
 }
 
@@ -141,6 +141,11 @@ private fun date(day: Int, month: Int, year: Int): LocalDate? {
     if (fullYear !in 2000..2099) return null
     return runCatching { LocalDate.of(fullYear, month, day) }.getOrNull()
 }
+
+// Only real month names before the day: "Marktweg 12, 2000 Neuchâtel" is an address.
+private val englishMonths = listOf(
+    "january", "february", "march", "april", "may", "june", "july", "august", "september", "october", "november", "december",
+).flatMapIndexed { i, name -> listOf(name to i + 1, name.take(3) to i + 1) }.toMap() + ("sept" to 9)
 
 private fun monthOf(name: String): Int? {
     val n = normalize(name)
