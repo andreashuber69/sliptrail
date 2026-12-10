@@ -212,7 +212,7 @@ internal fun ExpenseForm(
                     label = { Text("Rate: ${account.currency} per $currency (optional)") },
                     singleLine = true,
                     isError = rateInvalid,
-                    supportingText = { Text(if (rateInvalid) "A positive number like 1.0710" else "Empty: the ECB rate is looked up") },
+                    supportingText = { Text(if (rateInvalid) "A positive number like 1.0710" else "Empty: the ECB rate is looked up. If the ECB has none for $currency, type one") },
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                 )
                 Text(rateNote(original, accounts, account, currency, date, minor, typedRate), style = MaterialTheme.typography.bodyMedium)
@@ -287,6 +287,6 @@ private fun rateNote(
             if (minor != null) append("\n= ${formatMoney(convertMinor(minor, currency, account.currency, rate), account.currency)}")
         }
         original == null || !keepsRate || original.rateManual -> "The rate is looked up after saving."
-        else -> "Rate pending: it is looked up while the app is open."
+        else -> "Rate pending: it is looked up while the app is open. If the ECB has none for $currency, type one above."
     }
 }
