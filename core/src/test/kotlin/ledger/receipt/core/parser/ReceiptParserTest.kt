@@ -242,4 +242,12 @@ class ReceiptParserTest {
         assertEquals("JPY", receipt.currency?.value)
         assertEquals(BigDecimal("1280"), receipt.total?.value)
     }
+
+    @Test
+    fun ignoresTheCodeOfAnotherCurrencyOnItemRows() {
+        val receipt = parse("USt-IdNr. DE123456789\nDRY RUB 3,49\nBananas 1.234 KGS\nSumme 3,49\nBar 5,00\nRückgeld 1,51")
+        assertEquals("EUR", receipt.currency?.value)
+        assertEquals(Confidence.LOW, receipt.currency?.confidence)
+        assertEquals(BigDecimal("3.49"), receipt.total?.value)
+    }
 }

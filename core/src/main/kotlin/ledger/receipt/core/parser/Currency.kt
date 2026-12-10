@@ -54,8 +54,9 @@ internal fun Row.hasCurrencySign() = currencySigns().isNotEmpty()
 
 /**
  * The currencies whose codes or signs the row shows; [KR] for "kr". The codes of the target
- * currencies, € and £ count anywhere; sign words such as "fr" or "ft", and the codes of all other
- * currencies, only right next to an amount, since they are words or parts of VAT numbers elsewhere.
+ * currencies, € and £ count anywhere; sign words such as "fr" or "ft" only right next to an amount,
+ * since they are words or parts of VAT numbers elsewhere; the codes of all other currencies only
+ * right next to an amount on a total, subtotal or payment row, since items and addresses spell them too.
  */
 private fun Row.currencySigns(): Set<String> {
     val found = targetCodes.findAll(text).map { it.value }.toMutableSet()
@@ -65,8 +66,10 @@ private fun Row.currencySigns(): Set<String> {
         if (text.substring(amount.range).endsWith(":-")) found += KR
         val before = normalize(text.substring(0, amount.range.first))
         val after = normalize(text.substring(amount.range.last + 1))
-        otherCodeBefore.find(text.substring(0, amount.range.first))?.let { found += it.groupValues[1] }
-        otherCodeAfter.find(text.substring(amount.range.last + 1))?.let { found += it.groupValues[1] }
+        if (isMoneyRow) {
+            otherCodeBefore.find(text.substring(0, amount.range.first))?.let { found += it.groupValues[1] }
+            otherCodeAfter.find(text.substring(amount.range.last + 1))?.let { found += it.groupValues[1] }
+        }
         found += signs.filter { it.before.containsMatchIn(before) || it.after.containsMatchIn(after) }.map { it.code }
     }
     return found
@@ -79,7 +82,7 @@ private val targetCodes = Regex("(?<!\\p{L})(${targetCurrencies.joinToString("|"
 // Codes that are also words in some language, which a shop's items may use; the user picks these.
 private val wordCodes = setOf("ALL", "BOB", "COP", "CUP", "DOP", "GEL", "MAD", "MOP", "PEN", "SOS", "TOP", "TRY")
 
-/** The codes of the other ISO currencies, counted only in capitals right next to an amount. */
+/** The codes of the other ISO currencies, counted only in capitals right next to an amount on a money row. */
 private val otherCodes = isoCurrencies - targetCurrencies.toSet() - wordCodes
 private val otherCodeBefore = Regex("(?<!\\p{L})(${otherCodes.joinToString("|")})\\s*$")
 private val otherCodeAfter = Regex("^\\s*(${otherCodes.joinToString("|")})(?!\\p{L})")
