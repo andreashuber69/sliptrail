@@ -294,7 +294,7 @@ The repo copy of this plan is the source of truth from Phase 0 on. The coordinat
 
 - [x] 3.1 Cut-off year in dates
 - [x] 3.2 PDF page per large receipt
-- [ ] 3.3 Paper format A4 or Letter
+- [x] 3.3 Paper format A4 or Letter
 - [ ] 3.4 Remove the OCR helper from the app
 - [ ] Hardening rounds (2 to 4) until a round ends with no new misreads
 - [ ] G3 passed
