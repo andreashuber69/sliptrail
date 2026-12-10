@@ -15,6 +15,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
 import kotlinx.coroutines.withContext
+import ledger.receipt.core.outline.Quad
 import ledger.receipt.core.parser.Box
 import ledger.receipt.core.parser.OcrLine
 import ledger.receipt.core.parser.ParsedReceipt
@@ -48,10 +49,11 @@ class ReceiptScanner(private val context: Context) {
 
     /**
      * Decodes the image here, since the OCR helper may not manage every format (HEIC), applies its
-     * EXIF rotation and downscales it. With [crop], the receipt is also cut out and straightened if one
-     * is found in the image; otherwise the whole image is kept. Returns the scan's id.
+     * EXIF rotation and downscales it. With [outline], the receipt's outline that the camera showed as
+     * the photo was taken, the receipt is also cut out and straightened if it is found at about that
+     * place; otherwise the whole image is kept. Returns the scan's id.
      */
-    suspend fun import(image: Uri, crop: Boolean = false): String = withContext(Dispatchers.IO) {
+    suspend fun import(image: Uri, outline: Quad? = null): String = withContext(Dispatchers.IO) {
         dir.mkdirs()
         // Leftovers of a scan or camera photo that was never imported or reviewed.
         val cutoff = System.currentTimeMillis() - STALE_MILLIS
@@ -66,7 +68,7 @@ class ReceiptScanner(private val context: Context) {
                 decoder.setTargetSampleSize((maxOf(info.size.width, info.size.height) + MAX_EDGE - 1) / MAX_EDGE)
             }
             // Cutting out the receipt is a convenience: if it fails, the whole photo is kept.
-            val flat = if (crop) try { flattenReceipt(decoded) } catch (e: Exception) { null } else null
+            val flat = outline?.let { try { flattenReceipt(decoded, it) } catch (e: Exception) { null } }
             val bitmap = flat ?: decoded
             if (flat != null) decoded.recycle()
             try {

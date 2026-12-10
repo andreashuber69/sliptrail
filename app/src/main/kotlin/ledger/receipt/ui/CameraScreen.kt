@@ -76,12 +76,12 @@ private const val OUTLINE_EDGE = 160
 
 /**
  * The in-app camera: a live view with the receipt's outline drawn on it. [onImage] gets the photo that the
- * shutter took, written to a Uri from [newCapture], and whether an outline was showing, which means that
- * the photo is to be cropped to the receipt. Without the camera permission, or if the user prefers it,
+ * shutter took, written to a Uri from [newCapture], and the outline that was showing then (null if none),
+ * which says where the receipt is to be cropped. Without the camera permission, or if the user prefers it,
  * [onAppCamera] hands over to the camera app.
  */
 @Composable
-fun CameraScreen(newCapture: () -> Uri, onImage: (Uri, Boolean) -> Unit, onAppCamera: () -> Unit, onBack: () -> Unit) {
+fun CameraScreen(newCapture: () -> Uri, onImage: (Uri, Quad?) -> Unit, onAppCamera: () -> Unit, onBack: () -> Unit) {
     val context = LocalContext.current
     var granted by remember { mutableStateOf(ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) }
     var asked by rememberSaveable { mutableStateOf(false) }
@@ -107,7 +107,7 @@ fun CameraScreen(newCapture: () -> Uri, onImage: (Uri, Boolean) -> Unit, onAppCa
 }
 
 @Composable
-private fun LiveCamera(newCapture: () -> Uri, onImage: (Uri, Boolean) -> Unit, onAppCamera: () -> Unit, onBack: () -> Unit) {
+private fun LiveCamera(newCapture: () -> Uri, onImage: (Uri, Quad?) -> Unit, onAppCamera: () -> Unit, onBack: () -> Unit) {
     val context = LocalContext.current
     val lifecycleOwner = LocalActivity.current as LifecycleOwner
     val scope = rememberCoroutineScope()
@@ -118,11 +118,11 @@ private fun LiveCamera(newCapture: () -> Uri, onImage: (Uri, Boolean) -> Unit, o
     val outlined by remember { derivedStateOf { outline != null } }
     var aspect by remember { mutableFloatStateOf(3f / 4f) }
     var working by remember { mutableStateOf(false) }
-    val shown = remember { AtomicBoolean(true) }
+    val visible = remember { AtomicBoolean(true) }
     val executor = remember { Executors.newSingleThreadExecutor() }
     // The photo is 4:3 and at most 4096 pixels wide, which is what the scan keeps anyway; the preview and the frames that the outline is found in are 4:3 too, so that all three show the same view.
     val photo = remember { ImageCapture.Builder().setCaptureMode(ImageCapture.CAPTURE_MODE_MAXIMIZE_QUALITY).setResolutionSelector(selector(4096, 3072, ResolutionStrategy.FALLBACK_RULE_CLOSEST_LOWER_THEN_HIGHER)).build() }
-    DisposableEffect(Unit) { onDispose { shown.set(false) } }
+    DisposableEffect(Unit) { onDispose { visible.set(false) } }
 
     LaunchedEffect(Unit) {
         try {
@@ -166,7 +166,7 @@ private fun LiveCamera(newCapture: () -> Uri, onImage: (Uri, Boolean) -> Unit, o
     fun shoot() {
         working = true
         val target = newCapture()
-        val crop = outline != null
+        val shown = outline
         val out = context.contentResolver.openOutputStream(target)
         if (out == null) {
             working = false
@@ -180,7 +180,7 @@ private fun LiveCamera(newCapture: () -> Uri, onImage: (Uri, Boolean) -> Unit, o
                 override fun onImageSaved(results: ImageCapture.OutputFileResults) {
                     out.close()
                     // The user left the camera before the photo was saved: nobody wants it any more.
-                    if (shown.get()) onImage(target, crop) else context.contentResolver.delete(target, null, null)
+                    if (visible.get()) onImage(target, shown) else context.contentResolver.delete(target, null, null)
                 }
 
                 override fun onError(exception: ImageCaptureException) {

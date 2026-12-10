@@ -5,6 +5,7 @@ import android.graphics.Canvas
 import android.graphics.Matrix
 import android.graphics.Paint
 import ledger.receipt.core.outline.Luma
+import ledger.receipt.core.outline.Quad
 import ledger.receipt.core.outline.findReceipt
 
 /** The longer side of the picture that the receipt is looked for in. */
@@ -13,12 +14,17 @@ private const val SEARCH_EDGE = 320
 /** A cut-out that is smaller than this in either direction is not a receipt. */
 private const val MIN_EDGE = 200
 
+/** How far, as a fraction of the picture, a corner may be from where the camera showed it. */
+private const val AGREEMENT = 0.12
+
 /**
  * The receipt in [photo], cut out and straightened as if it had been photographed from straight above,
- * or null if there is no receipt to find. The result has at most [ReceiptScanner.MAX_EDGE] pixels on its longer side.
+ * or null if there is no receipt to find or the one found is not where [shown], the outline that the
+ * camera showed, was: then the whole photo is the safer result. The result has at most
+ * [ReceiptScanner.MAX_EDGE] pixels on its longer side.
  */
-internal fun flattenReceipt(photo: Bitmap): Bitmap? {
-    val quad = findReceipt(searchPicture(photo)) ?: return null
+internal fun flattenReceipt(photo: Bitmap, shown: Quad): Bitmap? {
+    val quad = findReceipt(searchPicture(photo))?.takeIf { it.isNear(shown, AGREEMENT) } ?: return null
     val (width, height) = quad.flatSize(photo.width, photo.height)
     val scale = minOf(1.0, ReceiptScanner.MAX_EDGE.toDouble() / maxOf(width, height))
     val w = (width * scale).toInt()

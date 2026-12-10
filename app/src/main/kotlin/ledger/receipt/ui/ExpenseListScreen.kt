@@ -36,6 +36,7 @@ import androidx.compose.ui.unit.dp
 import java.time.YearMonth
 import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.launch
+import ledger.receipt.core.outline.Quad
 import ledger.receipt.data.Account
 import ledger.receipt.data.AccountRepository
 import ledger.receipt.data.Expense
@@ -65,11 +66,11 @@ fun ExpenseListScreen(
     var importing by remember { mutableStateOf(false) }
     var adding by remember { mutableStateOf(false) }
     var scanning by rememberSaveable { mutableStateOf(false) }
-    val startImport = { image: Uri, crop: Boolean ->
+    val startImport = { image: Uri, outline: Quad? ->
         scope.launch {
             importing = true
             try {
-                onReview(scanner.import(image, crop))
+                onReview(scanner.import(image, outline))
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
@@ -81,7 +82,7 @@ fun ExpenseListScreen(
     }
     val capture = rememberCapture(
         scanner,
-        onImage = { startImport(it, false) },
+        onImage = { startImport(it, null) },
         onFailed = { scope.launch { snackbar.showSnackbar(it) } },
     )
 
@@ -89,9 +90,9 @@ fun ExpenseListScreen(
         BackHandler { scanning = false }
         CameraScreen(
             newCapture = scanner::newCapture,
-            onImage = { image, crop ->
+            onImage = { image, outline ->
                 scanning = false
-                startImport(image, crop)
+                startImport(image, outline)
             },
             onAppCamera = {
                 scanning = false
