@@ -250,4 +250,12 @@ class ReceiptParserTest {
         assertEquals(Confidence.LOW, receipt.currency?.confidence)
         assertEquals(BigDecimal("3.49"), receipt.total?.value)
     }
+
+    @Test
+    fun aWholeTotalInACurrencyWithThreeDecimalsIsOnlyAGuess() {
+        val receipt = parse("Milk 0.450\nTotal KWD 12.500\nCash KWD 15.000")
+        assertEquals(BigDecimal("12500"), receipt.total?.value)
+        assertEquals(Confidence.LOW, receipt.total?.confidence)
+        assertEquals(Confidence.HIGH, receipt.currency?.confidence)
+    }
 }
