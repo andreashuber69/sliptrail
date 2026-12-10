@@ -41,6 +41,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -113,6 +114,8 @@ private fun LiveCamera(newCapture: () -> Uri, onImage: (Uri, Boolean) -> Unit, o
     val snackbar = remember { SnackbarHostState() }
     var request by remember { mutableStateOf<SurfaceRequest?>(null) }
     var outline by remember { mutableStateOf<Quad?>(null) }
+    // The outline changes with every frame, but what it says only when it appears or goes.
+    val outlined by remember { derivedStateOf { outline != null } }
     var aspect by remember { mutableFloatStateOf(3f / 4f) }
     var working by remember { mutableStateOf(false) }
     val shown = remember { AtomicBoolean(true) }
@@ -208,7 +211,7 @@ private fun LiveCamera(newCapture: () -> Uri, onImage: (Uri, Boolean) -> Unit, o
             }
         }
         Text(
-            if (outline != null) "The photo will be cropped to the outline" else "No outline: the whole photo is kept. A receipt on a darker surface works best.",
+            if (outlined) "The photo will be cropped to the outline" else "No outline: the whole photo is kept. A receipt on a darker surface works best.",
             Modifier.align(Alignment.TopCenter).padding(16.dp),
             color = Color.White,
         )
