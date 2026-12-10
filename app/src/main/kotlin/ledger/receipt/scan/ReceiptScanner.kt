@@ -40,7 +40,7 @@ class ReceiptScanner(private val context: Context) {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val reads = ConcurrentHashMap<String, Deferred<Scan>>()
 
-    /** A Uri for the camera app to write a photo to, which [import] deletes once it has read it. */
+    /** A Uri for the camera app or the in-app camera to write a photo to, which [import] deletes once it has read it. */
     fun newCapture(): Uri {
         captures.mkdirs()
         return FileProvider.getUriForFile(context, authority, File(captures, "${UUID.randomUUID()}.jpg"))
@@ -48,9 +48,10 @@ class ReceiptScanner(private val context: Context) {
 
     /**
      * Decodes the image here, since the OCR helper may not manage every format (HEIC), applies its
-     * EXIF rotation and downscales it. Returns the scan's id.
+     * EXIF rotation and downscales it. With [crop], the receipt is also cut out and straightened if one
+     * is found in the image; otherwise the whole image is kept. Returns the scan's id.
      */
-    suspend fun import(image: Uri): String = withContext(Dispatchers.IO) {
+    suspend fun import(image: Uri, crop: Boolean = false): String = withContext(Dispatchers.IO) {
         dir.mkdirs()
         // Leftovers of a scan or camera photo that was never imported or reviewed.
         val cutoff = System.currentTimeMillis() - STALE_MILLIS
@@ -60,10 +61,14 @@ class ReceiptScanner(private val context: Context) {
 
         val id = UUID.randomUUID().toString()
         try {
-            val bitmap = ImageDecoder.decodeBitmap(ImageDecoder.createSource(context.contentResolver, image)) { decoder, info, _ ->
+            val decoded = ImageDecoder.decodeBitmap(ImageDecoder.createSource(context.contentResolver, image)) { decoder, info, _ ->
                 decoder.allocator = ImageDecoder.ALLOCATOR_SOFTWARE
                 decoder.setTargetSampleSize((maxOf(info.size.width, info.size.height) + MAX_EDGE - 1) / MAX_EDGE)
             }
+            // Cutting out the receipt is a convenience: if it fails, the whole photo is kept.
+            val flat = if (crop) try { flattenReceipt(decoded) } catch (e: Exception) { null } else null
+            val bitmap = flat ?: decoded
+            if (flat != null) decoded.recycle()
             try {
                 file(id).outputStream().use { check(bitmap.compress(Bitmap.CompressFormat.JPEG, JPEG_QUALITY, it)) { "Cannot save the image" } }
             } catch (e: Exception) {
