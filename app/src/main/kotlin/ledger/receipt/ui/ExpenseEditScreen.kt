@@ -15,6 +15,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.AssistChip
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -44,6 +45,7 @@ import java.math.BigDecimal
 import java.time.LocalDate
 import java.time.LocalTime
 import kotlinx.coroutines.launch
+import ledger.receipt.core.Share
 import ledger.receipt.core.convertMinor
 import ledger.receipt.core.formatMoney
 import ledger.receipt.core.parser.OcrLine
@@ -109,6 +111,9 @@ internal fun ExpenseForm(
     var currency by rememberSaveable {
         mutableStateOf(original?.currency ?: draft?.currency ?: accounts.first { it.id == defaultAccountId }.currency)
     }
+    // The share is kept as the text of the fraction, which saves and restores without a custom saver.
+    var shareText by rememberSaveable { mutableStateOf((original?.share ?: Share.ALL).toString()) }
+    var customShare by rememberSaveable { mutableStateOf(original?.share?.let { it !in listOf(Share.ALL) + Share.PRESETS } == true) }
     var comment by rememberSaveable { mutableStateOf(original?.comment.orEmpty()) }
     var rateField by rememberSaveable { mutableStateOf(original?.takeIf { it.rateManual }?.rate?.let(::rateText).orEmpty()) }
     // A part the user has edited no longer needs the draft's check.
@@ -132,6 +137,7 @@ internal fun ExpenseForm(
     val ocrText = review?.ocrText ?: original?.ocrText
     val minor = parseMinor(amount, currency)
     val amountInvalid = amount.isNotBlank() && minor == null
+    val share = Share.parse(shareText)
     val converts = currency != account.currency
     val typedRate = if (converts) parseRate(rateField) else null
     val rateInvalid = converts && rateField.isNotBlank() && typedRate == null
@@ -141,10 +147,10 @@ internal fun ExpenseForm(
         val text = comment.trim()
         try {
             if (original != null) {
-                repository.updateWithRate(ExpenseEdit(original.id, account.id, date, time, minor!!, currency, original.share, text), typedRate)
+                repository.updateWithRate(ExpenseEdit(original.id, account.id, date, time, minor!!, currency, share!!, text), typedRate)
             } else {
                 val expense = Expense(
-                    accountId = account.id, date = date, time = time, amountMinor = minor!!, currency = currency,
+                    accountId = account.id, date = date, time = time, amountMinor = minor!!, currency = currency, share = share!!,
                     rate = typedRate, rateManual = typedRate != null, comment = text, ocrText = review?.ocrText,
                 )
                 if (review != null) repository.addWithPhoto(expense, review.photo) else repository.add(expense)
@@ -163,7 +169,7 @@ internal fun ExpenseForm(
                 navigationIcon = { TextButton(onClick = onBack) { Text("Back") } },
                 actions = {
                     if (original != null) TextButton(enabled = !busy, onClick = { confirmingDelete = true }) { Text("Delete") }
-                    TextButton(enabled = minor != null && !rateInvalid && !busy, onClick = { save() }) { Text("Save") }
+                    TextButton(enabled = minor != null && share != null && !rateInvalid && !busy, onClick = { save() }) { Text("Save") }
                 },
             )
         },
@@ -208,6 +214,31 @@ internal fun ExpenseForm(
             }
             checks[Part.AMOUNT]?.let { Check("Amount: $it") }
             checks[Part.CURRENCY]?.let { Check("Currency: $it") }
+            Text("Share of the receipt that counts", style = MaterialTheme.typography.bodySmall)
+            Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                for (preset in listOf(Share.ALL) + Share.PRESETS) {
+                    FilterChip(
+                        selected = !customShare && share == preset,
+                        onClick = { shareText = preset.toString(); customShare = false },
+                        label = { Text(preset.toString()) },
+                    )
+                }
+                FilterChip(selected = customShare, onClick = { customShare = true }, label = { Text("Custom") })
+            }
+            if (customShare) {
+                OutlinedTextField(
+                    value = shareText,
+                    onValueChange = { shareText = it },
+                    modifier = Modifier.fillMaxWidth(),
+                    label = { Text("Fraction, for example 2/5") },
+                    singleLine = true,
+                    isError = share == null,
+                    supportingText = { if (share == null) Text("At most 1/1, with a denominator up to ${Share.MAX_DENOMINATOR}") },
+                )
+            }
+            if (share != null && !share.isAll && minor != null) {
+                Text("Counts ${formatMoney(share.of(minor), currency)} of ${formatMoney(minor, currency)}", style = MaterialTheme.typography.bodyMedium)
+            }
             OutlinedTextField(
                 value = comment,
                 onValueChange = { comment = it },
@@ -226,7 +257,7 @@ internal fun ExpenseForm(
                     supportingText = { Text(if (rateInvalid) "A positive number like 1.0710" else "Empty: the ECB rate is looked up. If the ECB has none for $currency, type one") },
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                 )
-                Text(rateNote(original, accounts, account, currency, date, minor, typedRate), style = MaterialTheme.typography.bodyMedium)
+                Text(rateNote(original, accounts, account, currency, date, minor, typedRate, share ?: Share.ALL), style = MaterialTheme.typography.bodyMedium)
             }
             if (ocrText != null) OutlinedButton(onClick = { reporting = true }, modifier = Modifier.fillMaxWidth()) { Text("Report misread") }
             failure?.let { Check(it) }
@@ -285,6 +316,7 @@ private fun rateNote(
     date: LocalDate,
     minor: Long?,
     typedRate: BigDecimal?,
+    share: Share,
 ): String {
     val originalAccountCurrency = original?.let { o -> accounts.first { it.id == o.accountId }.currency }
     val keepsRate = original != null && currency == original.currency && account.currency == originalAccountCurrency &&
@@ -295,7 +327,10 @@ private fun rateNote(
         rate != null -> buildString {
             append("1 $currency = ${rateText(rate)} ${account.currency}")
             append(if (typedRate != null) " (typed)" else " (ECB)")
-            if (minor != null) append("\n= ${formatMoney(convertMinor(minor, currency, account.currency, rate), account.currency)}")
+            if (minor != null) {
+                append("\n= ${formatMoney(convertMinor(minor, currency, account.currency, rate, share), account.currency)}")
+                if (!share.isAll) append(" (share $share)")
+            }
         }
         original == null || !keepsRate || original.rateManual -> "The rate is looked up after saving."
         else -> "Rate pending: it is looked up while the app is open. If the ECB has none for $currency, type one above."
