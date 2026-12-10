@@ -3,6 +3,14 @@ name: release
 on:
   push:
     tags: ["v*"]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Version tag to create, such as v0.2.2
+        required: true
+      commit:
+        description: Full SHA of the commit to tag and build
+        required: true
 
 permissions:
   contents: write
@@ -10,8 +18,17 @@ permissions:
 jobs:
   release:
     runs-on: ubuntu-latest
+    env:
+      TAG: ${{ inputs.tag || github.ref_name }}
     steps:
       - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.commit || github.sha }}
+      - name: Check the new tag
+        if: github.event_name == 'workflow_dispatch'
+        run: |
+          [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "Not a version tag: $TAG"; exit 1; }
+          ! git ls-remote --exit-code --tags origin "refs/tags/$TAG" || { echo "$TAG exists already"; exit 1; }
       - uses: actions/setup-java@v6
         with:
           distribution: temurin
@@ -27,13 +44,14 @@ jobs:
         run: |
           test -n "$KEYSTORE_BASE64" || { echo "Release signing secrets are missing"; exit 1; }
           printf '%s' "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/release.jks"
-          export KEYSTORE_FILE="$RUNNER_TEMP/release.jks" VERSION_NAME="${GITHUB_REF_NAME#v}"
+          export KEYSTORE_FILE="$RUNNER_TEMP/release.jks" VERSION_NAME="${TAG#v}"
           ./gradlew test assembleRelease
       - name: Publish the release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           flags=""
-          if [[ "$GITHUB_REF_NAME" == v0.* ]]; then flags="--prerelease"; fi
-          gh release create "$GITHUB_REF_NAME" app/build/outputs/apk/release/app-release.apk \
-            ocr/build/outputs/apk/release/ocr-release.apk --generate-notes $flags
+          if [[ "$TAG" == v0.* ]]; then flags="--prerelease"; fi
+          gh release create "$TAG" --target "$(git rev-parse HEAD)" \
+            app/build/outputs/apk/release/app-release.apk ocr/build/outputs/apk/release/ocr-release.apk \
+            --generate-notes $flags
