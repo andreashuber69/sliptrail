@@ -129,6 +129,13 @@ class ReceiptParserTest {
     }
 
     @Test
+    fun openingHoursUntilMidnightDontSwitchColonDecimalsOn() {
+        val receipt = parse("Brot 3,20\nSumme EUR 3,20\nÖffnungszeiten täglich 6:00 bis 24:00\n14:37")
+        assertEquals(BigDecimal("3.20"), receipt.total?.value)
+        assertEquals(LocalTime.of(14, 37), receipt.time?.value)
+    }
+
+    @Test
     fun aCardRowsTimeDoesntSwitchColonDecimalsOn() {
         val receipt = parse("Brot 3,20\nSumme 3,20\nKartenzahlung 18:22\n14:37")
         assertEquals(BigDecimal("3.20"), receipt.total?.value)
