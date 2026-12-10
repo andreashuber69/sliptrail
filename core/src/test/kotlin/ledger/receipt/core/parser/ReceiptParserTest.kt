@@ -39,6 +39,13 @@ class ReceiptParserTest {
     }
 
     @Test
+    fun aDoubtedDateAnotherRowShowsPlainlyIsNotDoubted() {
+        val date = parse("Summe 5,00\n07.1.26 14:37\nBon 07.01.26").date
+        assertEquals(LocalDate.of(2026, 1, 7), date?.value)
+        assertEquals(Confidence.HIGH, date?.confidence)
+    }
+
+    @Test
     fun datesWithoutLeadingZerosAreNotDoubted() {
         val date = parse("Summe 5,00\n7.1.2026 17:39").date
         assertEquals(LocalDate.of(2026, 1, 7), date?.value)

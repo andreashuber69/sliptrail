@@ -42,7 +42,7 @@ private fun <T> pick(candidates: List<Scored<T>>, order: Comparator<Scored<T>>, 
     val rival = ranked.firstOrNull { it.value != best.value }
     val distinct = ranked.map { it.value }.distinct().size
     val (confidence, reason) = when {
-        best.suspect -> LOW to "a digit may be missing: the $what's day has a leading zero, its month doesn't"
+        best.suspect && ranked.none { it.value == best.value && !it.suspect } -> LOW to "a digit may be missing: the $what's day has a leading zero, its month doesn't"
         rival == null -> HIGH to "the receipt's only $what"
         rival.score < best.score -> MEDIUM to "best placed of $distinct different ${what}s"
         else -> LOW to "earliest of $distinct different ${what}s"
