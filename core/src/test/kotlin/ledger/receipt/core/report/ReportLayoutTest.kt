@@ -3,12 +3,16 @@ package ledger.receipt.core.report
 import java.time.LocalDate
 import java.time.YearMonth
 import java.util.Locale
+import kotlin.math.roundToInt
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 /** Every character is as wide as half the font size, so that tests can count on where text breaks. */
 private val MEASURER = TextMeasurer { text, style -> text.length * style.size / 2 }
+
+/** A photo of 1000 pixels in height with the given width over height. */
+private fun photo(aspect: Float) = PhotoSize((1000 * aspect).roundToInt(), 1000)
 
 class ReportLayoutTest {
     private val november = ReportPeriod.Month(YearMonth.of(2026, 11))
@@ -17,8 +21,8 @@ class ReportLayoutTest {
     private fun layout(
         expenses: List<ReportExpense>,
         locale: Locale = Locale.US,
-        photoAspect: ((String) -> Float?)? = null,
-    ): List<ReportPage> = layoutReport(buildReport("Travel", "EUR", november, expenses), locale, created, MEASURER, photoAspect)
+        photoSize: ((String) -> PhotoSize?)? = null,
+    ): List<ReportPage> = layoutReport(buildReport("Travel", "EUR", november, expenses), locale, created, MEASURER, photoSize)
 
     private fun List<ReportPage>.texts() = flatMap { page -> page.draws.filterIsInstance<DrawText>() }
 
@@ -149,7 +153,7 @@ class ReportLayoutTest {
     @Test
     fun appendsTwoPhotosToAPageInReceiptOrder() {
         val expenses = (1..5).map { expense(it.toLong(), "2026-11-0$it", 100, photo = "photos/$it.jpg") } + expense(9, "2026-11-09", 100)
-        val pages = layout(expenses) { 0.5f }
+        val pages = layout(expenses) { photo(0.5f) }
         assertEquals(1 + 3, pages.size)
         val photos = pages.drop(1).map { page -> page.draws.filterIsInstance<DrawPhoto>() }
         assertEquals(listOf(2, 2, 1), photos.map { it.size })
@@ -166,7 +170,7 @@ class ReportLayoutTest {
             expense(3, "2026-11-03", 100, photo = "huge"),
         )
         val aspects = mapOf("tall" to 0.2f, "wide" to 1.5f, "huge" to 0.7f)
-        val pages = layout(expenses) { aspects.getValue(it) }
+        val pages = layout(expenses) { photo(aspects.getValue(it)) }
         val photos = pages.drop(1).flatMap { page -> page.draws.filterIsInstance<DrawPhoto>() }.associateBy { it.path }
         for ((path, photo) in photos) {
             assertEquals(aspects.getValue(path), photo.width / photo.height, 0.001f, path)

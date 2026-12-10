@@ -18,6 +18,7 @@ import ledger.receipt.core.report.DrawText
 import ledger.receipt.core.report.ExpenseReport
 import ledger.receipt.core.report.PAGE_HEIGHT
 import ledger.receipt.core.report.PAGE_WIDTH
+import ledger.receipt.core.report.PhotoSize
 import ledger.receipt.core.report.TextMeasurer
 import ledger.receipt.core.report.TextStyle
 import ledger.receipt.core.report.layoutReport
@@ -55,7 +56,7 @@ class PdfReport(private val filesDir: File, private val locale: Locale = Locale.
     /** Writes [report] to [out], with its receipt photos if [withPhotos]; returns the number of pages. */
     fun write(report: ExpenseReport, withPhotos: Boolean, created: LocalDate, out: OutputStream): Int {
         val measurer = TextMeasurer { string, style -> text.getValue(style).measureText(string) }
-        val pages = layoutReport(report, locale, created, measurer, if (withPhotos) ::photoAspect else null)
+        val pages = layoutReport(report, locale, created, measurer, if (withPhotos) ::photoSize else null)
         val document = PdfDocument()
         try {
             for ((index, page) in pages.withIndex()) {
@@ -88,9 +89,9 @@ class PdfReport(private val filesDir: File, private val locale: Locale = Locale.
         BitmapFactory.decodeFile(file.path, this)
     }
 
-    private fun photoAspect(path: String): Float? {
+    private fun photoSize(path: String): PhotoSize? {
         val bounds = photoFile(path)?.let(::bounds) ?: return null
-        return if (bounds.outWidth > 0 && bounds.outHeight > 0) bounds.outWidth.toFloat() / bounds.outHeight else null
+        return if (bounds.outWidth > 0 && bounds.outHeight > 0) PhotoSize(bounds.outWidth, bounds.outHeight) else null
     }
 
     /**

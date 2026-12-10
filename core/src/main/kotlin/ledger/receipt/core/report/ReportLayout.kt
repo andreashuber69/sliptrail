@@ -39,6 +39,11 @@ data class DrawPhoto(val path: String, val left: Float, val top: Float, val widt
 
 class ReportPage(val draws: List<Draw>)
 
+/** The size of a photo file in pixels. */
+data class PhotoSize(val width: Int, val height: Int) {
+    val aspect get() = width.toFloat() / height
+}
+
 private const val LEFT = 40f
 private const val RIGHT = PAGE_WIDTH - 40f
 private const val TOP = 48f
@@ -61,15 +66,15 @@ private const val CELL_WIDTH = (RIGHT - LEFT - GUTTER) / 2
 private val TIME = DateTimeFormatter.ofPattern("HH:mm")
 
 /**
- * Lays [report] out on A4 pages: a table with a repeated header row, the total, and, if [photoAspect] is given, two
- * receipt photos to a page after it. [photoAspect] returns a photo's width over height, or null if it can't be read.
+ * Lays [report] out on A4 pages: a table with a repeated header row, the total, and, if [photoSize] is given, two
+ * receipt photos to a page after it. [photoSize] returns a photo's size, or null if it can't be read.
  */
 fun layoutReport(
     report: ExpenseReport,
     locale: Locale,
     created: LocalDate,
     measurer: TextMeasurer,
-    photoAspect: ((String) -> Float?)?,
+    photoSize: ((String) -> PhotoSize?)?,
 ): List<ReportPage> {
     val pager = Pager(measurer)
     val currency = report.currency
@@ -146,10 +151,10 @@ fun layoutReport(
         pager.y += LINE - 1f
     }
 
-    if (photoAspect != null) {
+    if (photoSize != null) {
         for (pair in report.rows.filter { it.expense.photoPath != null }.chunked(2)) {
             pager.newPage()
-            pair.forEachIndexed { i, row -> photoCell(pager, row, LEFT + i * (CELL_WIDTH + GUTTER), locale, photoAspect) }
+            pair.forEachIndexed { i, row -> photoCell(pager, row, LEFT + i * (CELL_WIDTH + GUTTER), locale, photoSize) }
         }
     }
 
@@ -162,13 +167,13 @@ fun layoutReport(
     }
 }
 
-private fun photoCell(pager: Pager, row: ReportRow, left: Float, locale: Locale, photoAspect: (String) -> Float?) {
+private fun photoCell(pager: Pager, row: ReportRow, left: Float, locale: Locale, photoSize: (String) -> PhotoSize?) {
     val expense = row.expense
     val caption = "#${row.number} · ${expense.date} · ${formatMoney(expense.amountMinor, expense.currency, locale)}" +
         expense.comment.takeIf { it.isNotBlank() }?.let { " · ${it.replace('\n', ' ')}" }.orEmpty()
     pager.text(pager.fit(caption, CELL_WIDTH, TextStyle.Small), left, TOP + 8f, TextStyle.Small)
     val top = TOP + 16f
-    val aspect = photoAspect(expense.photoPath!!)?.takeIf { it > 0f }
+    val aspect = photoSize(expense.photoPath!!)?.takeIf { it.width > 0 && it.height > 0 }?.aspect
     if (aspect == null) {
         pager.text("Photo unavailable", left, top + 10f, TextStyle.Italic)
     } else {
