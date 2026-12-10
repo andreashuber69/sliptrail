@@ -402,6 +402,13 @@ class ReceiptParserTest {
     }
 
     @Test
+    fun anAmountInAnotherCurrencyUnderALabelIsNoItemOfTheTotal() {
+        val total = parse("Amount received\n5.00 EUR\nFee 1.00 CHF\nFee 4.00 CHF\nTotal CHF 5.00").total
+        assertEquals(BigDecimal("5.00"), total?.value)
+        assertEquals("labelled “total”; matches sum of 2 items; ignoring amounts in EUR", total?.evidence?.reason)
+    }
+
+    @Test
     fun inOneCurrencyTheLowerOfTwoDisagreeingTotalsStillWins() {
         assertEquals(BigDecimal("13.50"), parse("Summe 14,00\nTotal 13,50").total?.value)
         assertEquals(BigDecimal("14.00"), parse("Summe 13,50\nTotal 14,00").total?.value)

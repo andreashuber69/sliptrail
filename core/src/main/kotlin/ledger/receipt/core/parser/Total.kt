@@ -43,7 +43,7 @@ private fun readTotal(rows: List<Row>, currency: String?): Field<BigDecimal>? {
     val candidates = own.ifEmpty { all }
     val others = if (own.isEmpty()) emptyList() else all - own.toSet()
     // The row of an amount under a label belongs to the label, not to the items that a later total adds up.
-    val underLabels = candidates.flatMap { it.rows.drop(1) }.map { it.index }.toSet()
+    val underLabels = all.flatMap { it.rows.drop(1) }.map { it.index }.toSet()
 
     val paid = rows.filter { it.isCash }.mapNotNull(::amountOf).lastOrNull()
     val change = rows.filter { it.isChange }.mapNotNull(::amountOf).lastOrNull()
