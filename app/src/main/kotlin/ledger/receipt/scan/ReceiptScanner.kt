@@ -72,10 +72,7 @@ class ReceiptScanner(private val context: Context) {
             val bitmap = flat ?: decoded
             if (flat != null) decoded.recycle()
             try {
-                file(id).outputStream().use { check(bitmap.compress(Bitmap.CompressFormat.JPEG, JPEG_QUALITY, it)) { "Cannot save the image" } }
-            } catch (e: Exception) {
-                file(id).delete()
-                throw e
+                save(bitmap, file(id))
             } finally {
                 bitmap.recycle()
             }
@@ -83,6 +80,16 @@ class ReceiptScanner(private val context: Context) {
             if (image.authority == authority) context.contentResolver.delete(image, null, null)
         }
         id
+    }
+
+    /** Writes [bitmap] to [file] as a JPEG, and deletes [file] again if that fails. */
+    private fun save(bitmap: Bitmap, file: File) {
+        try {
+            file.outputStream().use { check(bitmap.compress(Bitmap.CompressFormat.JPEG, JPEG_QUALITY, it)) { "Cannot save the image" } }
+        } catch (e: Exception) {
+            file.delete()
+            throw e
+        }
     }
 
     /** The scan's image. It stays in the cache until the scan is discarded, so a process death does not lose it. */
@@ -97,13 +104,17 @@ class ReceiptScanner(private val context: Context) {
     }
 
     private suspend fun recognize(image: File): Scan {
+        val lines = ocr(image)
+        return Scan(parseReceipt(lines), OcrLine.format(lines))
+    }
+
+    private suspend fun ocr(image: File): List<OcrLine> {
         val result = ParcelFileDescriptor.open(image, ParcelFileDescriptor.MODE_READ_ONLY).use { fd ->
             withOcrService(context) { it.recognize(fd) }
         }
-        val lines = result.lines.map {
+        return result.lines.map {
             OcrLine(it.text.replace(LINE_BREAKS, " "), Box(it.left, it.top, it.right, it.bottom), it.angle)
         }
-        return Scan(parseReceipt(lines), OcrLine.format(lines))
     }
 
     companion object {
