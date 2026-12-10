@@ -1,0 +1,259 @@
+package ledger.receipt.core.report
+
+import java.math.BigDecimal
+import java.math.RoundingMode
+import java.text.DecimalFormatSymbols
+import java.time.LocalDate
+import java.time.format.DateTimeFormatter
+import java.util.Locale
+import kotlin.math.max
+import kotlin.math.min
+import ledger.receipt.core.formatMoney
+
+/** An A4 page in points, the unit of everything below. */
+const val PAGE_WIDTH = 595f
+const val PAGE_HEIGHT = 842f
+
+enum class TextStyle(val size: Float, val bold: Boolean = false, val italic: Boolean = false) {
+    Title(16f, bold = true),
+    Bold(9f, bold = true),
+    Body(9f),
+    Italic(9f, italic = true),
+    Small(8f),
+}
+
+/** The width of [text] in points; the renderer measures with the font it draws with. */
+fun interface TextMeasurer {
+    fun width(text: String, style: TextStyle): Float
+}
+
+/** What a page shows. Text sits on [DrawText.baseline] and starts at [DrawText.x], or ends there if right-aligned. */
+sealed interface Draw
+
+data class DrawText(val text: String, val x: Float, val baseline: Float, val style: TextStyle, val rightAligned: Boolean = false) : Draw
+
+data class DrawRule(val y: Float, val left: Float, val right: Float, val heavy: Boolean = false) : Draw
+
+/** The photo in the file at [path] (relative to the app's files directory), scaled to the box. */
+data class DrawPhoto(val path: String, val left: Float, val top: Float, val width: Float, val height: Float) : Draw
+
+class ReportPage(val draws: List<Draw>)
+
+private const val LEFT = 40f
+private const val RIGHT = PAGE_WIDTH - 40f
+private const val TOP = 48f
+private const val BOTTOM = PAGE_HEIGHT - 52f
+private const val FOOTER = PAGE_HEIGHT - 28f
+private const val LINE = 11.5f
+private const val MAX_NOTE_LINES = 8
+
+private const val DATE_X = LEFT + 24f
+private const val NOTE_X = DATE_X + 94f
+private const val AMOUNT_RIGHT = 392f
+private const val NOTE_RIGHT = AMOUNT_RIGHT - 86f
+private const val RATE_RIGHT = 464f
+private const val RATE_DIGITS_RIGHT = RATE_RIGHT - 7f
+private const val CONVERTED_WIDTH = 84f
+
+private const val GUTTER = 16f
+private const val CELL_WIDTH = (RIGHT - LEFT - GUTTER) / 2
+
+private val TIME = DateTimeFormatter.ofPattern("HH:mm")
+
+/**
+ * Lays [report] out on A4 pages: a table with a repeated header row, the total, and, if [photoAspect] is given, two
+ * receipt photos to a page after it. [photoAspect] returns a photo's width over height, or null if it can't be read.
+ */
+fun layoutReport(
+    report: ExpenseReport,
+    locale: Locale,
+    created: LocalDate,
+    measurer: TextMeasurer,
+    photoAspect: ((String) -> Float?)?,
+): List<ReportPage> {
+    val pager = Pager(measurer)
+    val currency = report.currency
+
+    fun tableHeader() {
+        val base = pager.y + 10f
+        pager.text("#", LEFT, base, TextStyle.Bold)
+        pager.text("Date", DATE_X, base, TextStyle.Bold)
+        pager.text("Note", NOTE_X, base, TextStyle.Bold)
+        pager.text("Amount", AMOUNT_RIGHT, base, TextStyle.Bold, rightAligned = true)
+        pager.text("Rate", RATE_DIGITS_RIGHT, base, TextStyle.Bold, rightAligned = true)
+        pager.text("In $currency", RIGHT, base, TextStyle.Bold, rightAligned = true)
+        pager.y += LINE + 5f
+        pager.rule(pager.y, heavy = true)
+        pager.y += 2f
+    }
+
+    pager.text("Expense report", LEFT, pager.y + 16f, TextStyle.Title)
+    pager.y += 36f
+    for (line in listOf("Account: ${report.accountName} ($currency)", "Period: ${report.period.label(locale)}", "Created: $created")) {
+        pager.text(pager.fit(line, RIGHT - LEFT, TextStyle.Body), LEFT, pager.y + 9f, TextStyle.Body)
+        pager.y += LINE + 2f
+    }
+    pager.y += 10f
+    tableHeader()
+
+    if (report.rows.isEmpty()) {
+        pager.text("No expenses in this period.", LEFT, pager.y + 16f, TextStyle.Italic)
+        pager.y += 24f
+    }
+    for (row in report.rows) {
+        val expense = row.expense
+        val note = pager.wrap(expense.comment, NOTE_RIGHT - NOTE_X, TextStyle.Body, MAX_NOTE_LINES)
+        val height = max(note.size, 1) * LINE + 5f
+        if (pager.ensure(height)) tableHeader()
+        val base = pager.y + 10f
+        pager.text(row.number.toString(), LEFT, base, TextStyle.Body)
+        pager.text(dateAndTime(expense), DATE_X, base, TextStyle.Body)
+        note.forEachIndexed { i, line -> pager.text(line, NOTE_X, base + i * LINE, TextStyle.Body) }
+        val amount = formatMoney(expense.amountMinor, expense.currency, locale)
+        pager.text(pager.fit(amount, AMOUNT_RIGHT - NOTE_RIGHT - 6f, TextStyle.Body), AMOUNT_RIGHT, base, TextStyle.Body, rightAligned = true)
+        if (expense.rate != null && expense.currency != currency) {
+            pager.text(rateText(expense.rate, locale), RATE_DIGITS_RIGHT, base, TextStyle.Body, rightAligned = true)
+            if (expense.rateTyped) pager.text("*", RATE_RIGHT - 5f, base, TextStyle.Body)
+        }
+        if (row.convertedMinor != null) {
+            val converted = formatMoney(row.convertedMinor, currency, locale)
+            pager.text(pager.fit(converted, CONVERTED_WIDTH, TextStyle.Body), RIGHT, base, TextStyle.Body, rightAligned = true)
+        } else {
+            pager.text("rate pending", RIGHT, base, TextStyle.Italic, rightAligned = true)
+        }
+        pager.y += height
+        pager.rule(pager.y)
+    }
+
+    val counted = report.rows.size - report.pendingCount
+    val notes = buildList {
+        if (report.pendingCount > 0) {
+            add("${expenses(report.pendingCount)} without an exchange rate yet ${if (report.pendingCount == 1) "is" else "are"} not in the total.")
+        }
+        if (report.rows.any { it.expense.rateTyped && it.expense.currency != currency }) add("* Rate entered by hand.")
+        if (report.rows.any { !it.expense.rateTyped && it.expense.rate != null && it.expense.currency != currency }) {
+            add("Other rates: ECB reference rate of the receipt date, or of the last day before it that has one.")
+        }
+    }.flatMap { pager.wrap(it, RIGHT - LEFT, TextStyle.Small, MAX_NOTE_LINES) }
+    pager.ensure(40f + notes.size * (LINE - 1f))
+    pager.y += 4f
+    pager.rule(pager.y, heavy = true)
+    pager.text("Total (${expenses(counted)})", DATE_X, pager.y + 14f, TextStyle.Bold)
+    pager.text(formatMoney(report.totalMinor, currency, locale), RIGHT, pager.y + 14f, TextStyle.Bold, rightAligned = true)
+    pager.y += LINE + 14f
+    for (line in notes) {
+        pager.text(line, LEFT, pager.y + 8f, TextStyle.Small)
+        pager.y += LINE - 1f
+    }
+
+    if (photoAspect != null) {
+        for (pair in report.rows.filter { it.expense.photoPath != null }.chunked(2)) {
+            pager.newPage()
+            pair.forEachIndexed { i, row -> photoCell(pager, row, LEFT + i * (CELL_WIDTH + GUTTER), locale, photoAspect) }
+        }
+    }
+
+    val footer = pager.fit("${report.accountName} · ${report.period.label(locale)}", RIGHT - LEFT - 80f, TextStyle.Small)
+    return pager.pages.mapIndexed { index, draws ->
+        ReportPage(
+            draws + DrawText(footer, LEFT, FOOTER, TextStyle.Small) +
+                DrawText("Page ${index + 1} of ${pager.pages.size}", RIGHT, FOOTER, TextStyle.Small, rightAligned = true),
+        )
+    }
+}
+
+private fun photoCell(pager: Pager, row: ReportRow, left: Float, locale: Locale, photoAspect: (String) -> Float?) {
+    val expense = row.expense
+    val caption = "#${row.number} · ${expense.date} · ${formatMoney(expense.amountMinor, expense.currency, locale)}" +
+        expense.comment.takeIf { it.isNotBlank() }?.let { " · ${it.replace('\n', ' ')}" }.orEmpty()
+    pager.text(pager.fit(caption, CELL_WIDTH, TextStyle.Small), left, TOP + 8f, TextStyle.Small)
+    val top = TOP + 16f
+    val aspect = photoAspect(expense.photoPath!!)?.takeIf { it > 0f }
+    if (aspect == null) {
+        pager.text("Photo unavailable", left, top + 10f, TextStyle.Italic)
+    } else {
+        val width = min(CELL_WIDTH, (BOTTOM - top) * aspect)
+        pager.draw(DrawPhoto(expense.photoPath, left, top, width, width / aspect))
+    }
+}
+
+private fun dateAndTime(expense: ReportExpense) = expense.date.toString() + expense.time?.let { " ${TIME.format(it)}" }.orEmpty()
+
+private fun expenses(count: Int) = if (count == 1) "1 expense" else "$count expenses"
+
+/** The rate as printed: plain digits, at most 8 decimals, no trailing zeros, the locale's decimal separator. */
+private fun rateText(rate: BigDecimal, locale: Locale): String =
+    (if (rate.scale() > 8) rate.setScale(8, RoundingMode.HALF_UP) else rate).stripTrailingZeros().toPlainString()
+        .replace('.', DecimalFormatSymbols.getInstance(locale).decimalSeparator)
+
+/** The pages built so far; [y] is where the next thing goes on the last one. */
+private class Pager(private val measurer: TextMeasurer) {
+    val pages = mutableListOf(mutableListOf<Draw>())
+    var y = TOP
+
+    fun newPage() {
+        pages += mutableListOf<Draw>()
+        y = TOP
+    }
+
+    /** Starts a new page unless [height] fits below [y]; returns whether it did. */
+    fun ensure(height: Float): Boolean {
+        if (y + height <= BOTTOM) return false
+        newPage()
+        return true
+    }
+
+    fun draw(draw: Draw) {
+        pages.last() += draw
+    }
+
+    fun text(text: String, x: Float, baseline: Float, style: TextStyle, rightAligned: Boolean = false) =
+        draw(DrawText(text, x, baseline, style, rightAligned))
+
+    fun rule(y: Float, heavy: Boolean = false) = draw(DrawRule(y, LEFT, RIGHT, heavy))
+
+    private fun width(text: String, style: TextStyle) = measurer.width(text, style)
+
+    /** [text], cut short with an ellipsis if it is wider than [width]. */
+    fun fit(text: String, width: Float, style: TextStyle): String {
+        if (width(text, style) <= width) return text
+        var end = text.length
+        while (end > 0 && width(text.prefix(end) + "…", style) > width) end--
+        return text.prefix(end) + "…"
+    }
+
+    /** [text] broken into lines of at most [width] at spaces and line breaks; words wider than a line are split. */
+    fun wrap(text: String, width: Float, style: TextStyle, maxLines: Int): List<String> {
+        val lines = mutableListOf<String>()
+        for (paragraph in text.lines()) {
+            var line = ""
+            for (word in paragraph.split(WHITESPACE).filter { it.isNotEmpty() }) {
+                val joined = if (line.isEmpty()) word else "$line $word"
+                if (width(joined, style) <= width) {
+                    line = joined
+                    continue
+                }
+                if (line.isNotEmpty()) lines += line
+                var rest = word
+                while (width(rest, style) > width) {
+                    var n = rest.length - 1
+                    while (n > 1 && width(rest.prefix(n), style) > width) n--
+                    val head = rest.prefix(n).ifEmpty { rest.take(2) }
+                    lines += head
+                    rest = rest.drop(head.length)
+                }
+                line = rest
+            }
+            if (line.isNotEmpty()) lines += line
+        }
+        if (lines.size <= maxLines) return lines
+        return lines.take(maxLines - 1) + fit(lines[maxLines - 1] + "…", width, style)
+    }
+
+    /** The first [n] chars, without half of a surrogate pair at the end. */
+    private fun String.prefix(n: Int) = take(n).dropLastWhile { it.isHighSurrogate() }
+
+    private companion object {
+        val WHITESPACE = Regex("\\s+")
+    }
+}
