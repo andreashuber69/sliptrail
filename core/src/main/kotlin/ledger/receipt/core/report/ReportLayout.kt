@@ -34,10 +34,25 @@ data class DrawText(val text: String, val x: Float, val baseline: Float, val sty
 
 data class DrawRule(val y: Float, val left: Float, val right: Float, val heavy: Boolean = false) : Draw
 
-/** The photo in the file at [path] (relative to the app's files directory), scaled to the box. */
-data class DrawPhoto(val path: String, val left: Float, val top: Float, val width: Float, val height: Float) : Draw
+/**
+ * The photo in the file at [path] (relative to the app's files directory), scaled to the box. A photo with a [fullPage]
+ * to itself is drawn larger than one of two, and wants more pixels.
+ */
+data class DrawPhoto(
+    val path: String,
+    val left: Float,
+    val top: Float,
+    val width: Float,
+    val height: Float,
+    val fullPage: Boolean = false,
+) : Draw
 
 class ReportPage(val draws: List<Draw>)
+
+/** The size of a photo file in pixels. */
+data class PhotoSize(val width: Int, val height: Int) {
+    val aspect get() = width.toFloat() / height
+}
 
 private const val LEFT = 40f
 private const val RIGHT = PAGE_WIDTH - 40f
@@ -56,20 +71,23 @@ private const val RATE_DIGITS_RIGHT = RATE_RIGHT - 7f
 private const val CONVERTED_WIDTH = 84f
 
 private const val GUTTER = 16f
-private const val CELL_WIDTH = (RIGHT - LEFT - GUTTER) / 2
+private const val FULL_WIDTH = RIGHT - LEFT
+private const val CELL_WIDTH = (FULL_WIDTH - GUTTER) / 2
+private const val PHOTO_TOP = TOP + 16f
 
 private val TIME = DateTimeFormatter.ofPattern("HH:mm")
 
 /**
- * Lays [report] out on A4 pages: a table with a repeated header row, the total, and, if [photoAspect] is given, two
- * receipt photos to a page after it. [photoAspect] returns a photo's width over height, or null if it can't be read.
+ * Lays [report] out on A4 pages: a table with a repeated header row, the total, and, if [photoSize] is given, two
+ * receipt photos to a page after it, in the report's order. A photo whose text would be too small to read at that size
+ * gets a page of its own, if the page makes it larger. [photoSize] returns a photo's size, or null if it can't be read.
  */
 fun layoutReport(
     report: ExpenseReport,
     locale: Locale,
     created: LocalDate,
     measurer: TextMeasurer,
-    photoAspect: ((String) -> Float?)?,
+    photoSize: ((String) -> PhotoSize?)?,
 ): List<ReportPage> {
     val pager = Pager(measurer)
     val currency = report.currency
@@ -146,10 +164,13 @@ fun layoutReport(
         pager.y += LINE - 1f
     }
 
-    if (photoAspect != null) {
-        for (pair in report.rows.filter { it.expense.photoPath != null }.chunked(2)) {
+    if (photoSize != null) {
+        val photos = report.rows.filter { it.expense.photoPath != null }.map { Photo(it, photoSize(it.expense.photoPath!!)) }
+        for (page in photoPages(photos)) {
             pager.newPage()
-            pair.forEachIndexed { i, row -> photoCell(pager, row, LEFT + i * (CELL_WIDTH + GUTTER), locale, photoAspect) }
+            page.forEachIndexed { i, photo ->
+                photoCell(pager, photo, LEFT + i * (CELL_WIDTH + GUTTER), if (photo.fullPage) FULL_WIDTH else CELL_WIDTH, locale)
+            }
         }
     }
 
@@ -162,18 +183,39 @@ fun layoutReport(
     }
 }
 
-private fun photoCell(pager: Pager, row: ReportRow, left: Float, locale: Locale, photoAspect: (String) -> Float?) {
-    val expense = row.expense
-    val caption = "#${row.number} · ${expense.date} · ${formatMoney(expense.amountMinor, expense.currency, locale)}" +
+/** A receipt photo, with its [size] if it can be read, and whether it gets a page of its own. */
+private class Photo(val row: ReportRow, read: PhotoSize?) {
+    val size = read?.takeIf { it.width > 0 && it.height > 0 }
+    val fullPage = size != null && needsFullPage(row.expense.ocrText, pointsPerPixel(size, CELL_WIDTH), pointsPerPixel(size, FULL_WIDTH))
+}
+
+/** The points that one pixel of a photo of [size] covers if it is as large as fits a cell [cellWidth] wide. */
+private fun pointsPerPixel(size: PhotoSize, cellWidth: Float) = fitWidth(cellWidth, size.aspect) / size.width
+
+/** The width of a photo of [aspect] in a cell of [cellWidth], which the cell's height may limit. */
+private fun fitWidth(cellWidth: Float, aspect: Float) = min(cellWidth, (BOTTOM - PHOTO_TOP) * aspect)
+
+/** The photos in order, two to a page, but alone on a page if either is a full page. */
+private fun photoPages(photos: List<Photo>): List<List<Photo>> {
+    val pages = mutableListOf<MutableList<Photo>>()
+    for (photo in photos) {
+        val open = pages.lastOrNull()
+        if (open == null || open.size == 2 || open[0].fullPage || photo.fullPage) pages += mutableListOf(photo) else open += photo
+    }
+    return pages
+}
+
+private fun photoCell(pager: Pager, photo: Photo, left: Float, cellWidth: Float, locale: Locale) {
+    val expense = photo.row.expense
+    val caption = "#${photo.row.number} · ${expense.date} · ${formatMoney(expense.amountMinor, expense.currency, locale)}" +
         expense.comment.takeIf { it.isNotBlank() }?.let { " · ${it.replace('\n', ' ')}" }.orEmpty()
-    pager.text(pager.fit(caption, CELL_WIDTH, TextStyle.Small), left, TOP + 8f, TextStyle.Small)
-    val top = TOP + 16f
-    val aspect = photoAspect(expense.photoPath!!)?.takeIf { it > 0f }
-    if (aspect == null) {
-        pager.text("Photo unavailable", left, top + 10f, TextStyle.Italic)
+    pager.text(pager.fit(caption, cellWidth, TextStyle.Small), left, TOP + 8f, TextStyle.Small)
+    val size = photo.size
+    if (size == null) {
+        pager.text("Photo unavailable", left, PHOTO_TOP + 10f, TextStyle.Italic)
     } else {
-        val width = min(CELL_WIDTH, (BOTTOM - top) * aspect)
-        pager.draw(DrawPhoto(expense.photoPath, left, top, width, width / aspect))
+        val width = fitWidth(cellWidth, size.aspect)
+        pager.draw(DrawPhoto(expense.photoPath!!, left, PHOTO_TOP, width, width / size.aspect, photo.fullPage))
     }
 }
 

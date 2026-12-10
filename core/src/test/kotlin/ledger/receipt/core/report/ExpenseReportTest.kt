@@ -22,8 +22,9 @@ internal fun expense(
     typed: Boolean = false,
     comment: String = "",
     photo: String? = null,
+    ocr: String? = null,
 ) = ReportExpense(
-    id, LocalDate.parse(date), time?.let(LocalTime::parse), minor, currency, rate?.let(::BigDecimal), typed, comment, photo,
+    id, LocalDate.parse(date), time?.let(LocalTime::parse), minor, currency, rate?.let(::BigDecimal), typed, comment, photo, ocr,
 )
 
 class ExpenseReportTest {

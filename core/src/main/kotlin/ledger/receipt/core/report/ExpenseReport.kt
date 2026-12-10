@@ -49,7 +49,8 @@ operator fun ReportPeriod.contains(date: LocalDate) = date >= from && date <= to
 
 /**
  * An expense as the report needs it. [rate] is the account's currency per unit of [currency], and null while it is
- * pending or when [currency] is the account's; [photoPath] is relative to the app's files directory.
+ * pending or when [currency] is the account's; [photoPath] is relative to the app's files directory. [ocrText] is what
+ * was read from the photo, as `OcrLine.format` writes it, and null for an expense that was typed in.
  */
 class ReportExpense(
     val id: Long,
@@ -61,6 +62,7 @@ class ReportExpense(
     val rateTyped: Boolean,
     val comment: String,
     val photoPath: String?,
+    val ocrText: String? = null,
 )
 
 /** A line of the report: [number] counts from 1 in date order, [convertedMinor] is null while the rate is pending. */
