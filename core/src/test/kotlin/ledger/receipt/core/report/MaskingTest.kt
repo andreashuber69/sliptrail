@@ -23,7 +23,7 @@ class MaskingTest {
 
     @Test
     fun datesTimesAndAmountsStay() {
-        for (text in listOf("08.12.2026 18:22:41", "8 Dez 2026", "Datum 2026-12-08 Uhrzeit 14:37 Uhr", "10:15 PM", "1 250 000,00", "l0.l2.2O26", "EUR23,45", "Fr.23.45")) {
+        for (text in listOf("08.12.2026 18:22:41", "8 Dez 2026", "Datum 2026-12-08 Uhrzeit 14:37 Uhr", "10:15 PM", "1 250 000,00", "l0.l2.2O26", "EUR23,45", "Fr.23.45", "Total 23.45 USD")) {
             assertEquals(text, maskText(text))
         }
     }

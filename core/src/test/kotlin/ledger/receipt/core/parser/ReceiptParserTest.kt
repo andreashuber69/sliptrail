@@ -216,4 +216,23 @@ class ReceiptParserTest {
     fun krWithoutNordicWordsLeavesTheCurrencyOpen() {
         assertNull(parse("Kaffe 25,00 kr\nTotal 25,00 kr").currency)
     }
+
+    @Test
+    fun readsTheCodeOfAnyIsoCurrencyNextToAnAmount() {
+        assertEquals("USD", parse("Total 23.45 USD").currency?.value)
+        assertEquals("AED", parse("Total AED 23.45").currency?.value)
+        assertEquals("JPY", parse("Total JPY 1,280").currency?.value)
+    }
+
+    @Test
+    fun ignoresTheCodeOfAnotherCurrencyAwayFromAnAmountOrInLowerCase() {
+        assertNull(parse("Zahlung in USD erfolgt\nSumme 12,50").currency)
+        assertNull(parse("Total 23.45 usd").currency)
+        assertEquals("EUR", parse("Summe 12,50 EUR\nUSD-Konto").currency?.value)
+    }
+
+    @Test
+    fun ignoresCodesThatAreAlsoWords() {
+        assertNull(parse("PEN 1,20\nTOP 3,50\nSumme 4,70").currency)
+    }
 }
