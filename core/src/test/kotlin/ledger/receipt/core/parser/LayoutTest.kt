@@ -24,6 +24,25 @@ class LayoutTest {
     }
 
     @Test
+    fun keepsRowsApartOnAPhotoTurned34Degrees() {
+        // The lines' boxes are then about three times as tall as their text and overlap their neighbours.
+        val receipt = listOf(
+            "Total in Schweizer Franken      29.50",
+            "Bar in Schweizer Franken        29.50",
+            "Total in Euro zum Tageskurs     34.30",
+        )
+        val rows = rows(drawReceipt(receipt, -34.0, 1))
+        assertEquals(
+            listOf(
+                "Total in Schweizer Franken / 29.50",
+                "Bar in Schweizer Franken / 29.50",
+                "Total in Euro zum Tageskurs / 34.30",
+            ),
+            rows,
+        )
+    }
+
+    @Test
     fun keepsCloseRowsApart() {
         val lines = listOf(
             OcrLine("Milch", Box(10, 100, 80, 130)),
