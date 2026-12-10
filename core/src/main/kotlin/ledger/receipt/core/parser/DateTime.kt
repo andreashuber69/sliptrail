@@ -23,12 +23,20 @@ internal fun findDate(rows: List<Row>, today: LocalDate): Located<LocalDate>? {
         val score = (if (row.tokens.times.isNotEmpty()) 2 else 0) + (if (row.normalized in dateLabel) 1 else 0)
         row.tokens.dates.map { Scored(it.value, row, score, it.suspect) }
     }
-    val past = all.filter { it.value <= today.plusDays(1) }
-    val found = pick(past.ifEmpty { all }, compareByDescending<Scored<LocalDate>> { it.score }.thenByDescending { it.value }, "date", "latest")
-    if (found == null || past.isNotEmpty()) return found
-    val reason = Evidence(found.field.evidence.lines, "every date on the receipt is in the future")
-    return Located(found.field.copy(confidence = LOW, evidence = reason), found.row)
+    val (past, future) = all.partition { it.value <= today.plusDays(1) }
+    val order = compareByDescending<Scored<LocalDate>> { it.score }.thenByDescending { it.value }
+    val found = pick(past.ifEmpty { all }, order, "date", "latest") ?: return null
+    return when {
+        past.isEmpty() -> found.reasoned(LOW, "every date on the receipt is in the future")
+        future.any { it.score > past.maxOf { other -> other.score } } ->
+            found.reasoned(LOW, "the date next to a time or label is in the future")
+        future.isNotEmpty() && found.field.confidence == HIGH -> found.reasoned(HIGH, "the only date up to today")
+        else -> found
+    }
 }
+
+private fun <T> Located<T>.reasoned(confidence: Confidence, reason: String) =
+    Located(field.copy(confidence = confidence, evidence = Evidence(field.evidence.lines, reason)), row)
 
 /**
  * Finds the purchase time: one on the date's row wins, then one labelled "Zeit" or the like, then

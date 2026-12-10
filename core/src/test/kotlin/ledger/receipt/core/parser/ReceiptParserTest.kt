@@ -112,7 +112,16 @@ class ReceiptParserTest {
         val date = parse("08.12.2026\nSumme 5,00\n15.12.2026", today = LocalDate.of(2026, 12, 10)).date
         assertEquals(LocalDate.of(2026, 12, 8), date?.value)
         assertEquals(Confidence.HIGH, date?.confidence)
+        assertEquals("the only date up to today", date?.evidence?.reason)
         assertEquals(emptyList(), date?.alternatives)
+    }
+
+    @Test
+    fun aBetterPlacedDateInTheFutureMakesThePickAGuess() {
+        val date = parse("08.12.2028 14:37\nSumme 5,00\nKunde seit 01.03.2019", today = LocalDate.of(2026, 12, 10)).date
+        assertEquals(LocalDate.of(2019, 3, 1), date?.value)
+        assertEquals(Confidence.LOW, date?.confidence)
+        assertEquals("the date next to a time or label is in the future", date?.evidence?.reason)
     }
 
     @Test
