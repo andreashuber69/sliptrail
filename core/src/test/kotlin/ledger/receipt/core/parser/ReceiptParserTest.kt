@@ -398,6 +398,7 @@ class ReceiptParserTest {
         assertEquals("CHF", receipt.currency?.value)
         assertEquals(BigDecimal("52.00"), receipt.total?.value)
         assertEquals(Confidence.LOW, receipt.total?.confidence)
+        assertEquals("the receipt shows several currencies: CHF, EUR", receipt.currency?.evidence?.reason)
     }
 
     @Test

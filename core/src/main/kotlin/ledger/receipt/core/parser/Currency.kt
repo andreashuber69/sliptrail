@@ -39,14 +39,19 @@ internal fun findCurrency(rows: List<Row>): Field<String>? {
         val reason = "“kr” with ${nordicLanguage.getValue(code)} words"
         return Field(code, MEDIUM, Evidence(rowsOf.getValue(KR).flatMap { it.lines }, reason))
     }
-    val contested = scores.any { it.key != best.key && it.value * 2 > best.value }
+    val rivals = scores.filter { it.key != best.key && it.value * 2 > best.value }.entries.sortedByDescending { it.value }
     val confidence = when {
-        contested -> LOW
+        rivals.isNotEmpty() -> LOW
         best.key in onTotal || best.value >= 3 -> HIGH
         else -> MEDIUM
     }
-    val where = if (best.key in onTotal) "on the total row" else "on ${rowsOf.getValue(best.key).size} row(s)"
-    return Field(best.key, confidence, Evidence(rowsOf.getValue(best.key).flatMap { it.lines }, "currency sign $where"))
+    val several = (listOf(best.key) + rivals.map { it.key }).filter { it != KR }
+    val reason = when {
+        several.size > 1 -> "the receipt shows several currencies: ${several.joinToString(", ")}"
+        best.key in onTotal -> "currency sign on the total row"
+        else -> "currency sign on ${rowsOf.getValue(best.key).size} row(s)"
+    }
+    return Field(best.key, confidence, Evidence(rowsOf.getValue(best.key).flatMap { it.lines }, reason))
 }
 
 /** Whether the row shows a currency code or sign, which makes a whole number on it an amount. */
