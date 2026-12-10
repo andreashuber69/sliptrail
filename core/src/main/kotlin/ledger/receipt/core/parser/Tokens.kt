@@ -102,6 +102,9 @@ private val dayFirst = Regex("$NO_NUMBER_BEFORE($D{1,2})([./-]) ?($D{1,2})\\2 ?(
 private val yearFirst = Regex("$NO_NUMBER_BEFORE($D{4})([./-]) ?($D{1,2})\\2 ?($D{1,2})\\.?$NO_NUMBER_AFTER")
 private val monthName = Regex("$NO_NUMBER_BEFORE($D{1,2})\\.? ?(\\p{L}{3,9})\\.?[ ,-]? ?($D{4}|$D{2})(?![\\p{N}])")
 
+// "December 09, 2026", as English receipts and confirmations write it; the year has four digits, since "Dec 12 26" is not a date.
+private val monthFirst = Regex("$NO_NUMBER_BEFORE(\\p{L}{3,9})\\.? ?($D{1,2})(?:st|nd|rd|th)?,? ?($D{4})(?![\\p{N}])")
+
 private const val LEADING_ZERO = "a digit may be missing: the date's day has a leading zero, its month doesn't"
 internal const val CUT_OFF = "the year may be cut off"
 
@@ -116,7 +119,12 @@ private fun findDates(text: String): List<Found<LocalDate>> {
         date(number(d), monthNumber, number(y))?.let { date -> Found(date, it.range, doubt) }
     }
 
-    return (dayFirst.dates(1, 3, 4) + yearFirst.dates(4, 3, 1) + monthName.dates(1, 2, 3, ::monthOf)).toList()
+    return listOf(
+        dayFirst.dates(1, 3, 4),
+        yearFirst.dates(4, 3, 1),
+        monthName.dates(1, 2, 3, ::monthOf),
+        monthFirst.dates(2, 1, 3, ::monthOf),
+    ).flatMap { it.toList() }
 }
 
 /**
