@@ -64,7 +64,7 @@ Your part is about 30 minutes of setup, one pasted prompt per phase, and 2–4 h
 | G1, end of Phase 1 | Create your accounts, scan 15–20 real receipts in several currencies, file misreads with the in-app export | 45–60 min |
 | G2, end of Phase 2 | Export monthly, yearly and custom-period PDFs with and without photos; test backup and restore | 30 min |
 | G3, each hardening round (2–4) | Install the new release, rescan problem receipts, file new issues or close fixed ones | 15–30 min |
-| G4, end of Phase 4 | Install the release, give receipts a share and check the list and the PDF totals, back up and restore, rescan the Wise receipt of issue #28 | 20–30 min |
+| G4, end of Phase 4 | Before installing, clear the app's storage (App info → Storage → Clear storage), because the new database drops the old expenses but keeps their photos. Install the release, give receipts a share and check the list and the PDF totals, back up and restore, rescan the Wise receipt of issue #28 | 20–30 min |
 | Done | Merge the final PR; the coordinator tags v1.0 | 5 min |
 
 Keep GrapheneOS's Network permission on for the main app, which needs it for exchange rates. The OCR process can't use the network either way.
@@ -305,6 +305,6 @@ The repo copy of this plan is the source of truth from Phase 0 on. The coordinat
 
 ### Phase 4 (started 2026-12-10)
 
-- [ ] 4.1 Receipt share
+- [x] 4.1 Receipt share
 - [ ] 4.2 Parser fixes from G3 and later misreads
 - [ ] G4 passed
