@@ -1,5 +1,7 @@
 package ledger.receipt.ui
 
+import android.net.Uri
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -26,6 +28,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontStyle
@@ -41,7 +44,8 @@ import ledger.receipt.scan.ReceiptScanner
 
 /**
  * The expenses of one account, newest first, under a heading for each month. Adding one starts from a
- * photo (taken or chosen, then [onReview] with the new scan's id) or from nothing ([onAdd]).
+ * photo (scanned in the app, taken in the camera app or chosen, then [onReview] with the new scan's id)
+ * or from nothing ([onAdd]).
  */
 @Composable
 fun ExpenseListScreen(
@@ -60,24 +64,43 @@ fun ExpenseListScreen(
     val snackbar = remember { SnackbarHostState() }
     var importing by remember { mutableStateOf(false) }
     var adding by remember { mutableStateOf(false) }
+    var scanning by rememberSaveable { mutableStateOf(false) }
+    val startImport = { image: Uri, crop: Boolean ->
+        scope.launch {
+            importing = true
+            try {
+                onReview(scanner.import(image, crop))
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                snackbar.showSnackbar("Cannot read this image")
+            } finally {
+                importing = false
+            }
+        }
+    }
     val capture = rememberCapture(
         scanner,
-        onImage = { image ->
-            scope.launch {
-                importing = true
-                try {
-                    onReview(scanner.import(image))
-                } catch (e: CancellationException) {
-                    throw e
-                } catch (e: Exception) {
-                    snackbar.showSnackbar("Cannot read this image")
-                } finally {
-                    importing = false
-                }
-            }
-        },
+        onImage = { startImport(it, false) },
         onFailed = { scope.launch { snackbar.showSnackbar(it) } },
     )
+
+    if (scanning) {
+        BackHandler { scanning = false }
+        CameraScreen(
+            newCapture = scanner::newCapture,
+            onImage = { image, crop ->
+                scanning = false
+                startImport(image, crop)
+            },
+            onAppCamera = {
+                scanning = false
+                capture.takePhoto()
+            },
+            onBack = { scanning = false },
+        )
+        return
+    }
 
     Scaffold(
         topBar = {
@@ -93,7 +116,8 @@ fun ExpenseListScreen(
             Box {
                 ExtendedFloatingActionButton(onClick = { if (!importing) adding = true }) { Text("Add expense") }
                 DropdownMenu(expanded = adding, onDismissRequest = { adding = false }) {
-                    DropdownMenuItem(text = { Text("Take a photo") }, onClick = { adding = false; capture.takePhoto() })
+                    DropdownMenuItem(text = { Text("Scan a receipt") }, onClick = { adding = false; scanning = true })
+                    DropdownMenuItem(text = { Text("Use the camera app") }, onClick = { adding = false; capture.takePhoto() })
                     DropdownMenuItem(text = { Text("Choose a photo") }, onClick = { adding = false; capture.pickPhoto() })
                     DropdownMenuItem(text = { Text("Enter by hand") }, onClick = { adding = false; onAdd() })
                 }

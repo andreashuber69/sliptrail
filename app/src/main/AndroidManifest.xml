@@ -3,6 +3,8 @@
 
     <!-- For the exchange-rate lookup. OCR runs in the helper app, which has no network access. -->
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- For the in-app camera, asked for when it is first opened. The camera app and the photo picker need none. -->
+    <uses-permission android:name="android.permission.CAMERA" />
 
     <!-- Binds the OCR helper app's service. The helper declares the same permission, so that either
          app can be installed first; both must be signed with the same key. -->
