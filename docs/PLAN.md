@@ -292,7 +292,7 @@ The repo copy of this plan is the source of truth from Phase 0 on. The coordinat
 ### Phase 3 (started 2026-12-10)
 
 - [ ] 3.1 Cut-off year in dates
-- [ ] 3.2 PDF page per large receipt
+- [x] 3.2 PDF page per large receipt
 - [ ] 3.3 Paper format A4 or Letter
 - [ ] Hardening rounds (2 to 4) until a round ends with no new misreads
 - [ ] G3 passed
