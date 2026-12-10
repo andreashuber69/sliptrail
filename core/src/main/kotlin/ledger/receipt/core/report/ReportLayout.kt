@@ -76,14 +76,15 @@ private const val CONVERTED_WIDTH = 84f
 private const val GUTTER = 16f
 private const val PHOTO_TOP = TOP + 16f
 
-/** Where things go on a page of [width] by [height] points. */
-private class Grid(width: Float, height: Float) {
+/** Where things go on a page of [width] by [height] points; a [shareColumn] moves the amount to the left to make room. */
+private class Grid(width: Float, height: Float, shareColumn: Boolean) {
     val right = width - 40f
     val bottom = height - 52f
     val footer = height - 28f
 
     // The columns right of the note keep their distance from the right margin, so a wider page gives the note more room.
-    val amountRight = right - 163f
+    val shareRight = right - 150f
+    val amountRight = right - if (shareColumn) 185f else 163f
     val noteRight = amountRight - 86f
     val rateRight = right - 91f
     val rateDigitsRight = rateRight - 7f
@@ -113,7 +114,9 @@ fun layoutReport(
     measurer: TextMeasurer,
     photoSize: ((String) -> PhotoSize?)?,
 ): List<ReportPage> {
-    val grid = Grid(paper.width, paper.height)
+    // The share column only appears if some receipt is split, so that an ordinary report looks as before.
+    val shareColumn = report.rows.any { !it.expense.share.isAll }
+    val grid = Grid(paper.width, paper.height, shareColumn)
     val pager = Pager(measurer, grid)
     val currency = report.currency
 
@@ -123,6 +126,7 @@ fun layoutReport(
         pager.text("Date", DATE_X, base, TextStyle.Bold)
         pager.text("Note", NOTE_X, base, TextStyle.Bold)
         pager.text("Amount", grid.amountRight, base, TextStyle.Bold, rightAligned = true)
+        if (shareColumn) pager.text("Share", grid.shareRight, base, TextStyle.Bold, rightAligned = true)
         pager.text("Rate", grid.rateDigitsRight, base, TextStyle.Bold, rightAligned = true)
         pager.text("In $currency", grid.right, base, TextStyle.Bold, rightAligned = true)
         pager.y += LINE + 5f
@@ -154,6 +158,7 @@ fun layoutReport(
         note.forEachIndexed { i, line -> pager.text(line, NOTE_X, base + i * LINE, TextStyle.Body) }
         val amount = formatMoney(expense.amountMinor, expense.currency, locale)
         pager.text(pager.fit(amount, grid.amountRight - grid.noteRight - 6f, TextStyle.Body), grid.amountRight, base, TextStyle.Body, rightAligned = true)
+        if (!expense.share.isAll) pager.text(expense.share.toString(), grid.shareRight, base, TextStyle.Body, rightAligned = true)
         if (expense.rate != null && expense.currency != currency) {
             pager.text(rateText(expense.rate, locale), grid.rateDigitsRight, base, TextStyle.Body, rightAligned = true)
             if (expense.rateTyped) pager.text("*", grid.rateRight - 5f, base, TextStyle.Body)
@@ -173,6 +178,7 @@ fun layoutReport(
         if (report.pendingCount > 0) {
             add("${expenses(report.pendingCount)} without an exchange rate yet ${if (report.pendingCount == 1) "is" else "are"} not in the total.")
         }
+        if (shareColumn) add("Amount is the whole receipt; only its share counts in the total.")
         if (report.rows.any { it.expense.rateTyped && it.expense.currency != currency }) add("* Rate entered by hand.")
         if (report.rows.any { !it.expense.rateTyped && it.expense.rate != null && it.expense.currency != currency }) {
             add("Other rates: ECB reference rate of the receipt date, or of the last day before it that has one.")
@@ -228,6 +234,7 @@ private fun photoPages(photos: List<Photo>): List<List<Photo>> {
 private fun photoCell(grid: Grid, pager: Pager, photo: Photo, left: Float, cellWidth: Float, locale: Locale) {
     val expense = photo.row.expense
     val caption = "#${photo.row.number} · ${expense.date} · ${formatMoney(expense.amountMinor, expense.currency, locale)}" +
+        (if (expense.share.isAll) "" else " · share ${expense.share}") +
         expense.comment.takeIf { it.isNotBlank() }?.let { " · ${it.replace('\n', ' ')}" }.orEmpty()
     pager.text(pager.fit(caption, cellWidth, TextStyle.Small), left, TOP + 8f, TextStyle.Small)
     val size = photo.size

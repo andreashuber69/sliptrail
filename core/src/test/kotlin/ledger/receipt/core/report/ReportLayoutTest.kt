@@ -7,6 +7,7 @@ import kotlin.math.roundToInt
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
+import ledger.receipt.core.Share
 import ledger.receipt.core.parser.Box
 import ledger.receipt.core.parser.OcrLine
 
@@ -111,6 +112,63 @@ class ReportLayoutTest {
             assertEquals(right, x("Page 1 of 1"), "$paper")
             assertEquals(paper.height - 28f, texts.first { it.text == "Page 1 of 1" }.baseline, "$paper")
         }
+    }
+
+    @Test
+    fun hasNoShareColumnUntilAReceiptIsSplit() {
+        val plain = layout(listOf(expense(1, "2026-11-02", 2001), expense(2, "2026-11-03", 1250, "CHF", "1.0696"))).texts().map { it.text }
+        assertTrue(plain.none { it == "Share" || it.contains("share") || "/" in it })
+    }
+
+    @Test
+    fun showsTheShareNextToTheWholeAmountAndTotalsOnlyTheShare() {
+        val expenses = listOf(
+            expense(1, "2026-11-02", 2001, share = Share.of(1, 2)!!),
+            expense(2, "2026-11-03", 1250, "CHF", "1.0696", share = Share.of(1, 3)!!),
+            expense(3, "2026-11-04", 500),
+        )
+        for ((paper, right) in mapOf(PaperSize.A4 to 555f, PaperSize.Letter to 572f)) {
+            val texts = layout(expenses, paper = paper).texts()
+            val shown = texts.map { it.text }
+            for (expected in listOf("Share", "1/2", "1/3", "20.01 EUR", "12.50 CHF", "10.01 EUR", "4.46 EUR", "5.00 EUR", "Total (3 expenses)", "19.47 EUR")) {
+                assertTrue(expected in shown, "$paper: $expected is missing from $shown")
+            }
+            assertEquals(1, texts.count { it.text == "1/2" })
+            assertTrue("Amount is the whole receipt; only its share counts in the total." in shown)
+            fun x(text: String) = texts.first { it.text == text }.x
+            assertEquals(right - 150f, x("Share"), "$paper")
+            assertEquals(right - 150f, x("1/2"), "$paper")
+            assertEquals(right - 185f, x("Amount"), "$paper")
+            assertEquals(right - 185f, x("20.01 EUR"), "$paper")
+            assertEquals(right - 98f, x("1.0696"), "$paper")
+            assertEquals(right, x("10.01 EUR"), "$paper")
+        }
+    }
+
+    @Test
+    fun keepsAWideShareColumnClearOfTheAmountAndTheNote() {
+        val expenses = listOf(expense(1, "2026-11-02", 123_456_789, comment = "x ".repeat(300), share = Share.of(99, 100)!!))
+        for (paper in PaperSize.entries) {
+            val texts = layout(expenses, paper = paper).texts()
+            val right = paper.width - 40f
+            val share = texts.first { it.text == "99/100" }
+            val amount = texts.first { it.style == TextStyle.Body && it.text.endsWith(" EUR") && it.rightAligned && it.x == right - 185f }
+            assertTrue(share.x - MEASURER.width(share.text, share.style) > amount.x, "$paper")
+            for (line in texts.filter { it.x == 158f && it.style == TextStyle.Body }) {
+                assertTrue(158f + MEASURER.width(line.text, line.style) <= right - 185f - 86f, "$paper $line")
+            }
+        }
+    }
+
+    @Test
+    fun namesTheShareInThePhotoCaption() {
+        val expenses = listOf(
+            expense(1, "2026-11-01", 9000, photo = "photos/1.jpg", share = Share.of(1, 3)!!),
+            expense(2, "2026-11-02", 100, photo = "photos/2.jpg"),
+        )
+        val captions = layout(expenses) { photo(0.5f) }.drop(1).texts().map { it.text }
+        assertTrue("#1 · 2026-11-01 · 90.00 EUR · share 1/3" in captions, "$captions")
+        assertTrue("#2 · 2026-11-02 · 1.00 EUR" in captions, "$captions")
     }
 
     @Test

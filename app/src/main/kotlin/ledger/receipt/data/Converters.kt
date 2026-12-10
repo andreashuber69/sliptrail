@@ -4,6 +4,7 @@ import androidx.room3.ColumnTypeConverter
 import java.math.BigDecimal
 import java.time.LocalDate
 import java.time.LocalTime
+import ledger.receipt.core.Share
 
 /** Text columns keep the database readable and let ISO dates sort and compare as strings. */
 class Converters {
@@ -24,4 +25,11 @@ class Converters {
 
     @ColumnTypeConverter
     fun toNumber(text: String): BigDecimal = BigDecimal(text)
+
+    /** "1/3": numerator and denominator, never a float. */
+    @ColumnTypeConverter
+    fun toText(share: Share): String = share.toString()
+
+    @ColumnTypeConverter
+    fun toShare(text: String): Share = requireNotNull(Share.parse(text)) { "Not a share: $text" }
 }
