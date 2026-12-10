@@ -433,6 +433,14 @@ class ReceiptParserTest {
     }
 
     @Test
+    fun ofConfirmedTotalsTheLowerRowWinsEvenWithATotalInAnotherCurrency() {
+        // A credit note after the first total: both CHF totals match the items above them, the last one is the receipt's.
+        val total = parse("Wein 23.40\nTotal CHF 23.40\nGutschrift -2.00\nTotal CHF 21.40\nTotal EUR 22.80").total
+        assertEquals(BigDecimal("21.40"), total?.value)
+        assertEquals(Confidence.HIGH, total?.confidence)
+    }
+
+    @Test
     fun inOneCurrencyTheLowerOfTwoDisagreeingTotalsStillWins() {
         assertEquals(BigDecimal("13.50"), parse("Summe 14,00\nTotal 13,50").total?.value)
         assertEquals(BigDecimal("14.00"), parse("Summe 13,50\nTotal 14,00").total?.value)

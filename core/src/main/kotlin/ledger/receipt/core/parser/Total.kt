@@ -13,8 +13,8 @@ import ledger.receipt.core.parser.Confidence.MEDIUM
  * a second total row), then the clearer label, then the lower row. Without a labelled row, it
  * falls back to the payments, then to the largest amount. On a receipt that also shows amounts in
  * another currency than [currency], as a transfer or conversion does, only those in [currency]
- * count, and the largest of them comes before the lower row, since fees and conversions make the
- * amounts that follow the first smaller.
+ * count, and of those that nothing confirms the largest comes before the lower row, since fees and
+ * conversions make the amounts that follow the first smaller.
  */
 internal fun findTotal(rows: List<Row>, currency: String?): Field<BigDecimal>? {
     val total = readTotal(rows, currency) ?: return null
@@ -62,12 +62,14 @@ private fun readTotal(rows: List<Row>, currency: String?): Field<BigDecimal>? {
         if (candidates.any { it.row != c.row && it.amount same c.amount }) add("second total row")
     }
 
-    val byPlace: Comparator<Pair<Candidate, List<String>>> =
-        if (others.isEmpty()) compareByDescending { it.first.row.index } else compareByDescending { it.first.amount }
     val ranked = candidates.map { it to confirmations(it) }.sortedWith(
         compareByDescending<Pair<Candidate, List<String>>> { it.second.isNotEmpty() }
             .thenByDescending { it.first.strength }
-            .then(byPlace),
+            // Only reached for candidates that are both confirmed or both not.
+            .thenComparator { a, b ->
+                if (others.isEmpty() || a.second.isNotEmpty()) b.first.row.index - a.first.row.index
+                else b.first.amount.compareTo(a.first.amount)
+            },
     )
     ranked.firstOrNull()?.let { (best, confirmedBy) ->
         val rivals = ranked.any { it.first.strength == best.strength && !(it.first.amount same best.amount) }
