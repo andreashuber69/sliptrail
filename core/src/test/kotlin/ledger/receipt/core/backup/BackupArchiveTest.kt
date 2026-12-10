@@ -157,7 +157,7 @@ class BackupArchiveTest {
         manifest.check(currentSchema = 3)
         val newerApp = assertFailsWith<BackupException> { manifest.copy(format = BACKUP_FORMAT + 1).check(3) }
         assertTrue("newer" in newerApp.message.orEmpty())
-        assertTrue("older" in assertFailsWith<BackupException> { manifest.copy(format = BACKUP_FORMAT - 1).check(3) }.message.orEmpty())
+        assertTrue("older" in assertFailsWith<BackupException> { manifest.copy(format = 1).check(3) }.message.orEmpty())
         assertTrue("newer" in assertFailsWith<BackupException> { manifest.check(currentSchema = 2) }.message.orEmpty())
         assertTrue("older" in assertFailsWith<BackupException> { manifest.check(currentSchema = 4) }.message.orEmpty())
     }

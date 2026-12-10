@@ -5,11 +5,15 @@ import java.time.Instant
 /** A problem with a backup that the user can act on: it is no backup, it is damaged, or the app cannot read it. */
 class BackupException(message: String, cause: Throwable? = null) : Exception(message, cause)
 
-/**
- * The layout of the ZIP that [writeBackup] makes and what its database holds. Raise it when either changes in a way that
- * older apps can't read. Format 2: a share per expense; backups of format 1 are refused, there is no migration.
- */
+/** The layout of the ZIP that [writeBackup] makes. Raise it when the layout changes in a way that older apps can't read. */
 const val BACKUP_FORMAT = 2
+
+/**
+ * The oldest format that restores. Format 1 backups (before the receipt share) are refused because there is no migration.
+ * The floor is fixed, not [BACKUP_FORMAT]: what the database holds is the schema check's business, so a bump of the
+ * format must not refuse the backups that a later migration could restore.
+ */
+private const val OLDEST_FORMAT = 2
 
 /**
  * The first entry of a backup, as `key=value` lines. [schema] is the version of the database inside, which has to match the
@@ -21,7 +25,7 @@ data class BackupManifest(val format: Int, val schema: Int, val appVersion: Stri
     /** Throws a [BackupException] unless an app with [currentSchema] can restore this backup. */
     fun check(currentSchema: Int) {
         if (format > BACKUP_FORMAT) throw BackupException(NEWER)
-        if (format < BACKUP_FORMAT) throw BackupException(OLDER)
+        if (format < OLDEST_FORMAT) throw BackupException(OLDER)
         checkSchema(schema, currentSchema)
     }
 
