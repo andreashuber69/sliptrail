@@ -29,6 +29,12 @@ class MaskingTest {
     }
 
     @Test
+    fun currencyCodesStayOnlyInCapitals() {
+        assertEquals("Total 23.45 USD", maskText("Total 23.45 USD"))
+        assertEquals("Xxx du Xxx 12", maskText("Rue du Mur 12"))
+    }
+
+    @Test
     fun unitsAndSingleLettersStay() {
         assertEquals("1,234 kg x 1,45 EUR/kg", maskText("1,234 kg x 1,45 EUR/kg"))
         assertEquals("Xxxxxxxxxxxxx 6x1,5l 3,66 B", maskText("Mineralwasser 6x1,5l 3,66 B"))

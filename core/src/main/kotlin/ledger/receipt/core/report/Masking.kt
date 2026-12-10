@@ -4,6 +4,7 @@ import ledger.receipt.core.parser.OcrLine
 import ledger.receipt.core.parser.currencyWords
 import ledger.receipt.core.parser.keywordWords
 import ledger.receipt.core.parser.normalize
+import ledger.receipt.core.parser.otherCodes
 import ledger.receipt.core.parser.tokenize
 import ledger.receipt.core.parser.units
 
@@ -45,7 +46,7 @@ internal fun maskText(text: String): String {
     for (word in letters.findAll(text)) {
         val prefix = word.value.length in 2..3 && word.value.all { it.isUpperCase() } && numberFollows.matchesAt(text, word.range.last + 1)
         // Letters inside an amount may be OCR's stand-ins for digits: "1.OO", "l0,50".
-        if (word.value.length == 1 || prefix || normalize(word.value) in known || word.range.touches(dateTimes + amounts)) continue
+        if (word.value.length == 1 || prefix || normalize(word.value) in known || word.value in otherCodes || word.range.touches(dateTimes + amounts)) continue
         word.range.forEach { masked[it] = hide(text[it]) }
     }
     return masked.toString()

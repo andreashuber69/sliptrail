@@ -83,7 +83,7 @@ private val targetCodes = Regex("(?<!\\p{L})(${targetCurrencies.joinToString("|"
 private val wordCodes = setOf("ALL", "BOB", "COP", "CUP", "DOP", "GEL", "MAD", "MOP", "PEN", "SOS", "TOP", "TRY")
 
 /** The codes of the other ISO currencies, counted only in capitals right next to an amount on a money row. */
-private val otherCodes = isoCurrencies - targetCurrencies.toSet() - wordCodes
+internal val otherCodes = isoCurrencies - targetCurrencies.toSet() - wordCodes
 private val otherCodeBefore = Regex("(?<!\\p{L})(${otherCodes.joinToString("|")})\\s*$")
 private val otherCodeAfter = Regex("^\\s*(${otherCodes.joinToString("|")})(?!\\p{L})")
 
@@ -202,8 +202,7 @@ private val cues = listOf(
 
 /** Every word and phrase that the currency rules look for, as written (normalized). */
 internal val currencyWords: List<String> =
-    signs.flatMap { it.words.asList() } + nordicWords.values.flatMap { it.words.asList() } + cues.flatMap { it.words } +
-        otherCodes.map { it.lowercase() }
+    signs.flatMap { it.words.asList() } + nordicWords.values.flatMap { it.words.asList() } + cues.flatMap { it.words }
 
 private fun guessFromCues(rows: List<Row>): Field<String>? {
     val hits = cues.flatMap { cue -> rows.filter(cue::matches).map { cue to it } }
