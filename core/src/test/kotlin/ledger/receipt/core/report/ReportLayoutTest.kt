@@ -37,8 +37,9 @@ class ReportLayoutTest {
     private fun layout(
         expenses: List<ReportExpense>,
         locale: Locale = Locale.US,
+        paper: PaperSize = PaperSize.A4,
         photoSize: ((String) -> PhotoSize?)? = null,
-    ): List<ReportPage> = layoutReport(buildReport("Travel", "EUR", november, expenses), locale, created, MEASURER, photoSize)
+    ): List<ReportPage> = layoutReport(buildReport("Travel", "EUR", november, expenses), locale, paper, created, MEASURER, photoSize)
 
     private fun List<ReportPage>.texts() = flatMap { page -> page.draws.filterIsInstance<DrawText>() }
 
@@ -84,10 +85,10 @@ class ReportLayoutTest {
         for (page in layout(many(120) + expense(500, "2026-11-30", 5, comment = "x ".repeat(300))).also { assertTrue(it.size > 2) }) {
             for (draw in page.draws) {
                 if (draw is DrawText) {
-                    assertTrue(draw.baseline in 0f..PAGE_HEIGHT, "$draw")
+                    assertTrue(draw.baseline in 0f..PaperSize.A4.height, "$draw")
                     val width = MEASURER.width(draw.text, draw.style)
                     val (left, right) = if (draw.rightAligned) draw.x - width to draw.x else draw.x to draw.x + width
-                    assertTrue(left >= 40f && right <= PAGE_WIDTH - 40f, "$draw")
+                    assertTrue(left >= 40f && right <= PaperSize.A4.width - 40f, "$draw")
                 }
             }
         }
@@ -190,13 +191,13 @@ class ReportLayoutTest {
         val photos = pages.drop(1).flatMap { page -> page.draws.filterIsInstance<DrawPhoto>() }.associateBy { it.path }
         for ((path, photo) in photos) {
             assertEquals(aspects.getValue(path), photo.width / photo.height, 0.001f, path)
-            assertTrue(photo.left >= 40f && photo.left + photo.width <= PAGE_WIDTH - 40f + 0.01f, path)
-            assertTrue(photo.top >= 0f && photo.top + photo.height <= PAGE_HEIGHT - 52f + 0.01f, path)
+            assertTrue(photo.left >= 40f && photo.left + photo.width <= PaperSize.A4.width - 40f + 0.01f, path)
+            assertTrue(photo.top >= 0f && photo.top + photo.height <= PaperSize.A4.height - 52f + 0.01f, path)
         }
         // Side by side on one page: the first starts at the left margin, the second right of the first's half.
         assertEquals(40f, photos.getValue("tall").left)
-        assertTrue(photos.getValue("wide").left > PAGE_WIDTH / 2 - 40f)
-        assertEquals((PAGE_WIDTH - 80f - 16f) / 2, photos.getValue("wide").width, 0.01f)
+        assertTrue(photos.getValue("wide").left > PaperSize.A4.width / 2 - 40f)
+        assertEquals((PaperSize.A4.width - 80f - 16f) / 2, photos.getValue("wide").width, 0.01f)
     }
 
     @Test
@@ -223,8 +224,8 @@ class ReportLayoutTest {
     fun fillsThePageWithAFullPagePhotoWithoutDistortion() {
         val photo = layout(listOf(scanned(1, "bill")), photoSize = ::size).photos().single().single()
         assertEquals(0.75f, photo.width / photo.height, 0.001f)
-        assertEquals(PAGE_WIDTH - 80f, photo.width, 0.01f)
-        assertTrue(photo.left == 40f && photo.top + photo.height <= PAGE_HEIGHT - 52f + 0.01f)
+        assertEquals(PaperSize.A4.width - 80f, photo.width, 0.01f)
+        assertTrue(photo.left == 40f && photo.top + photo.height <= PaperSize.A4.height - 52f + 0.01f)
     }
 
     @Test

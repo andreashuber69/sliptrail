@@ -10,9 +10,17 @@ import kotlin.math.max
 import kotlin.math.min
 import ledger.receipt.core.formatMoney
 
-/** An A4 page in points, the unit of everything below. */
-const val PAGE_WIDTH = 595f
-const val PAGE_HEIGHT = 842f
+/** A paper format, in points (1/72 inch), the unit of everything below. */
+enum class PaperSize(val width: Float, val height: Float) {
+    A4(595f, 842f),
+    Letter(612f, 792f),
+    ;
+
+    companion object {
+        /** Letter is the usual paper in the US and Canada, A4 everywhere else. */
+        fun defaultFor(locale: Locale) = if (locale.country == "US" || locale.country == "CA") Letter else A4
+    }
+}
 
 enum class TextStyle(val size: Float, val bold: Boolean = false, val italic: Boolean = false) {
     Title(16f, bold = true),
@@ -91,18 +99,19 @@ private class Grid(width: Float, height: Float) {
 private val TIME = DateTimeFormatter.ofPattern("HH:mm")
 
 /**
- * Lays [report] out on A4 pages: a table with a repeated header row, the total, and, if [photoSize] is given, two
+ * Lays [report] out on pages of [paper]: a table with a repeated header row, the total, and, if [photoSize] is given, two
  * receipt photos to a page after it, in the report's order. A photo whose text would be too small to read at that size
  * gets a page of its own, if the page makes it larger. [photoSize] returns a photo's size, or null if it can't be read.
  */
 fun layoutReport(
     report: ExpenseReport,
     locale: Locale,
+    paper: PaperSize,
     created: LocalDate,
     measurer: TextMeasurer,
     photoSize: ((String) -> PhotoSize?)?,
 ): List<ReportPage> {
-    val grid = Grid(PAGE_WIDTH, PAGE_HEIGHT)
+    val grid = Grid(paper.width, paper.height)
     val pager = Pager(measurer, grid)
     val currency = report.currency
 

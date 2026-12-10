@@ -43,11 +43,13 @@ import java.io.BufferedOutputStream
 import java.io.IOException
 import java.time.LocalDate
 import java.time.YearMonth
+import java.util.Locale
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import ledger.receipt.core.report.ExpenseReport
+import ledger.receipt.core.report.PaperSize
 import ledger.receipt.core.report.ReportExpense
 import ledger.receipt.core.report.ReportPeriod
 import ledger.receipt.core.report.buildReport
@@ -216,7 +218,8 @@ private suspend fun savePdf(context: Context, uri: Uri, report: ExpenseReport, w
         val resolver = context.contentResolver
         try {
             val stream = resolver.openOutputStream(uri) ?: throw IOException("Cannot open the file")
-            val pages = BufferedOutputStream(stream).use { PdfReport(context.filesDir).write(report, withPhotos, LocalDate.now(), it) }
+            val paper = PaperSize.defaultFor(Locale.getDefault())
+            val pages = BufferedOutputStream(stream).use { PdfReport(context.filesDir).write(report, paper, withPhotos, LocalDate.now(), it) }
             val size = resolver.query(uri, arrayOf(OpenableColumns.SIZE), null, null, null)?.use { if (it.moveToFirst()) it.getLong(0) else null }
             pages to size
         } catch (e: Throwable) {
