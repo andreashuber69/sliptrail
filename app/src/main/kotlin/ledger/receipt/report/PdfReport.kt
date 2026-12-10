@@ -16,8 +16,7 @@ import ledger.receipt.core.report.DrawPhoto
 import ledger.receipt.core.report.DrawRule
 import ledger.receipt.core.report.DrawText
 import ledger.receipt.core.report.ExpenseReport
-import ledger.receipt.core.report.PAGE_HEIGHT
-import ledger.receipt.core.report.PAGE_WIDTH
+import ledger.receipt.core.report.PaperSize
 import ledger.receipt.core.report.PhotoSize
 import ledger.receipt.core.report.TextMeasurer
 import ledger.receipt.core.report.TextStyle
@@ -56,14 +55,14 @@ class PdfReport(private val filesDir: File, private val locale: Locale = Locale.
     private val heavy = Paint().apply { strokeWidth = 0.8f; color = 0xFF333333.toInt() }
     private val photoPaint = Paint(Paint.FILTER_BITMAP_FLAG)
 
-    /** Writes [report] to [out], with its receipt photos if [withPhotos]; returns the number of pages. */
-    fun write(report: ExpenseReport, withPhotos: Boolean, created: LocalDate, out: OutputStream): Int {
+    /** Writes [report] to [out] on pages of [paper], with its receipt photos if [withPhotos]; returns the number of pages. */
+    fun write(report: ExpenseReport, paper: PaperSize, withPhotos: Boolean, created: LocalDate, out: OutputStream): Int {
         val measurer = TextMeasurer { string, style -> text.getValue(style).measureText(string) }
-        val pages = layoutReport(report, locale, created, measurer, if (withPhotos) ::photoSize else null)
+        val pages = layoutReport(report, locale, paper, created, measurer, if (withPhotos) ::photoSize else null)
         val document = PdfDocument()
         try {
             for ((index, page) in pages.withIndex()) {
-                val pdfPage = document.startPage(PdfDocument.PageInfo.Builder(PAGE_WIDTH.toInt(), PAGE_HEIGHT.toInt(), index + 1).create())
+                val pdfPage = document.startPage(PdfDocument.PageInfo.Builder(paper.width.toInt(), paper.height.toInt(), index + 1).create())
                 for (draw in page.draws) {
                     when (draw) {
                         is DrawText -> {
