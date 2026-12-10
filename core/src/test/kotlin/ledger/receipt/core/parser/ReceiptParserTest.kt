@@ -377,6 +377,30 @@ class ReceiptParserTest {
     }
 
     @Test
+    fun anItemsPriceUnderAColumnHeadingIsNotTheAmountUnderIt() {
+        // "Total" heads the column of prices, so the first price stands under it, but the item's name stands left of it.
+        val slip = parseReceipt(
+            listOf(
+                at("Artikel", 100, 100), at("Total", 700, 100), at("Brot", 100, 160), at("4.95", 720, 160),
+                at("Kase", 100, 220), at("4.95", 720, 220), at("Milch", 100, 280), at("4.95", 720, 280),
+                at("Total CHF", 100, 400), at("14.85", 700, 400),
+            ),
+        )
+        assertEquals(BigDecimal("14.85"), slip.total?.value)
+        assertEquals(Confidence.HIGH, slip.total?.confidence)
+        val invoice = parseReceipt(
+            listOf(
+                at("Description", 100, 100), at("Qty", 500, 100), at("Amount", 700, 100),
+                at("Advice", 100, 160), at("1", 500, 160), at("100.00", 700, 160),
+                at("Material", 100, 220), at("1", 500, 220), at("65.50", 720, 220),
+                at("Total", 100, 340), at("165.50", 700, 340),
+            ),
+        )
+        assertEquals(BigDecimal("165.50"), invoice.total?.value)
+        assertEquals(Confidence.HIGH, invoice.total?.confidence)
+    }
+
+    @Test
     fun anAmountAwayFromTheLabelsEdgeIsNotUnderTheLabel() {
         val receipt = parseReceipt(listOf(at("Total", 100, 100), at("Bread", 100, 160), at("12.50", 700, 160), at("4.00", 700, 220)))
         assertEquals("no total row; largest amount", receipt.total?.evidence?.reason)

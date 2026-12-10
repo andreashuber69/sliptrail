@@ -106,8 +106,8 @@ private class Candidate(val rows: List<Row>, val amount: BigDecimal, val strengt
 
 /**
  * The amount printed under a label: the [next] row, if it is only an amount. Where the receipt has
- * columns, a line of another column may share that row, and then it is the amount line that starts
- * where the label's line does.
+ * columns, a line of another column may share that row, and then it is the row's first line, if that
+ * is an amount that starts where the label's line does.
  */
 private fun amountBelow(row: Row, next: Row?): Row? {
     if (next == null) return null
@@ -115,7 +115,8 @@ private fun amountBelow(row: Row, next: Row?): Row? {
     if (next.lines.size < 2) return null
     val label = row.lines.firstOrNull { normalize(it.text).let { text -> text in strongTotal || text in total } }
         ?: row.lines.first()
-    return next.lines.map { Row(next.index, listOf(it), next.colonDecimals) }.firstOrNull {
+    // Only the row's first line: under a column heading such as "Total", an item's name stands left of its price.
+    return Row(next.index, listOf(next.lines.first()), next.colonDecimals).takeIf {
         it.isUnlabelled && it.isBareAmount() && abs(it.lines.single().box.left - label.box.left) <= label.box.height
     }
 }
