@@ -162,6 +162,9 @@ Only G0 can change the plan's shape: if ML Kit won't run isolated, package 0.3 a
 | 2.5 | Release workflow that an agent can start by hand with a tag and a commit, because agents cannot push tags | Sonnet, Extra | A hand-started run publishes the release and its tag |
 | 2.6 | Any ISO currency: a searchable currency picker for accounts and receipts, ISO codes in the parser; currencies without an ECB rate use a typed rate | Sonnet, Extra | A receipt in a currency without an ECB rate saves with a typed rate; parser fixtures for extra codes pass |
 | 2.7 | Date choice: no date after today, the latest of several dates wins, and the review screen offers the other dates found | Sonnet, Extra | A receipt with several dates reads the latest and one tap picks another |
+| 3.1 | Cut-off year: a date whose year lacks its last digit (OCR "28-11-202", issue #34) reads as the latest matching year up to today, with LOW confidence and the reason "the year may be cut off" | Sonnet, Extra; Opus reviews the parser diff | The fixture from issue #34 reads 2026-11-28 with LOW confidence; all other fixtures still pass |
+| 3.2 | PDF page per large receipt: a receipt whose text would print under about 9 pt in the two-per-page layout gets a page of its own, judged from the saved OCR line boxes (character-weighted low percentile, so fine print does not trigger it), photo at about 150 dpi, a fallback for photos without OCR lines | Sonnet, Extra | The A4 bill from G2 (#13) gets its own page, ordinary receipts still pair up, the size rule has unit tests |
+| 3.3 | Paper format A4 or Letter on the report screen, Letter by default for US and CA locales (low priority) | Sonnet, Extra | A Letter report lays out on Letter pages; A4 reports are unchanged |
 | 3.x | Hardening round: triage new issues, fix, release | Sonnet, Extra | A round ends with no new misreads from you |
 
 - G0 passes: the app stays one APK. ML Kit fails in the isolated process: package 0.3, then G0 again.
@@ -286,8 +289,11 @@ The repo copy of this plan is the source of truth from Phase 0 on. The coordinat
 - [x] 2.7 Date choice
 - [x] G2 passed (v0.2.2, 2026-12-10); deferred by the owner, not failed: the rate check for a Sunday receipt, the rate check for a receipt before and after 17:00 Berlin time, and the repeated table header on page 2 of the PDF
 
-### Phase 3
+### Phase 3 (started 2026-12-10)
 
+- [ ] 3.1 Cut-off year in dates
+- [ ] 3.2 PDF page per large receipt
+- [ ] 3.3 Paper format A4 or Letter
 - [ ] Hardening rounds (2 to 4) until a round ends with no new misreads
 - [ ] G3 passed
 - [ ] v1.0 tagged
