@@ -165,6 +165,7 @@ Only G0 can change the plan's shape: if ML Kit won't run isolated, package 0.3 a
 | 3.1 | Cut-off year: a date whose year lacks its last digit (OCR "28-11-202", issue #34) reads as the latest matching year up to today, with LOW confidence and the reason "the year may be cut off" | Sonnet, Extra; Opus reviews the parser diff | The fixture from issue #34 reads 2026-11-28 with LOW confidence; all other fixtures still pass |
 | 3.2 | PDF page per large receipt: a receipt whose text would print under about 9 pt in the two-per-page layout gets a page of its own, judged from the saved OCR line boxes (character-weighted low percentile, so fine print does not trigger it), photo at about 150 dpi, a fallback for photos without OCR lines | Sonnet, Extra | The A4 bill from G2 (#13) gets its own page, ordinary receipts still pair up, the size rule has unit tests |
 | 3.3 | Paper format A4 or Letter on the report screen, Letter by default for US and CA locales (low priority) | Sonnet, Extra | A Letter report lays out on Letter pages; A4 reports are unchanged |
+| 3.4 | Remove OCR helper: a menu entry on the accounts screen opens Android's uninstall prompt for the helper app (permission `REQUEST_DELETE_PACKAGES`, approved by the owner), shown only while the helper is installed, with a dialog that says scanning stops without it | Sonnet, Extra | With the helper installed the entry opens the prompt and disappears once the helper is gone |
 | 3.x | Hardening round: triage new issues, fix, release | Sonnet, Extra | A round ends with no new misreads from you |
 
 - G0 passes: the app stays one APK. ML Kit fails in the isolated process: package 0.3, then G0 again.
@@ -294,6 +295,7 @@ The repo copy of this plan is the source of truth from Phase 0 on. The coordinat
 - [ ] 3.1 Cut-off year in dates
 - [ ] 3.2 PDF page per large receipt
 - [ ] 3.3 Paper format A4 or Letter
+- [ ] 3.4 Remove the OCR helper from the app
 - [ ] Hardening rounds (2 to 4) until a round ends with no new misreads
 - [ ] G3 passed
 - [ ] v1.0 tagged
