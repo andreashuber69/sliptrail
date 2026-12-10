@@ -6,6 +6,24 @@ import java.text.NumberFormat
 import java.util.Currency
 import java.util.Locale
 
+/** The currencies of the countries the app is made for: the euro area plus the other European markets. */
+val targetCurrencies = listOf("EUR", "CHF", "GBP", "PLN", "CZK", "HUF", "RON", "SEK", "NOK", "DKK", "ISK")
+
+/**
+ * The ISO 4217 currencies in use that this JVM or Android knows, funds and precious metals left out: the
+ * [targetCurrencies] first, then the others by code.
+ */
+val isoCurrencies: List<String> = (
+    targetCurrencies + (
+        "AED AFN ALL AMD ANG AOA ARS AUD AWG AZN BAM BBD BDT BHD BIF BMD BND BOB BRL BSD BTN BWP BYN BZD CAD CDF CLP CNY " +
+            "COP CRC CUP CVE DJF DOP DZD EGP ERN ETB FJD FKP GEL GHS GIP GMD GNF GTQ GYD HKD HNL HTG IDR ILS INR IQD " +
+            "IRR JMD JOD JPY KES KGS KHR KMF KPW KRW KWD KYD KZT LAK LBP LKR LRD LSL LYD MAD MDL MGA MKD MMK MNT MOP " +
+            "MRU MUR MVR MWK MXN MYR MZN NAD NGN NIO NPR NZD OMR PAB PEN PGK PHP PKR PYG QAR RSD RUB RWF SAR SBD SCR " +
+            "SDG SGD SHP SLE SOS SRD SSP STN SVC SYP SZL THB TJS TMT TND TOP TRY TTD TWD TZS UAH UGX USD UYU UZS VES " +
+            "VND VUV WST XAF XCD XOF XPF YER ZAR ZMW ZWG"
+        ).split(' ')
+    ).filter { code -> Currency.getAvailableCurrencies().any { it.currencyCode == code } }
+
 /** The decimals in the minor unit of [currency], an ISO 4217 code: 2 for EUR, 0 for ISK. */
 fun fractionDigits(currency: String): Int = Currency.getInstance(currency).defaultFractionDigits
 
