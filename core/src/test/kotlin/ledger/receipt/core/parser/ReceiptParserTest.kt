@@ -74,6 +74,13 @@ class ReceiptParserTest {
     }
 
     @Test
+    fun openingHoursWithAColonAreNoDate() {
+        val date = parse("Summe 5,00\nDatum 14.11.26\nMo-Fr 8-18:30 Sa 8-12:00", today = LocalDate.of(2026, 12, 11)).date
+        assertEquals(LocalDate.of(2026, 11, 14), date?.value)
+        assertEquals(Confidence.HIGH, date?.confidence)
+    }
+
+    @Test
     fun aTimeWithSecondsIsNoDate() {
         val receipt = parse("Summe 5,00\nZeit 14:11:26", today = LocalDate.of(2026, 12, 11))
         assertNull(receipt.date)
