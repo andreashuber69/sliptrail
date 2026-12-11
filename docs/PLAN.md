@@ -310,5 +310,7 @@ The repo copy of this plan is the source of truth from Phase 0 on. The coordinat
 - [x] 4.2 Parser fixes from G3 and later misreads (issue #28 fixed in PR #50; further misreads get their own fixtures)
 - [x] 4.3 Fixes from the November report check (issues #52, #53, #55, #56 fixed in PR #57; #54 is an OCR loss the parser cannot see)
 - [x] 4.4 Larger ⋮ menu buttons (owner's screenshot, 2026-12-11): both overflow buttons on Accounts are 48 dp icon buttons with a 24 dp icon
+- [x] 4.5 Date misreads from the v0.4.1 rescan: a month of 1 next to a two-digit day reads as January or November, the latest up to today, with the other as a date chip (#60); a colon for the second dot of a date (#61); #62 is an OCR loss ("11:39:39" read as "11:99:99")
+- [x] 4.6 A cash total without a total row is confirmed by an equal subtotal row, which removes "Amount: not sure" on Osteria slips
 - [ ] Later, after G4 testing of v0.4.0 (owner, 2026-12-10): pick the receipt currency from those found, with the account's currency as the default; needs a total per currency from the parser, and perhaps the other totals as chips like the dates
 - [ ] G4 passed

@@ -15,7 +15,8 @@ internal class Located<T>(val field: Field<T>, val row: Row)
  * in the future, so such a date is a deadline without a label, or a misread year. Of the rest, a
  * date next to a time or a "Datum" label wins, then the latest, since an invoice lists the days of
  * a stay or an order before its own date. A date that may have lost a digit is only a guess, unless
- * another row shows the same date plainly. So is the pick when a better placed date was dropped as
+ * another row shows the same date plainly; if it may have lost it in several ways, as "16.1.26" may be
+ * January or November, each is a date of its own. So is the pick when a better placed date was dropped as
  * future, or when every date is in the future. A year that lost its last digit stands for the
  * latest year that isn't in the future, but counts only if that is within the last twelve months,
  * and is only a guess, too. Of dates placed alike a plain one beats it, since a printed year is

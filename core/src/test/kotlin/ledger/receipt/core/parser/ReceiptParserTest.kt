@@ -31,18 +31,24 @@ class ReceiptParserTest {
     }
 
     @Test
-    fun aDayWithALeadingZeroAndAOneDigitMonthIsOnlyAGuess() {
-        // ML Kit read "07.11.26" as "07.1.26"; nobody writes a month like that next to a day like that.
-        val date = parse("Summe 5,00\n07.1.26 17:39").date
-        assertEquals(LocalDate.of(2026, 1, 7), date?.value)
-        assertEquals(Confidence.LOW, date?.confidence)
+    fun aMonthOfOneNextToATwoDigitDayMayHaveLostAOne() {
+        // ML Kit read "16.11.26" as "16.1.26"; most tills pad the month, so it more likely lost a 1 than stands for January.
+        for (text in listOf("16.1.26 17:39", "07.1.26 17:39", "16/1/2026 17:39", "16/l/2026 17:39")) {
+            val date = parse("Summe 5,00\n$text", today = LocalDate.of(2026, 12, 11)).date
+            val day = text.take(2).toInt()
+            assertEquals(LocalDate.of(2026, 11, day), date?.value, text)
+            assertEquals(Confidence.LOW, date?.confidence, text)
+            assertEquals(listOf(LocalDate.of(2026, 1, day)), date?.alternatives, text)
+        }
     }
 
     @Test
-    fun aDoubtedDateAnotherRowShowsPlainlyIsNotDoubted() {
-        val date = parse("Summe 5,00\n07.1.26 14:37\nBon 07.01.26").date
-        assertEquals(LocalDate.of(2026, 1, 7), date?.value)
-        assertEquals(Confidence.HIGH, date?.confidence)
+    fun aMonthOfOneThatCannotBeNovemberYetIsJanuary() {
+        val date = parse("Summe 5,00\n16.1.26 17:39", today = LocalDate.of(2026, 2, 1)).date
+        assertEquals(LocalDate.of(2026, 1, 16), date?.value)
+        assertEquals(emptyList(), date?.alternatives)
+        // Known limit: the warning is not needed here, since November is still to come.
+        assertEquals(Confidence.LOW, date?.confidence)
     }
 
     @Test
@@ -50,6 +56,37 @@ class ReceiptParserTest {
         val date = parse("Summe 5,00\n7.1.2026 17:39").date
         assertEquals(LocalDate.of(2026, 1, 7), date?.value)
         assertEquals(Confidence.HIGH, date?.confidence)
+    }
+
+    @Test
+    fun datesThatCouldNotHaveLostAOneAreNotDoubted() {
+        for (text in listOf("16.01.26", "16.3.26", "07.3.26", "10.12.26")) {
+            val date = parse("Summe 5,00\n$text 17:39", today = LocalDate.of(2026, 12, 11)).date
+            assertEquals(Confidence.HIGH, date?.confidence, text)
+        }
+    }
+
+    @Test
+    fun aColonForTheSecondDotOfADateIsRead() {
+        // ML Kit read "14.11.26 19:53" as "14.11:26 19:53".
+        val receipt = parse("Summe 5,00\n14.11:26 19:53", today = LocalDate.of(2026, 12, 11))
+        assertEquals(LocalDate.of(2026, 11, 14), receipt.date?.value)
+        assertEquals(Confidence.HIGH, receipt.date?.confidence)
+        assertEquals(LocalTime.of(19, 53), receipt.time?.value)
+    }
+
+    @Test
+    fun openingHoursWithAColonAreNoDate() {
+        val date = parse("Summe 5,00\nDatum 14.11.26\nMo-Fr 8-18:30 Sa 8-12:00", today = LocalDate.of(2026, 12, 11)).date
+        assertEquals(LocalDate.of(2026, 11, 14), date?.value)
+        assertEquals(Confidence.HIGH, date?.confidence)
+    }
+
+    @Test
+    fun aTimeWithSecondsIsNoDate() {
+        val receipt = parse("Summe 5,00\nZeit 14:11:26", today = LocalDate.of(2026, 12, 11))
+        assertNull(receipt.date)
+        assertEquals(LocalTime.of(14, 11, 26), receipt.time?.value)
     }
 
     @Test
@@ -77,6 +114,14 @@ class ReceiptParserTest {
         val total = parse("Brot 3,20\nKäse 4,58\nBar 10,00\nRückgeld 2,22").total
         assertEquals(BigDecimal("7.78"), total?.value)
         assertEquals(Confidence.MEDIUM, total?.confidence)
+    }
+
+    @Test
+    fun withoutATotalLabelCashThatMatchesTheSubtotalIsConfirmed() {
+        val total = parse("Subtotal 47,40\nBar CHF 47,40").total
+        assertEquals(BigDecimal("47.40"), total?.value)
+        assertEquals(Confidence.HIGH, total?.confidence)
+        assertEquals(Confidence.LOW, parse("Subtotal 47,40\nBar CHF 50,00").total?.confidence)
     }
 
     @Test
