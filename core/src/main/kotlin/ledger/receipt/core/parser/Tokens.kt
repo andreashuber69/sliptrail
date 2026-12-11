@@ -108,7 +108,8 @@ private fun findAmounts(text: String): List<Amount> = amountRegex.findAll(text).
 private const val NO_NUMBER_BEFORE = "(?<![\\p{L}\\p{N}.,/-])"
 private const val NO_NUMBER_AFTER = "(?![\\p{N}]|[.,]$D)"
 
-private val dayFirst = Regex("$NO_NUMBER_BEFORE($D{1,2})([./-]) ?($D{1,2})\\2 ?($D{4}|2[0Oo][0-9]|$D{2})$NO_NUMBER_AFTER")
+// The second separator may be read as a colon: "14.11:26" for "14.11.26".
+private val dayFirst = Regex("$NO_NUMBER_BEFORE($D{1,2})([./-]) ?($D{1,2})(?:\\2|:) ?($D{4}|2[0Oo][0-9]|$D{2})$NO_NUMBER_AFTER")
 private val yearFirst = Regex("$NO_NUMBER_BEFORE($D{4})([./-]) ?($D{1,2})\\2 ?($D{1,2})\\.?$NO_NUMBER_AFTER")
 private val monthName = Regex("$NO_NUMBER_BEFORE($D{1,2})\\.? ?(\\p{L}{3,9})\\.?[ ,-]? ?($D{4}|$D{2})(?![\\p{N}])")
 

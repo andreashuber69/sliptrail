@@ -65,6 +65,22 @@ class ReceiptParserTest {
     }
 
     @Test
+    fun aColonForTheSecondDotOfADateIsRead() {
+        // ML Kit read "14.11.26 19:53" as "14.11:26 19:53".
+        val receipt = parse("Summe 5,00\n14.11:26 19:53", today = LocalDate.of(2026, 12, 11))
+        assertEquals(LocalDate.of(2026, 11, 14), receipt.date?.value)
+        assertEquals(Confidence.HIGH, receipt.date?.confidence)
+        assertEquals(LocalTime.of(19, 53), receipt.time?.value)
+    }
+
+    @Test
+    fun aTimeWithSecondsIsNoDate() {
+        val receipt = parse("Summe 5,00\nZeit 14:11:26", today = LocalDate.of(2026, 12, 11))
+        assertNull(receipt.date)
+        assertEquals(LocalTime.of(14, 11, 26), receipt.time?.value)
+    }
+
+    @Test
     fun anAddressWithAStreetNamedLikeAMonthIsNoDate() {
         assertNull(parse("Marktweg 12, 2000 Neuchâtel\nSumme 5,00").date)
         val date = parse("Marktweg 12, 2000 Neuchâtel\nDatum 08.12.2026\nSumme 5,00").date
