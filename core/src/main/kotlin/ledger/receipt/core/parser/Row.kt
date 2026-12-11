@@ -64,8 +64,7 @@ internal class Row(val index: Int, val lines: List<OcrLine>, val colonDecimals: 
     }
 }
 
-// What may follow a whole-number amount at the end of a row: a currency sign or a tax class.
-private val rowEnd = Regex("\\s*[\\p{L}€£]{0,3}[.:*-]?\\s*")
+private val rowEnd = Regex(ROW_END)
 
 /** The units that may stand between a quantity's number and its "x" or "@". */
 internal val units = listOf("kg", "g", "l", "st", "stk", "pcs", "szt", "ks", "db")

@@ -26,6 +26,19 @@ class TokensTest {
     }
 
     @Test
+    fun readsCentsAfterASpaceThatOcrInserted() {
+        assertEquals(money("8.40"), amounts("ZW-SUMME   8. 40"))
+        assertEquals(money("8.40"), amounts("Total 8, 40 CHF"))
+        assertEquals(money("1234.50"), amounts("Total 1'234. 50 B"))
+        // Only the amount that ends the row, and only after a decimal point or comma.
+        assertEquals(emptyList(), amounts("ul. Długa 1, 00-001 Warszawa"))
+        assertEquals(emptyList(), amounts("Tisch 8. 40 Personen"))
+        assertEquals(emptyList(), amounts("Att betala 49: 50"))
+        assertEquals(emptyList(), amounts("Pos 3. 123"))
+        assertEquals(emptyList(), amounts("Menge 8 40"))
+    }
+
+    @Test
     fun readsSignsAndWholeUnitNotations() {
         assertEquals(money("-2.36"), amounts("Coupon -2,36"))
         assertEquals(money("-1.00"), amounts("Leergut 1,00-"))
