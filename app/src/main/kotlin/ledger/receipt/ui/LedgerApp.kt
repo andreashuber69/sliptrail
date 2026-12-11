@@ -52,6 +52,7 @@ fun LedgerApp(app: LedgerApplication) {
         when (route) {
             is Route.Accounts -> AccountsScreen(
                 app.accounts,
+                app.multiShot,
                 onOpen = { open(Route.Expenses(it)) },
                 onBackup = { open(Route.Backup) },
                 onSelfTest = { open(Route.SelfTest) },

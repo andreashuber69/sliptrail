@@ -1,8 +1,10 @@
 package ledger.receipt.ui
 
 import android.Manifest
+import android.content.Context
 import android.content.pm.PackageManager
 import android.net.Uri
+import android.os.SystemClock
 import android.util.Size
 import androidx.activity.compose.LocalActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -64,24 +66,29 @@ import androidx.lifecycle.LifecycleOwner
 import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicBoolean
 import kotlin.coroutines.cancellation.CancellationException
+import kotlin.coroutines.resume
 import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.suspendCancellableCoroutine
 import ledger.receipt.core.outline.Luma
 import ledger.receipt.core.outline.OutlineTracker
 import ledger.receipt.core.outline.Quad
 import ledger.receipt.core.outline.findReceipt
+import ledger.receipt.scan.MultiShot
+import ledger.receipt.scan.Shot
 
 /** The longer side of the pictures that the outline is looked for in: small, so that this keeps up with the camera. */
 private const val OUTLINE_EDGE = 160
 
 /**
- * The in-app camera: a live view with the receipt's outline drawn on it. [onImage] gets the photo that the
- * shutter took, written to a Uri from [newCapture], and the outline that was showing then (null if none),
- * which says where the receipt is to be cropped. Without the camera permission, or if the user prefers it,
- * [onAppCamera] hands over to the camera app.
+ * The in-app camera: a live view with the receipt's outline drawn on it. The shutter takes [MultiShot.count] photos,
+ * [MultiShot.intervalMillis] apart at least, and [onShots] gets them, each written to a Uri from [newCapture] with the
+ * outline that was showing as it was taken (null if none), which says where the receipt is to be cropped.
+ * Without the camera permission, or if the user prefers it, [onAppCamera] hands over to the camera app.
  */
 @Composable
-fun CameraScreen(newCapture: () -> Uri, onImage: (Uri, Quad?) -> Unit, onAppCamera: () -> Unit, onBack: () -> Unit) {
+fun CameraScreen(multiShot: MultiShot, newCapture: () -> Uri, onShots: (List<Shot>) -> Unit, onAppCamera: () -> Unit, onBack: () -> Unit) {
     val context = LocalContext.current
     var granted by remember { mutableStateOf(ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) }
     var asked by rememberSaveable { mutableStateOf(false) }
@@ -93,7 +100,7 @@ fun CameraScreen(newCapture: () -> Uri, onImage: (Uri, Quad?) -> Unit, onAppCame
         }
     }
     if (granted) {
-        LiveCamera(newCapture, onImage, onAppCamera, onBack)
+        LiveCamera(multiShot, newCapture, onShots, onAppCamera, onBack)
     } else {
         Column(Modifier.fillMaxSize().safeDrawingPadding().padding(16.dp), Arrangement.Center) {
             Text("The camera needs the camera permission. You can also use the camera app, which needs none.")
@@ -107,7 +114,7 @@ fun CameraScreen(newCapture: () -> Uri, onImage: (Uri, Quad?) -> Unit, onAppCame
 }
 
 @Composable
-private fun LiveCamera(newCapture: () -> Uri, onImage: (Uri, Quad?) -> Unit, onAppCamera: () -> Unit, onBack: () -> Unit) {
+private fun LiveCamera(multiShot: MultiShot, newCapture: () -> Uri, onShots: (List<Shot>) -> Unit, onAppCamera: () -> Unit, onBack: () -> Unit) {
     val context = LocalContext.current
     val lifecycleOwner = LocalActivity.current as LifecycleOwner
     val scope = rememberCoroutineScope()
@@ -117,7 +124,9 @@ private fun LiveCamera(newCapture: () -> Uri, onImage: (Uri, Quad?) -> Unit, onA
     // The outline changes with every frame, but what it says only when it appears or goes.
     val outlined by remember { derivedStateOf { outline != null } }
     var aspect by remember { mutableFloatStateOf(3f / 4f) }
-    var working by remember { mutableStateOf(false) }
+    // What the shutter is doing while the photos are taken, which is the whole time that this is not null.
+    var status by remember { mutableStateOf<String?>(null) }
+    val working = status != null
     val visible = remember { AtomicBoolean(true) }
     val executor = remember { Executors.newSingleThreadExecutor() }
     // The photo is 4:3 and at most 4096 pixels wide, which is what the scan keeps anyway; the preview and the frames that the outline is found in are 4:3 too, so that all three show the same view.
@@ -164,33 +173,37 @@ private fun LiveCamera(newCapture: () -> Uri, onImage: (Uri, Quad?) -> Unit, onA
     }
 
     fun shoot() {
-        working = true
-        val target = newCapture()
-        val shown = outline
-        val out = context.contentResolver.openOutputStream(target)
-        if (out == null) {
-            working = false
-            scope.launch { snackbar.showSnackbar("Cannot take the photo") }
-            return
+        val count = multiShot.count
+        val interval = multiShot.intervalMillis
+        status = if (count == 1) "Taking the photo" else "Hold still: photo 1 of $count"
+        scope.launch {
+            val shots = mutableListOf<Shot>()
+            try {
+                var started = 0L
+                for (n in 1..count) {
+                    if (n > 1) delay(started + interval - SystemClock.elapsedRealtime())
+                    // The user left the camera: nobody wants the photos any more.
+                    if (!visible.get()) return@launch
+                    if (n > 1) status = "Hold still: photo $n of $count"
+                    started = SystemClock.elapsedRealtime()
+                    val target = newCapture()
+                    val shown = outline
+                    // A photo that fails ends the series, with those taken so far.
+                    if (!photo.capture(context, target)) break
+                    shots += Shot(target, shown)
+                }
+                if (shots.isEmpty()) {
+                    status = null
+                    snackbar.showSnackbar("Cannot take the photo")
+                } else {
+                    val taken = shots.toList()
+                    shots.clear()
+                    onShots(taken)
+                }
+            } finally {
+                for (shot in shots) context.contentResolver.delete(shot.image, null, null)
+            }
         }
-        photo.takePicture(
-            ImageCapture.OutputFileOptions.Builder(out).build(),
-            ContextCompat.getMainExecutor(context),
-            object : ImageCapture.OnImageSavedCallback {
-                override fun onImageSaved(results: ImageCapture.OutputFileResults) {
-                    out.close()
-                    // The user left the camera before the photo was saved: nobody wants it any more.
-                    if (visible.get()) onImage(target, shown) else context.contentResolver.delete(target, null, null)
-                }
-
-                override fun onError(exception: ImageCaptureException) {
-                    out.close()
-                    context.contentResolver.delete(target, null, null)
-                    working = false
-                    scope.launch { snackbar.showSnackbar("Cannot take the photo") }
-                }
-            },
-        )
     }
 
     Box(Modifier.fillMaxSize().background(Color.Black).safeDrawingPadding()) {
@@ -211,7 +224,7 @@ private fun LiveCamera(newCapture: () -> Uri, onImage: (Uri, Quad?) -> Unit, onA
             }
         }
         Text(
-            if (outlined) "The photo will be cropped to the outline" else "No outline: the whole photo is kept. A receipt on a darker surface works best.",
+            status ?: if (outlined) "The photo will be cropped to the outline" else "No outline: the whole photo is kept. A receipt on a darker surface works best.",
             Modifier.align(Alignment.TopCenter).padding(16.dp),
             color = Color.White,
         )
@@ -231,3 +244,30 @@ private fun selector(width: Int, height: Int, fallback: Int) = ResolutionSelecto
     .setAspectRatioStrategy(AspectRatioStrategy.RATIO_4_3_FALLBACK_AUTO_STRATEGY)
     .setResolutionStrategy(ResolutionStrategy(Size(width, height), fallback))
     .build()
+
+/** Takes a photo into [target]; false, with nothing left at [target], if that failed. */
+private suspend fun ImageCapture.capture(context: Context, target: Uri): Boolean = suspendCancellableCoroutine { done ->
+    val resolver = context.contentResolver
+    val out = resolver.openOutputStream(target)
+    if (out == null) {
+        done.resume(false)
+    } else {
+        takePicture(
+            ImageCapture.OutputFileOptions.Builder(out).build(),
+            ContextCompat.getMainExecutor(context),
+            object : ImageCapture.OnImageSavedCallback {
+                override fun onImageSaved(results: ImageCapture.OutputFileResults) {
+                    out.close()
+                    // The user left the camera before the photo was saved: nobody wants it any more.
+                    if (done.isActive) done.resume(true) else resolver.delete(target, null, null)
+                }
+
+                override fun onError(exception: ImageCaptureException) {
+                    out.close()
+                    resolver.delete(target, null, null)
+                    if (done.isActive) done.resume(false)
+                }
+            },
+        )
+    }
+}
