@@ -4,6 +4,7 @@ import android.content.ClipData
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -216,7 +217,7 @@ internal fun ExpenseForm(
             checks[Part.AMOUNT]?.let { Check("Amount: $it") }
             checks[Part.CURRENCY]?.let { Check("Currency: $it") }
             Text("Share of the receipt that counts", style = MaterialTheme.typography.bodySmall)
-            Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 for (preset in listOf(Share.ALL) + Share.PRESETS) {
                     FilterChip(
                         selected = !customShare && share == preset,
