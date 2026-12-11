@@ -47,6 +47,8 @@ class ReceiptParserTest {
         val date = parse("Summe 5,00\n16.1.26 17:39", today = LocalDate.of(2026, 2, 1)).date
         assertEquals(LocalDate.of(2026, 1, 16), date?.value)
         assertEquals(emptyList(), date?.alternatives)
+        // Known limit: the warning is not needed here, since November is still to come.
+        assertEquals(Confidence.LOW, date?.confidence)
     }
 
     @Test
