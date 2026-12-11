@@ -59,7 +59,7 @@ fun AccountsScreen(repository: AccountRepository, onOpen: (Long) -> Unit, onBack
                 actions = {
                     TextButton(onClick = onBackup) { Text("Backup") }
                     Box {
-                        TextButton(onClick = { helperInstalled = isOcrHelperInstalled(context); menu = true }) { Text("⋮") }
+                        OverflowButton("More options") { helperInstalled = isOcrHelperInstalled(context); menu = true }
                         DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
                             DropdownMenuItem(text = { Text("OCR self-test") }, onClick = { menu = false; onSelfTest() })
                             if (helperInstalled) {
@@ -146,7 +146,7 @@ private fun AccountRow(account: Account, onOpen: () -> Unit, onRename: () -> Uni
         supportingContent = { Text(account.currency) },
         trailingContent = {
             Box {
-                TextButton(onClick = { menu = true }) { Text("⋮") }
+                OverflowButton("Options for ${account.name}") { menu = true }
                 DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
                     DropdownMenuItem(text = { Text("Rename") }, onClick = { menu = false; onRename() })
                     DropdownMenuItem(text = { Text("Delete") }, onClick = { menu = false; onDelete() })
