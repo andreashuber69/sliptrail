@@ -11,7 +11,7 @@ class Entered(val date: LocalDate?, val time: LocalTime?, val total: String?, va
 
 /**
  * A report of a receipt that was misread, to paste into an issue: what the parser makes of [lines] now, set against
- * what the user [entered], and the lines with names and long numbers masked (see [maskText]), which become a fixture.
+ * what the user [entered], and the lines with names, long numbers and IBANs masked (see [maskText]), which become a fixture.
  * [app] names the app's version.
  */
 fun misreadReport(lines: List<OcrLine>, entered: Entered, app: String): String {
@@ -28,7 +28,7 @@ fun misreadReport(lines: List<OcrLine>, entered: Entered, app: String): String {
     }
 
     return listOf(
-        "App $app. Letters of names are masked as x, numbers of $LONG_NUMBER or more digits as *.",
+        "App $app. Letters of names are masked as x, numbers of $LONG_NUMBER or more digits and IBANs as *.",
         "",
         "| | Parser read | Entered | Confidence | Why |",
         "| --- | --- | --- | --- | --- |",
