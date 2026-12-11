@@ -167,6 +167,19 @@ class TokensTest {
     }
 
     @Test
+    fun readsATimeWhoseLastDigitOcrReadAsALookalike() {
+        assertEquals(listOf(LocalTime.of(20, 26)), times("20:2b"))
+        assertEquals(listOf(LocalTime.of(19, 37)), times("17/11/2026 19:3/-R"))
+        assertEquals("the last digit of the time may be misread", tokenize("20:2b").times.single().doubt)
+        assertEquals(null, tokenize("20:26").times.single().doubt)
+        // A fraction, a letter that follows the digits, or a minute that can't exist is no time.
+        assertEquals(emptyList(), times("Mehl 1:3/4"))
+        assertEquals(emptyList(), times("Kasse 1:2bis"))
+        assertEquals(emptyList(), times("Gang 12:6/"))
+        assertEquals(listOf(LocalTime.of(12, 30)), times("Ticket 12:30/31"))
+    }
+
+    @Test
     fun leavesOpeningHoursOutOfTheAmounts() {
         assertEquals(emptyList(), tokenize("Mo-Fr 08:00-18:00   Sa 0-24:00").amounts)
         // Not hours: a discount of 10:00 and a price of 39:50.

@@ -51,12 +51,13 @@ private fun <T> Located<T>.reasoned(confidence: Confidence, reason: String) =
 
 /**
  * Finds the purchase time: one on the date's row wins, then one labelled "Zeit" or the like, then
- * the earliest. Opening hours and times on total rows, such as Swedish "12:50" prices, don't count.
+ * the earliest. Opening hours and times on total rows, such as Swedish "12:50" prices, don't count. A time
+ * whose last digit ML Kit read as a b or a slash is only a guess.
  */
 internal fun findTime(rows: List<Row>, date: Located<LocalDate>?): Field<LocalTime>? {
     val candidates = rows.filter { it.normalized !in openingHours && it.totalStrength == 0 }.flatMap { row ->
         val score = (if (row == date?.row) 2 else 0) + (if (row.normalized in timeLabel) 1 else 0)
-        row.tokens.times.map { Scored(it.value, row, score) }
+        row.tokens.times.map { Scored(it.value, row, score, it.doubt) }
     }
     return pick(candidates, compareByDescending<Scored<LocalTime>> { it.score }.thenBy { it.value }, "time", "earliest")?.field
 }

@@ -47,11 +47,16 @@ internal fun tokenize(text: String, timesAsAmounts: Boolean = false): Tokens {
 /** A digit, or a character ML Kit reads in a digit's place: O and o for 0, I, l and | for 1. */
 private const val D = "[0-9OoIl|]"
 
+/** Characters that ML Kit reads for the last digit of a time, as "20:2b" for 20:26 and "19:3/" for 19:37. */
+private const val LOOKALIKES = "b/"
+
 private fun fixDigits(s: String) = buildString(s.length) {
     for (c in s) append(
         when (c) {
             'O', 'o' -> '0'
             'I', 'l', '|' -> '1'
+            'b' -> '6'
+            '/' -> '7'
             else -> c
         },
     )
@@ -111,6 +116,7 @@ private val monthFirst = Regex("$NO_NUMBER_BEFORE(\\p{L}{3,9})\\.? ?($D{1,2})(?:
 
 private const val LEADING_ZERO = "a digit may be missing: the date's day has a leading zero, its month doesn't"
 internal const val CUT_OFF = "the year may be cut off"
+private const val LOOKALIKE_DIGIT = "the last digit of the time may be misread"
 
 private fun findDates(text: String): List<Found<LocalDate>> {
     fun Regex.dates(day: Int, month: Int, year: Int, monthOf: (String) -> Int? = ::number) = findAll(text).mapNotNull {
@@ -179,7 +185,7 @@ private val months = mapOf(
 // Not part of an opening-hours range such as "8:00-20:00".
 private val timeRegex = Regex(
     "(?<![\\p{L}\\p{N}.,:])(?<![0-9][:h.][0-9]{2} ?[-–] ?)" +
-        "($D{1,2})[:h]($D{2})(?::($D{2}))?(?: ?([AaPp])\\.?[Mm]\\.?(?!\\p{L}))?" +
+        "($D{1,2})[:h]($D{2}|$D[$LOOKALIKES](?!\\p{L}))(?::($D{2}))?(?: ?([AaPp])\\.?[Mm]\\.?(?!\\p{L}))?" +
         "(?![\\p{N}]| ?[-–] ?$D{1,2}[:h.]$D{2})",
 )
 
@@ -187,7 +193,8 @@ private val timeRegex = Regex(
 private val dotTime = Regex("^,? +($D{1,2})\\.($D{2})(?:\\.($D{2}))?$NO_NUMBER_AFTER")
 
 private fun findTimes(text: String) = timeRegex.findAll(text).mapNotNull { m ->
-    time(m, m.groupValues[1], m.groupValues[2], m.groupValues[3], m.groupValues[4])?.let { Found(it, m.range) }
+    val doubt = LOOKALIKE_DIGIT.takeIf { m.groupValues[2].last() in LOOKALIKES }
+    time(m, m.groupValues[1], m.groupValues[2], m.groupValues[3], m.groupValues[4])?.let { Found(it, m.range, doubt) }
 }.toList()
 
 private fun dotTimeAfter(text: String, start: Int): Found<LocalTime>? {
