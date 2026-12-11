@@ -44,6 +44,7 @@ import ledger.receipt.data.AccountRepository
 import ledger.receipt.data.Expense
 import ledger.receipt.data.ExpenseRepository
 import ledger.receipt.scan.ReceiptScanner
+import ledger.receipt.scan.Shot
 
 /**
  * The expenses of one account, newest first, under a heading for each month. Adding one starts from a
@@ -73,7 +74,7 @@ fun ExpenseListScreen(
         scope.launch {
             importing = true
             try {
-                onReview(scanner.import(image, outline))
+                onReview(scanner.import(listOf(Shot(image, outline))))
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
