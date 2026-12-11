@@ -1,0 +1,35 @@
+# Switzerland, supermarket: the printer's wide spacing made ML Kit read the sum 8.40 as "8. 40", with a
+# space after the decimal point, on the subtotal row and on the card row. No row is labelled as the total,
+# so the card payment (labelled "EFT-POS", restored here, the report masked it) gives the total. The
+# currency is guessed from VAT numbers and tax words. From misread report #52.
+today: 2026-12-10
+date: 2026-11-01 HIGH
+time: 10:50 HIGH
+total: 8.40 MEDIUM
+currency: CHF LOW
+---
+713 404 1777 509 -0.66841614|Xxxxxx 's Xxxxxxxxx
+766 522 1719 635 -0.5710029|Xxxxxxx Xxxxxxxx
+787 638 1662 780 -0.74848396|8606 Xxxxxxxxxx
+703 790 1728 918 -0.6126102|Xxx.043 466 95 78
+516 918 1976 1064 -1.5096725|XXX.xxxxxxx-xxxxxxxxx. xx
+636 1071 1842 1210 -1.1057258|CHE-138.573. 925 MWST
+333 1422 745 1549 -1.2429367|#323865
+352 1538 1412 1711 -1.2023599|04 Xxxxx xx Xxxxxxx
+935 1404 1541 1536 -1.2429368|01/11/2026
+873 1879 1606 2009 -1.066535|XXXXX*
+348 2029 739 2174 0.0|1x 5.20
+350 2176 1111 2331 -0.8348871|Xxxxxxxx 2.6%
+341 2335 732 2480 0.0|1x 3.20
+323 2495 1109 2613 0.0|Xxxxxxxx 2.6%
+323 2641 792 2764 -0.5333713|ZW-SUMME
+378 3380 854 3517 0.0|XXXXXX 20
+339 3537 747 3647 1.1198361|EFT-POS
+329 2936 1044 3058 0.58058095|B= MWST 2.6%
+1746 1391 2046 1510 -1.6233321|10:50
+1803 1537 2171 1658 -0.7294893|000000
+1544 2941 1788 3055 0.0|0.20
+1800 2020 2169 2145 -0.9388452|5.20 B
+1825 2312 2166 2457 0.0|3.20 B
+1800 2639 2043 2755 0.0|8. 40
+1627 3529 2010 3681 0.0|8. 40
