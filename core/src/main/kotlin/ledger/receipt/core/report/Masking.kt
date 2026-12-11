@@ -17,6 +17,16 @@ private val letters = Regex("[\\p{L}\\p{M}]+")
 // A VAT ID or the like: "DE123456789", "GB 123 4567 89", "CHE-123.456.789", or masked "GB *** **** **".
 private val numberFollows = Regex("[ -]?[0-9*]")
 
+/** A digit, or a character ML Kit reads in a digit's place, as the parser takes them. */
+private const val DIGIT = "[0-9OoIl|]"
+
+/**
+ * An IBAN as printed: country code, two check digits, then the account in groups, as in "CH93 0076 2011 6238 5295 7", and
+ * "GB29 NWBK 6016 1331 9268 19" for a bank code of letters. OCR may split the groups elsewhere. A date or amount right
+ * behind it ("... 5295 7 07.12.2026", "... 5295 7 12.50") is not part of it.
+ */
+private val iban = Regex("(?<![\\p{L}\\p{N}])\\p{Lu}{2} ?$DIGIT{2}(?: ?\\p{Lu}{4})?(?: ?$DIGIT){10,30}(?![\\p{L}\\p{N}]|[.,:/-]$DIGIT)")
+
 /** The words that the parser looks for. A phrase's words may run together ("zuzahlen"), so the whole phrase counts too. */
 private val known: Set<String> = (keywordWords + currencyWords + units).flatMapTo(mutableSetOf()) { phrase ->
     phrase.split(' ') + phrase.replace(" ", "")
@@ -28,9 +38,10 @@ internal fun maskLines(lines: List<OcrLine>) = lines.map { it.copy(text = maskTe
 /**
  * Hides what could identify the shop or the customer while the parser still reads the receipt the same way.
  * Letters of any word the parser doesn't look for become x (X for capitals), and runs of [LONG_NUMBER] or
- * more digits become *, which keeps the text's length. Single letters, dates, times and amounts stay.
+ * more digits and whole IBANs become * (spaces stay), which keeps the text's length. Single letters, dates,
+ * times and amounts stay.
  *
- * Grouped numbers such as "030 12 34 56" stay, and so does a word that the parser looks for, such as
+ * Other grouped numbers such as "030 12 34 56" stay, and so does a word that the parser looks for, such as
  * a shop called "Total".
  */
 internal fun maskText(text: String): String {
@@ -48,6 +59,9 @@ internal fun maskText(text: String): String {
         // Letters inside an amount may be OCR's stand-ins for digits: "1.OO", "l0,50".
         if (word.value.length == 1 || prefix || normalize(word.value) in known || word.value in otherCodes || word.range.touches(dateTimes + amounts)) continue
         word.range.forEach { masked[it] = hide(text[it]) }
+    }
+    for (account in iban.findAll(text)) {
+        account.range.filter { text[it] != ' ' && dateTimes.none { range -> it in range } }.forEach { masked[it] = '*' }
     }
     return masked.toString()
 }
