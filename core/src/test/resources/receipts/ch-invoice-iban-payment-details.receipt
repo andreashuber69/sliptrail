@@ -1,0 +1,19 @@
+# Switzerland, service invoice with the payment details: the account's IBAN is a row of digit groups that
+# the parser takes for small amounts, and the misread report hides it. Synthetic.
+date: 2026-12-09 HIGH
+time: -
+total: 1210.50 MEDIUM
+currency: CHF HIGH
+---
+     MUSTER SERVICE AG
+   Beispielweg 1, 8000 Zuerich
+
+Rechnung Nr 2026-1187
+Datum 09.12.2026
+Wartung Heizung        1 120.00
+MWST 8.1%                 90.50
+Total CHF               1 210.50
+
+Zahlbar an Muster Service AG
+IBAN CH93 0076 2011 6238 5295 7
+Zahlbar innert 30 Tagen
