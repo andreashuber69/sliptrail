@@ -12,9 +12,9 @@ class Entered(val date: LocalDate?, val time: LocalTime?, val total: String?, va
 /**
  * A report of a receipt that was misread, to paste into an issue: what the parser makes of [lines] now, set against
  * what the user [entered], and the lines with names, long numbers and IBANs masked (see [maskText]), which become a fixture.
- * [app] names the app's version.
+ * [app] names the app's version. [shotLog] is the multi-shot log (see [shotLogLine]), which holds nothing from the receipt.
  */
-fun misreadReport(lines: List<OcrLine>, entered: Entered, app: String): String {
+fun misreadReport(lines: List<OcrLine>, entered: Entered, app: String, shotLog: List<String> = emptyList()): String {
     val parsed = parseReceipt(lines)
     val masked = OcrLine.format(maskLines(lines))
     // A fence longer than any run of backticks in the text, so that the text can't end it.
@@ -43,5 +43,14 @@ fun misreadReport(lines: List<OcrLine>, entered: Entered, app: String): String {
         masked,
         fence,
         "",
+    ).plus(
+        if (shotLog.isEmpty()) emptyList() else listOf(
+            "Multi-shot scans, oldest first. Scores are HIGH fields/missing fields; a part that differed shows how many shots read what the kept shot read:",
+            "",
+            "```text",
+            shotLog.joinToString("\n"),
+            "```",
+            "",
+        ),
     ).joinToString("\n")
 }
