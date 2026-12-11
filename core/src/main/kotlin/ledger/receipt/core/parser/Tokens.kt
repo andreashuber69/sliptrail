@@ -50,13 +50,14 @@ private const val D = "[0-9OoIl|]"
 /** Characters that ML Kit reads for the last digit of a time, as "20:2b" for 20:26 and "19:3/" for 19:37. */
 private const val LOOKALIKES = "b/"
 
+/** The digits that [LOOKALIKES] stand for, in the same order. */
+private const val LOOKALIKE_DIGITS = "67"
+
 private fun fixDigits(s: String) = buildString(s.length) {
     for (c in s) append(
         when (c) {
             'O', 'o' -> '0'
             'I', 'l', '|' -> '1'
-            'b' -> '6'
-            '/' -> '7'
             else -> c
         },
     )
@@ -193,8 +194,10 @@ private val timeRegex = Regex(
 private val dotTime = Regex("^,? +($D{1,2})\\.($D{2})(?:\\.($D{2}))?$NO_NUMBER_AFTER")
 
 private fun findTimes(text: String) = timeRegex.findAll(text).mapNotNull { m ->
-    val doubt = LOOKALIKE_DIGIT.takeIf { m.groupValues[2].last() in LOOKALIKES }
-    time(m, m.groupValues[1], m.groupValues[2], m.groupValues[3], m.groupValues[4])?.let { Found(it, m.range, doubt) }
+    val lookalike = LOOKALIKES.indexOf(m.groupValues[2].last())
+    val minute = if (lookalike < 0) m.groupValues[2] else m.groupValues[2].dropLast(1) + LOOKALIKE_DIGITS[lookalike]
+    val doubt = LOOKALIKE_DIGIT.takeIf { lookalike >= 0 }
+    time(m, m.groupValues[1], minute, m.groupValues[3], m.groupValues[4])?.let { Found(it, m.range, doubt) }
 }.toList()
 
 private fun dotTimeAfter(text: String, start: Int): Found<LocalTime>? {
