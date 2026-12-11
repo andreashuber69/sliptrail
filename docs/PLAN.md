@@ -170,6 +170,7 @@ Only G0 can change the plan's shape: if ML Kit won't run isolated, package 0.3 a
 | 3.x | Hardening round: triage new issues, fix, release | Sonnet, Extra | A round ends with no new misreads from you |
 | 4.1 | Receipt share: each expense has a share of its receipt, 1/1 by default, presets 1/2, 1/3, 2/3, 1/4, 3/4 and a custom fraction (numerator and denominator, not a float); the PDF report counts only the share in the totals, shows the full receipt total next to it and still includes the photo; the database schema changes without a migration (the owner agreed that old data is dropped) and the backup format carries the share and refuses older backups | Sonnet, Extra; Opus reviews the schema and backup | A share of 1/3 on a receipt shows in the list and the report total counts a third of it; a backup round trip keeps the share |
 | 4.2 | Parser fixes from G3 and later misreads, starting with issue #28 (Wise transfer confirmation: the largest amount rule did not apply, and the receipt currency should be pickable from the currencies found) | Sonnet, Extra; Opus reviews the parser diff | Every issue has a passing fixture |
+| 4.3 | Fixes from the November report check: a decimal read with a space ("8. 40") and EFT-POS as a card word (#52), a time whose last digit OCR read as a letter or slash (#55, #56), and the full-page PDF rule firing on ordinary till slips, threshold from 9 pt to 6.5 pt (#53); #54 (a leading 1 lost by OCR in the date and time) is checked for what the text can still tell | Sonnet, Extra; Opus reviews the parser diff | Every issue with a fixture passes and all earlier fixtures read as before; a November report has one page per two slips again, and the A4 bills still get their own page |
 
 - G0 passes: the app stays one APK. ML Kit fails in the isolated process: package 0.3, then G0 again.
 - Gate results arrive as PR comments and issues; each phase's coordinator reads them before anything else.
@@ -307,5 +308,6 @@ The repo copy of this plan is the source of truth from Phase 0 on. The coordinat
 
 - [x] 4.1 Receipt share
 - [x] 4.2 Parser fixes from G3 and later misreads (issue #28 fixed in PR #50; further misreads get their own fixtures)
+- [ ] 4.3 Fixes from the November report check (issues #52, #53, #55, #56; #54 reported)
 - [ ] Later, after G4 testing of v0.4.0 (owner, 2026-12-10): pick the receipt currency from those found, with the account's currency as the default; needs a total per currency from the parser, and perhaps the other totals as chips like the dates
 - [ ] G4 passed
