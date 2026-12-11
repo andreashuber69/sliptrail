@@ -31,18 +31,22 @@ class ReceiptParserTest {
     }
 
     @Test
-    fun aDayWithALeadingZeroAndAOneDigitMonthIsOnlyAGuess() {
-        // ML Kit read "07.11.26" as "07.1.26"; nobody writes a month like that next to a day like that.
-        val date = parse("Summe 5,00\n07.1.26 17:39").date
-        assertEquals(LocalDate.of(2026, 1, 7), date?.value)
-        assertEquals(Confidence.LOW, date?.confidence)
+    fun aMonthOfOneNextToATwoDigitDayMayHaveLostAOne() {
+        // ML Kit read "16.11.26" as "16.1.26"; no format writes a day with two digits and a month with one.
+        for (text in listOf("16.1.26 17:39", "07.1.26 17:39", "16/1/2026 17:39", "16/l/2026 17:39")) {
+            val date = parse("Summe 5,00\n$text", today = LocalDate.of(2026, 12, 11)).date
+            val day = text.take(2).toInt()
+            assertEquals(LocalDate.of(2026, 11, day), date?.value, text)
+            assertEquals(Confidence.LOW, date?.confidence, text)
+            assertEquals(listOf(LocalDate.of(2026, 1, day)), date?.alternatives, text)
+        }
     }
 
     @Test
-    fun aDoubtedDateAnotherRowShowsPlainlyIsNotDoubted() {
-        val date = parse("Summe 5,00\n07.1.26 14:37\nBon 07.01.26").date
-        assertEquals(LocalDate.of(2026, 1, 7), date?.value)
-        assertEquals(Confidence.HIGH, date?.confidence)
+    fun aMonthOfOneThatCannotBeNovemberYetIsJanuary() {
+        val date = parse("Summe 5,00\n16.1.26 17:39", today = LocalDate.of(2026, 2, 1)).date
+        assertEquals(LocalDate.of(2026, 1, 16), date?.value)
+        assertEquals(emptyList(), date?.alternatives)
     }
 
     @Test
@@ -50,6 +54,14 @@ class ReceiptParserTest {
         val date = parse("Summe 5,00\n7.1.2026 17:39").date
         assertEquals(LocalDate.of(2026, 1, 7), date?.value)
         assertEquals(Confidence.HIGH, date?.confidence)
+    }
+
+    @Test
+    fun datesThatCouldNotHaveLostAOneAreNotDoubted() {
+        for (text in listOf("16.01.26", "16.3.26", "07.3.26", "10.12.26")) {
+            val date = parse("Summe 5,00\n$text 17:39", today = LocalDate.of(2026, 12, 11)).date
+            assertEquals(Confidence.HIGH, date?.confidence, text)
+        }
     }
 
     @Test

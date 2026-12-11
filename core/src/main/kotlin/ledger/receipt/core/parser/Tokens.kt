@@ -115,19 +115,20 @@ private val monthName = Regex("$NO_NUMBER_BEFORE($D{1,2})\\.? ?(\\p{L}{3,9})\\.?
 // "December 09, 2026", as English receipts and confirmations write it; the year has four digits, since "Dec 12 26" is not a date.
 private val monthFirst = Regex("$NO_NUMBER_BEFORE(\\p{L}{3,9})\\.? ?($D{1,2})(?:st|nd|rd|th)?,? ?($D{4})(?![\\p{N}])")
 
-private const val LEADING_ZERO = "a digit may be missing: the date's day has a leading zero, its month doesn't"
+private const val LOST_ONE = "the month may be 11: a digit may be missing"
 internal const val CUT_OFF = "the year may be cut off"
 private const val LOOKALIKE_DIGIT = "the last digit of the time may be misread"
 
 private fun findDates(text: String): List<Found<LocalDate>> {
-    fun Regex.dates(day: Int, month: Int, year: Int, monthOf: (String) -> Int? = ::number) = findAll(text).mapNotNull {
+    fun Regex.dates(day: Int, month: Int, year: Int, monthOf: (String) -> Int? = ::number) = findAll(text).flatMap {
         val (d, m, y) = listOf(day, month, year).map { group -> it.groupValues[group] }
         val monthNumber = monthOf(m)
-        if (!plausible(d + y) || monthNumber == null) return@mapNotNull null
-        if (y.length == 3) return@mapNotNull cutOffYear(number(d), monthNumber, number(y), it.range)
-        // "07.1.26" is probably "07.11.26": no format writes the day with a leading zero but the month without.
-        val doubt = LEADING_ZERO.takeIf { d.length == 2 && number(d) < 10 && m.length == 1 }
-        date(number(d), monthNumber, number(y))?.let { date -> Found(date, it.range, doubt) }
+        if (!plausible(d + y) || monthNumber == null) return@flatMap emptyList()
+        if (y.length == 3) return@flatMap listOfNotNull(cutOffYear(number(d), monthNumber, number(y), it.range))
+        // "16.1.26" is probably "16.11.26", with a 1 lost: no format writes the day with two digits and the month with one.
+        val months = if (d.length == 2 && m.length == 1 && monthNumber == 1) listOf(1, 11) else listOf(monthNumber)
+        val dates = months.mapNotNull { month -> date(number(d), month, number(y)) }
+        dates.map { date -> Found(date, it.range, LOST_ONE.takeIf { dates.size > 1 }) }
     }
 
     return listOf(
