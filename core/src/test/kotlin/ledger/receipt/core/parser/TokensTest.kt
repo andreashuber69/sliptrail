@@ -153,8 +153,8 @@ class TokensTest {
     fun aOneGluedToAFourDigitYearIsNotPartOfTheDate() {
         assertEquals(listOf(LocalDate.of(2026, 12, 7)), dates("07.12.20261 18:05"))
         assertEquals(listOf(LocalTime.of(18, 5)), times("07.12.20261 18:05"))
-        // Only a 1, only after a four-digit year: "4.12.101" is no date.
-        for (text in listOf("07.12.20262 18:05", "07.12.20267", "07.12.261 18:05", "4.12.101")) {
+        // Only a 1, only after a four-digit year, only before a time: "4.12.101" and an ID such as "Art 12-03-20241" are no dates.
+        for (text in listOf("07.12.20262 18:05", "07.12.20267", "07.12.261 18:05", "4.12.101", "07.12.20261", "Art 12-03-20241")) {
             assertEquals(emptyList(), dates(text), text)
         }
     }

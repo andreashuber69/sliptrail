@@ -113,7 +113,7 @@ private const val NO_NUMBER_AFTER = "(?![\\p{N}]|[.,]$D)"
 // A bar between date and time may be read as a 1 glued to a four-digit year: "07.12.20261 18:05".
 private val dayFirst = Regex(
     "$NO_NUMBER_BEFORE($D{1,2})([./-]) ?($D{1,2})(?:\\2|(?<=\\. ?$D{1,2}):) ?($D{4}|2[0Oo][0-9]|$D{2})" +
-        "(?:(?<=2[0Oo]$D{2})1)?$NO_NUMBER_AFTER",
+        "(?:(?<=2[0Oo]$D{2})1(?= ?$D{1,2}[:h]$D{2}))?$NO_NUMBER_AFTER",
 )
 private val yearFirst = Regex("$NO_NUMBER_BEFORE($D{4})([./-]) ?($D{1,2})\\2 ?($D{1,2})\\.?$NO_NUMBER_AFTER")
 private val monthName = Regex("$NO_NUMBER_BEFORE($D{1,2})\\.? ?(\\p{L}{3,9})\\.?[ ,-]? ?($D{4}|$D{2})(?![\\p{N}])")
