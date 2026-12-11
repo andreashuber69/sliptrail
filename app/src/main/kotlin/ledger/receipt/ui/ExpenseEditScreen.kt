@@ -45,6 +45,7 @@ import java.math.BigDecimal
 import java.time.LocalDate
 import java.time.LocalTime
 import kotlinx.coroutines.launch
+import ledger.receipt.LedgerApplication
 import ledger.receipt.core.Share
 import ledger.receipt.core.convertMinor
 import ledger.receipt.core.formatMoney
@@ -272,7 +273,12 @@ internal fun ExpenseForm(
     }
     if (reporting && ocrText != null) {
         val report = remember(ocrText, date, time, minor, currency) {
-            misreadReport(OcrLine.parse(ocrText), Entered(date, time, minor?.let { amountText(it, currency) }, currency), appVersion(context))
+            misreadReport(
+                OcrLine.parse(ocrText),
+                Entered(date, time, minor?.let { amountText(it, currency) }, currency),
+                appVersion(context),
+                (context.applicationContext as LedgerApplication).multiShot.lines(),
+            )
         }
         MisreadReportDialog(
             report,
