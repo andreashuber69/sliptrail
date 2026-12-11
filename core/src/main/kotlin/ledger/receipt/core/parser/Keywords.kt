@@ -112,7 +112,7 @@ internal val card = Keywords(
     "carte bancaire", "cb", "carta", "bancomat", "pagobancomat", "pagamento elettronico", "elettronico", "tarjeta",
     "pin", "pinnen", "pinbetaling", "debit", "credit", "kort", "bankkort", "dankort", "betalkort", "kortbetalning",
     "karta", "kartou", "kartya", "bankkartya", "kortti", "pankkikortti", "kaart", "bankkaart", "bancontact", "kartica",
-    "amex", "contactless", "twint", "multibanco", "blik", "greidslukort", "kreditkort", "debetkort", "karti", "kartes",
+    "amex", "contactless", "eft pos", "twint", "multibanco", "blik", "greidslukort", "kreditkort", "debetkort", "karti", "kartes",
     "korti", "bankomat",
 )
 

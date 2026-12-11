@@ -47,6 +47,12 @@ internal fun tokenize(text: String, timesAsAmounts: Boolean = false): Tokens {
 /** A digit, or a character ML Kit reads in a digit's place: O and o for 0, I, l and | for 1. */
 private const val D = "[0-9OoIl|]"
 
+/** Characters that ML Kit reads for the last digit of a time, as "20:2b" for 20:26 and "19:3/" for 19:37. */
+private const val LOOKALIKES = "b/"
+
+/** The digits that [LOOKALIKES] stand for, in the same order. */
+private const val LOOKALIKE_DIGITS = "67"
+
 private fun fixDigits(s: String) = buildString(s.length) {
     for (c in s) append(
         when (c) {
@@ -69,12 +75,16 @@ private fun plausible(s: String): Boolean {
 private const val SIGN_BEFORE = "EUR|CHF|GBP|PLN|CZK|HUF|RON|SEK|NOK|DKK|ISK|[Kk][Rr]\\.?|S?Fr\\.?"
 private const val SIGN_AFTER = "zł|zl|kr|kč|kc|lei|eur|fr|ft"
 
-// Not part of a longer number such as "23:31:02" or "1.2.3".
+/** What may follow the last amount of a row: a currency sign or a tax class. */
+internal const val ROW_END = "\\s*[\\p{L}€£]{0,3}[.:*-]?\\s*"
+
+// Not part of a longer number such as "23:31:02" or "1.2.3". Cents after a space, as in "8. 40", only end a row,
+// not an address such as "Długa 1, 00-001 Warszawa".
 private val amountRegex = Regex(
     "(?:(?<![\\p{L}\\p{N}|.,'’:])|(?<=(?<!\\p{L})(?:$SIGN_BEFORE)))" +
         "(-\\s?)?" + // 1: leading minus
         "($D{1,3}(?:[.,'’ ]$D{3})+|$D+)" + // 2: whole part, maybe grouped
-        "(?:([.,:])($D{2})|([.,:])(?:--?|–))?" + // 3: decimal mark, 4: cents, 5: "12,-" or "12:-"
+        "(?:([.,:])(?:(?<=[.,]) (?=$D{2}$ROW_END\\z))?($D{2})|([.,:])(?:--?|–))?" + // 3: decimal mark, 4: cents, 5: "12,-" or "12:-"
         "(-)?" + // 6: trailing minus
         "(?![\\p{N}|]|(?!(?:$SIGN_AFTER)(?!\\p{L}))\\p{Ll}|[.,'’:]$D)",
 )
@@ -107,6 +117,7 @@ private val monthFirst = Regex("$NO_NUMBER_BEFORE(\\p{L}{3,9})\\.? ?($D{1,2})(?:
 
 private const val LEADING_ZERO = "a digit may be missing: the date's day has a leading zero, its month doesn't"
 internal const val CUT_OFF = "the year may be cut off"
+private const val LOOKALIKE_DIGIT = "the last digit of the time may be misread"
 
 private fun findDates(text: String): List<Found<LocalDate>> {
     fun Regex.dates(day: Int, month: Int, year: Int, monthOf: (String) -> Int? = ::number) = findAll(text).mapNotNull {
@@ -175,7 +186,7 @@ private val months = mapOf(
 // Not part of an opening-hours range such as "8:00-20:00".
 private val timeRegex = Regex(
     "(?<![\\p{L}\\p{N}.,:])(?<![0-9][:h.][0-9]{2} ?[-–] ?)" +
-        "($D{1,2})[:h]($D{2})(?::($D{2}))?(?: ?([AaPp])\\.?[Mm]\\.?(?!\\p{L}))?" +
+        "($D{1,2})[:h]($D{2}|$D[$LOOKALIKES](?!\\p{L}))(?::($D{2}))?(?: ?([AaPp])\\.?[Mm]\\.?(?!\\p{L}))?" +
         "(?![\\p{N}]| ?[-–] ?$D{1,2}[:h.]$D{2})",
 )
 
@@ -183,7 +194,10 @@ private val timeRegex = Regex(
 private val dotTime = Regex("^,? +($D{1,2})\\.($D{2})(?:\\.($D{2}))?$NO_NUMBER_AFTER")
 
 private fun findTimes(text: String) = timeRegex.findAll(text).mapNotNull { m ->
-    time(m, m.groupValues[1], m.groupValues[2], m.groupValues[3], m.groupValues[4])?.let { Found(it, m.range) }
+    val lookalike = LOOKALIKES.indexOf(m.groupValues[2].last())
+    val minute = if (lookalike < 0) m.groupValues[2] else m.groupValues[2].dropLast(1) + LOOKALIKE_DIGITS[lookalike]
+    val doubt = LOOKALIKE_DIGIT.takeIf { lookalike >= 0 }
+    time(m, m.groupValues[1], minute, m.groupValues[3], m.groupValues[4])?.let { Found(it, m.range, doubt) }
 }.toList()
 
 private fun dotTimeAfter(text: String, start: Int): Found<LocalTime>? {

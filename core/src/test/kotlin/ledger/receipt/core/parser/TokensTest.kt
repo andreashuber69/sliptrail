@@ -26,6 +26,19 @@ class TokensTest {
     }
 
     @Test
+    fun readsCentsAfterASpaceThatOcrInserted() {
+        assertEquals(money("8.40"), amounts("ZW-SUMME   8. 40"))
+        assertEquals(money("8.40"), amounts("Total 8, 40 CHF"))
+        assertEquals(money("1234.50"), amounts("Total 1'234. 50 B"))
+        // Only the amount that ends the row, and only after a decimal point or comma.
+        assertEquals(emptyList(), amounts("ul. Długa 1, 00-001 Warszawa"))
+        assertEquals(emptyList(), amounts("Tisch 8. 40 Personen"))
+        assertEquals(emptyList(), amounts("Att betala 49: 50"))
+        assertEquals(emptyList(), amounts("Pos 3. 123"))
+        assertEquals(emptyList(), amounts("Menge 8 40"))
+    }
+
+    @Test
     fun readsSignsAndWholeUnitNotations() {
         assertEquals(money("-2.36"), amounts("Coupon -2,36"))
         assertEquals(money("-1.00"), amounts("Leergut 1,00-"))
@@ -151,6 +164,19 @@ class TokensTest {
         assertEquals(listOf(LocalTime.of(14, 37)), times("2:37 PM"))
         assertEquals(listOf(LocalTime.of(0, 15)), times("12:15 am"))
         assertEquals(listOf(LocalTime.of(14, 37)), times("8.12.2026 14.37"))
+    }
+
+    @Test
+    fun readsATimeWhoseLastDigitOcrReadAsALookalike() {
+        assertEquals(listOf(LocalTime.of(20, 26)), times("20:2b"))
+        assertEquals(listOf(LocalTime.of(19, 37)), times("17/11/2026 19:3/-R"))
+        assertEquals("the last digit of the time may be misread", tokenize("20:2b").times.single().doubt)
+        assertEquals(null, tokenize("20:26").times.single().doubt)
+        // A fraction, a letter that follows the digits, or a minute that can't exist is no time.
+        assertEquals(emptyList(), times("Mehl 1:3/4"))
+        assertEquals(emptyList(), times("Kasse 1:2bis"))
+        assertEquals(emptyList(), times("Gang 12:6/"))
+        assertEquals(listOf(LocalTime.of(12, 30)), times("Ticket 12:30/31"))
     }
 
     @Test

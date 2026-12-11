@@ -5,8 +5,11 @@ import kotlin.math.cos
 import kotlin.math.sin
 import ledger.receipt.core.parser.OcrLine
 
-/** A receipt whose small print would be set smaller than this many points in the two-per-page layout gets a page of its own. */
-private const val MIN_FONT_POINTS = 9f
+/**
+ * A receipt whose small print would be set smaller than this many points in the two-per-page layout gets a page of its
+ * own. Till slips come out at 8 to 10 points there, which reads as well as on paper; an A4 bill photographed whole at 4 to 5.
+ */
+private const val MIN_FONT_POINTS = 6.5f
 
 /** The page has to enlarge the receipt at least this much, or its page would be mostly empty for nothing. */
 private const val MIN_ENLARGEMENT = 1.25f
