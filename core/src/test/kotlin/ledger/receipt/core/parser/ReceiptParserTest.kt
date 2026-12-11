@@ -108,6 +108,14 @@ class ReceiptParserTest {
     }
 
     @Test
+    fun withoutATotalLabelCashThatMatchesTheSubtotalIsConfirmed() {
+        val total = parse("Subtotal 47,40\nBar CHF 47,40").total
+        assertEquals(BigDecimal("47.40"), total?.value)
+        assertEquals(Confidence.HIGH, total?.confidence)
+        assertEquals(Confidence.LOW, parse("Subtotal 47,40\nBar CHF 50,00").total?.confidence)
+    }
+
+    @Test
     fun disagreeingTotalLabelsGiveLowConfidence() {
         val total = parse("Summe 12,00\nTotal 13,50").total
         assertEquals(Confidence.LOW, total?.confidence)

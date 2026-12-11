@@ -96,7 +96,11 @@ private fun readTotal(rows: List<Row>, currency: String?): Field<BigDecimal>? {
         .mapNotNull { row -> amountOf(row)?.let { row to it } }
         .maxByOrNull { it.second }
     val cardRow = rows.lastOrNull { it.isCard && !it.isCash && amountOf(it) != null }
-    return fallback(rows.lastOrNull { it.isCash }, cash, if (change == null) LOW else MEDIUM, "cash paid minus change")
+    val confirmed = cash != null && subtotals.any { it same cash }
+    return fallback(
+        rows.lastOrNull { it.isCash }, cash, if (confirmed) HIGH else if (change == null) LOW else MEDIUM,
+        "cash paid minus change" + if (confirmed) "; matches subtotal" else "",
+    )
         ?: fallback(cardRow, card.lastOrNull(), MEDIUM, "card payment")
         ?: fallback(largest?.first, largest?.second, LOW, "largest amount")
 }
