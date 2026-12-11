@@ -314,5 +314,6 @@ The repo copy of this plan is the source of truth from Phase 0 on. The coordinat
 - [x] 4.6 A cash total without a total row is confirmed by an equal subtotal row, which removes "Amount: not sure" on Osteria slips
 - [x] 4.7 Date misread from the v0.4.2 rescan: a 1 glued to a four-digit year, as OCR read the bar between date and time, no longer hides the date, so the time beside it wins over the phone's clock (#65); #64 (19:42 read as 19:12) and #66 ("12:0" for 12:10) are OCR losses the parser cannot see
 - [x] 4.8 The misread report masks IBANs (country code, check digits and groups, OCR look-alikes and spacing allowed) as it masks long digit runs, so a pasted issue shows no account number (#65)
+- [x] 4.10 The share chips on the expense screen wrap onto a second line, so the Custom chip is no longer cut off at the screen edge (#69)
 - [ ] Later, after G4 testing of v0.4.0 (owner, 2026-12-10): pick the receipt currency from those found, with the account's currency as the default; needs a total per currency from the parser, and perhaps the other totals as chips like the dates
 - [ ] G4 passed
