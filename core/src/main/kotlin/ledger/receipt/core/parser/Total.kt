@@ -11,11 +11,11 @@ import ledger.receipt.core.parser.Confidence.MEDIUM
  * Finds the total: the amount on a row labelled as the amount to pay, preferring one that another
  * part of the receipt confirms (cash minus change, a card payment, a subtotal, the items' sum, or
  * a second total row), then the clearer label, then the lower row. Without a labelled row, it
- * falls back to the payments, then to the largest amount. On a receipt that also shows amounts in
- * another currency than [currency], as a transfer or conversion does, only those in [currency]
- * count, and of those that nothing confirms (one item doesn't: a fee total matches its fee) the
- * largest comes before the lower row, since fees and conversions make the amounts that follow the
- * first smaller.
+ * falls back to the payments (cash minus change is sure if a subtotal row says the same), then to
+ * the largest amount. On a receipt that also shows amounts in another currency than [currency], as
+ * a transfer or conversion does, only those in [currency] count, and of those that nothing
+ * confirms (one item doesn't: a fee total matches its fee) the largest comes before the lower row,
+ * since fees and conversions make the amounts that follow the first smaller.
  */
 internal fun findTotal(rows: List<Row>, currency: String?): Field<BigDecimal>? {
     val total = readTotal(rows, currency) ?: return null
