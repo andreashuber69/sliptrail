@@ -1,6 +1,5 @@
 package ledger.receipt.ui
 
-import android.net.Uri
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -38,7 +37,6 @@ import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.launch
 import ledger.receipt.core.convertMinor
 import ledger.receipt.core.formatMoney
-import ledger.receipt.core.outline.Quad
 import ledger.receipt.data.Account
 import ledger.receipt.data.AccountRepository
 import ledger.receipt.data.Expense
@@ -70,11 +68,11 @@ fun ExpenseListScreen(
     var importing by remember { mutableStateOf(false) }
     var adding by remember { mutableStateOf(false) }
     var scanning by rememberSaveable { mutableStateOf(false) }
-    val startImport = { image: Uri, outline: Quad? ->
+    val startImport = { shots: List<Shot> ->
         scope.launch {
             importing = true
             try {
-                onReview(scanner.import(listOf(Shot(image, outline))))
+                onReview(scanner.import(shots))
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
@@ -86,17 +84,18 @@ fun ExpenseListScreen(
     }
     val capture = rememberCapture(
         scanner,
-        onImage = { startImport(it, null) },
+        onImage = { startImport(listOf(Shot(it))) },
         onFailed = { scope.launch { snackbar.showSnackbar(it) } },
     )
 
     if (scanning) {
         BackHandler { scanning = false }
         CameraScreen(
+            multiShot = scanner.multiShot,
             newCapture = scanner::newCapture,
-            onImage = { image, outline ->
+            onShots = { shots ->
                 scanning = false
-                startImport(image, outline)
+                startImport(shots)
             },
             onAppCamera = {
                 scanning = false
