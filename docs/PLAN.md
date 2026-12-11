@@ -313,5 +313,6 @@ The repo copy of this plan is the source of truth from Phase 0 on. The coordinat
 - [x] 4.5 Date misreads from the v0.4.1 rescan: a month of 1 next to a two-digit day reads as January or November, the latest up to today, with the other as a date chip (#60); a colon for the second dot of a date (#61); #62 is an OCR loss ("11:39:39" read as "11:99:99")
 - [x] 4.6 A cash total without a total row is confirmed by an equal subtotal row, which removes "Amount: not sure" on Osteria slips
 - [x] 4.7 Date misread from the v0.4.2 rescan: a 1 glued to a four-digit year, as OCR read the bar between date and time, no longer hides the date, so the time beside it wins over the phone's clock (#65); #64 (19:42 read as 19:12) and #66 ("12:0" for 12:10) are OCR losses the parser cannot see
+- [x] 4.8 The misread report masks IBANs (country code, check digits and groups, OCR look-alikes and spacing allowed) as it masks long digit runs, so a pasted issue shows no account number (#65)
 - [ ] Later, after G4 testing of v0.4.0 (owner, 2026-12-10): pick the receipt currency from those found, with the account's currency as the default; needs a total per currency from the parser, and perhaps the other totals as chips like the dates
 - [ ] G4 passed
