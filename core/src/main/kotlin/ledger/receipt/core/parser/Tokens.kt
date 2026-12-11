@@ -6,7 +6,8 @@ import java.time.LocalTime
 
 /**
  * A value read from a row's text, and where in the text it was. A value with a [doubt], the reason why, may
- * have lost a digit to OCR. If the lost digit leaves several readings, [options] lists them, [value] first.
+ * have lost a digit to OCR. A year that lost its last digit lists its readings in [options], [value] first;
+ * other lost digits give a [Found] for each reading.
  */
 internal class Found<T>(val value: T, val range: IntRange, val doubt: String? = null, val options: List<T> = listOf(value))
 
@@ -128,7 +129,7 @@ private fun findDates(text: String): List<Found<LocalDate>> {
         val monthNumber = monthOf(m)
         if (!plausible(d + y) || monthNumber == null) return@flatMap emptyList()
         if (y.length == 3) return@flatMap listOfNotNull(cutOffYear(number(d), monthNumber, number(y), it.range))
-        // "16.1.26" is probably "16.11.26", with a 1 lost: no format writes the day with two digits and the month with one.
+        // "16.1.26" is probably "16.11.26", with a 1 lost: most tills pad the month, so next to a two-digit day it more likely lost a 1.
         val months = if (d.length == 2 && m.length == 1 && monthNumber == 1) listOf(1, 11) else listOf(monthNumber)
         val dates = months.mapNotNull { month -> date(number(d), month, number(y)) }
         dates.map { date -> Found(date, it.range, LOST_ONE.takeIf { dates.size > 1 }) }

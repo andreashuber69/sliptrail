@@ -1,6 +1,6 @@
-# Switzerland, supermarket: ML Kit read the footer date 16.11.26 as "16.1.26", a lost 1. The day has two digits and
-# the month one, which no format prints, so the date is a guess: November, the latest reading up to the day of the
-# scan, with January as the alternative. From misread report #60, with the VAT number masked.
+# Switzerland, supermarket: ML Kit read the footer date 16.11.26 as "16.1.26", a lost 1. Tills pad the month, so
+# with a two-digit day the date is a guess: November, the latest reading up to the day of the scan, with January
+# as the alternative. From misread report #60, with the VAT number masked.
 today: 2026-12-11
 date: 2026-11-16 LOW
 time: 12:10 HIGH

@@ -32,7 +32,7 @@ class ReceiptParserTest {
 
     @Test
     fun aMonthOfOneNextToATwoDigitDayMayHaveLostAOne() {
-        // ML Kit read "16.11.26" as "16.1.26"; no format writes a day with two digits and a month with one.
+        // ML Kit read "16.11.26" as "16.1.26"; most tills pad the month, so it more likely lost a 1 than stands for January.
         for (text in listOf("16.1.26 17:39", "07.1.26 17:39", "16/1/2026 17:39", "16/l/2026 17:39")) {
             val date = parse("Summe 5,00\n$text", today = LocalDate.of(2026, 12, 11)).date
             val day = text.take(2).toInt()
