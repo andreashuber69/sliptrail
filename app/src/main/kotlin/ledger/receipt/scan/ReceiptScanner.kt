@@ -177,7 +177,7 @@ class ReceiptScanner(private val context: Context, val multiShot: MultiShot) {
 
         val scores = scans.map { scoreOf(it.parsed) }
         val best = bestShot(scores)
-        multiShot.add(shotLogLine(scores, disagreements(scans.map { it.parsed }, best), best, multiShot.intervalMillis))
+        multiShot.add(shotLogLine(scores, disagreements(scans.map { it.parsed }, best), best))
         if (kept[best] != files.first()) Files.move(kept[best].toPath(), files.first().toPath(), StandardCopyOption.ATOMIC_MOVE)
         for (other in files.drop(1)) other.delete()
         return scans[best]

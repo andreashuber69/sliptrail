@@ -17,7 +17,6 @@ import ledger.receipt.scan.MultiShot
 @Composable
 fun MultiShotDialog(multiShot: MultiShot, onDismiss: () -> Unit) {
     var count by rememberSaveable { mutableStateOf(multiShot.count) }
-    var interval by rememberSaveable { mutableStateOf(multiShot.intervalMillis) }
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text("Photos per scan") },
@@ -28,7 +27,6 @@ fun MultiShotDialog(multiShot: MultiShot, onDismiss: () -> Unit) {
                         "1 takes a single photo. The camera app and the photo picker always give one.",
                 )
                 DropdownField("Photos", count, MultiShot.COUNTS.toList(), { it.toString() }, { count = it; multiShot.count = it })
-                DropdownField("At least this long between photos", interval, MultiShot.INTERVALS, { "$it ms" }, { interval = it; multiShot.intervalMillis = it })
             }
         },
         confirmButton = { TextButton(onClick = onDismiss) { Text("Done") } },

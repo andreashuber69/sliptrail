@@ -30,9 +30,9 @@ fun disagreements(readings: List<ParsedReceipt>, kept: Int): List<String> = part
 }
 
 /**
- * A line of the multi-shot log for one scan: the shots read, [intervalMillis] apart as set, each one's score as HIGH
+ * A line of the multi-shot log for one scan: the shots read, each one's score as HIGH
  * fields/missing fields, the [differing] parts (see [disagreements]), and the shot kept (counted from 1). It holds nothing from the receipt.
  */
-fun shotLogLine(scores: List<ShotScore>, differing: List<String>, kept: Int, intervalMillis: Long): String =
-    "${scores.size} shots, $intervalMillis ms apart: scores ${scores.joinToString(" ") { "${it.high}/${it.missing}" }}, " +
+fun shotLogLine(scores: List<ShotScore>, differing: List<String>, kept: Int): String =
+    "${scores.size} shots: scores ${scores.joinToString(" ") { "${it.high}/${it.missing}" }}, " +
         "differ: ${differing.joinToString().ifEmpty { "none" }}, kept ${kept + 1}"

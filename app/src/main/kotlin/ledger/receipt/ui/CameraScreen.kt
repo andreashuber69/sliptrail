@@ -4,7 +4,6 @@ import android.Manifest
 import android.content.Context
 import android.content.pm.PackageManager
 import android.net.Uri
-import android.os.SystemClock
 import android.util.Size
 import androidx.activity.compose.LocalActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -68,7 +67,6 @@ import java.util.concurrent.atomic.AtomicBoolean
 import kotlin.coroutines.cancellation.CancellationException
 import kotlin.coroutines.resume
 import kotlinx.coroutines.awaitCancellation
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.suspendCancellableCoroutine
 import ledger.receipt.core.outline.Luma
@@ -82,8 +80,8 @@ import ledger.receipt.scan.Shot
 private const val OUTLINE_EDGE = 160
 
 /**
- * The in-app camera: a live view with the receipt's outline drawn on it. The shutter takes [MultiShot.count] photos,
- * [MultiShot.intervalMillis] apart at least, and [onShots] gets them, each written to a Uri from [newCapture] with the
+ * The in-app camera: a live view with the receipt's outline drawn on it. The shutter takes [MultiShot.count] photos
+ * back to back, and [onShots] gets them, each written to a Uri from [newCapture] with the
  * outline that was showing as it was taken (null if none), which says where the receipt is to be cropped.
  * Without the camera permission, or if the user prefers it, [onAppCamera] hands over to the camera app.
  */
@@ -174,18 +172,14 @@ private fun LiveCamera(multiShot: MultiShot, newCapture: () -> Uri, onShots: (Li
 
     fun shoot() {
         val count = multiShot.count
-        val interval = multiShot.intervalMillis
         status = if (count == 1) "Taking the photo" else "Hold still: photo 1 of $count"
         scope.launch {
             val shots = mutableListOf<Shot>()
             try {
-                var started = 0L
                 for (n in 1..count) {
-                    if (n > 1) delay(started + interval - SystemClock.elapsedRealtime())
                     // The user left the camera: nobody wants the photos any more.
                     if (!visible.get()) return@launch
                     if (n > 1) status = "Hold still: photo $n of $count"
-                    started = SystemClock.elapsedRealtime()
                     val target = newCapture()
                     val shown = outline
                     // A photo that fails ends the series, with those taken so far.

@@ -65,7 +65,7 @@ class ShotsTest {
     @Test
     fun theLogLineHoldsScoresDifferencesAndTheKeptShot() {
         val scores = listOf(ShotScore(3, 1), ShotScore(4, 0), ShotScore(3, 1))
-        assertEquals("3 shots, 500 ms apart: scores 3/1 4/0 3/1, differ: time 2 of 3, total 1 of 3, kept 2", shotLogLine(scores, listOf("time 2 of 3", "total 1 of 3"), 1, 500))
-        assertEquals("2 shots, 0 ms apart: scores 4/0 4/0, differ: none, kept 1", shotLogLine(listOf(ShotScore(4, 0), ShotScore(4, 0)), emptyList(), 0, 0))
+        assertEquals("3 shots: scores 3/1 4/0 3/1, differ: time 2 of 3, total 1 of 3, kept 2", shotLogLine(scores, listOf("time 2 of 3", "total 1 of 3"), 1))
+        assertEquals("2 shots: scores 4/0 4/0, differ: none, kept 1", shotLogLine(listOf(ShotScore(4, 0), ShotScore(4, 0)), emptyList(), 0))
     }
 }
