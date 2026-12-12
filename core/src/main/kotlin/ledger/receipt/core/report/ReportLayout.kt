@@ -67,7 +67,7 @@ data class PhotoSize(val width: Int, val height: Int) {
 private const val LEFT = 40f
 private const val TOP = 48f
 private const val LINE = 11.5f
-private const val MAX_NOTE_LINES = 8
+private const val MAX_NOTE_LINES = 6
 
 private const val DATE_X = LEFT + 24f
 private const val NOTE_X = DATE_X + 94f
