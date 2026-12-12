@@ -34,7 +34,7 @@ class MultiShot(context: Context) {
 
     companion object {
         val COUNTS = 1..6
-        private const val DEFAULT_COUNT = 3
+        private const val DEFAULT_COUNT = 2
         private const val LOG_LINES = 50
         private const val COUNT = "count"
     }
