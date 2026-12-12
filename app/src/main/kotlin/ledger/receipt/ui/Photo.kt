@@ -2,6 +2,7 @@ package ledger.receipt.ui
 
 import android.graphics.BitmapFactory
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.runtime.Composable
@@ -18,12 +19,17 @@ import kotlinx.coroutines.withContext
 
 private const val PREVIEW_EDGE = 1600
 
-/** A receipt photo as wide as the screen. Nothing shows while it loads, or if the file is gone. */
+/** A receipt photo as wide as the screen, which [onClick] enlarges. Nothing shows while it loads, or if the file is gone. */
 @Composable
-fun Photo(file: File, modifier: Modifier = Modifier) {
+fun Photo(file: File, onClick: () -> Unit, modifier: Modifier = Modifier) {
     val preview by produceState<ImageBitmap?>(null, file) { value = withContext(Dispatchers.IO) { decodePreview(file) } }
     preview?.let {
-        Image(it, "Receipt photo", modifier.fillMaxWidth().heightIn(max = 360.dp), contentScale = ContentScale.Fit)
+        Image(
+            it,
+            "Receipt photo",
+            modifier.fillMaxWidth().heightIn(max = 360.dp).clickable(onClickLabel = "Enlarge the photo", onClick = onClick),
+            contentScale = ContentScale.Fit,
+        )
     }
 }
 
