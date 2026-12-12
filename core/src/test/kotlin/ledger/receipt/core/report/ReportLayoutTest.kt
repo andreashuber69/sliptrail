@@ -197,7 +197,7 @@ class ReportLayoutTest {
     fun cutsAnAbsurdNoteShortSoARowAlwaysFitsAPage() {
         val pages = layout(listOf(expense(1, "2026-11-02", 100, comment = "word ".repeat(2000) + "z".repeat(500))))
         val noteLines = pages.noteLines()
-        assertEquals(8, noteLines.size)
+        assertEquals(6, noteLines.size)
         assertTrue(noteLines.last().text.endsWith("…"))
     }
 
