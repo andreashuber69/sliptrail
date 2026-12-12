@@ -24,7 +24,7 @@ The app:
 | Reports | One account per report, receipt photos appended, switchable per export |
 | Stack | Kotlin, Jetpack Compose, Room, WorkManager, Android's built-in PDF renderer |
 | Repository | `andreashuber69/receipt-ledger`, private; Claude works as `andreashuber69-agents` with write access, and only you merge into `main` |
-| App identity | Application ID `ledger.receipt`; display name still open |
+| App identity | Application ID `ledger.receipt`; display name SlipTrail (helper: SlipTrail OCR), chosen by the owner on 2026-12-12 |
 
 ## What you provide, and when
 
@@ -41,7 +41,7 @@ Your part is about 30 minutes of setup, one pasted prompt per phase, and 2–4 h
 - [x] Create the repo and give Claude access.
 
   Done: `andreashuber69/receipt-ledger` (private), `andreashuber69-agents` as collaborator with write access, the Claude GitHub app installed from `andreashuber69` on this repo only, and Claude connected to GitHub as the agent account.
-- [ ] Choose the display name; the application ID `ledger.receipt` is set.
+- [x] Choose the display name (SlipTrail, 2026-12-12); the application ID `ledger.receipt` is set.
 
   The ID is fixed from the first real install. The display name can change any time without a reinstall.
 - [ ] During Phase 0, create the signing key and add it as four repo secrets; the coordinator posts the exact commands.
