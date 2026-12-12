@@ -158,7 +158,13 @@ fun layoutReport(
     }
     for (row in report.rows) {
         val expense = row.expense
-        val note = pager.wrap(expense.comment, grid.noteRight - NOTE_X, TextStyle.Body, MAX_NOTE_LINES)
+        // The table is the overview: a comment whose photo is in the report is cut to one line here and has its lines there.
+        val onPhotoPage = photoSize != null && expense.photoPath != null
+        val note = if (onPhotoPage) {
+            pager.wrap(expense.comment.oneLine(), grid.noteRight - NOTE_X, TextStyle.Body, 1)
+        } else {
+            pager.wrap(expense.comment, grid.noteRight - NOTE_X, TextStyle.Body, MAX_NOTE_LINES)
+        }
         val height = max(note.size, 1) * LINE + 5f
         if (pager.ensure(height)) tableHeader()
         val base = pager.y + 10f
@@ -206,7 +212,7 @@ fun layoutReport(
 
     if (photoSize != null) {
         val photos = report.rows.filter { it.expense.photoPath != null }.map { row ->
-            val comment = row.expense.comment.lines().joinToString(" ")
+            val comment = row.expense.comment.oneLine()
             fun wrapped(width: Float) = pager.wrap(comment, width, TextStyle.Small, MAX_PHOTO_COMMENT_LINES)
             Photo(row, photoSize(row.expense.photoPath!!), wrapped(grid.cellWidth), wrapped(grid.fullWidth), grid)
         }
@@ -271,6 +277,9 @@ private fun photoCell(grid: Grid, pager: Pager, photo: Photo, left: Float, cellW
     }
     photo.comment.forEachIndexed { i, line -> pager.text(line, left, bottom + COMMENT_GAP + 8f + i * COMMENT_LINE, TextStyle.Small) }
 }
+
+/** The text with its line breaks turned into spaces, so that it fills the lines it is given. */
+private fun String.oneLine() = lines().joinToString(" ")
 
 private fun dateAndTime(expense: ReportExpense) = expense.date.toString() + expense.time?.let { " ${TIME.format(it)}" }.orEmpty()
 
