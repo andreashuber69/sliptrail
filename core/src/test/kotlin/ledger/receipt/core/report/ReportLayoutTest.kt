@@ -26,8 +26,8 @@ private val SIZES = mapOf("bill" to PhotoSize(3000, 4000), "slip" to PhotoSize(1
 private val PRINT = mapOf("bill" to printed(80, 40), "slip" to printed(40, 40), "narrow" to printed(40, 30))
 
 /** An expense with the photo of a [kind] of receipt, named after it, and the text that was read from it. */
-private fun scanned(id: Int, kind: String, ocr: String? = PRINT.getValue(kind)) =
-    expense(id.toLong(), "2026-11-%02d".format(id), 100, photo = "$kind$id", ocr = ocr)
+private fun scanned(id: Int, kind: String, ocr: String? = PRINT.getValue(kind), comment: String = "") =
+    expense(id.toLong(), "2026-11-%02d".format(id), 100, comment = comment, photo = "$kind$id", ocr = ocr)
 
 private fun size(path: String) = SIZES.getValue(path.takeWhile { it.isLetter() })
 
@@ -363,5 +363,163 @@ class ReportLayoutTest {
         val pages = layout(listOf(scanned(1, "bill"), scanned(2, "bill")), photoSize = { null })
         assertEquals(2, pages.size)
         assertEquals(2, pages[1].draws.filterIsInstance<DrawText>().count { it.text == "Photo unavailable" })
+    }
+
+    // The photo's box starts at 64 pt, a page's text area ends 52 pt above its bottom, and a comment line takes 10.5 pt after a 4 pt gap.
+    private fun room(paper: PaperSize, commentLines: Int) = paper.height - 52f - 64f - if (commentLines == 0) 0f else 4f + 10.5f * commentLines
+
+    /** The comment lines of the photos on [this] page: small type between the caption and the footer. */
+    private fun ReportPage.comments(paper: PaperSize) =
+        draws.filterIsInstance<DrawText>().filter { it.style == TextStyle.Small && it.baseline > 64f && it.baseline < paper.height - 40f }
+
+    private fun ReportPage.photos() = draws.filterIsInstance<DrawPhoto>()
+
+    @Test
+    fun putsTheCommentBelowThePhotoAndLeavesItOutOfTheCaption() {
+        for (paper in PaperSize.entries) {
+            val page = layout(listOf(expense(1, "2026-11-01", 100, comment = "Dinner with\nthe client", photo = "p")), paper = paper) { photo(0.5f) }.last()
+            val photo = page.photos().single()
+            assertTrue("#1 · 2026-11-01 · 1.00 EUR" in listOf(page).texts().map { it.text }, "$paper")
+            val comment = page.comments(paper).single()
+            assertEquals("Dinner with the client", comment.text, "$paper")
+            assertEquals(photo.left, comment.x, "$paper")
+            assertEquals(photo.top + photo.height + 4f + 8f, comment.baseline, 0.01f, "$paper")
+            assertEquals(64f, photo.top, "$paper")
+            assertEquals((paper.width - 96f) / 2, photo.width, 0.01f, "$paper")
+        }
+    }
+
+    @Test
+    fun wrapsALongPhotoCommentToThreeLinesAndCutsTheRestWithAnEllipsis() {
+        for (paper in PaperSize.entries) {
+            val comment = ("word ".repeat(100) + "x".repeat(300)).trim()
+            val page = layout(listOf(expense(1, "2026-11-01", 100, comment = comment, photo = "p")), paper = paper) { photo(0.5f) }.last()
+            val lines = page.comments(paper)
+            assertEquals(3, lines.size, "$paper")
+            assertTrue(lines.last().text.endsWith("…"), "$paper")
+            assertTrue(lines.all { it.x == 40f && MEASURER.width(it.text, it.style) <= (paper.width - 96f) / 2 }, "$paper")
+            assertEquals(listOf(10.5f, 10.5f), lines.zipWithNext { a, b -> b.baseline - a.baseline }, "$paper")
+        }
+    }
+
+    @Test
+    fun showsAShortCommentInFullAndAnEmptyOneNotAtAll() {
+        val expenses = listOf(expense(1, "2026-11-01", 100, comment = "Taxi", photo = "a"), expense(2, "2026-11-02", 100, comment = "  ", photo = "b"))
+        val page = layout(expenses) { photo(0.5f) }.last()
+        assertEquals(listOf("Taxi"), page.comments(PaperSize.A4).map { it.text })
+    }
+
+    @Test
+    fun scalesATallPhotoDownBySomeLinesOfCommentAndNotForNone() {
+        for (paper in PaperSize.entries) {
+            for ((comment, lines) in listOf("" to 0, "Taxi" to 1, "word ".repeat(30) to 3, "word ".repeat(400) to 3)) {
+                val page = layout(listOf(expense(1, "2026-11-01", 100, comment = comment, photo = "p")), paper = paper) { photo(0.2f) }.last()
+                val photo = page.photos().single()
+                assertEquals(64f, photo.top, "$paper $lines")
+                assertEquals(room(paper, lines), photo.height, 0.01f, "$paper $lines")
+                assertEquals(0.2f, photo.width / photo.height, 0.001f, "$paper $lines")
+                val shown = page.comments(paper)
+                assertEquals(lines, shown.size, "$paper $lines")
+                // The text, descenders and all, stays above the bottom margin.
+                if (shown.isNotEmpty()) {
+                    assertTrue(shown.first().baseline > photo.top + photo.height, "$paper")
+                    assertTrue(shown.last().baseline + 2f <= paper.height - 52f + 0.01f, "$paper $lines")
+                }
+            }
+        }
+    }
+
+    @Test
+    fun keepsThePhotosTopsAlignedWhenOnlyOneHasAComment() {
+        for (paper in PaperSize.entries) {
+            val expenses = listOf(expense(1, "2026-11-01", 100, comment = "word ".repeat(30), photo = "a"), expense(2, "2026-11-02", 100, photo = "b"))
+            val photos = layout(expenses, paper = paper) { photo(0.2f) }.last().photos()
+            assertEquals(listOf(64f, 64f), photos.map { it.top }, "$paper")
+            assertEquals(listOf(room(paper, 3), room(paper, 0)), photos.map { it.height }, "$paper")
+        }
+    }
+
+    @Test
+    fun keepsAPhotoWithRoomBelowItAtItsFullWidth() {
+        for (paper in PaperSize.entries) {
+            val photo = layout(listOf(expense(1, "2026-11-01", 100, comment = "word ".repeat(100), photo = "p")), paper = paper) { photo(1.5f) }.last().photos().single()
+            assertEquals((paper.width - 96f) / 2, photo.width, 0.01f, "$paper")
+            assertTrue(photo.height < room(paper, 3) / 2, "$paper")
+        }
+    }
+
+    @Test
+    fun laysTheCommentOfEachPhotoUnderItOnItsOwn() {
+        val expenses = listOf(expense(1, "2026-11-01", 100, comment = "First", photo = "a"), expense(2, "2026-11-02", 100, comment = "Second", photo = "b"))
+        val page = layout(expenses) { photo(0.5f) }.last()
+        val photos = page.photos()
+        val comments = page.comments(PaperSize.A4)
+        assertEquals(listOf("First", "Second"), comments.map { it.text })
+        assertEquals(photos.map { it.left }, comments.map { it.x })
+    }
+
+    @Test
+    fun showsTheCommentUnderAPhotoThatCannotBeRead() {
+        val page = layout(listOf(expense(1, "2026-11-01", 100, comment = "Taxi", photo = "gone"))) { null }.last()
+        val texts = page.draws.filterIsInstance<DrawText>()
+        val unavailable = texts.first { it.text == "Photo unavailable" }
+        val comment = page.comments(PaperSize.A4).single()
+        assertEquals("Taxi", comment.text)
+        assertTrue(comment.baseline > unavailable.baseline)
+    }
+
+    @Test
+    fun wrapsTheCommentOfAFullPageReceiptToTheWholePageWidth() {
+        for (paper in PaperSize.entries) {
+            val comment = "word ".repeat(18).trim()
+            val page = layout(listOf(scanned(1, "bill", comment = comment)), paper = paper, photoSize = ::size).last()
+            val photo = page.photos().single()
+            assertTrue(photo.fullPage, "$paper")
+            val lines = page.comments(paper)
+            assertEquals(1, lines.size, "$paper")
+            assertEquals(comment, lines.single().text, "$paper")
+            assertTrue(lines.single().baseline > photo.top + photo.height, "$paper")
+            assertTrue(lines.single().baseline + 2f <= paper.height - 52f + 0.01f, "$paper")
+        }
+    }
+
+    @Test
+    fun keepsAFullPageReceiptOnItsPageAndMakesRoomForALongCommentOnLetter() {
+        for (paper in PaperSize.entries) {
+            val page = layout(listOf(scanned(1, "bill", comment = "word ".repeat(400))), paper = paper, photoSize = ::size).last()
+            val photo = page.photos().single()
+            assertTrue(photo.fullPage, "$paper")
+            assertEquals(0.75f, photo.width / photo.height, 0.001f, "$paper")
+            assertTrue(photo.width <= paper.width - 80f + 0.01f && photo.height <= room(paper, 3) + 0.01f, "$paper")
+            val lines = page.comments(paper)
+            assertEquals(3, lines.size, "$paper")
+            assertTrue(lines.last().baseline + 2f <= paper.height - 52f + 0.01f, "$paper")
+        }
+    }
+
+    @Test
+    fun stillPairsReceiptsWhoseTextIsBigEnoughWhateverTheirComment() {
+        for (paper in PaperSize.entries) {
+            val slips = (1..4).map { scanned(it, "slip", comment = "word ".repeat(30)) } + (5..6).map { scanned(it, "narrow", comment = "Taxi") }
+            val pages = layout(slips, paper = paper, photoSize = ::size).drop(1)
+            assertEquals(listOf(2, 2, 2), pages.map { it.photos().size }, "$paper")
+            assertTrue(pages.flatMap { it.photos() }.none { it.fullPage }, "$paper")
+            assertEquals(listOf(6, 6, 2), pages.map { it.comments(paper).size }, "$paper")
+        }
+    }
+
+    @Test
+    fun keepsTheTextOfEveryPhotoCommentInsideTheMargins() {
+        for (paper in PaperSize.entries) {
+            val expenses = (1..6).map { expense(it.toLong(), "2026-11-0$it", 100, comment = "x".repeat(40 * it), photo = "p$it") }
+            val pages = layout(expenses, paper = paper) { photo(0.3f) }
+            for (draw in pages.drop(1).flatMap { it.draws }) {
+                if (draw is DrawText) {
+                    val width = MEASURER.width(draw.text, draw.style)
+                    val (left, right) = if (draw.rightAligned) draw.x - width to draw.x else draw.x to draw.x + width
+                    assertTrue(left >= 40f && right <= paper.width - 40f && draw.baseline <= paper.height, "$paper $draw")
+                }
+            }
+        }
     }
 }
