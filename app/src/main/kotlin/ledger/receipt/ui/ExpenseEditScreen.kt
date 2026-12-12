@@ -149,6 +149,7 @@ internal fun ExpenseForm(
     var pickingTime by rememberSaveable { mutableStateOf(false) }
     var confirmingDelete by rememberSaveable { mutableStateOf(false) }
     var reporting by rememberSaveable { mutableStateOf(false) }
+    var zooming by rememberSaveable { mutableStateOf(false) }
     var busy by remember { mutableStateOf(false) }
 
     val account = accounts.first { it.id == accountId }
@@ -161,6 +162,7 @@ internal fun ExpenseForm(
     val context = LocalContext.current
     val clipboard = LocalClipboard.current
     val ocrText = review?.ocrText ?: original?.ocrText
+    val photo = review?.photo ?: original?.photoPath?.let { File(context.filesDir, it) }
     val minor = parseMinor(amount, currency)
     val amountInvalid = amount.isNotBlank() && minor == null
     val share = Share.parse(shareText)
@@ -207,8 +209,7 @@ internal fun ExpenseForm(
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             review?.problem?.let { Check(it) }
-            val photo = review?.photo ?: original?.photoPath?.let { File(context.filesDir, it) }
-            if (photo != null) Photo(photo)
+            if (photo != null) Photo(photo, onClick = { zooming = true })
             DropdownField("Account", account, accounts, { "${it.name} (${it.currency})" }, { accountId = it.id })
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedButton(onClick = { pickingDate = true }, modifier = Modifier.weight(1f)) { Text(formatDate(date)) }
@@ -292,6 +293,7 @@ internal fun ExpenseForm(
         }
     }
 
+    if (zooming && photo != null) PhotoViewer(photo, onClose = { zooming = false })
     if (pickingDate) {
         DatePickerDialogFor(date, onPick = { date = it; edited += Part.DATE; pickingDate = false }, onDismiss = { pickingDate = false })
     }
