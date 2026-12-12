@@ -76,7 +76,7 @@ private const val CONVERTED_WIDTH = 84f
 private const val GUTTER = 16f
 private const val PHOTO_TOP = TOP + 16f
 
-/** The comment under a photo is set small, and cut short with an ellipsis after this many lines; the table has all of it. */
+/** The comment under a photo is set small, and cut short with an ellipsis after this many lines. */
 private const val MAX_PHOTO_COMMENT_LINES = 3
 private const val COMMENT_GAP = 4f
 private const val COMMENT_LINE = LINE - 1f
@@ -113,7 +113,8 @@ private val TIME = DateTimeFormatter.ofPattern("HH:mm")
  * Lays [report] out on pages of [paper]: a table with a repeated header row, the total, and, if [photoSize] is given, two
  * receipt photos to a page after it, in the report's order. A photo whose text would be too small to read at that size
  * gets a page of its own, if the page makes it larger. The expense's comment goes below its photo, which is scaled
- * down if there is no room left for it. [photoSize] returns a photo's size, or null if it can't be read.
+ * down if there is no room left for it; the table then shows one line of it. [photoSize] returns a photo's size, or
+ * null if it can't be read.
  */
 fun layoutReport(
     report: ExpenseReport,
