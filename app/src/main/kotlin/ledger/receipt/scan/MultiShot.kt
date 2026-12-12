@@ -18,10 +18,6 @@ class MultiShot(context: Context) {
         get() = preferences.getInt(COUNT, DEFAULT_COUNT).takeIf { it in COUNTS } ?: DEFAULT_COUNT
         set(value) = preferences.edit().putInt(COUNT, value).apply()
 
-    var intervalMillis: Long
-        get() = preferences.getLong(INTERVAL, DEFAULT_INTERVAL).takeIf { it in INTERVALS } ?: DEFAULT_INTERVAL
-        set(value) = preferences.edit().putLong(INTERVAL, value).apply()
-
     /** Adds [line] to the log, which keeps the last [LOG_LINES]. A log that can't be written is no reason to lose a scan. */
     @Synchronized
     fun add(line: String) {
@@ -38,11 +34,8 @@ class MultiShot(context: Context) {
 
     companion object {
         val COUNTS = 1..6
-        val INTERVALS = listOf(0L, 250L, 500L, 750L, 1000L, 1500L, 2000L)
         private const val DEFAULT_COUNT = 3
-        private const val DEFAULT_INTERVAL = 500L
         private const val LOG_LINES = 50
         private const val COUNT = "count"
-        private const val INTERVAL = "interval"
     }
 }

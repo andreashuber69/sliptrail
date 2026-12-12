@@ -4,7 +4,6 @@ import android.Manifest
 import android.content.Context
 import android.content.pm.PackageManager
 import android.net.Uri
-import android.os.SystemClock
 import android.util.Size
 import androidx.activity.compose.LocalActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -68,7 +67,6 @@ import java.util.concurrent.atomic.AtomicBoolean
 import kotlin.coroutines.cancellation.CancellationException
 import kotlin.coroutines.resume
 import kotlinx.coroutines.awaitCancellation
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.suspendCancellableCoroutine
 import ledger.receipt.core.outline.Luma
@@ -174,18 +172,14 @@ private fun LiveCamera(multiShot: MultiShot, newCapture: () -> Uri, onShots: (Li
 
     fun shoot() {
         val count = multiShot.count
-        val interval = multiShot.intervalMillis
         status = if (count == 1) "Taking the photo" else "Hold still: photo 1 of $count"
         scope.launch {
             val shots = mutableListOf<Shot>()
             try {
-                var started = 0L
                 for (n in 1..count) {
-                    if (n > 1) delay(started + interval - SystemClock.elapsedRealtime())
                     // The user left the camera: nobody wants the photos any more.
                     if (!visible.get()) return@launch
                     if (n > 1) status = "Hold still: photo $n of $count"
-                    started = SystemClock.elapsedRealtime()
                     val target = newCapture()
                     val shown = outline
                     // A photo that fails ends the series, with those taken so far.
