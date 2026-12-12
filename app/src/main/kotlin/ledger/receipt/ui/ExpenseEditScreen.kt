@@ -11,6 +11,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
@@ -45,6 +47,7 @@ import java.io.IOException
 import java.math.BigDecimal
 import java.time.LocalDate
 import java.time.LocalTime
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import ledger.receipt.LedgerApplication
 import ledger.receipt.core.Share
@@ -61,9 +64,12 @@ import ledger.receipt.data.ExpenseRepository
 import ledger.receipt.scan.Draft
 import ledger.receipt.scan.Part
 
-private class Loaded(val expense: Expense?)
+private class Loaded(val expenses: List<Expense>)
 
-/** Shows an expense for editing, or an empty form for a new one when [expenseId] is null. */
+/**
+ * Shows the expense [expenseId] for editing, or an empty form for a new one when it is null. A saved expense is one
+ * page of the account's expenses, in the order of the list, and the user swipes to the others.
+ */
 @Composable
 fun ExpenseEditScreen(
     accounts: AccountRepository,
@@ -73,13 +79,24 @@ fun ExpenseEditScreen(
     onBack: () -> Unit,
 ) {
     val accountList by accounts.accounts.collectAsState(null)
-    val loaded by produceState<Loaded?>(null, expenseId) { value = Loaded(expenseId?.let { expenses.get(it) }) }
+    // Read once, so that the pages do not shift under the user while an expense is edited.
+    val loaded by produceState<Loaded?>(null, accountId, expenseId) {
+        value = Loaded(if (expenseId == null) emptyList() else expenses.observeByAccount(accountId).first())
+    }
     val list = accountList
-    val original = loaded
+    val siblings = loaded?.expenses
     when {
-        list == null || original == null -> Unit
-        expenseId != null && original.expense == null -> LaunchedEffect(Unit) { onBack() }
-        else -> ExpenseForm(list, original.expense, accountId, expenses, onBack)
+        list == null || siblings == null -> Unit
+        expenseId == null -> ExpenseForm(list, null, accountId, expenses, onBack)
+        siblings.none { it.id == expenseId } -> LaunchedEffect(Unit) { onBack() }
+        else -> {
+            val pager = rememberPagerState(siblings.indexOfFirst { it.id == expenseId }) { siblings.size }
+            // Swiping on is blocked while this page has edits that are not saved, so that they are not left behind.
+            var unsaved by remember { mutableStateOf(false) }
+            HorizontalPager(pager, userScrollEnabled = !unsaved, key = { siblings[it].id }) { page ->
+                ExpenseForm(list, siblings[page], accountId, expenses, onBack, place = page + 1 to siblings.size, onUnsaved = { unsaved = it })
+            }
+        }
     }
 }
 
@@ -89,7 +106,11 @@ fun ExpenseEditScreen(
  */
 class Review(val photo: File, val draft: Draft, val ocrText: String?, val problem: String?)
 
-/** The form for a new expense, an edit of [original], or a new expense read from a photo for [review]. */
+/**
+ * The form for a new expense, an edit of [original], or a new expense read from a photo for [review]. [place] is the
+ * number of [original] among the expenses that can be swiped through, and their count; [onUnsaved] hears whether
+ * the form has changes that are not saved.
+ */
 @Composable
 internal fun ExpenseForm(
     accounts: List<Account>,
@@ -98,6 +119,8 @@ internal fun ExpenseForm(
     repository: ExpenseRepository,
     onBack: () -> Unit,
     review: Review? = null,
+    place: Pair<Int, Int>? = null,
+    onUnsaved: (Boolean) -> Unit = {},
 ) {
     val scope = rememberCoroutineScope()
     val draft = review?.draft
@@ -133,6 +156,7 @@ internal fun ExpenseForm(
     val title = when {
         review != null -> "Review receipt"
         original == null -> "New expense"
+        place != null && place.second > 1 -> "Expense ${place.first} of ${place.second}"
         else -> "Expense"
     }
     val context = LocalContext.current
@@ -145,6 +169,8 @@ internal fun ExpenseForm(
     val converts = currency != account.currency
     val typedRate = if (converts) parseRate(rateField) else null
     val rateInvalid = converts && rateField.isNotBlank() && typedRate == null
+    val unsaved = original != null && hasChanges(original, accountId, date, time, amount, currency, share, comment, rateField)
+    LaunchedEffect(unsaved) { onUnsaved(unsaved) }
 
     fun save() = scope.launch {
         busy = true
@@ -170,7 +196,7 @@ internal fun ExpenseForm(
         topBar = {
             TopAppBar(
                 title = { Text(title) },
-                navigationIcon = { TextButton(onClick = onBack) { Text("Back") } },
+                navigationIcon = { BackButton(onBack) },
                 actions = {
                     if (original != null) TextButton(enabled = !busy, onClick = { confirmingDelete = true }) { Text("Delete") }
                     TextButton(enabled = minor != null && share != null && !rateInvalid && !busy, onClick = { save() }) { Text("Save") }
@@ -305,6 +331,26 @@ internal fun ExpenseForm(
             dismissButton = { TextButton(onClick = { confirmingDelete = false }) { Text("Cancel") } },
         )
     }
+}
+
+/** Whether the fields of the form, as they stand, differ from what is saved in [expense]. */
+internal fun hasChanges(
+    expense: Expense,
+    accountId: Long,
+    date: LocalDate,
+    time: LocalTime?,
+    amount: String,
+    currency: String,
+    share: Share?,
+    comment: String,
+    rateField: String,
+): Boolean {
+    val typedRate = parseRate(rateField)
+    val savedRate = expense.rate.takeIf { expense.rateManual }
+    // Text that is no rate is a change, as it is no rate that could be saved.
+    val rateChanged = if (rateField.isBlank()) savedRate != null else typedRate == null || savedRate == null || typedRate.compareTo(savedRate) != 0
+    return accountId != expense.accountId || date != expense.date || time != expense.time || currency != expense.currency ||
+        parseMinor(amount, currency) != expense.amountMinor || share != expense.share || comment.trim() != expense.comment || rateChanged
 }
 
 /** A note about a part of the form that needs the user's attention. */

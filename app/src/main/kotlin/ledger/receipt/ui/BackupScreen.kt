@@ -84,7 +84,7 @@ fun BackupScreen(backup: LedgerBackup, onBack: () -> Unit) {
             Column {
                 TopAppBar(
                     title = { Text("Backup") },
-                    navigationIcon = { TextButton(onClick = onBack, enabled = !busy) { Text("Back") } },
+                    navigationIcon = { BackButton(onBack, enabled = !busy) },
                 )
                 if (busy) LinearProgressIndicator(Modifier.fillMaxWidth())
             }
