@@ -31,6 +31,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontStyle
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import java.time.YearMonth
 import kotlin.coroutines.cancellation.CancellationException
@@ -162,11 +163,18 @@ private fun ExpenseRow(expense: Expense, accountCurrency: String, onClick: () ->
     val details = listOfNotNull(
         formatDate(expense.date) + expense.time?.let { " ${formatTime(it)}" }.orEmpty(),
         expense.share.takeIf { !it.isAll }?.let { "share $it" },
-        expense.comment.takeIf { it.isNotBlank() },
     )
     ListItem(
         onClick = onClick,
-        supportingContent = { Text(details.joinToString(" · ")) },
+        supportingContent = {
+            Column {
+                Text(details.joinToString(" · "))
+                // The list is the overview: one line of the comment, all of it on the edit screen.
+                if (expense.comment.isNotBlank()) {
+                    Text(expense.comment.lines().joinToString(" "), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                }
+            }
+        },
         trailingContent = {
             when {
                 counted != null -> Text(formatMoney(counted, accountCurrency))
