@@ -2,7 +2,6 @@ package ledger.receipt.ui
 
 import android.content.ClipData
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -254,7 +253,7 @@ internal fun ExpenseForm(
             val receiptDates = listOfNotNull(draft?.date) + draft?.otherDates.orEmpty()
             if (receiptDates.size > 1) {
                 Text("Dates on the receipt", style = MaterialTheme.typography.bodySmall)
-                Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     for (other in receiptDates.filter { it != date }) {
                         AssistChip(onClick = { date = other; edited += Part.DATE }, label = { Text(formatDate(other)) })
                     }
