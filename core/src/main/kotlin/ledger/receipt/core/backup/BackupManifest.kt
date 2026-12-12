@@ -53,6 +53,6 @@ fun checkSchema(backup: Int, current: Int) {
     if (backup < current) throw BackupException(OLDER)
 }
 
-internal const val NOT_A_BACKUP = "This is not a Receipt Ledger backup, or it is damaged."
+internal const val NOT_A_BACKUP = "This is not a SlipTrail backup, or it is damaged."
 private const val OLDER = "This backup was made by an older version of the app, which this version cannot restore."
 private const val NEWER = "This backup was made by a newer version of the app. Update the app first."

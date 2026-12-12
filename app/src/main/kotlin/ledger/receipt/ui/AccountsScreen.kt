@@ -102,7 +102,7 @@ fun AccountsScreen(repository: AccountRepository, multiShot: MultiShot, onOpen: 
             text = {
                 Text(
                     "The OCR helper app reads the text on your receipts. Without it, scanning stops working until you " +
-                        "install it again. Your saved expenses and photos are not affected. Uninstalling Receipt Ledger " +
+                        "install it again. Your saved expenses and photos are not affected. Uninstalling SlipTrail " +
                         "leaves the helper behind, so remove it here first. Android asks you to confirm.",
                 )
             },
