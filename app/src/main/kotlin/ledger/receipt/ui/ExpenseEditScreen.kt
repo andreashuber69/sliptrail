@@ -168,7 +168,7 @@ internal fun ExpenseForm(
         topBar = {
             TopAppBar(
                 title = { Text(title) },
-                navigationIcon = { TextButton(onClick = onBack) { Text("Back") } },
+                navigationIcon = { BackButton(onBack) },
                 actions = {
                     if (original != null) TextButton(enabled = !busy, onClick = { confirmingDelete = true }) { Text("Delete") }
                     TextButton(enabled = minor != null && share != null && !rateInvalid && !busy, onClick = { save() }) { Text("Save") }

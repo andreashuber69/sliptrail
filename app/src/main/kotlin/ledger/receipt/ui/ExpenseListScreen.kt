@@ -111,7 +111,7 @@ fun ExpenseListScreen(
             Column {
                 TopAppBar(
                     title = { Text(account?.let { "${it.name} (${it.currency})" }.orEmpty()) },
-                    navigationIcon = { TextButton(onClick = onBack) { Text("Back") } },
+                    navigationIcon = { BackButton(onBack) },
                     actions = { TextButton(onClick = onReport) { Text("PDF report") } },
                 )
                 if (importing) LinearProgressIndicator(Modifier.fillMaxWidth())

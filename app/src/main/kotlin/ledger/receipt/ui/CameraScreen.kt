@@ -105,7 +105,7 @@ fun CameraScreen(multiShot: MultiShot, newCapture: () -> Uri, onShots: (List<Sho
             Row(Modifier.fillMaxWidth().padding(top = 16.dp), Arrangement.spacedBy(8.dp)) {
                 Button(onClick = { ask.launch(Manifest.permission.CAMERA) }) { Text("Allow camera") }
                 TextButton(onClick = onAppCamera) { Text("Use the camera app") }
-                TextButton(onClick = onBack) { Text("Back") }
+                BackButton(onBack)
             }
         }
     }
@@ -224,7 +224,7 @@ private fun LiveCamera(multiShot: MultiShot, newCapture: () -> Uri, onShots: (Li
         )
         Row(Modifier.align(Alignment.BottomCenter).padding(16.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
             val white = ButtonDefaults.textButtonColors(contentColor = Color.White)
-            TextButton(onClick = onBack, colors = white) { Text("Back") }
+            BackButton(onBack, tint = Color.White)
             Button(onClick = ::shoot, enabled = !working && request != null) { Text("Take photo") }
             TextButton(onClick = onAppCamera, colors = white) { Text("Camera app") }
         }
