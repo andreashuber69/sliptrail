@@ -5,9 +5,8 @@ import java.io.File
 import java.io.IOException
 
 /**
- * The multi-shot experiment (package 4.9). The in-app camera takes [count] photos for one scan, each at least
- * [intervalMillis] after the start of the one before, and [ReceiptScanner.read] keeps the one that reads best.
- * Both settings are kept in the preferences, so that experiments with other values need no other build.
+ * The multi-shot scan (packages 4.9 and 4.11). The in-app camera takes [count] photos back to back for one scan, and
+ * [ReceiptScanner.read] keeps the one that reads best. The count is kept in the preferences.
  * The log says how the shots of each scan read, to go into the misread report; it holds nothing from the receipts.
  */
 class MultiShot(context: Context) {

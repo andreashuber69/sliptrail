@@ -80,8 +80,8 @@ import ledger.receipt.scan.Shot
 private const val OUTLINE_EDGE = 160
 
 /**
- * The in-app camera: a live view with the receipt's outline drawn on it. The shutter takes [MultiShot.count] photos,
- * [MultiShot.intervalMillis] apart at least, and [onShots] gets them, each written to a Uri from [newCapture] with the
+ * The in-app camera: a live view with the receipt's outline drawn on it. The shutter takes [MultiShot.count] photos
+ * back to back, and [onShots] gets them, each written to a Uri from [newCapture] with the
  * outline that was showing as it was taken (null if none), which says where the receipt is to be cropped.
  * Without the camera permission, or if the user prefers it, [onAppCamera] hands over to the camera app.
  */
