@@ -89,14 +89,25 @@ fun ExpenseEditScreen(
         list == null || siblings == null -> Unit
         expenseId == null -> ExpenseForm(list, null, accountId, expenses, onBack)
         siblings.none { it.id == expenseId } -> LaunchedEffect(Unit) { onBack() }
-        else -> {
-            val pager = rememberPagerState(siblings.indexOfFirst { it.id == expenseId }) { siblings.size }
-            // Swiping on is blocked while this page has edits that are not saved, so that they are not left behind.
-            var unsaved by remember { mutableStateOf(false) }
-            HorizontalPager(pager, userScrollEnabled = !unsaved, key = { siblings[it].id }) { page ->
-                ExpenseForm(list, siblings[page], accountId, expenses, onBack, place = page + 1 to siblings.size, onUnsaved = { unsaved = it })
-            }
-        }
+        else -> ExpensePager(list, siblings, siblings.indexOfFirst { it.id == expenseId }, accountId, expenses, onBack)
+    }
+}
+
+/** A page of [ExpenseForm] for each of [siblings], opened at [start]. */
+@Composable
+private fun ExpensePager(
+    accounts: List<Account>,
+    siblings: List<Expense>,
+    start: Int,
+    accountId: Long,
+    repository: ExpenseRepository,
+    onBack: () -> Unit,
+) {
+    val pager = rememberPagerState(start) { siblings.size }
+    // Swiping on is blocked while this page has edits that are not saved, so that they are not left behind.
+    var unsaved by remember { mutableStateOf(false) }
+    HorizontalPager(pager, userScrollEnabled = !unsaved, key = { siblings[it].id }) { page ->
+        ExpenseForm(accounts, siblings[page], accountId, repository, onBack, place = page + 1 to siblings.size, onUnsaved = { unsaved = it })
     }
 }
 
