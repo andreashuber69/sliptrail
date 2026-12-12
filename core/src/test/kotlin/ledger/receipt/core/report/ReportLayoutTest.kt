@@ -522,4 +522,54 @@ class ReportLayoutTest {
             }
         }
     }
+
+    private val longComment = "Dinner with the client at the hotel, then a taxi back to the office for the late call"
+
+    @Test
+    fun cutsATableCommentToOneLineWhenItsPhotoIsInTheReport() {
+        for (paper in PaperSize.entries) {
+            val pages = layout(listOf(expense(1, "2026-11-01", 100, comment = longComment, photo = "p")), paper = paper) { photo(0.5f) }
+            val note = pages.first().draws.filterIsInstance<DrawText>().filter { it.x == 158f && it.style == TextStyle.Body }
+            assertEquals(1, note.size, "$paper")
+            assertTrue(note.single().text.endsWith("…") && longComment.startsWith(note.single().text.dropLast(1)), "$paper ${note.single().text}")
+            assertTrue(MEASURER.width(note.single().text, TextStyle.Body) <= paper.width - 40f - 163f - 86f - 158f, "$paper")
+            // The photo page has the comment in lines of its own.
+            assertEquals(longComment, pages.last().comments(paper).joinToString(" ") { it.text }, "$paper")
+        }
+    }
+
+    @Test
+    fun keepsAShortTableCommentAsItIsAndJoinsItsLines() {
+        val expenses = listOf(expense(1, "2026-11-01", 100, comment = "Taxi", photo = "a"), expense(2, "2026-11-02", 100, comment = "Dinner\nwith client", photo = "b"))
+        val note = layout(expenses) { photo(0.5f) }.first().draws.filterIsInstance<DrawText>().filter { it.x == 158f && it.style == TextStyle.Body }
+        assertEquals(listOf("Taxi", "Dinner with client"), note.map { it.text })
+    }
+
+    @Test
+    fun keepsWrappingATableCommentThatHasNoPhotoToShowIt() {
+        // An expense without a photo, a report without photos, and a photo that can't be read all keep the wrapped note.
+        val withoutPhoto = layout(listOf(expense(1, "2026-11-01", 100, comment = longComment)), photoSize = { photo(0.5f) })
+        val withoutPhotos = layout(listOf(expense(1, "2026-11-01", 100, comment = longComment, photo = "p")))
+        for (pages in listOf(withoutPhoto, withoutPhotos)) {
+            assertEquals(longComment, pages.noteLines().joinToString(" ") { it.text })
+            assertTrue(pages.noteLines().size > 1)
+        }
+    }
+
+    @Test
+    fun cutsTheTableCommentEvenIfThePhotoCannotBeReadAsItsPageStillHasTheComment() {
+        val pages = layout(listOf(expense(1, "2026-11-01", 100, comment = longComment, photo = "gone"))) { null }
+        assertEquals(1, pages.noteLines().size)
+        assertEquals(longComment, pages.last().comments(PaperSize.A4).joinToString(" ") { it.text })
+    }
+
+    @Test
+    fun fitsMoreRowsOnATablePageWithOneLineComments() {
+        fun expenses(photo: Boolean) =
+            (1..60).map { expense(it.toLong(), "2026-11-%02d".format(1 + it % 28), 100, comment = longComment, photo = if (photo) "p$it" else null) }
+        val withPhotos = layout(expenses(photo = true)) { photo(0.5f) }
+        val tablePages = withPhotos.indexOfFirst { it.photos().isNotEmpty() }
+        assertTrue(tablePages > 0 && tablePages < layout(expenses(photo = false)).size)
+        assertEquals(60, withPhotos.take(tablePages).flatMap { it.draws }.count { it is DrawText && it.x == 158f && it.style == TextStyle.Body })
+    }
 }
