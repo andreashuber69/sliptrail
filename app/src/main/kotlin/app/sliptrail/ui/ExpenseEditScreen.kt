@@ -1,6 +1,7 @@
 package app.sliptrail.ui
 
 import android.content.ClipData
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -179,6 +180,7 @@ internal fun ExpenseForm(
     var pickingDate by rememberSaveable { mutableStateOf(false) }
     var pickingTime by rememberSaveable { mutableStateOf(false) }
     var confirmingDelete by rememberSaveable { mutableStateOf(false) }
+    var confirmingDiscard by rememberSaveable { mutableStateOf(false) }
     var reporting by rememberSaveable { mutableStateOf(false) }
     var zooming by rememberSaveable { mutableStateOf(false) }
     var busy by remember { mutableStateOf(false) }
@@ -227,8 +229,9 @@ internal fun ExpenseForm(
         topBar = {
             TopAppBar(
                 title = { Text(title) },
-                navigationIcon = { BackButton(onBack) },
+                navigationIcon = { if (review == null) BackButton(onBack) },
                 actions = {
+                    if (review != null) TextButton(enabled = !busy, onClick = { confirmingDiscard = true }) { Text("Discard") }
                     if (original != null) TextButton(enabled = !busy, onClick = { confirmingDelete = true }) { Text("Delete") }
                     TextButton(enabled = minor != null && share != null && !rateInvalid && !busy, onClick = { save() }) { Text("Save") }
                 },
@@ -324,6 +327,8 @@ internal fun ExpenseForm(
         }
     }
 
+    // A scan that is not saved is lost on the way out, so Back asks first, as Discard does.
+    BackHandler(enabled = review != null) { confirmingDiscard = true }
     if (zooming && photo != null) PhotoViewer(photo, onClose = { zooming = false })
     if (pickingDate) {
         DatePickerDialogFor(date, onPick = { date = it; edited += Part.DATE; pickingDate = false }, onDismiss = { pickingDate = false })
@@ -346,6 +351,15 @@ internal fun ExpenseForm(
                 scope.launch { clipboard.setClipEntry(ClipEntry(ClipData.newPlainText("Misread report", report))) }
             },
             onDismiss = { reporting = false },
+        )
+    }
+    if (confirmingDiscard) {
+        AlertDialog(
+            onDismissRequest = { confirmingDiscard = false },
+            title = { Text("Discard this scan?") },
+            text = { Text("The photo and what was read from it are thrown away.") },
+            confirmButton = { TextButton(onClick = { confirmingDiscard = false; onBack() }) { Text("Discard") } },
+            dismissButton = { TextButton(onClick = { confirmingDiscard = false }) { Text("Keep") } },
         )
     }
     if (confirmingDelete && original != null) {
