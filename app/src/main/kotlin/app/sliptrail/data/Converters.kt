@@ -3,6 +3,7 @@ package app.sliptrail.data
 import androidx.room3.ColumnTypeConverter
 import app.sliptrail.core.Share
 import java.math.BigDecimal
+import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalTime
 
@@ -19,6 +20,13 @@ class Converters {
 
     @ColumnTypeConverter
     fun toTime(text: String): LocalTime = LocalTime.parse(text)
+
+    /** ISO 8601 in UTC, like "2026-12-13T08:30:12Z". */
+    @ColumnTypeConverter
+    fun toText(instant: Instant): String = instant.toString()
+
+    @ColumnTypeConverter
+    fun toInstant(text: String): Instant = Instant.parse(text)
 
     @ColumnTypeConverter
     fun toText(number: BigDecimal): String = number.toPlainString()
