@@ -1,6 +1,7 @@
 package app.sliptrail.ui
 
 import android.content.ClipData
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -22,6 +23,8 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.AssistChipDefaults
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -75,7 +78,8 @@ private class Loaded(val expenses: List<Expense>)
 
 /**
  * Shows the expense [expenseId] for editing, or an empty form for a new one when it is null. A saved expense is one
- * page of the account's expenses, in the order of the list, and the user swipes to the others.
+ * page of the account's expenses, in the order of the list, and the user swipes to the others. [onOpen] opens another
+ * expense, given its account and id: the copy that was just made.
  */
 @Composable
 fun ExpenseEditScreen(
@@ -84,6 +88,7 @@ fun ExpenseEditScreen(
     accountId: Long,
     expenseId: Long?,
     onBack: () -> Unit,
+    onOpen: (accountId: Long, expenseId: Long) -> Unit,
 ) {
     val accountList by accounts.accounts.collectAsState(null)
     // Read once, so that the pages do not shift under the user while an expense is edited.
@@ -96,7 +101,7 @@ fun ExpenseEditScreen(
         list == null || siblings == null -> Unit
         expenseId == null -> ExpenseForm(list, null, accountId, expenses, onBack)
         siblings.none { it.id == expenseId } -> LaunchedEffect(Unit) { onBack() }
-        else -> ExpensePager(list, siblings, siblings.indexOfFirst { it.id == expenseId }, accountId, expenses, onBack)
+        else -> ExpensePager(list, siblings, siblings.indexOfFirst { it.id == expenseId }, accountId, expenses, onBack, onOpen)
     }
 }
 
@@ -109,6 +114,7 @@ private fun ExpensePager(
     accountId: Long,
     repository: ExpenseRepository,
     onBack: () -> Unit,
+    onOpen: (Long, Long) -> Unit,
 ) {
     val pager = rememberPagerState(start) { siblings.size }
     // Swiping on is blocked while this page has edits that are not saved, so that they are not left behind.
@@ -126,7 +132,10 @@ private fun ExpensePager(
             }
         }
         HorizontalPager(pager, blocked, userScrollEnabled = !unsaved, key = { siblings[it].id }) { page ->
-            ExpenseForm(accounts, siblings[page], accountId, repository, onBack, place = page + 1 to siblings.size, onUnsaved = { unsaved = it })
+            ExpenseForm(
+                accounts, siblings[page], accountId, repository, onBack,
+                place = page + 1 to siblings.size, onUnsaved = { unsaved = it }, onOpen = onOpen,
+            )
         }
         SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter).safeDrawingPadding())
     }
@@ -139,24 +148,25 @@ private fun ExpensePager(
 class Review(val photo: File, val draft: Draft, val ocrText: String?, val scan: ScanRecord?, val problem: String?)
 
 /**
- * The form for a new expense, an edit of [original], or a new expense read from a photo for [review]. [place] is the
- * number of [original] among the expenses that can be swiped through, and their count; [onUnsaved] hears whether
- * the form has changes that are not saved.
+ * The form for a new expense, an edit of [original], or a new expense read from a photo for [review], all in the
+ * account [accountId]. [place] is the number of [original] among the expenses that can be swiped through, and their
+ * count; [onUnsaved] hears whether the form has changes that are not saved. [onOpen] opens the copy of [original] that
+ * was made in another account, given that account and the copy's id.
  */
 @Composable
 internal fun ExpenseForm(
     accounts: List<Account>,
     original: Expense?,
-    defaultAccountId: Long,
+    accountId: Long,
     repository: ExpenseRepository,
     onBack: () -> Unit,
     review: Review? = null,
     place: Pair<Int, Int>? = null,
     onUnsaved: (Boolean) -> Unit = {},
+    onOpen: (Long, Long) -> Unit = { _, _ -> },
 ) {
     val scope = rememberCoroutineScope()
     val draft = review?.draft
-    var accountId by rememberSaveable { mutableStateOf(original?.accountId ?: defaultAccountId) }
     var date by rememberSaveable { mutableStateOf(original?.date ?: draft?.date ?: LocalDate.now()) }
     var time by rememberSaveable { mutableStateOf(original?.time ?: draft?.time) }
     var amount by rememberSaveable {
@@ -166,7 +176,7 @@ internal fun ExpenseForm(
         )
     }
     var currency by rememberSaveable {
-        mutableStateOf(original?.currency ?: draft?.currency ?: accounts.first { it.id == defaultAccountId }.currency)
+        mutableStateOf(original?.currency ?: draft?.currency ?: accounts.first { it.id == accountId }.currency)
     }
     // The share is kept as the text of the fraction, which saves and restores without a custom saver.
     var shareText by rememberSaveable { mutableStateOf((original?.share ?: Share.ALL).toString()) }
@@ -180,11 +190,15 @@ internal fun ExpenseForm(
     var pickingDate by rememberSaveable { mutableStateOf(false) }
     var pickingTime by rememberSaveable { mutableStateOf(false) }
     var confirmingDelete by rememberSaveable { mutableStateOf(false) }
+    var confirmingDiscard by rememberSaveable { mutableStateOf(false) }
+    var menu by remember { mutableStateOf(false) }
+    var transferring by rememberSaveable { mutableStateOf<Transfer?>(null) }
     var reporting by rememberSaveable { mutableStateOf(false) }
     var zooming by rememberSaveable { mutableStateOf(false) }
     var busy by remember { mutableStateOf(false) }
 
     val account = accounts.first { it.id == accountId }
+    val others = accounts.filter { it.id != accountId }
     val title = when {
         review != null -> "Review receipt"
         original == null -> "New expense"
@@ -201,7 +215,7 @@ internal fun ExpenseForm(
     val converts = currency != account.currency
     val typedRate = if (converts) parseRate(rateField) else null
     val rateInvalid = converts && rateField.isNotBlank() && typedRate == null
-    val unsaved = original != null && hasChanges(original, accountId, date, time, amount, currency, share, comment, rateField)
+    val unsaved = original != null && hasChanges(original, date, time, amount, currency, share, comment, rateField)
     LaunchedEffect(unsaved) { onUnsaved(unsaved) }
 
     fun save() = scope.launch {
@@ -224,14 +238,49 @@ internal fun ExpenseForm(
         }
     }
 
+    fun transfer(kind: Transfer, id: Long, target: Account) = scope.launch {
+        busy = true
+        try {
+            when (kind) {
+                Transfer.MOVE -> {
+                    repository.move(id, target.id)
+                    onBack()
+                }
+                Transfer.COPY -> repository.copy(id, target.id)?.let { onOpen(target.id, it) } ?: onBack()
+            }
+        } catch (e: IOException) {
+            failure = "Cannot copy the photo: ${e.message}"
+            busy = false
+        }
+    }
+
     Scaffold(
         topBar = {
             LedgerTopAppBar(
                 title = { Text(title) },
-                navigationIcon = { BackButton(onBack) },
+                navigationIcon = { if (review == null) BackButton(onBack) },
                 actions = {
-                    if (original != null) TextButton(enabled = !busy, onClick = { confirmingDelete = true }) { Text("Delete") }
-                    TextButton(enabled = minor != null && share != null && !rateInvalid && !busy, onClick = { save() }) { Text("Save") }
+                    if (review != null) TextButton(enabled = !busy, onClick = { confirmingDiscard = true }) { Text("Discard") }
+                    // A saved expense is saved again only when it has changes, and Copy and Move wait until it has none.
+                    val saveable = (original == null || unsaved) && minor != null && share != null && !rateInvalid && !busy
+                    TextButton(enabled = saveable, onClick = { save() }) { Text("Save") }
+                    if (original != null) {
+                        Box {
+                            OverflowButton("More options") { menu = true }
+                            DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+                                if (others.isNotEmpty()) {
+                                    for (kind in Transfer.entries) {
+                                        DropdownMenuItem(
+                                            text = { Text("${kind.label} to account…") },
+                                            enabled = !unsaved && !busy,
+                                            onClick = { menu = false; transferring = kind },
+                                        )
+                                    }
+                                }
+                                DropdownMenuItem(text = { Text("Delete") }, enabled = !busy, onClick = { menu = false; confirmingDelete = true })
+                            }
+                        }
+                    }
                 },
             )
         },
@@ -242,7 +291,7 @@ internal fun ExpenseForm(
         ) {
             review?.problem?.let { Check(it) }
             if (photo != null) Photo(photo, onClick = { zooming = true })
-            DropdownField("Account", account, accounts, { "${it.name} (${it.currency})" }, { accountId = it.id })
+            AccountLabel(account)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedButton(onClick = { pickingDate = true }, modifier = Modifier.weight(1f)) { Text(formatDate(date)) }
                 OutlinedButton(onClick = { pickingTime = true }, modifier = Modifier.weight(1f)) {
@@ -326,13 +375,15 @@ internal fun ExpenseForm(
                     supportingText = { Text(if (rateInvalid) "A positive number like 1.0710" else "Empty: the ECB rate is looked up. If the ECB has none for $currency, type one") },
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                 )
-                Text(rateNote(original, accounts, account, currency, date, minor, typedRate, share ?: Share.ALL), style = MaterialTheme.typography.bodyMedium)
+                Text(rateNote(original, account, currency, date, minor, typedRate, share ?: Share.ALL), style = MaterialTheme.typography.bodyMedium)
             }
             if (ocrText != null) OutlinedButton(onClick = { reporting = true }, modifier = Modifier.fillMaxWidth()) { Text("Report misread") }
             failure?.let { Check(it) }
         }
     }
 
+    // A scan that is not saved is lost on the way out, so Back asks first, as Discard does.
+    BackHandler(enabled = review != null) { confirmingDiscard = true }
     if (zooming && photo != null) PhotoViewer(photo, onClose = { zooming = false })
     if (pickingDate) {
         DatePickerDialogFor(date, onPick = { date = it; edited += Part.DATE; pickingDate = false }, onDismiss = { pickingDate = false })
@@ -357,6 +408,33 @@ internal fun ExpenseForm(
             onDismiss = { reporting = false },
         )
     }
+    val kind = transferring
+    if (kind != null && original != null) {
+        AlertDialog(
+            onDismissRequest = { transferring = null },
+            title = { Text("${kind.label} to account") },
+            text = {
+                Column(Modifier.verticalScroll(rememberScrollState())) {
+                    for (target in others) {
+                        TextButton(onClick = { transferring = null; transfer(kind, original.id, target) }, Modifier.fillMaxWidth()) {
+                            Text("${target.name} (${target.currency})", Modifier.fillMaxWidth())
+                        }
+                    }
+                }
+            },
+            confirmButton = {},
+            dismissButton = { TextButton(onClick = { transferring = null }) { Text("Cancel") } },
+        )
+    }
+    if (confirmingDiscard) {
+        AlertDialog(
+            onDismissRequest = { confirmingDiscard = false },
+            title = { Text("Discard this scan?") },
+            text = { Text("The photo and what was read from it are thrown away.") },
+            confirmButton = { TextButton(onClick = { confirmingDiscard = false; onBack() }) { Text("Discard") } },
+            dismissButton = { TextButton(onClick = { confirmingDiscard = false }) { Text("Keep") } },
+        )
+    }
     if (confirmingDelete && original != null) {
         AlertDialog(
             onDismissRequest = { confirmingDelete = false },
@@ -372,10 +450,12 @@ internal fun ExpenseForm(
     }
 }
 
+/** What the menu of a saved expense can do with it in another account. */
+private enum class Transfer(val label: String) { COPY("Copy"), MOVE("Move") }
+
 /** Whether the fields of the form, as they stand, differ from what is saved in [expense]. */
 internal fun hasChanges(
     expense: Expense,
-    accountId: Long,
     date: LocalDate,
     time: LocalTime?,
     amount: String,
@@ -388,7 +468,7 @@ internal fun hasChanges(
     val savedRate = expense.rate.takeIf { expense.rateManual }
     // Text that is no rate is a change, as it is no rate that could be saved.
     val rateChanged = if (rateField.isBlank()) savedRate != null else typedRate == null || savedRate == null || typedRate.compareTo(savedRate) != 0
-    return accountId != expense.accountId || date != expense.date || time != expense.time || currency != expense.currency ||
+    return date != expense.date || time != expense.time || currency != expense.currency ||
         parseMinor(amount, currency) != expense.amountMinor || share != expense.share || comment.trim() != expense.comment || rateChanged
 }
 
@@ -404,7 +484,6 @@ private fun Check(text: String) {
  */
 private fun rateNote(
     original: Expense?,
-    accounts: List<Account>,
     account: Account,
     currency: String,
     date: LocalDate,
@@ -412,9 +491,7 @@ private fun rateNote(
     typedRate: BigDecimal?,
     share: Share,
 ): String {
-    val originalAccountCurrency = original?.let { o -> accounts.first { it.id == o.accountId }.currency }
-    val keepsRate = original != null && currency == original.currency && account.currency == originalAccountCurrency &&
-        (date == original.date || original.rateManual)
+    val keepsRate = original != null && currency == original.currency && (date == original.date || original.rateManual)
     val fetchedRate = original?.takeIf { keepsRate && !it.rateManual }?.rate
     val rate = typedRate ?: fetchedRate
     return when {

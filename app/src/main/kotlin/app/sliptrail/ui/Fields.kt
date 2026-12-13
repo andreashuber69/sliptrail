@@ -9,6 +9,7 @@ import androidx.compose.material3.ExposedDropdownMenu
 import androidx.compose.material3.ExposedDropdownMenuAnchorType
 import androidx.compose.material3.ExposedDropdownMenuBox
 import androidx.compose.material3.ExposedDropdownMenuDefaults
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -23,11 +24,18 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import app.sliptrail.core.isoCurrencies
+import app.sliptrail.data.Account
 import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalTime
 import java.time.ZoneOffset
 import java.util.Currency
+
+/** The account that an expense or a report belongs to. It is fixed here: an expense changes account with Move. */
+@Composable
+fun AccountLabel(account: Account) {
+    Text("Account: ${account.name} (${account.currency})", style = MaterialTheme.typography.bodyLarge)
+}
 
 /** A read-only field that opens a menu of [options]; [text] says how an option reads. */
 @Composable

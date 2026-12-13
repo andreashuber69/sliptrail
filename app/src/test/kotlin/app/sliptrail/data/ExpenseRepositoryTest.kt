@@ -2,6 +2,7 @@ package app.sliptrail.data
 
 import app.sliptrail.core.Share
 import java.io.File
+import java.io.IOException
 import java.math.BigDecimal
 import java.nio.file.Files
 import kotlinx.coroutines.CoroutineStart
@@ -155,6 +156,117 @@ class ExpenseRepositoryTest {
 
         val saved = repository.observeByAccount(account.id).first().single()
         assertEquals("jpeg", File(filesDir, saved.photoPath!!).readText())
+    }
+
+    @Test
+    fun movesAnExpenseAndLeavesItsPhotoAlone() = runTest {
+        val first = db.newAccount("First")
+        val second = db.newAccount("Second")
+        val scan = File(filesDir, "scan.jpg").apply { writeText("jpeg") }
+        val id = repository.addWithPhoto(expense(first), scan)
+        val path = repository.get(id)!!.photoPath!!
+
+        repository.move(id, second.id)
+
+        assertEquals(emptyList<Expense>(), repository.observeByAccount(first.id).first())
+        assertEquals(path, repository.observeByAccount(second.id).first().single().photoPath)
+        assertEquals("jpeg", File(filesDir, path).readText())
+    }
+
+    @Test
+    fun copiesAnExpenseWithAPhotoOfItsOwn() = runTest {
+        val first = db.newAccount("First")
+        val second = db.newAccount("Second")
+        val scan = File(filesDir, "scan.jpg").apply { writeText("jpeg") }
+        val id = repository.addWithPhoto(expense(first).copy(comment = "tea", scan = sampleScan), scan)
+        val original = repository.get(id)!!
+
+        val copyId = repository.copy(id, second.id)!!
+
+        val copy = repository.get(copyId)!!
+        assertEquals(original.copy(id = copyId, accountId = second.id, photoPath = copy.photoPath), copy)
+        assertTrue(Regex("photos/[0-9a-f-]{36}\\.jpg").matches(copy.photoPath!!))
+        assertTrue(copy.photoPath != original.photoPath)
+        assertEquals("jpeg", File(filesDir, copy.photoPath!!).readText())
+        assertEquals(original, repository.get(id))
+    }
+
+    @Test
+    fun deletingAnExpenseLeavesThePhotoOfItsCopy() = runTest {
+        val first = db.newAccount("First")
+        val second = db.newAccount("Second")
+        val scan = File(filesDir, "scan.jpg").apply { writeText("jpeg") }
+        val id = repository.addWithPhoto(expense(first), scan)
+        val copyId = repository.copy(id, second.id)!!
+        val original = File(filesDir, repository.get(id)!!.photoPath!!)
+        val copy = File(filesDir, repository.get(copyId)!!.photoPath!!)
+
+        repository.delete(id)
+        assertFalse(original.exists())
+        assertTrue(copy.exists())
+
+        val again = repository.copy(copyId, first.id)!!
+        repository.delete(copyId)
+        assertFalse(copy.exists())
+        assertTrue(File(filesDir, repository.get(again)!!.photoPath!!).exists())
+    }
+
+    @Test
+    fun copiesAnExpenseWithoutAPhotoWithoutOne() = runTest {
+        val first = db.newAccount("First")
+        val second = db.newAccount("Second")
+        val id = repository.add(expense(first))
+
+        val copyId = repository.copy(id, second.id)!!
+
+        assertEquals(null, repository.get(copyId)!!.photoPath)
+        assertEquals(false, File(filesDir, "photos").exists())
+    }
+
+    @Test
+    fun copyOfAMissingExpenseAddsNothing() = runTest {
+        val account = db.newAccount()
+
+        assertEquals(null, repository.copy(1, account.id))
+
+        assertEquals(emptyList<Expense>(), repository.observeByAccount(account.id).first())
+    }
+
+    @Test
+    fun copyRemovesItsPhotoWhenTheExpenseCannotBeAdded() = runTest {
+        val account = db.newAccount()
+        val scan = File(filesDir, "scan.jpg").apply { writeText("jpeg") }
+        val id = repository.addWithPhoto(expense(account), scan)
+
+        assertFailsWith<Exception> { repository.copy(id, account.id + 1) }
+
+        assertEquals(1, File(filesDir, "photos").list()!!.size)
+        assertEquals(listOf(id), repository.observeByAccount(account.id).first().map { it.id })
+    }
+
+    @Test
+    fun copyFailsWithAnIoErrorWhenThePhotoIsMissing() = runTest {
+        val first = db.newAccount("First")
+        val second = db.newAccount("Second")
+        val id = repository.add(expense(first).copy(photoPath = "photos/gone.jpg"))
+
+        assertFailsWith<IOException> { repository.copy(id, second.id) }
+
+        assertEquals(emptyList<Expense>(), repository.observeByAccount(second.id).first())
+    }
+
+    @Test
+    fun copyRefusesAPhotoOutsideTheFilesDirectory() = runTest {
+        val first = db.newAccount("First")
+        val second = db.newAccount("Second")
+        val outside = File(filesDir.parentFile, "outside-${filesDir.name}.db").apply { writeText("db") }
+        val id = repository.add(expense(first).copy(photoPath = "../${outside.name}"))
+
+        assertFailsWith<IOException> { repository.copy(id, second.id) }
+
+        assertEquals(emptyList<Expense>(), repository.observeByAccount(second.id).first())
+        assertFalse(File(filesDir, "photos").exists())
+        outside.delete()
     }
 
     @Test

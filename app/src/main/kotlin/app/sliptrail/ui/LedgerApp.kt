@@ -24,7 +24,7 @@ sealed interface Route : Serializable {
     /** A new expense in the account, read from the scan with this id. */
     data class Review(val accountId: Long, val scanId: String) : Route
 
-    /** A PDF report of an account's expenses; the account can be changed on the screen. */
+    /** A PDF report of an account's expenses. */
     data class Report(val accountId: Long) : Route
 
     /** Backup and restore of everything on the phone. */
@@ -69,7 +69,14 @@ fun LedgerApp(app: LedgerApplication) {
                 onReview = { open(Route.Review(route.accountId, it)) },
                 onReport = { open(Route.Report(route.accountId)) },
             )
-            is Route.Edit -> ExpenseEditScreen(app.accounts, app.expenses, route.accountId, route.expenseId, onBack = back)
+            is Route.Edit -> ExpenseEditScreen(
+                app.accounts,
+                app.expenses,
+                route.accountId,
+                route.expenseId,
+                onBack = back,
+                onOpen = { account, expense -> open(Route.Edit(account, expense)) },
+            )
             is Route.Review -> ReviewScreen(app.accounts, app.expenses, app.scanner, route.accountId, route.scanId, onBack = back)
             is Route.Report -> ReportScreen(app.accounts, app.expenses, route.accountId, onBack = back)
             is Route.Backup -> BackupScreen(app.backup, onBack = back)
