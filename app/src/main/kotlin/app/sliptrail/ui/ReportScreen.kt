@@ -39,6 +39,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import app.sliptrail.core.report.ExpenseReport
+import app.sliptrail.core.report.Margins
 import app.sliptrail.core.report.PaperSize
 import app.sliptrail.core.report.ReportExpense
 import app.sliptrail.core.report.ReportPeriod
@@ -64,10 +65,17 @@ private enum class Edge { FROM, TO }
 
 private const val PREFERENCES = "report"
 private const val PAPER = "paper"
+private const val HORIZONTAL = "horizontal"
+private const val VERTICAL = "vertical"
 
 /** The paper chosen last time, or the usual one where the user lives. */
 private fun SharedPreferences.paper() =
     PaperSize.entries.firstOrNull { it.name == getString(PAPER, null) } ?: PaperSize.defaultFor(Locale.getDefault())
+
+/** The margin chosen last time, or null if the paper's usual one applies. */
+private fun SharedPreferences.margin(key: String): Float? = if (contains(key)) getFloat(key, 0f) else null
+
+private fun SharedPreferences.Editor.putMargin(key: String, margin: Float?) = if (margin == null) remove(key) else putFloat(key, margin)
 
 /** Makes a PDF of one account's expenses in a month, a year or a period of your own, and saves it through the file picker. */
 @Composable
@@ -90,6 +98,10 @@ private fun ReportForm(account: Account, repository: ExpenseRepository, onBack: 
     var picking by rememberSaveable { mutableStateOf<Edge?>(null) }
     val preferences = remember { context.getSharedPreferences(PREFERENCES, Context.MODE_PRIVATE) }
     var paper by rememberSaveable { mutableStateOf(preferences.paper()) }
+    // Null while the paper's usual margin applies, so that it follows a change of paper; only another margin is kept.
+    var horizontal by rememberSaveable { mutableStateOf(preferences.margin(HORIZONTAL)) }
+    var vertical by rememberSaveable { mutableStateOf(preferences.margin(VERTICAL)) }
+    val margins = Margins(horizontal ?: paper.defaultMargin, vertical ?: paper.defaultMargin)
     var withPhotos by rememberSaveable { mutableStateOf(true) }
     // The picked file, kept as text so that it survives the app being ended while the picker is open.
     var target by rememberSaveable { mutableStateOf<String?>(null) }
@@ -116,10 +128,11 @@ private fun ReportForm(account: Account, repository: ExpenseRepository, onBack: 
     fun export(uri: Uri, report: ExpenseReport) {
         val photos = withPhotos
         val chosenPaper = paper
+        val chosenMargins = margins
         scope.launch {
             busy = true
             val message = try {
-                val (pages, size) = savePdf(context, uri, report, chosenPaper, photos)
+                val (pages, size) = savePdf(context, uri, report, chosenPaper, chosenMargins, photos)
                 "Saved $pages ${if (pages == 1) "page" else "pages"}" + size?.let { ", ${Formatter.formatShortFileSize(context, it)}" }.orEmpty()
             } catch (e: OutOfMemoryError) {
                 "Not enough memory for the photos: try a shorter period, or none"
@@ -176,6 +189,13 @@ private fun ReportForm(account: Account, repository: ExpenseRepository, onBack: 
                 paper = it
                 preferences.edit().putString(PAPER, it.name).apply()
             })
+            val keep = { key: String, margin: Float ->
+                margin.takeIf { it != paper.defaultMargin }.also { preferences.edit().putMargin(key, it).apply() }
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                MarginField("Left and right", paper, margins.horizontal, Modifier.weight(1f)) { horizontal = keep(HORIZONTAL, it) }
+                MarginField("Top and bottom", paper, margins.vertical, Modifier.weight(1f)) { vertical = keep(VERTICAL, it) }
+            }
             Row(
                 Modifier.fillMaxWidth().toggleable(withPhotos, role = Role.Checkbox, onValueChange = { withPhotos = it }),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -204,6 +224,13 @@ private fun ReportForm(account: Account, repository: ExpenseRepository, onBack: 
     }
 }
 
+/** A margin to pick from the paper's choices, written in the paper's unit. One picked for the other paper stays in the list. */
+@Composable
+private fun MarginField(label: String, paper: PaperSize, margin: Float, modifier: Modifier, onSelect: (Float) -> Unit) {
+    val options = (paper.marginChoices + margin).distinct().sorted()
+    DropdownField(label, margin, options, { paper.marginText(it, Locale.getDefault()) }, onSelect, modifier)
+}
+
 private fun Expense.toReportExpense() = ReportExpense(id, date, time, amountMinor, currency, rate, rateManual, comment, photoPath, ocrText, share)
 
 private fun summary(report: ExpenseReport, withPhotos: Boolean): String {
@@ -224,12 +251,12 @@ private fun fileName(account: Account, period: ReportPeriod) = "${account.name.r
  * pages and the size of the file, if the file provider tells it. Runs to the end even if the screen is left, so that
  * a file is never left half written.
  */
-private suspend fun savePdf(context: Context, uri: Uri, report: ExpenseReport, paper: PaperSize, withPhotos: Boolean): Pair<Int, Long?> =
+private suspend fun savePdf(context: Context, uri: Uri, report: ExpenseReport, paper: PaperSize, margins: Margins, withPhotos: Boolean): Pair<Int, Long?> =
     withContext(Dispatchers.IO + NonCancellable) {
         val resolver = context.contentResolver
         try {
             val stream = resolver.openOutputStream(uri) ?: throw IOException("Cannot open the file")
-            val pages = BufferedOutputStream(stream).use { PdfReport(context.filesDir).write(report, paper, withPhotos, LocalDate.now(), it) }
+            val pages = BufferedOutputStream(stream).use { PdfReport(context.filesDir).write(report, paper, margins, withPhotos, LocalDate.now(), it) }
             val size = resolver.query(uri, arrayOf(OpenableColumns.SIZE), null, null, null)?.use { if (it.moveToFirst()) it.getLong(0) else null }
             pages to size
         } catch (e: Throwable) {

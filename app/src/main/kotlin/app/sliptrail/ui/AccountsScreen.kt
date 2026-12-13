@@ -7,9 +7,13 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
@@ -25,26 +29,16 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import app.sliptrail.core.targetCurrencies
 import app.sliptrail.data.Account
 import app.sliptrail.data.AccountRepository
-import app.sliptrail.ocr.isOcrHelperInstalled
-import app.sliptrail.ocr.ocrHelperUninstallIntent
-import app.sliptrail.scan.MultiShot
 import kotlinx.coroutines.launch
 
 @Composable
-fun AccountsScreen(repository: AccountRepository, multiShot: MultiShot, onOpen: (Long) -> Unit, onBackup: () -> Unit, onSelfTest: () -> Unit) {
+fun AccountsScreen(repository: AccountRepository, onOpen: (Long) -> Unit, onSettings: () -> Unit) {
     val accounts by repository.accounts.collectAsState(null)
     val scope = rememberCoroutineScope()
-    val context = LocalContext.current
-    var menu by remember { mutableStateOf(false) }
-    // Looked up whenever the menu opens, because the helper can be uninstalled in Android's settings too.
-    var helperInstalled by remember { mutableStateOf(false) }
-    var removingHelper by rememberSaveable { mutableStateOf(false) }
-    var settingShots by rememberSaveable { mutableStateOf(false) }
     var creating by rememberSaveable { mutableStateOf(false) }
     var renaming by rememberSaveable { mutableStateOf<Long?>(null) }
     var deleting by rememberSaveable { mutableStateOf<Long?>(null) }
@@ -55,17 +49,7 @@ fun AccountsScreen(repository: AccountRepository, multiShot: MultiShot, onOpen: 
             LedgerTopAppBar(
                 title = { Text("Accounts") },
                 actions = {
-                    TextButton(onClick = onBackup) { Text("Backup") }
-                    Box {
-                        OverflowButton("More options") { helperInstalled = isOcrHelperInstalled(context); menu = true }
-                        DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
-                            DropdownMenuItem(text = { Text("Photos per scan") }, onClick = { menu = false; settingShots = true })
-                            DropdownMenuItem(text = { Text("OCR self-test") }, onClick = { menu = false; onSelfTest() })
-                            if (helperInstalled) {
-                                DropdownMenuItem(text = { Text("Remove OCR helper") }, onClick = { menu = false; removingHelper = true })
-                            }
-                        }
-                    }
+                    IconButton(onClick = onSettings) { Icon(Icons.Default.Settings, contentDescription = "Settings") }
                 },
             )
         },
@@ -89,24 +73,6 @@ fun AccountsScreen(repository: AccountRepository, multiShot: MultiShot, onOpen: 
         }
     }
 
-    if (settingShots) MultiShotDialog(multiShot, onDismiss = { settingShots = false })
-    if (removingHelper) {
-        AlertDialog(
-            onDismissRequest = { removingHelper = false },
-            title = { Text("Remove the OCR helper?") },
-            text = {
-                Text(
-                    "The OCR helper app reads the text on your receipts. Without it, scanning stops working until you " +
-                        "install it again. Your saved expenses and photos are not affected. Uninstalling SlipTrail " +
-                        "leaves the helper behind, so remove it here first. Android asks you to confirm.",
-                )
-            },
-            confirmButton = {
-                TextButton(onClick = { removingHelper = false; context.startActivity(ocrHelperUninstallIntent()) }) { Text("Remove") }
-            },
-            dismissButton = { TextButton(onClick = { removingHelper = false }) { Text("Cancel") } },
-        )
-    }
     if (creating) {
         AccountDialog("New account", null, onDismiss = { creating = false }) { name, currency ->
             repository.create(name, currency) != null

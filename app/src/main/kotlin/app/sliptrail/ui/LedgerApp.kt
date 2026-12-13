@@ -27,6 +27,9 @@ sealed interface Route : Serializable {
     /** A PDF report of an account's expenses. */
     data class Report(val accountId: Long) : Route
 
+    /** The settings, from which the backup and the OCR self-test open. */
+    data object Settings : Route
+
     /** Backup and restore of everything on the phone. */
     data object Backup : Route
 
@@ -51,13 +54,7 @@ fun LedgerApp(app: LedgerApplication) {
     val route = stack.last()
     states.SaveableStateProvider(route) {
         when (route) {
-            is Route.Accounts -> AccountsScreen(
-                app.accounts,
-                app.multiShot,
-                onOpen = { open(Route.Expenses(it)) },
-                onBackup = { open(Route.Backup) },
-                onSelfTest = { open(Route.SelfTest) },
-            )
+            is Route.Accounts -> AccountsScreen(app.accounts, onOpen = { open(Route.Expenses(it)) }, onSettings = { open(Route.Settings) })
             is Route.Expenses -> ExpenseListScreen(
                 app.accounts,
                 app.expenses,
@@ -79,6 +76,12 @@ fun LedgerApp(app: LedgerApplication) {
             )
             is Route.Review -> ReviewScreen(app.accounts, app.expenses, app.scanner, route.accountId, route.scanId, onBack = back)
             is Route.Report -> ReportScreen(app.accounts, app.expenses, route.accountId, onBack = back)
+            is Route.Settings -> SettingsScreen(
+                app.multiShot,
+                onBackup = { open(Route.Backup) },
+                onSelfTest = { open(Route.SelfTest) },
+                onBack = back,
+            )
             is Route.Backup -> BackupScreen(app.backup, onBack = back)
             is Route.SelfTest -> SelfTestScreen()
         }
