@@ -8,7 +8,7 @@ SlipTrail (the receipt-ledger repository) is a personal Android app that scans p
 - `:app`: Android (application ID `app.sliptrail`, minSdk 33). Compose UI, Room, PDF rendering, backup.
 - `:ocr`: the OCR helper app (application ID `app.sliptrail.ocr`). ML Kit text recognition in a service that only apps signed with the same key may bind, without the INTERNET permission.
 - `:ocr-api`: the OCR service's AIDL interface, shared by `:app` and `:ocr`.
-- `LICENSE`: the GNU GPL v3; the project is free software under GPL-3.0-or-later.
+- `LICENSE`: the GNU GPL v3; the project is free software under GPL-3.0-or-later. `LICENSE-EXCEPTION`: the copyright notice and the GPL section 7 permission to link the proprietary ML Kit libraries of the OCR helper.
 - `gradle/libs.versions.toml`: all dependency and plugin versions.
 - `scripts/setup-android-sdk.sh`: installs the Android SDK and writes `local.properties`. Run it once in every fresh workspace.
 - `.github/workflows/`: `test.yml` runs the unit tests on every PR; `release.yml` builds both signed APKs, with the same key, for every pushed `v0.*` tag or when started by hand, from the repo secrets `KEYSTORE_BASE64`, `KEYSTORE_PASSWORD`, `KEY_ALIAS` and `KEY_PASSWORD`.
