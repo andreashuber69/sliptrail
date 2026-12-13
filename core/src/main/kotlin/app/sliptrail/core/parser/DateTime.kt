@@ -52,20 +52,21 @@ private fun <T> Located<T>.reasoned(confidence: Confidence, reason: String) =
 
 /**
  * Finds the purchase time: one on the date's row wins, then one labelled "Zeit" or the like, then
- * the earliest. Opening hours and times on total rows, such as Swedish "12:50" prices, don't count. A time
- * whose last digit ML Kit read as a b or a slash is only a guess.
+ * the latest, since a slip lists when the order was made before when it was paid. Opening hours and
+ * times on total rows, such as Swedish "12:50" prices, don't count. A time whose last digit ML Kit
+ * read as a b or a slash is only a guess. Times are to the minute, seconds rounded.
  */
 internal fun findTime(rows: List<Row>, date: Located<LocalDate>?): Field<LocalTime>? {
     val candidates = rows.filter { it.normalized !in openingHours && it.totalStrength == 0 }.flatMap { row ->
         val score = (if (row == date?.row) 2 else 0) + (if (row.normalized in timeLabel) 1 else 0)
         row.tokens.times.map { Scored(it.value, row, score, it.doubt) }
     }
-    return pick(candidates, compareByDescending<Scored<LocalTime>> { it.score }.thenBy { it.value }, "time", "earliest")?.field
+    return pick(candidates, compareByDescending<Scored<LocalTime>> { it.score }.thenByDescending { it.value }, "time", "latest")?.field
 }
 
 private class Scored<T>(val value: T, val row: Row, val score: Int, val doubt: String? = null)
 
-/** The best of [candidates] by [order]; when no placement separates it from the next, it is [tie], such as "earliest", of the rest. */
+/** The best of [candidates] by [order]; when no placement separates it from the next, it is [tie], such as "latest", of the rest. */
 private fun <T> pick(candidates: List<Scored<T>>, order: Comparator<Scored<T>>, what: String, tie: String): Located<T>? {
     val ranked = candidates.sortedWith(order)
     val best = ranked.firstOrNull() ?: return null

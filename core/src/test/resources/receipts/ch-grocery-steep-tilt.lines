@@ -2,7 +2,7 @@
 # could handle. Below the CHF total there is a "Total ... EUR" row that is no total. From misread
 # report #16, with the phone and VAT numbers masked.
 date: 2026-11-16 HIGH
-time: 17:39:09 HIGH
+time: 17:39 HIGH
 total: 29.50 HIGH
 currency: CHF HIGH
 ---

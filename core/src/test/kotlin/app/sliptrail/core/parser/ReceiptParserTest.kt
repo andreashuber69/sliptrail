@@ -86,7 +86,7 @@ class ReceiptParserTest {
     fun aTimeWithSecondsIsNoDate() {
         val receipt = parse("Summe 5,00\nZeit 14:11:26", today = LocalDate.of(2026, 12, 11))
         assertNull(receipt.date)
-        assertEquals(LocalTime.of(14, 11, 26), receipt.time?.value)
+        assertEquals(LocalTime.of(14, 11), receipt.time?.value)
     }
 
     @Test
@@ -246,10 +246,28 @@ class ReceiptParserTest {
     }
 
     @Test
-    fun timeKeepsTheEarliestOfSeveral() {
+    fun timeKeepsTheLatestOfSeveral() {
         val receipt = parse("08.12.2026\nSumme 5,00\n14:37\n15:02")
-        assertEquals(LocalTime.of(14, 37), receipt.time?.value)
-        assertEquals("earliest of 2 different times", receipt.time?.evidence?.reason)
+        assertEquals(LocalTime.of(15, 2), receipt.time?.value)
+        assertEquals("latest of 2 different times", receipt.time?.evidence?.reason)
+        assertEquals(listOf(LocalTime.of(14, 37)), receipt.time?.alternatives)
+    }
+
+    @Test
+    fun aPlacedTimeBeatsALaterOne() {
+        val onTheDateRow = parse("08.12.2026 14:37\nSumme 5,00\nGedruckt 16:05").time
+        assertEquals(LocalTime.of(14, 37), onTheDateRow?.value)
+        assertEquals("best placed of 2 different times", onTheDateRow?.evidence?.reason)
+        val labelled = parse("08.12.2026\nSumme 5,00\nZeit 14:37\n16:05").time
+        assertEquals(LocalTime.of(14, 37), labelled?.value)
+        assertEquals("best placed of 2 different times", labelled?.evidence?.reason)
+    }
+
+    @Test
+    fun timesInTheSameMinuteAreOneTime() {
+        val receipt = parse("09.12.2026\nSumme 5,00\nCreated 23:50:44\nFunded 23:50:53")
+        assertEquals(LocalTime.of(23, 51), receipt.time?.value)
+        assertEquals(Confidence.HIGH, receipt.time?.confidence)
     }
 
     @Test
@@ -293,7 +311,7 @@ class ReceiptParserTest {
     fun aCardRowsTimeDoesntSwitchColonDecimalsOn() {
         val receipt = parse("Brot 3,20\nSumme 3,20\nKartenzahlung 18:22\n14:37")
         assertEquals(BigDecimal("3.20"), receipt.total?.value)
-        assertEquals(LocalTime.of(14, 37), receipt.time?.value)
+        assertEquals(LocalTime.of(18, 22), receipt.time?.value)
     }
 
     @Test

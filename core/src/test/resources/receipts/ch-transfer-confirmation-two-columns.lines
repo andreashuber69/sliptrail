@@ -3,9 +3,10 @@
 # the amount sent shares its row with a fee. The total is the amount sent, 838.06 CHF, the largest
 # amount in the receipt's currency; "Total 2.37" is the fees' total. A guess, since the receipt names
 # neither. From misread report #28, with the month names restored: the report masked them, as the
-# parser did not read "December 09, 2026" as a date then.
+# parser did not read "December 09, 2026" as a date then. Two times, 23:50:44 created and 23:50:53
+# funded, are one time to the minute: 23:51.
 date: 2026-12-09 HIGH
-time: 23:50:44 LOW
+time: 23:51 HIGH
 total: 838.06 LOW
 currency: CHF LOW
 ---

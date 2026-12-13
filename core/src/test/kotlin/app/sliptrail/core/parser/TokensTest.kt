@@ -167,9 +167,24 @@ class TokensTest {
     }
 
     @Test
+    fun roundsSecondsToTheNearestMinute() {
+        assertEquals(listOf(LocalTime.of(14, 37)), times("14:37:29"))
+        assertEquals(listOf(LocalTime.of(14, 38)), times("14:37:30"))
+        assertEquals(listOf(LocalTime.of(23, 51)), times("23:50:53"))
+        assertEquals(listOf(LocalTime.of(10, 0)), times("9:59:40"))
+        assertEquals(listOf(LocalTime.of(12, 0)), times("11:59:30 AM"))
+        assertEquals(listOf(LocalTime.of(0, 1)), times("12:00:30 am"))
+    }
+
+    @Test
+    fun neverRoundsPastMidnight() {
+        assertEquals(listOf(LocalTime.of(23, 59)), times("23:59:45"))
+    }
+
+    @Test
     fun readsTimeFormats() {
         assertEquals(listOf(LocalTime.of(14, 37)), times("14:37"))
-        assertEquals(listOf(LocalTime.of(14, 37, 5)), times("14:37:05"))
+        assertEquals(listOf(LocalTime.of(14, 37)), times("14:37:05"))
         assertEquals(listOf(LocalTime.of(8, 12)), times("Le 08/12/26 à 08h12"))
         assertEquals(listOf(LocalTime.of(14, 37)), times("2:37 PM"))
         assertEquals(listOf(LocalTime.of(0, 15)), times("12:15 am"))

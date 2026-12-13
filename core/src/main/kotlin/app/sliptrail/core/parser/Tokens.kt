@@ -3,6 +3,7 @@ package app.sliptrail.core.parser
 import java.math.BigDecimal
 import java.time.LocalDate
 import java.time.LocalTime
+import java.time.temporal.ChronoUnit
 
 /**
  * A value read from a row's text, and where in the text it was. A value with a [doubt], the reason why, may
@@ -221,7 +222,13 @@ private fun time(m: MatchResult, hour: String, minute: String, second: String, a
         h = h % 12 + if (amPm.lowercase() == "p") 12 else 0
     }
     val s = if (second.isEmpty()) 0 else number(second)
-    return runCatching { LocalTime.of(h, number(minute), s) }.getOrNull()
+    return runCatching { LocalTime.of(h, number(minute), s) }.getOrNull()?.roundedToMinute()
+}
+
+/** The time to the nearest minute, as it reads on the clock: 23:50:53 is 23:51. The day's last minute stays, so that the purchase never moves to the next day. */
+private fun LocalTime.roundedToMinute(): LocalTime {
+    val minute = truncatedTo(ChronoUnit.MINUTES)
+    return if (second >= 30 && minute != LocalTime.of(23, 59)) minute.plusMinutes(1) else minute
 }
 
 // Opening hours such as "08:00-18:00" or "0-24:00", which are neither prices nor the purchase time.
