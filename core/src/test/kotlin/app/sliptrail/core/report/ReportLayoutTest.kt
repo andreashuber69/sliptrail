@@ -576,4 +576,105 @@ class ReportLayoutTest {
         assertTrue(tablePages > 0 && tablePages < layout(expenses(photo = false)).size)
         assertEquals(60, withPhotos.take(tablePages).flatMap { it.draws }.count { it is DrawText && it.x == 158f && it.style == TextStyle.Body })
     }
+
+    private fun marginsToTry(paper: PaperSize): List<Margins> {
+        val choices = paper.marginChoices
+        return listOf(Margins(choices.first(), choices.last()), Margins(choices.last(), choices.first()), Margins(paper.defaultMargin, paper.defaultMargin))
+    }
+
+    @Test
+    fun keepsEverythingInsideTheChosenMargins() {
+        for (paper in PaperSize.entries) {
+            for (margins in marginsToTry(paper)) {
+                val h = margins.horizontal
+                val v = margins.vertical
+                val pages = layout(many(60) + expense(500, "2026-11-30", 5, comment = "x ".repeat(300), photo = "p"), paper = paper, margins = margins) { photo(0.5f) }
+                assertTrue(pages.size > 2)
+                for (draw in pages.flatMap { it.draws }) {
+                    when (draw) {
+                        is DrawText -> {
+                            val width = MEASURER.width(draw.text, draw.style)
+                            val (left, right) = if (draw.rightAligned) draw.x - width to draw.x else draw.x to draw.x + width
+                            assertTrue(left >= h - 0.01f && right <= paper.width - h + 0.01f, "$paper $margins $draw")
+                            assertTrue(draw.baseline >= v && draw.baseline < paper.height, "$paper $margins $draw")
+                        }
+                        is DrawPhoto -> assertTrue(
+                            draw.left >= h - 0.01f && draw.left + draw.width <= paper.width - h + 0.01f &&
+                                draw.top >= v && draw.top + draw.height <= paper.height - v + 0.01f,
+                            "$paper $margins $draw",
+                        )
+                        is DrawRule -> assertTrue(draw.left == h && draw.right == paper.width - h && draw.y in v..paper.height - v, "$paper $margins $draw")
+                    }
+                }
+            }
+        }
+    }
+
+    @Test
+    fun putsTheFooterInTheMiddleOfTheBottomMarginAndNothingElseBelowItsTop() {
+        for (paper in PaperSize.entries) {
+            for (margins in marginsToTry(paper)) {
+                val v = margins.vertical
+                for (page in layout(many(60), paper = paper, margins = margins)) {
+                    val (footer, body) = page.draws.filterIsInstance<DrawText>().partition { it.baseline > paper.height - v }
+                    assertEquals(2, footer.size, "$paper $margins")
+                    assertTrue(footer.all { it.baseline == paper.height - v / 2 && it.style == TextStyle.Small }, "$paper $margins")
+                    assertEquals(margins.horizontal, footer.first { !it.rightAligned }.x, "$paper $margins")
+                    assertEquals(paper.width - margins.horizontal, footer.first { it.rightAligned }.x, "$paper $margins")
+                    assertTrue(body.all { it.baseline <= paper.height - v }, "$paper $margins")
+                }
+            }
+        }
+    }
+
+    @Test
+    fun movesTheColumnsWithTheHorizontalMarginAndTheFirstLineWithTheVerticalOne() {
+        val expenses = listOf(expense(1, "2026-11-02", 1250, "CHF", "1.0696", comment = "Lunch"))
+        for (paper in PaperSize.entries) {
+            val margins = Margins(paper.marginChoices.first(), paper.marginChoices.last())
+            val texts = layout(expenses, paper = paper, margins = margins).texts()
+            fun first(text: String) = texts.first { it.text == text }
+            assertEquals(margins.horizontal, first("#").x, "$paper")
+            assertEquals(margins.horizontal + 24f, first("Date").x, "$paper")
+            assertEquals(margins.horizontal + 118f, first("Lunch").x, "$paper")
+            assertEquals(paper.width - margins.horizontal, first("In EUR").x, "$paper")
+            assertEquals(margins.vertical + 16f, first("Expense report").baseline, "$paper")
+        }
+    }
+
+    @Test
+    fun leavesTheNoteColumnRoomAtTheWidestMargins() {
+        val shared = expense(1, "2026-11-02", 1250, share = Share.of(1, 2)!!)
+        for (paper in PaperSize.entries) {
+            val margins = Margins(paper.marginChoices.last(), paper.defaultMargin)
+            for (expenses in listOf(listOf(expense(1, "2026-11-02", 1250)), listOf(shared))) {
+                val texts = layout(expenses, paper = paper, margins = margins).texts()
+                val note = texts.first { it.text == "Note" }.x
+                val amount = texts.first { it.text == "Amount" }.x
+                assertTrue(amount - 86f - note >= 30f, "$paper ${amount - 86f - note}")
+            }
+        }
+    }
+
+    @Test
+    fun givesEachPaperItsUsualMarginAmongItsChoices() {
+        assertEquals(72f, PaperSize.Letter.defaultMargin)
+        assertEquals(70.87f, PaperSize.A4.defaultMargin, 0.01f)
+        for (paper in PaperSize.entries) {
+            assertTrue(paper.defaultMargin in paper.marginChoices, "$paper")
+            assertEquals(paper.marginChoices.sorted(), paper.marginChoices, "$paper")
+        }
+    }
+
+    @Test
+    fun writesAMarginInThePapersUnit() {
+        val a4 = PaperSize.A4.marginChoices.map { PaperSize.A4.marginText(it, Locale.US) }
+        assertEquals(listOf("10 mm", "15 mm", "20 mm", "25 mm", "30 mm"), a4)
+        val letter = PaperSize.Letter.marginChoices.map { PaperSize.Letter.marginText(it, Locale.US) }
+        assertEquals(listOf("0.5 in", "0.75 in", "1 in", "1.25 in"), letter)
+        // A margin chosen for the other paper keeps its size.
+        assertEquals("25.4 mm", PaperSize.A4.marginText(72f, Locale.US))
+        assertEquals("0.98 in", PaperSize.Letter.marginText(PaperSize.A4.defaultMargin, Locale.US))
+        assertEquals("0,75 in", PaperSize.Letter.marginText(54f, Locale.GERMANY))
+    }
 }
