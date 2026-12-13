@@ -41,6 +41,16 @@ SlipTrail (the receipt-ledger repository) is a personal Android app that scans p
 - A work PR ticks its own line in the status list of `docs/PLAN.md`; the first docs PR of the next phase ticks the previous gate.
 - Agents cannot delete remote branches; the owner removes merged `wp/*` branches.
 
+## Reviews and gates
+
+- A PR that changes the receipt parser, the OCR service (its AIDL interface, its permission and the manifest lines that bind it) or the database schema is reviewed by an Opus thread before it is merged: fix the must-fix findings, then a delta check.
+- Each phase ends at a gate. The `phase-N` -> `main` PR carries the gate's test steps as a comment, and the owner reports the result there. What the owner skips or defers is written beside the gate in `docs/PLAN.md`.
+
+## Test builds and releases
+
+- A test build is the pair of signed APKs of a release (see Layout), never the debug APKs of CI, which carry another key and cannot update an installed release. Both are installed, in either order.
+- Start a release only after everything meant for it is merged: agents cannot delete a tag or a release, and a tag name cannot be reused.
+
 ## Privacy
 
 - The only network request is the exchange-rate lookup (a date and currency codes). No analytics, crash reporting or other SDKs.
