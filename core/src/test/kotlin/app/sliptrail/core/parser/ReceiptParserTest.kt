@@ -246,10 +246,11 @@ class ReceiptParserTest {
     }
 
     @Test
-    fun timeKeepsTheEarliestOfSeveral() {
+    fun timeKeepsTheLatestOfSeveral() {
         val receipt = parse("08.12.2026\nSumme 5,00\n14:37\n15:02")
-        assertEquals(LocalTime.of(14, 37), receipt.time?.value)
-        assertEquals("earliest of 2 different times", receipt.time?.evidence?.reason)
+        assertEquals(LocalTime.of(15, 2), receipt.time?.value)
+        assertEquals("latest of 2 different times", receipt.time?.evidence?.reason)
+        assertEquals(listOf(LocalTime.of(14, 37)), receipt.time?.alternatives)
     }
 
     @Test
@@ -300,7 +301,7 @@ class ReceiptParserTest {
     fun aCardRowsTimeDoesntSwitchColonDecimalsOn() {
         val receipt = parse("Brot 3,20\nSumme 3,20\nKartenzahlung 18:22\n14:37")
         assertEquals(BigDecimal("3.20"), receipt.total?.value)
-        assertEquals(LocalTime.of(14, 37), receipt.time?.value)
+        assertEquals(LocalTime.of(18, 22), receipt.time?.value)
     }
 
     @Test
