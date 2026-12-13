@@ -90,7 +90,10 @@ data class PhotoSize(val width: Int, val height: Int) {
 private const val LINE = 11.5f
 private const val MAX_NOTE_LINES = 6
 
-private const val CONVERTED_WIDTH = 84f
+private const val CONVERTED_WIDTH = 66f
+
+/** The widest an amount in the amount column is set; longer ones get an ellipsis. */
+private const val AMOUNT_WIDTH = 66f
 
 private const val GUTTER = 16f
 
@@ -109,15 +112,15 @@ private class Grid(width: Float, height: Float, margins: Margins, shareColumn: B
     /** The footer sits in the middle of the bottom margin. */
     val footer = height - margins.vertical / 2
 
-    val dateX = left + 24f
-    val noteX = dateX + 94f
+    val dateX = left + 20f
+    val noteX = dateX + 78f
     val photoTop = top + 16f
 
     // The columns right of the note keep their distance from the right margin, so a wider page gives the note more room.
-    val shareRight = right - 150f
-    val amountRight = right - if (shareColumn) 185f else 163f
-    val noteRight = amountRight - 86f
-    val rateRight = right - 91f
+    val shareRight = right - 126f
+    val amountRight = right - if (shareColumn) 160f else 126f
+    val noteRight = amountRight - AMOUNT_WIDTH - 6f
+    val rateRight = right - 73f
     val rateDigitsRight = rateRight - 7f
 
     val fullWidth = right - left
@@ -200,7 +203,7 @@ fun layoutReport(
         pager.text(dateAndTime(expense), grid.dateX, base, TextStyle.Body)
         note.forEachIndexed { i, line -> pager.text(line, grid.noteX, base + i * LINE, TextStyle.Body) }
         val amount = formatMoney(expense.amountMinor, expense.currency, locale)
-        pager.text(pager.fit(amount, grid.amountRight - grid.noteRight - 6f, TextStyle.Body), grid.amountRight, base, TextStyle.Body, rightAligned = true)
+        pager.text(pager.fit(amount, AMOUNT_WIDTH, TextStyle.Body), grid.amountRight, base, TextStyle.Body, rightAligned = true)
         if (!expense.share.isAll) pager.text(expense.share.toString(), grid.shareRight, base, TextStyle.Body, rightAligned = true)
         if (expense.rate != null && expense.currency != currency) {
             pager.text(rateText(expense.rate, locale), grid.rateDigitsRight, base, TextStyle.Body, rightAligned = true)

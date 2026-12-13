@@ -48,7 +48,7 @@ class ReportLayoutTest {
 
     private fun List<ReportPage>.texts() = flatMap { page -> page.draws.filterIsInstance<DrawText>() }
 
-    private fun List<ReportPage>.noteLines() = texts().filter { it.x == 158f && it.style == TextStyle.Body }
+    private fun List<ReportPage>.noteLines() = texts().filter { it.x == 138f && it.style == TextStyle.Body }
 
     private fun many(count: Int) = (1..count).map { expense(it.toLong(), "2026-11-%02d".format(1 + it % 28), 1000L + it, comment = "Lunch $it") }
 
@@ -104,15 +104,15 @@ class ReportLayoutTest {
     }
 
     @Test
-    fun keepsA4ColumnsWhereTheyWereAndMovesTheRightHandOnesWithLetterMargin() {
+    fun keepsTheRightHandColumnsAtTheirDistanceFromTheMarginOnEachPaper() {
         val expenses = listOf(expense(1, "2026-11-02", 1250, "CHF", "1.0696", typed = true))
         for ((paper, right) in mapOf(PaperSize.A4 to 555f, PaperSize.Letter to 572f)) {
             val texts = layout(expenses, paper = paper).texts()
             fun x(text: String) = texts.first { it.text == text }.x
             assertEquals(right, x("In EUR"), "$paper")
-            assertEquals(right - 163f, x("12.50 CHF"), "$paper")
-            assertEquals(right - 98f, x("1.0696"), "$paper")
-            assertEquals(right - 96f, x("*"), "$paper")
+            assertEquals(right - 126f, x("12.50 CHF"), "$paper")
+            assertEquals(right - 80f, x("1.0696"), "$paper")
+            assertEquals(right - 78f, x("*"), "$paper")
             assertEquals(right, x("Page 1 of 1"), "$paper")
             assertEquals(paper.height - 25f, texts.first { it.text == "Page 1 of 1" }.baseline, "$paper")
         }
@@ -140,26 +140,26 @@ class ReportLayoutTest {
             assertEquals(1, texts.count { it.text == "1/2" })
             assertTrue("Amount is the whole receipt; only its share counts in the total." in shown)
             fun x(text: String) = texts.first { it.text == text }.x
-            assertEquals(right - 150f, x("Share"), "$paper")
-            assertEquals(right - 150f, x("1/2"), "$paper")
-            assertEquals(right - 185f, x("Amount"), "$paper")
-            assertEquals(right - 185f, x("20.01 EUR"), "$paper")
-            assertEquals(right - 98f, x("1.0696"), "$paper")
+            assertEquals(right - 126f, x("Share"), "$paper")
+            assertEquals(right - 126f, x("1/2"), "$paper")
+            assertEquals(right - 160f, x("Amount"), "$paper")
+            assertEquals(right - 160f, x("20.01 EUR"), "$paper")
+            assertEquals(right - 80f, x("1.0696"), "$paper")
             assertEquals(right, x("10.01 EUR"), "$paper")
         }
     }
 
     @Test
     fun keepsAWideShareColumnClearOfTheAmountAndTheNote() {
-        val expenses = listOf(expense(1, "2026-11-02", 123_456_789, comment = "x ".repeat(300), share = Share.of(99, 100)!!))
+        val expenses = listOf(expense(1, "2026-11-02", 12_345_678, comment = "x ".repeat(300), share = Share.of(99, 100)!!))
         for (paper in PaperSize.entries) {
             val texts = layout(expenses, paper = paper).texts()
             val right = paper.width - 40f
             val share = texts.first { it.text == "99/100" }
-            val amount = texts.first { it.style == TextStyle.Body && it.text.endsWith(" EUR") && it.rightAligned && it.x == right - 185f }
+            val amount = texts.first { it.style == TextStyle.Body && it.text.endsWith(" EUR") && it.rightAligned && it.x == right - 160f }
             assertTrue(share.x - MEASURER.width(share.text, share.style) > amount.x, "$paper")
-            for (line in texts.filter { it.x == 158f && it.style == TextStyle.Body }) {
-                assertTrue(158f + MEASURER.width(line.text, line.style) <= right - 185f - 86f, "$paper $line")
+            for (line in texts.filter { it.x == 138f && it.style == TextStyle.Body }) {
+                assertTrue(138f + MEASURER.width(line.text, line.style) <= right - 160f - 72f, "$paper $line")
             }
         }
     }
@@ -194,7 +194,7 @@ class ReportLayoutTest {
         val noteLines = pages.noteLines().map { it.text }
         assertTrue(noteLines.size > 1)
         assertEquals("Taxi from the airport to the hotel near the central station", noteLines.joinToString(" "))
-        assertTrue(noteLines.all { MEASURER.width(it, TextStyle.Body) <= 148f })
+        assertTrue(noteLines.all { MEASURER.width(it, TextStyle.Body) <= 595f - 40f - 126f - 72f - 138f })
     }
 
     @Test
@@ -533,10 +533,10 @@ class ReportLayoutTest {
     fun cutsATableCommentToOneLineWhenItsPhotoIsInTheReport() {
         for (paper in PaperSize.entries) {
             val pages = layout(listOf(expense(1, "2026-11-01", 100, comment = longComment, photo = "p")), paper = paper) { photo(0.5f) }
-            val note = pages.first().draws.filterIsInstance<DrawText>().filter { it.x == 158f && it.style == TextStyle.Body }
+            val note = pages.first().draws.filterIsInstance<DrawText>().filter { it.x == 138f && it.style == TextStyle.Body }
             assertEquals(1, note.size, "$paper")
             assertTrue(note.single().text.endsWith("…") && longComment.startsWith(note.single().text.dropLast(1)), "$paper ${note.single().text}")
-            assertTrue(MEASURER.width(note.single().text, TextStyle.Body) <= paper.width - 40f - 163f - 86f - 158f, "$paper")
+            assertTrue(MEASURER.width(note.single().text, TextStyle.Body) <= paper.width - 40f - 126f - 72f - 138f, "$paper")
             // The photo page has the comment in lines of its own.
             assertEquals(longComment, pages.last().comments(paper).joinToString(" ") { it.text }, "$paper")
         }
@@ -545,7 +545,7 @@ class ReportLayoutTest {
     @Test
     fun keepsAShortTableCommentAsItIsAndJoinsItsLines() {
         val expenses = listOf(expense(1, "2026-11-01", 100, comment = "Taxi", photo = "a"), expense(2, "2026-11-02", 100, comment = "Dinner\nwith client", photo = "b"))
-        val note = layout(expenses) { photo(0.5f) }.first().draws.filterIsInstance<DrawText>().filter { it.x == 158f && it.style == TextStyle.Body }
+        val note = layout(expenses) { photo(0.5f) }.first().draws.filterIsInstance<DrawText>().filter { it.x == 138f && it.style == TextStyle.Body }
         assertEquals(listOf("Taxi", "Dinner with client"), note.map { it.text })
     }
 
@@ -574,7 +574,7 @@ class ReportLayoutTest {
         val withPhotos = layout(expenses(photo = true)) { photo(0.5f) }
         val tablePages = withPhotos.indexOfFirst { it.photos().isNotEmpty() }
         assertTrue(tablePages > 0 && tablePages < layout(expenses(photo = false)).size)
-        assertEquals(60, withPhotos.take(tablePages).flatMap { it.draws }.count { it is DrawText && it.x == 158f && it.style == TextStyle.Body })
+        assertEquals(60, withPhotos.take(tablePages).flatMap { it.draws }.count { it is DrawText && it.x == 138f && it.style == TextStyle.Body })
     }
 
     private fun marginsToTry(paper: PaperSize): List<Margins> {
@@ -635,8 +635,8 @@ class ReportLayoutTest {
             val texts = layout(expenses, paper = paper, margins = margins).texts()
             fun first(text: String) = texts.first { it.text == text }
             assertEquals(margins.horizontal, first("#").x, "$paper")
-            assertEquals(margins.horizontal + 24f, first("Date").x, "$paper")
-            assertEquals(margins.horizontal + 118f, first("Lunch").x, "$paper")
+            assertEquals(margins.horizontal + 20f, first("Date").x, "$paper")
+            assertEquals(margins.horizontal + 98f, first("Lunch").x, "$paper")
             assertEquals(paper.width - margins.horizontal, first("In EUR").x, "$paper")
             assertEquals(margins.vertical + 16f, first("Expense report").baseline, "$paper")
         }
@@ -651,8 +651,19 @@ class ReportLayoutTest {
                 val texts = layout(expenses, paper = paper, margins = margins).texts()
                 val note = texts.first { it.text == "Note" }.x
                 val amount = texts.first { it.text == "Amount" }.x
-                assertTrue(amount - 86f - note >= 30f, "$paper ${amount - 86f - note}")
+                assertTrue(amount - 72f - note >= 30f, "$paper ${amount - 72f - note}")
             }
+        }
+    }
+
+    @Test
+    fun givesTheNoteColumnRoomAtTheUsualMargins() {
+        for (paper in PaperSize.entries) {
+            val margins = Margins(paper.defaultMargin, paper.defaultMargin)
+            val texts = layout(listOf(expense(1, "2026-11-02", 1250)), paper = paper, margins = margins).texts()
+            val note = texts.first { it.text == "Note" }.x
+            val amount = texts.first { it.text == "Amount" }.x
+            assertTrue(amount - 72f - note >= 150f, "$paper ${amount - 72f - note}")
         }
     }
 
