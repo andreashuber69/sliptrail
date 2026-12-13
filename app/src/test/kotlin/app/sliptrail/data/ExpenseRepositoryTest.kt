@@ -158,6 +158,21 @@ class ExpenseRepositoryTest {
     }
 
     @Test
+    fun movesAnExpenseAndLeavesItsPhotoAlone() = runTest {
+        val first = db.newAccount("First")
+        val second = db.newAccount("Second")
+        val scan = File(filesDir, "scan.jpg").apply { writeText("jpeg") }
+        val id = repository.addWithPhoto(expense(first), scan)
+        val path = repository.get(id)!!.photoPath!!
+
+        repository.move(id, second.id)
+
+        assertEquals(emptyList<Expense>(), repository.observeByAccount(first.id).first())
+        assertEquals(path, repository.observeByAccount(second.id).first().single().photoPath)
+        assertEquals("jpeg", File(filesDir, path).readText())
+    }
+
+    @Test
     fun keepsAFileOutsideTheFilesDirectory() = runTest {
         val outside = File(filesDir.parentFile, "outside-${filesDir.name}.db").apply { writeText("db") }
         val id = repository.add(expense(db.newAccount()).copy(photoPath = "../${outside.name}"))

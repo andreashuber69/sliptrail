@@ -275,6 +275,64 @@ class ExpenseDaoTest {
     }
 
     @Test
+    fun movesAnExpenseWithEveryFieldAndKeepsTheRateInAnAccountOfTheSameCurrency() = runTest {
+        val first = db.newAccount("First", "EUR")
+        val second = db.newAccount("Second", "EUR")
+        val full = save(
+            expense(first, currency = "CHF").copy(
+                time = LocalTime.of(9, 5), share = third(2), rate = rate, comment = "Lunch", photoPath = "photos/1.jpg", ocrText = "TOTAL", scan = sampleScan,
+            ),
+        )
+        val typed = save(expense(first, currency = "CHF").copy(rate = rate, rateManual = true))
+
+        dao.move(full.id, second.id)
+        dao.move(typed.id, second.id)
+
+        assertEquals(full.copy(accountId = second.id), dao.get(full.id))
+        assertEquals(typed.copy(accountId = second.id), dao.get(typed.id))
+        assertEquals(emptyList<Expense>(), dao.observeByAccount(first.id).first())
+    }
+
+    @Test
+    fun movingToAnAccountOfAnotherCurrencyLooksTheRateUpAgain() = runTest {
+        val euro = db.newAccount("Euro", "EUR")
+        val pound = db.newAccount("Pound", "GBP")
+        val fetched = save(expense(euro, currency = "CHF").copy(rate = rate))
+        val typed = save(expense(euro, currency = "CHF").copy(rate = rate, rateManual = true))
+
+        dao.move(fetched.id, pound.id)
+        dao.move(typed.id, pound.id)
+
+        assertEquals(fetched.copy(accountId = pound.id, rate = null), dao.get(fetched.id))
+        assertEquals(typed.copy(accountId = pound.id, rate = null, rateManual = false), dao.get(typed.id))
+        assertEquals(listOf(fetched.id, typed.id), dao.pendingRate().map { it.id })
+    }
+
+    @Test
+    fun anExpenseMovedToAnAccountOfItsOwnCurrencyNeedsNoRate() = runTest {
+        val euro = db.newAccount("Euro", "EUR")
+        val franc = db.newAccount("Franc", "CHF")
+        val saved = save(expense(euro, currency = "CHF").copy(rate = rate))
+
+        dao.move(saved.id, franc.id)
+
+        assertEquals(saved.copy(accountId = franc.id, rate = null), dao.get(saved.id))
+        assertEquals(emptyList<PendingRate>(), dao.pendingRate())
+    }
+
+    @Test
+    fun movingAMissingExpenseChangesNothing() = runTest {
+        val first = db.newAccount("First", "EUR")
+        val second = db.newAccount("Second", "EUR")
+        val saved = save(expense(first))
+
+        dao.move(saved.id + 1, second.id)
+
+        assertEquals(listOf(saved), dao.observeByAccount(first.id).first())
+        assertEquals(emptyList<Expense>(), dao.observeByAccount(second.id).first())
+    }
+
+    @Test
     fun editOfAMissingExpenseChangesNothing() = runTest {
         val saved = save(expense(db.newAccount()))
         dao.update(saved.edit().copy(id = saved.id + 1, comment = "ghost"))

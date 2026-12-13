@@ -91,6 +91,13 @@ abstract class ExpenseDao {
         }
     }
 
+    /** Moves the expense to the account [accountId]; its rate follows the rule of [update]. */
+    @Transaction
+    open suspend fun move(id: Long, accountId: Long) {
+        val old = get(id) ?: return
+        update(ExpenseEdit(id, accountId, old.date, old.time, old.amountMinor, old.currency, old.share, old.comment))
+    }
+
     @Query("SELECT currency FROM Account WHERE id = :id")
     protected abstract suspend fun accountCurrency(id: Long): String?
 

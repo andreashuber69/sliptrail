@@ -57,6 +57,9 @@ class ExpenseRepository(private val dao: ExpenseDao, private val filesDir: File)
         dao.updateWithRate(edit.copy(currency = requireCurrency(edit.currency)), typedRate)
     }
 
+    /** Moves the expense to the account [accountId]. The photo stays with it. */
+    suspend fun move(id: Long, accountId: Long) = dao.move(id, accountId)
+
     /** Deletes the photo file once the expense is gone, so that a failed delete never leaves a photoless expense. */
     suspend fun delete(id: Long) {
         val photo = dao.get(id)?.photoPath?.let { filesDir.resolve(it).normalize() }
