@@ -4,6 +4,7 @@ import app.sliptrail.core.formatMoney
 import java.math.BigDecimal
 import java.math.RoundingMode
 import java.text.DecimalFormatSymbols
+import java.text.NumberFormat
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.util.Locale
@@ -11,10 +12,20 @@ import kotlin.math.max
 import kotlin.math.min
 
 /** A paper format, in points (1/72 inch), the unit of everything below. */
-enum class PaperSize(val width: Float, val height: Float) {
-    A4(595f, 842f),
-    Letter(612f, 792f),
+enum class PaperSize(val width: Float, val height: Float, private val unit: MarginUnit) {
+    A4(595f, 842f, MarginUnit.Millimetre),
+    Letter(612f, 792f, MarginUnit.Inch),
     ;
+
+    /** The usual margin, which word processors give a new document: 25 mm on A4, 1 in on Letter. */
+    val defaultMargin get() = unit.points(unit.default)
+
+    /** The margins to pick from, smallest first, [defaultMargin] among them. The widest still leaves the table's note column room. */
+    val marginChoices get() = unit.choices.map(unit::points)
+
+    /** [margin] in this paper's unit, such as "25 mm" or "0.75 in". */
+    fun marginText(margin: Float, locale: Locale): String =
+        NumberFormat.getNumberInstance(locale).apply { maximumFractionDigits = 2 }.format(margin / unit.points(1f)) + " " + unit.symbol
 
     companion object {
         /** The countries where CLDR lists Letter as the usual paper; everywhere else it is A4. */
@@ -23,6 +34,18 @@ enum class PaperSize(val width: Float, val height: Float) {
         fun defaultFor(locale: Locale) = if (locale.country in LETTER_COUNTRIES) Letter else A4
     }
 }
+
+/** The unit that margins are given in on a paper, and the choices in it. */
+private enum class MarginUnit(val symbol: String, private val perUnit: Float, val default: Float, val choices: List<Float>) {
+    Millimetre("mm", 72f / 25.4f, 25f, listOf(10f, 15f, 20f, 25f, 30f)),
+    Inch("in", 72f, 1f, listOf(0.5f, 0.75f, 1f, 1.25f)),
+    ;
+
+    fun points(amount: Float) = amount * perUnit
+}
+
+/** The empty border of a page, in points: [horizontal] at the left and right edge, [vertical] at the top and bottom. */
+data class Margins(val horizontal: Float, val vertical: Float)
 
 enum class TextStyle(val size: Float, val bold: Boolean = false, val italic: Boolean = false) {
     Title(16f, bold = true),
@@ -76,13 +99,15 @@ private const val MAX_PHOTO_COMMENT_LINES = 3
 private const val COMMENT_GAP = 4f
 private const val COMMENT_LINE = LINE - 1f
 
-/** Where things go on a page of [width] by [height] points; a [shareColumn] moves the amount to the left to make room. */
-private class Grid(width: Float, height: Float, shareColumn: Boolean) {
-    val left = 40f
-    val top = 48f
-    val right = width - 40f
-    val bottom = height - 52f
-    val footer = height - 28f
+/** Where things go on a page of [width] by [height] points inside its [margins]; a [shareColumn] moves the amount to the left to make room. */
+private class Grid(width: Float, height: Float, margins: Margins, shareColumn: Boolean) {
+    val left = margins.horizontal
+    val right = width - margins.horizontal
+    val top = margins.vertical
+    val bottom = height - margins.vertical
+
+    /** The footer sits in the middle of the bottom margin. */
+    val footer = height - margins.vertical / 2
 
     val dateX = left + 24f
     val noteX = dateX + 94f
@@ -111,7 +136,7 @@ private class Grid(width: Float, height: Float, shareColumn: Boolean) {
 private val TIME = DateTimeFormatter.ofPattern("HH:mm")
 
 /**
- * Lays [report] out on pages of [paper]: a table with a repeated header row, the total, and, if [photoSize] is given, two
+ * Lays [report] out on pages of [paper] inside [margins]: a table with a repeated header row, the total, and, if [photoSize] is given, two
  * receipt photos to a page after it, in the report's order. A photo whose text would be too small to read at that size
  * gets a page of its own, if the page makes it larger. The expense's comment goes below its photo, which is scaled
  * down if there is no room left for it; the table then shows one line of it. [photoSize] returns a photo's size, or
@@ -121,13 +146,14 @@ fun layoutReport(
     report: ExpenseReport,
     locale: Locale,
     paper: PaperSize,
+    margins: Margins,
     created: LocalDate,
     measurer: TextMeasurer,
     photoSize: ((String) -> PhotoSize?)?,
 ): List<ReportPage> {
     // The share column only appears if some receipt is split, so that an ordinary report looks as before.
     val shareColumn = report.rows.any { !it.expense.share.isAll }
-    val grid = Grid(paper.width, paper.height, shareColumn)
+    val grid = Grid(paper.width, paper.height, margins, shareColumn)
     val pager = Pager(measurer, grid)
     val currency = report.currency
 

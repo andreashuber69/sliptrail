@@ -39,6 +39,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import app.sliptrail.core.report.ExpenseReport
+import app.sliptrail.core.report.Margins
 import app.sliptrail.core.report.PaperSize
 import app.sliptrail.core.report.ReportExpense
 import app.sliptrail.core.report.ReportPeriod
@@ -119,7 +120,7 @@ private fun ReportForm(account: Account, repository: ExpenseRepository, onBack: 
         scope.launch {
             busy = true
             val message = try {
-                val (pages, size) = savePdf(context, uri, report, chosenPaper, photos)
+                val (pages, size) = savePdf(context, uri, report, chosenPaper, Margins(chosenPaper.defaultMargin, chosenPaper.defaultMargin), photos)
                 "Saved $pages ${if (pages == 1) "page" else "pages"}" + size?.let { ", ${Formatter.formatShortFileSize(context, it)}" }.orEmpty()
             } catch (e: OutOfMemoryError) {
                 "Not enough memory for the photos: try a shorter period, or none"
@@ -224,12 +225,12 @@ private fun fileName(account: Account, period: ReportPeriod) = "${account.name.r
  * pages and the size of the file, if the file provider tells it. Runs to the end even if the screen is left, so that
  * a file is never left half written.
  */
-private suspend fun savePdf(context: Context, uri: Uri, report: ExpenseReport, paper: PaperSize, withPhotos: Boolean): Pair<Int, Long?> =
+private suspend fun savePdf(context: Context, uri: Uri, report: ExpenseReport, paper: PaperSize, margins: Margins, withPhotos: Boolean): Pair<Int, Long?> =
     withContext(Dispatchers.IO + NonCancellable) {
         val resolver = context.contentResolver
         try {
             val stream = resolver.openOutputStream(uri) ?: throw IOException("Cannot open the file")
-            val pages = BufferedOutputStream(stream).use { PdfReport(context.filesDir).write(report, paper, withPhotos, LocalDate.now(), it) }
+            val pages = BufferedOutputStream(stream).use { PdfReport(context.filesDir).write(report, paper, margins, withPhotos, LocalDate.now(), it) }
             val size = resolver.query(uri, arrayOf(OpenableColumns.SIZE), null, null, null)?.use { if (it.moveToFirst()) it.getLong(0) else null }
             pages to size
         } catch (e: Throwable) {
