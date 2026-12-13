@@ -25,8 +25,6 @@ Both APKs are signed with the same key, which is how the two apps recognise each
 
 To update, install both APKs of the newer release over the old ones. Your data stays.
 
-Test builds from before 1.0 used the application ID `ledger.receipt`. The current ID, `app.sliptrail`, installs as a separate app, so uninstall the old app and its OCR helper first; their data and backups do not carry over.
-
 ## What it does
 
 - **Scan.** The built-in scanner outlines the receipt as you hold the phone over it and takes two photos by default, keeping the one that reads better (Settings, Photos per scan). You can also use the camera app, pick a photo, or enter an expense by hand.
