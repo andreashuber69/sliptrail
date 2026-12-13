@@ -2,7 +2,9 @@ package app.sliptrail.ui
 
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.RowScope
+import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.darkColorScheme
@@ -68,4 +70,10 @@ fun LedgerTopAppBar(
             actionIconContentColor = colors.onPrimaryContainer,
         ),
     )
+}
+
+/** A floating button in the icon's green with white text, the same in light and dark. */
+@Composable
+fun BrandFab(text: String, onClick: () -> Unit) {
+    ExtendedFloatingActionButton(onClick = onClick, containerColor = BrandGreen, contentColor = Color.White) { Text(text) }
 }

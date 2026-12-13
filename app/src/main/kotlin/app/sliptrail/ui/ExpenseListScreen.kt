@@ -10,7 +10,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
@@ -119,7 +118,7 @@ fun ExpenseListScreen(
         },
         floatingActionButton = {
             Box {
-                ExtendedFloatingActionButton(onClick = { if (!importing) adding = true }) { Text("Add expense") }
+                BrandFab("Add expense") { if (!importing) adding = true }
                 DropdownMenu(expanded = adding, onDismissRequest = { adding = false }) {
                     DropdownMenuItem(text = { Text("Scan a receipt") }, onClick = { adding = false; scanning = true })
                     DropdownMenuItem(text = { Text("Use the camera app") }, onClick = { adding = false; capture.takePhoto() })
