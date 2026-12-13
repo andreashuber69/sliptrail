@@ -24,7 +24,7 @@ sealed interface Route : Serializable {
     /** A new expense in the account, read from the scan with this id. */
     data class Review(val accountId: Long, val scanId: String) : Route
 
-    /** A PDF report of an account's expenses; the account can be changed on the screen. */
+    /** A PDF report of an account's expenses. */
     data class Report(val accountId: Long) : Route
 
     /** Backup and restore of everything on the phone. */
