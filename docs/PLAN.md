@@ -344,7 +344,7 @@ Order: 5.1 goes first and alone, because it renames every package and any branch
 - [x] 5.1 App ID app.sliptrail and the icon
 - [x] 5.2 Scan record (#78): time, version, photos read and the one kept, shown in the misread report in place of the multi-shot log, which is gone; files of schema 1 and 2 are emptied on opening, as no release with the new ID had them
 - [x] 5.3 Move or copy an expense, no account pickers (#74)
-- [ ] 5.4 Delete an account with its expenses (#77)
+- [x] 5.4 Delete an account with its expenses (#77): the confirmation names the account and the number of its expenses; they go in one transaction with the account, their photo files afterwards
 - [ ] 5.5 Settings page and report options (#75)
 - [x] 5.6 Brand colours: green and amber schemes in place of the system's colours, light or dark as the system selects; the top bars, the floating buttons and the chips wear them, and the scan outline is amber
 - [x] 5.7 R8 for release builds

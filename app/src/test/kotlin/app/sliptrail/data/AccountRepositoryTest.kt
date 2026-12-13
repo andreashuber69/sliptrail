@@ -1,7 +1,10 @@
 package app.sliptrail.data
 
+import java.io.File
+import java.nio.file.Files
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
+import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -10,7 +13,13 @@ import org.junit.Test
 
 class AccountRepositoryTest {
     private val db = testDatabase()
-    private val repository = AccountRepository(db.accounts())
+    private val filesDir = Files.createTempDirectory("files").toFile()
+    private val repository = AccountRepository(db.accounts(), filesDir)
+
+    @After
+    fun deleteFiles() {
+        filesDir.deleteRecursively()
+    }
 
     @Test
     fun createsAnAccountWithATrimmedName() = runTest {
@@ -48,13 +57,43 @@ class AccountRepositoryTest {
     }
 
     @Test
-    fun deletesAnAccountOnlyWhileItHasNoExpenses() = runTest {
-        val account = db.newAccount()
-        val expenseId = db.expenses().insert(expense(account))
+    fun deletesAnAccountWithItsExpensesAndPhotosOnly() = runTest {
+        val doomed = db.newAccount("Doomed")
+        val kept = db.newAccount("Kept")
+        File(filesDir, "photos").mkdirs()
+        val gone = File(filesDir, "photos/a.jpg").apply { writeText("jpeg") }
+        val other = File(filesDir, "photos/b.jpg").apply { writeText("jpeg") }
+        db.expenses().insert(expense(doomed).copy(photoPath = "photos/a.jpg"))
+        db.expenses().insert(expense(doomed).copy(photoPath = "photos/missing.jpg"))
+        db.expenses().insert(expense(doomed))
+        db.expenses().insert(expense(kept).copy(photoPath = "photos/b.jpg"))
 
-        assertFalse(repository.delete(account.id))
-        db.expenses().delete(expenseId)
-        assertTrue(repository.delete(account.id))
+        assertEquals(3, repository.expenseCount(doomed.id))
+        repository.delete(doomed.id)
+
+        assertEquals(listOf(kept), repository.accounts.first())
+        assertEquals(0, repository.expenseCount(doomed.id))
+        assertEquals(1, repository.expenseCount(kept.id))
+        assertFalse(gone.exists())
+        assertTrue(other.exists())
+    }
+
+    @Test
+    fun deletesAnEmptyAccount() = runTest {
+        val account = db.newAccount()
+        repository.delete(account.id)
         assertEquals(emptyList<Account>(), repository.accounts.first())
+    }
+
+    @Test
+    fun keepsAFileOutsideTheFilesDirectory() = runTest {
+        val outside = File(filesDir.parentFile, "outside-${filesDir.name}.db").apply { writeText("db") }
+        val account = db.newAccount()
+        db.expenses().insert(expense(account).copy(photoPath = "../${outside.name}"))
+
+        repository.delete(account.id)
+
+        assertTrue(outside.exists())
+        outside.delete()
     }
 }

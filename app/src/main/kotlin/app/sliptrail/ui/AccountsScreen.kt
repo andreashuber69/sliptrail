@@ -13,14 +13,13 @@ import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SnackbarHost
-import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -41,7 +40,6 @@ fun AccountsScreen(repository: AccountRepository, multiShot: MultiShot, onOpen: 
     val accounts by repository.accounts.collectAsState(null)
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
-    val snackbar = remember { SnackbarHostState() }
     var menu by remember { mutableStateOf(false) }
     // Looked up whenever the menu opens, because the helper can be uninstalled in Android's settings too.
     var helperInstalled by remember { mutableStateOf(false) }
@@ -72,7 +70,6 @@ fun AccountsScreen(repository: AccountRepository, multiShot: MultiShot, onOpen: 
             )
         },
         floatingActionButton = { BrandFab("New account") { creating = true } },
-        snackbarHost = { SnackbarHost(snackbar) },
     ) { padding ->
         if (accounts?.isEmpty() == true) {
             Text(
@@ -121,24 +118,28 @@ fun AccountsScreen(repository: AccountRepository, multiShot: MultiShot, onOpen: 
         }
     }
     list.firstOrNull { it.id == deleting }?.let { account ->
+        val count by produceState<Int?>(null, account.id) { value = repository.expenseCount(account.id) }
+        val (title, body) = deleteAccountPrompt(account.name, count ?: 0)
         AlertDialog(
             onDismissRequest = { deleting = null },
-            title = { Text("Delete ${account.name}?") },
-            text = { Text("An account can only be deleted while it has no expenses.") },
+            title = { Text(title) },
+            text = body?.let { { Text(it) } },
             confirmButton = {
-                TextButton(
-                    onClick = {
-                        deleting = null
-                        scope.launch {
-                            if (!repository.delete(account.id)) snackbar.showSnackbar("${account.name} still has expenses")
-                        }
-                    },
-                ) { Text("Delete") }
+                TextButton(enabled = count != null, onClick = { deleting = null; scope.launch { repository.delete(account.id) } }) { Text("Delete") }
             },
             dismissButton = { TextButton(onClick = { deleting = null }) { Text("Cancel") } },
         )
     }
 }
+
+/** The title and the body of the confirmation: expenses, which go with their photos, are named only when there are some. */
+internal fun deleteAccountPrompt(name: String, expenses: Int): Pair<String, String?> =
+    if (expenses == 0) {
+        "Delete $name?" to null
+    } else {
+        "Delete $name and its ${if (expenses == 1) "1 expense" else "$expenses expenses"}?" to
+            "The receipt photos are deleted too. This can't be undone, so make a backup first if you may need them again."
+    }
 
 @Composable
 private fun AccountRow(account: Account, onOpen: () -> Unit, onRename: () -> Unit, onDelete: () -> Unit) {

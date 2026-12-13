@@ -6,6 +6,7 @@ import app.sliptrail.core.backup.BackupManifest
 import app.sliptrail.core.backup.readBackup
 import app.sliptrail.core.backup.writeBackup
 import app.sliptrail.data.LedgerDatabase
+import app.sliptrail.data.deletePhoto
 import app.sliptrail.data.replaceContentWith
 import app.sliptrail.data.schemaVersion
 import app.sliptrail.data.snapshotTo
@@ -68,7 +69,7 @@ class LedgerBackup(
                 }
                 val after = expenses.photoPaths()
                 // Photos of the expenses that are gone. Others that nothing refers to are none of our business.
-                (before - after.toSet()).forEach(::deletePhoto)
+                (before - after.toSet()).forEach { deletePhoto(filesDir, it) }
                 BackupSummary(expenses.count(), after.count { filesDir.resolve(it).isFile }, after.count { !filesDir.resolve(it).isFile })
             }
         }
@@ -83,10 +84,5 @@ class LedgerBackup(
         } finally {
             workDir.deleteRecursively()
         }
-    }
-
-    private fun deletePhoto(path: String) {
-        val file = filesDir.resolve(path).normalize()
-        if (file.startsWith(filesDir.normalize())) file.delete()
     }
 }
