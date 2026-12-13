@@ -4,6 +4,7 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.SaveableStateHolder
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
@@ -41,6 +42,8 @@ fun LedgerApp(app: LedgerApplication) {
     var stack by rememberSaveable { mutableStateOf<List<Route>>(listOf(Route.Accounts)) }
     // Keeps the state (scroll position, typed text) of the screens below the top one until they are popped.
     val states = rememberSaveableStateHolder()
+    // What the list says when it is shown again, such as that an expense was copied.
+    var notice by remember { mutableStateOf<String?>(null) }
     val open = { route: Route -> stack = stack + route }
     val back = {
         val top = stack.last()
@@ -65,6 +68,8 @@ fun LedgerApp(app: LedgerApplication) {
                 onAdd = { open(Route.Edit(route.accountId, null)) },
                 onReview = { open(Route.Review(route.accountId, it)) },
                 onReport = { open(Route.Report(route.accountId)) },
+                notice = notice,
+                onNoticeShown = { notice = null },
             )
             is Route.Edit -> ExpenseEditScreen(
                 app.accounts,
@@ -72,7 +77,7 @@ fun LedgerApp(app: LedgerApplication) {
                 route.accountId,
                 route.expenseId,
                 onBack = back,
-                onOpen = { account, expense -> open(Route.Edit(account, expense)) },
+                onCopied = { message -> notice = message; back() },
             )
             is Route.Review -> ReviewScreen(app.accounts, app.expenses, app.scanner, route.accountId, route.scanId, onBack = back)
             is Route.Report -> ReportScreen(app.accounts, app.expenses, route.accountId, onBack = back)

@@ -187,6 +187,7 @@ Only G0 can change the plan's shape: if ML Kit won't run isolated, package 0.3 a
 | 5.13 | G5 fix: the status bar icons were dark on the black camera in light mode (the top bar effect restored the system colour there); a static light-icons theme attribute replaces it, and the OCR self-test gets a top bar and back arrow | Sonnet, Extra | In light mode the clock and icons are light on the camera and on every green bar, including the self-test |
 | 5.14 | G5 fix: the form of an expense entered by hand has a Discard button like a scan has, greyed out until something is entered, with a confirmation | Sonnet, Extra | New expense: Discard is grey on the empty form, active after typing an amount or note or changing the date, and asks before leaving |
 | 5.15 | G5 fix (owner, 2026-12-13): filled buttons and the selected share chip are the icon's green in light and dark, as the top bar and the floating button are; the lighter green stays for small text and outlines in dark mode | Sonnet, Extra | Dark mode: Take photo, Create PDF, Create backup and the selected share chip are the dark green, with a light outline on the chip; light mode looks as before |
+| 5.16 | G5 change (owner, 2026-12-13): Copy to another account saves the copy at once and returns to the list with a "Copied to <account>" note instead of opening the copy; Move is unchanged | Sonnet, Extra | Copy an expense: the list shows the note, the account list of the target has the copy with its own photo |
 
 - G0 passes: the app stays one APK. ML Kit fails in the isolated process: package 0.3, then G0 again.
 - Gate results arrive as PR comments and issues; each phase's coordinator reads them before anything else.
@@ -362,6 +363,7 @@ Order: 5.1 goes first and alone, because it renames every package and any branch
 - [x] 5.13 Status bar icons are light on every screen (camera included) through the theme; the OCR self-test has a top bar (G5, step 18)
 - [x] 5.14 The form of a new expense has a Discard button, greyed out until something is entered (G5, step 5)
 - [x] 5.15 Filled buttons and the selected share chip use the icon's green in both modes (G5, step 4)
+- [x] 5.16 Copy saves at once and stays on the list with a note (G5, step 11)
 - [ ] Test build v0.5.0 once 5.1, 5.2 and 5.7 are in (the owner decides): the new ID, the icon and the shrunk build, plus the 4.20 and 4.21 checks
 - [ ] G5 passed on the v1.0.0 draft release; it also covers what G4 skipped: the share on a receipt with the list and PDF totals, backup and restore, the Wise receipt of #28, the PDF letter spacing (4.20), the table header repeated on page 2 of the PDF (deferred since G2) and back after Home (4.21)
 - [ ] v1.0.0 published (the owner publishes the draft release)

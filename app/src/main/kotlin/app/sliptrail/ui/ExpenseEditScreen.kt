@@ -77,8 +77,8 @@ private class Loaded(val expenses: List<Expense>)
 
 /**
  * Shows the expense [expenseId] for editing, or an empty form for a new one when it is null. A saved expense is one
- * page of the account's expenses, in the order of the list, and the user swipes to the others. [onOpen] opens another
- * expense, given its account and id: the copy that was just made.
+ * page of the account's expenses, in the order of the list, and the user swipes to the others. [onCopied] is told what
+ * to say about a copy that was just made, and leaves the screen.
  */
 @Composable
 fun ExpenseEditScreen(
@@ -87,7 +87,7 @@ fun ExpenseEditScreen(
     accountId: Long,
     expenseId: Long?,
     onBack: () -> Unit,
-    onOpen: (accountId: Long, expenseId: Long) -> Unit,
+    onCopied: (String) -> Unit,
 ) {
     val accountList by accounts.accounts.collectAsState(null)
     // Read once, so that the pages do not shift under the user while an expense is edited.
@@ -100,7 +100,7 @@ fun ExpenseEditScreen(
         list == null || siblings == null -> Unit
         expenseId == null -> ExpenseForm(list, null, accountId, expenses, onBack)
         siblings.none { it.id == expenseId } -> LaunchedEffect(Unit) { onBack() }
-        else -> ExpensePager(list, siblings, siblings.indexOfFirst { it.id == expenseId }, accountId, expenses, onBack, onOpen)
+        else -> ExpensePager(list, siblings, siblings.indexOfFirst { it.id == expenseId }, accountId, expenses, onBack, onCopied)
     }
 }
 
@@ -113,7 +113,7 @@ private fun ExpensePager(
     accountId: Long,
     repository: ExpenseRepository,
     onBack: () -> Unit,
-    onOpen: (Long, Long) -> Unit,
+    onCopied: (String) -> Unit,
 ) {
     val pager = rememberPagerState(start) { siblings.size }
     // Swiping on is blocked while this page has edits that are not saved, so that they are not left behind.
@@ -133,7 +133,7 @@ private fun ExpensePager(
         HorizontalPager(pager, blocked, userScrollEnabled = !unsaved, key = { siblings[it].id }) { page ->
             ExpenseForm(
                 accounts, siblings[page], accountId, repository, onBack,
-                place = page + 1 to siblings.size, onUnsaved = { unsaved = it }, onOpen = onOpen,
+                place = page + 1 to siblings.size, onUnsaved = { unsaved = it }, onCopied = onCopied,
             )
         }
         SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter).safeDrawingPadding())
@@ -149,8 +149,8 @@ class Review(val photo: File, val draft: Draft, val ocrText: String?, val scan: 
 /**
  * The form for a new expense, an edit of [original], or a new expense read from a photo for [review], all in the
  * account [accountId]. [place] is the number of [original] among the expenses that can be swiped through, and their
- * count; [onUnsaved] hears whether the form has changes that are not saved. [onOpen] opens the copy of [original] that
- * was made in another account, given that account and the copy's id.
+ * count; [onUnsaved] hears whether the form has changes that are not saved. [onCopied] is told what to say about the
+ * copy of [original] that was made in another account, and leaves the form.
  */
 @Composable
 internal fun ExpenseForm(
@@ -162,7 +162,7 @@ internal fun ExpenseForm(
     review: Review? = null,
     place: Pair<Int, Int>? = null,
     onUnsaved: (Boolean) -> Unit = {},
-    onOpen: (Long, Long) -> Unit = { _, _ -> },
+    onCopied: (String) -> Unit = {},
 ) {
     val scope = rememberCoroutineScope()
     val draft = review?.draft
@@ -248,7 +248,7 @@ internal fun ExpenseForm(
                     repository.move(id, target.id)
                     onBack()
                 }
-                Transfer.COPY -> repository.copy(id, target.id)?.let { onOpen(target.id, it) } ?: onBack()
+                Transfer.COPY -> if (repository.copy(id, target.id) != null) onCopied("Copied to ${target.name}") else onBack()
             }
         } catch (e: IOException) {
             failure = "Cannot copy the photo: ${e.message}"
