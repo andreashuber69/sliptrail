@@ -21,6 +21,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.AssistChip
+import androidx.compose.material3.AssistChipDefaults
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -30,7 +31,6 @@ import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -226,7 +226,7 @@ internal fun ExpenseForm(
 
     Scaffold(
         topBar = {
-            TopAppBar(
+            LedgerTopAppBar(
                 title = { Text(title) },
                 navigationIcon = { BackButton(onBack) },
                 actions = {
@@ -255,7 +255,15 @@ internal fun ExpenseForm(
                 Text("Dates on the receipt", style = MaterialTheme.typography.bodySmall)
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     for (other in receiptDates.filter { it != date }) {
-                        AssistChip(onClick = { date = other; edited += Part.DATE }, label = { Text(formatDate(other)) })
+                        AssistChip(
+                            onClick = { date = other; edited += Part.DATE },
+                            label = { Text(formatDate(other)) },
+                            colors = AssistChipDefaults.assistChipColors(
+                                containerColor = MaterialTheme.colorScheme.secondaryContainer,
+                                labelColor = MaterialTheme.colorScheme.onSecondaryContainer,
+                            ),
+                            border = null,
+                        )
                     }
                 }
             }
