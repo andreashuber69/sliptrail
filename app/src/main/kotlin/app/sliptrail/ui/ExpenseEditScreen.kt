@@ -260,7 +260,7 @@ internal fun ExpenseForm(
         topBar = {
             LedgerTopAppBar(
                 title = { Text(title) },
-                navigationIcon = { if (review == null) BackButton(onBack) },
+                navigationIcon = { if (review == null) BackButton(onClick = { if (original == null && discardable) confirmingDiscard = true else onBack() }) },
                 actions = {
                     if (original == null) BarTextButton(enabled = discardable && !busy, onClick = { confirmingDiscard = true }) { Text("Discard") }
                     // A saved expense is saved again only when it has changes, and Copy and Move wait until it has none.
@@ -385,7 +385,8 @@ internal fun ExpenseForm(
     }
 
     // A scan that is not saved is lost on the way out, so Back asks first, as Discard does.
-    BackHandler(enabled = review != null) { confirmingDiscard = true }
+    // Leaving a new expense with something entered asks first, as Discard does; a scan always asks.
+    BackHandler(enabled = original == null && discardable) { confirmingDiscard = true }
     if (zooming && photo != null) PhotoViewer(photo, onClose = { zooming = false })
     if (pickingDate) {
         DatePickerDialogFor(date, onPick = { date = it; edited += Part.DATE; pickingDate = false }, onDismiss = { pickingDate = false })
