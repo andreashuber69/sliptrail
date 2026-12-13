@@ -42,6 +42,11 @@ android {
     buildFeatures {
         compose = true
     }
+
+    testOptions {
+        // The Compose runtime that a test runs logs through android.util.Log.
+        unitTests.isReturnDefaultValues = true
+    }
 }
 
 // Schema files are committed, so that later migrations can be tested against every released version.
