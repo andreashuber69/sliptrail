@@ -5,8 +5,8 @@ SlipTrail (the receipt-ledger repository) is a personal Android app that scans p
 ## Layout
 
 - `:core`: pure Kotlin/JVM, no Android. Receipt parser, currency detection, money and rate arithmetic, report model. Its tests run in seconds without the Android SDK.
-- `:app`: Android (application ID `ledger.receipt`, minSdk 33). Compose UI, Room, WorkManager, PDF rendering, backup.
-- `:ocr`: the OCR helper app (application ID `ledger.receipt.ocr`). ML Kit text recognition in a service that only apps signed with the same key may bind, without the INTERNET permission.
+- `:app`: Android (application ID `app.sliptrail`, minSdk 33). Compose UI, Room, WorkManager, PDF rendering, backup.
+- `:ocr`: the OCR helper app (application ID `app.sliptrail.ocr`). ML Kit text recognition in a service that only apps signed with the same key may bind, without the INTERNET permission.
 - `:ocr-api`: the OCR service's AIDL interface, shared by `:app` and `:ocr`.
 - `gradle/libs.versions.toml`: all dependency and plugin versions.
 - `scripts/setup-android-sdk.sh`: installs the Android SDK and writes `local.properties`. Run it once in every fresh workspace.

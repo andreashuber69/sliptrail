@@ -12,17 +12,18 @@
     <!-- Binds the OCR helper app's service. The helper declares the same permission, so that either
          app can be installed first; both must be signed with the same key. -->
     <permission
-        android:name="ledger.receipt.permission.OCR"
+        android:name="app.sliptrail.permission.OCR"
         android:protectionLevel="signature" />
-    <uses-permission android:name="ledger.receipt.permission.OCR" />
+    <uses-permission android:name="app.sliptrail.permission.OCR" />
 
     <queries>
-        <package android:name="ledger.receipt.ocr" />
+        <package android:name="app.sliptrail.ocr" />
     </queries>
 
     <application
         android:name=".LedgerApplication"
         android:allowBackup="false"
+        android:icon="@mipmap/ic_launcher"
         android:label="@string/app_name"
         android:theme="@style/Theme.Ledger">
         <activity

@@ -10,13 +10,13 @@ kotlin {
 }
 
 android {
-    namespace = "ledger.receipt"
+    namespace = "app.sliptrail"
     compileSdk {
         version = release(37) { minorApiLevel = 1 }
     }
 
     defaultConfig {
-        applicationId = "ledger.receipt"
+        applicationId = "app.sliptrail"
         minSdk = 33
         targetSdk = 37
         versionCode = System.getenv("GITHUB_RUN_NUMBER")?.toInt() ?: 1

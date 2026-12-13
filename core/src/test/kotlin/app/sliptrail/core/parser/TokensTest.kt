@@ -1,0 +1,207 @@
+package app.sliptrail.core.parser
+
+import java.math.BigDecimal
+import java.time.LocalDate
+import java.time.LocalTime
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertTrue
+
+class TokensTest {
+    private fun amounts(text: String) = tokenize(text).amounts.filter { it.hasCents }.map { it.value }
+    private fun dates(text: String) = tokenize(text).dates.map { it.value }
+    private fun times(text: String) = tokenize(text).times.map { it.value }
+    private fun money(vararg values: String) = values.map(::BigDecimal)
+
+    @Test
+    fun readsAmountsInEuropeanFormats() {
+        assertEquals(money("23.45"), amounts("SUMME EUR 23,45"))
+        assertEquals(money("23.45"), amounts("Total CHF 23.45"))
+        assertEquals(money("1234.56"), amounts("1.234,56"))
+        assertEquals(money("1234.50"), amounts("Total CHF 1'234.50"))
+        assertEquals(money("1234.56"), amounts("TOTAL 1,234.56"))
+        assertEquals(money("1234.56"), amounts("Celkem 1 234,56 Kč"))
+        assertEquals(money("15.47"), amounts("TOTAL €15.47"))
+        assertEquals(money("3.49"), amounts("Mleko 3,49A"))
+    }
+
+    @Test
+    fun readsCentsAfterASpaceThatOcrInserted() {
+        assertEquals(money("8.40"), amounts("ZW-SUMME   8. 40"))
+        assertEquals(money("8.40"), amounts("Total 8, 40 CHF"))
+        assertEquals(money("1234.50"), amounts("Total 1'234. 50 B"))
+        // Only the amount that ends the row, and only after a decimal point or comma.
+        assertEquals(emptyList(), amounts("ul. Długa 1, 00-001 Warszawa"))
+        assertEquals(emptyList(), amounts("Tisch 8. 40 Personen"))
+        assertEquals(emptyList(), amounts("Att betala 49: 50"))
+        assertEquals(emptyList(), amounts("Pos 3. 123"))
+        assertEquals(emptyList(), amounts("Menge 8 40"))
+    }
+
+    @Test
+    fun readsSignsAndWholeUnitNotations() {
+        assertEquals(money("-2.36"), amounts("Coupon -2,36"))
+        assertEquals(money("-1.00"), amounts("Leergut 1,00-"))
+        assertEquals(listOf(BigDecimal("49")), amounts("Summa 49:-"))
+        assertEquals(listOf(BigDecimal("12")), amounts("Brot 12,-"))
+    }
+
+    @Test
+    fun readsAmountsWithAGluedCurrency() {
+        assertEquals(money("12.50"), amounts("SUMA PLN 12,50zł"))
+        assertEquals(money("25.00"), amounts("Att betala 25,00kr"))
+        assertEquals(money("23.45"), amounts("SUMME EUR23,45"))
+        assertEquals(money("23.45"), amounts("Total Fr.23.45"))
+        assertEquals(emptyList(), amounts("Saft 0,75ml"))
+        assertEquals(emptyList(), amounts("Artikel ABC12,50"))
+    }
+
+    @Test
+    fun readsColonCentsButNotTimestamps() {
+        assertEquals(money("49.50"), amounts("Att betala 49:50"))
+        assertEquals(money("12.50"), tokenize("Att betala 12:50", timesAsAmounts = true).amounts.map { it.value })
+        assertEquals(listOf(LocalTime.of(12, 50)), times("Att betala 12:50"))
+        assertEquals(emptyList(), tokenize("TSE 2026-12-08T23:31:02").amounts)
+        assertEquals(emptyList(), tokenize("Ende 23:31:62").amounts)
+    }
+
+    @Test
+    fun wholeNumbersHaveNoCents() {
+        val amounts = tokenize("Samtals 4.596 kr.").amounts
+        assertEquals(listOf(BigDecimal("4596")), amounts.map { it.value })
+        assertEquals(listOf(false), amounts.map { it.hasCents })
+    }
+
+    @Test
+    fun readsDigitsThatOcrSwappedForLetters() {
+        assertEquals(money("10.80"), amounts("SUMME EUR l0,80"))
+        assertEquals(money("20.00"), amounts("BAR 20,O0"))
+        assertEquals(money("0.40"), amounts("Semmel 0,4O"))
+        assertEquals(listOf(LocalDate.of(2026, 12, 8)), dates("08.l2.2O26"))
+        assertEquals(listOf(LocalTime.of(17, 5)), times("l7:05"))
+    }
+
+    @Test
+    fun leavesWordsAndVolumesAlone() {
+        assertEquals(emptyList(), tokenize("Il Forno lo Bio").amounts)
+        assertEquals(emptyList(), amounts("Cola 0,5l"))
+        assertEquals(emptyList(), amounts("Cola 1,5l"))
+        assertEquals(emptyList(), amounts("Wasser 6x1,5 l"))
+        assertEquals(emptyList(), amounts("Roggenbrot 750g"))
+    }
+
+    @Test
+    fun masksPercentagesDatesAndTimes() {
+        val tokens = tokenize("MwSt l0% enthalten 2,13")
+        assertTrue(tokens.hasPercent)
+        assertEquals(money("2.13"), tokens.amounts.map { it.value })
+        assertEquals(emptyList(), tokenize("08.12.2026 14:37").amounts)
+    }
+
+    @Test
+    fun readsDateFormats() {
+        val day = LocalDate.of(2026, 12, 8)
+        val formats = listOf(
+            "08.12.2026", "8. 12. 2026", "08/12/26", "08-12-2026", "08.12.2026.", "2026-12-08", "2026.12.08.",
+            "08 Dec 2026", "8. Dezember 2026", "8 déc. 2026", "December 08, 2026", "Dec. 8 2026", "Dec 8th, 2026",
+        )
+        for (text in formats) {
+            assertEquals(listOf(day), dates("Datum $text"), text)
+        }
+    }
+
+    @Test
+    fun aStreetNamedLikeAMonthBeforeAPostcodeIsNoDate() {
+        // Postcodes of 2000 to 2099 look like years, and "Mar", "Mai" or "Meir" begin like months.
+        for (text in listOf("Marktweg 12, 2000 Neuchâtel", "Grote Markt 1, 2000 Antwerpen", "Meir 12, 2000 Antwerpen", "Decimus 5 2012")) {
+            assertEquals(emptyList(), dates(text), text)
+        }
+    }
+
+    @Test
+    fun aMonthNameBeforeTheDayNeedsAFourDigitYear() {
+        assertEquals(emptyList(), dates("Dec 12 26"))
+        assertEquals(emptyList(), dates("Total 12, 2026"))
+        assertEquals(listOf(LocalDate.of(2026, 12, 9)), dates("December 09, 2026 23:50:44 CET"))
+        assertEquals(listOf(LocalDate.of(2026, 9, 8)), dates("SEPT 8, 2026"))
+        assertEquals(emptyList(), amounts("December 09, 2026 23:50:44 CET"))
+    }
+
+    @Test
+    fun readsAYearThatLostItsLastDigitAsAnyYearOfItsDecade() {
+        val found = tokenize("28-11-202").dates.single()
+        assertEquals((2020..2029).map { LocalDate.of(it, 11, 28) }, found.options)
+        assertEquals(LocalDate.of(2020, 11, 28), found.value)
+        assertEquals(listOf(2020, 2024, 2028), tokenize("29.02.202").dates.single().options.map { it.year })
+        assertEquals(emptyList(), dates("28-11-123"))
+        assertEquals(emptyList(), dates("28-11-20267"))
+        assertEquals((2020..2029).map { LocalDate.of(it, 11, 28) }, tokenize("28.11.2O2").dates.single().options)
+    }
+
+    @Test
+    fun aStrayMarkAfterATwoDigitYearIsNotACutOff() {
+        val day = LocalDate.of(2026, 11, 12)
+        for (text in listOf("12.11.26|", "12.11.26l", "12.11.26I 14:37")) {
+            assertEquals(listOf(day), dates(text), text)
+            assertEquals(listOf(null), tokenize(text).dates.map { it.doubt }, text)
+        }
+        assertEquals(listOf(LocalDate.of(2020, 11, 12)), dates("12.11.20|"))
+        assertEquals(emptyList(), dates("Art 12-03-002"))
+    }
+
+    @Test
+    fun aOneGluedToAFourDigitYearIsNotPartOfTheDate() {
+        assertEquals(listOf(LocalDate.of(2026, 12, 7)), dates("07.12.20261 18:05"))
+        assertEquals(listOf(LocalTime.of(18, 5)), times("07.12.20261 18:05"))
+        // Only a 1, only after a four-digit year, only before a time: "4.12.101" and an ID such as "Art 12-03-20241" are no dates.
+        for (text in listOf("07.12.20262 18:05", "07.12.20267", "07.12.261 18:05", "4.12.101", "07.12.20261", "Art 12-03-20241")) {
+            assertEquals(emptyList(), dates(text), text)
+        }
+    }
+
+    @Test
+    fun rejectsImpossibleDates() {
+        assertEquals(emptyList(), dates("31.02.2026"))
+        assertEquals(emptyList(), dates("08.12.1987"))
+        assertEquals(emptyList(), dates("Karte gültig bis 12/28"))
+    }
+
+    @Test
+    fun readsTimeFormats() {
+        assertEquals(listOf(LocalTime.of(14, 37)), times("14:37"))
+        assertEquals(listOf(LocalTime.of(14, 37, 5)), times("14:37:05"))
+        assertEquals(listOf(LocalTime.of(8, 12)), times("Le 08/12/26 à 08h12"))
+        assertEquals(listOf(LocalTime.of(14, 37)), times("2:37 PM"))
+        assertEquals(listOf(LocalTime.of(0, 15)), times("12:15 am"))
+        assertEquals(listOf(LocalTime.of(14, 37)), times("8.12.2026 14.37"))
+    }
+
+    @Test
+    fun readsATimeWhoseLastDigitOcrReadAsALookalike() {
+        assertEquals(listOf(LocalTime.of(20, 26)), times("20:2b"))
+        assertEquals(listOf(LocalTime.of(19, 37)), times("17/11/2026 19:3/-R"))
+        assertEquals("the last digit of the time may be misread", tokenize("20:2b").times.single().doubt)
+        assertEquals(null, tokenize("20:26").times.single().doubt)
+        // A fraction, a letter that follows the digits, or a minute that can't exist is no time.
+        assertEquals(emptyList(), times("Mehl 1:3/4"))
+        assertEquals(emptyList(), times("Kasse 1:2bis"))
+        assertEquals(emptyList(), times("Gang 12:6/"))
+        assertEquals(listOf(LocalTime.of(12, 30)), times("Ticket 12:30/31"))
+    }
+
+    @Test
+    fun leavesOpeningHoursOutOfTheAmounts() {
+        assertEquals(emptyList(), tokenize("Mo-Fr 08:00-18:00   Sa 0-24:00").amounts)
+        // Not hours: a discount of 10:00 and a price of 39:50.
+        val prices = tokenize("Rabatt 10:00- 39:50", timesAsAmounts = true).amounts.map { it.value }
+        assertEquals(money("-10.00", "39.50"), prices)
+    }
+
+    @Test
+    fun skipsOpeningHourRangesAndDotAmounts() {
+        assertEquals(emptyList(), times("Mo-Sa 8:00-20:00 Uhr"))
+        assertEquals(emptyList(), times("Mo-Sa 8:00 - 20:00"))
+        assertEquals(emptyList(), times("Brot 14.37"))
+        assertEquals(emptyList(), times("25:61"))
+    }
+}

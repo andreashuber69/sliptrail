@@ -24,7 +24,7 @@ The app:
 | Reports | One account per report, receipt photos appended, switchable per export |
 | Stack | Kotlin, Jetpack Compose, Room, WorkManager, Android's built-in PDF renderer |
 | Repository | `andreashuber69/receipt-ledger`, private; Claude works as `andreashuber69-agents` with write access, and only you merge into `main` |
-| App identity | Display name SlipTrail (helper: SlipTrail OCR), chosen by the owner on 2026-12-12; application ID `ledger.receipt` (helper `ledger.receipt.ocr`) until package 5.1, `app.sliptrail` (helper `app.sliptrail.ocr`) from then on, the last change before 1.0 |
+| App identity | Display name SlipTrail (helper: SlipTrail OCR), chosen by the owner on 2026-12-12; application ID `app.sliptrail` (helper `app.sliptrail.ocr`) since package 5.1, the last change before 1.0; the test builds before it used `ledger.receipt` |
 
 ## What you provide, and when
 
@@ -341,7 +341,7 @@ The repo copy of this plan is the source of truth from Phase 0 on. The coordinat
 
 Order: 5.1 goes first and alone, because it renames every package and any branch cut before it would conflict. Then 5.2, 5.7 and 5.8, which touch different files; then 5.3, 5.4 and 5.6, after 5.2 so that a copy keeps the scan record; then 5.5, which moves items out of the screens that 5.3 and 5.4 change; the README last, so that it describes the final app.
 
-- [ ] 5.1 App ID app.sliptrail and the icon
+- [x] 5.1 App ID app.sliptrail and the icon
 - [ ] 5.2 Scan record (#78)
 - [ ] 5.3 Move or copy an expense, no account pickers (#74)
 - [ ] 5.4 Delete an account with its expenses (#77)

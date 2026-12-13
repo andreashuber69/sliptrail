@@ -15,16 +15,17 @@
     <!-- Only apps signed with this app's key may bind the OCR service. The main app declares the
          same permission, so that either app can be installed first. -->
     <permission
-        android:name="ledger.receipt.permission.OCR"
+        android:name="app.sliptrail.permission.OCR"
         android:protectionLevel="signature" />
 
     <application
         android:allowBackup="false"
+        android:icon="@mipmap/ic_launcher"
         android:label="@string/app_name">
         <service
             android:name=".OcrService"
             android:exported="true"
-            android:permission="ledger.receipt.permission.OCR" />
+            android:permission="app.sliptrail.permission.OCR" />
 
         <!-- With no network, nothing schedules uploads of ML Kit's usage logs. -->
         <service
