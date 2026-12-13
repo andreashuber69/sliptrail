@@ -172,6 +172,8 @@ class TokensTest {
         assertEquals(listOf(LocalTime.of(14, 38)), times("14:37:30"))
         assertEquals(listOf(LocalTime.of(23, 51)), times("23:50:53"))
         assertEquals(listOf(LocalTime.of(10, 0)), times("9:59:40"))
+        assertEquals(listOf(LocalTime.of(12, 0)), times("11:59:30 AM"))
+        assertEquals(listOf(LocalTime.of(0, 1)), times("12:00:30 am"))
     }
 
     @Test

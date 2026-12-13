@@ -254,6 +254,16 @@ class ReceiptParserTest {
     }
 
     @Test
+    fun aPlacedTimeBeatsALaterOne() {
+        val onTheDateRow = parse("08.12.2026 14:37\nSumme 5,00\nGedruckt 16:05").time
+        assertEquals(LocalTime.of(14, 37), onTheDateRow?.value)
+        assertEquals("best placed of 2 different times", onTheDateRow?.evidence?.reason)
+        val labelled = parse("08.12.2026\nSumme 5,00\nZeit 14:37\n16:05").time
+        assertEquals(LocalTime.of(14, 37), labelled?.value)
+        assertEquals("best placed of 2 different times", labelled?.evidence?.reason)
+    }
+
+    @Test
     fun timesInTheSameMinuteAreOneTime() {
         val receipt = parse("09.12.2026\nSumme 5,00\nCreated 23:50:44\nFunded 23:50:53")
         assertEquals(LocalTime.of(23, 51), receipt.time?.value)
