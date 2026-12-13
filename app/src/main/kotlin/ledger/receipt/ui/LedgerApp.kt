@@ -78,5 +78,12 @@ fun LedgerApp(app: LedgerApplication) {
     }
 }
 
-/** Forgets what the screen for [key] has kept, so that it starts over the next time it is opened. */
-internal fun SaveableStateHolder.discard(key: Any) = removeState(key)
+/**
+ * Forgets what the screen for [key] has kept, so that it starts over the next time it is opened. While the screen is
+ * shown, [SaveableStateHolder.removeState] only stops its state from being saved when it goes. A copy that the activity
+ * saved on the way, for instance when the app was stopped, stays, and the next call is the one that removes it.
+ */
+internal fun SaveableStateHolder.discard(key: Any) {
+    removeState(key)
+    removeState(key)
+}
