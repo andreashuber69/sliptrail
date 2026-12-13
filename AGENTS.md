@@ -5,9 +5,10 @@ SlipTrail (the receipt-ledger repository) is a personal Android app that scans p
 ## Layout
 
 - `:core`: pure Kotlin/JVM, no Android. Receipt parser, currency detection, money and rate arithmetic, report model. Its tests run in seconds without the Android SDK.
-- `:app`: Android (application ID `app.sliptrail`, minSdk 33). Compose UI, Room, WorkManager, PDF rendering, backup.
+- `:app`: Android (application ID `app.sliptrail`, minSdk 33). Compose UI, Room, PDF rendering, backup.
 - `:ocr`: the OCR helper app (application ID `app.sliptrail.ocr`). ML Kit text recognition in a service that only apps signed with the same key may bind, without the INTERNET permission.
 - `:ocr-api`: the OCR service's AIDL interface, shared by `:app` and `:ocr`.
+- `LICENSE`: the GNU GPL v3; the project is free software under GPL-3.0-or-later.
 - `gradle/libs.versions.toml`: all dependency and plugin versions.
 - `scripts/setup-android-sdk.sh`: installs the Android SDK and writes `local.properties`. Run it once in every fresh workspace.
 - `.github/workflows/`: `test.yml` runs the unit tests on every PR; `release.yml` builds both signed APKs, with the same key, for every pushed `v0.*` tag or when started by hand, from the repo secrets `KEYSTORE_BASE64`, `KEYSTORE_PASSWORD`, `KEY_ALIAS` and `KEY_PASSWORD`.
@@ -15,10 +16,16 @@ SlipTrail (the receipt-ledger repository) is a personal Android app that scans p
 
 ## Stack and code
 
-- Kotlin, Jetpack Compose with Material 3, Room, WorkManager. Dependencies are wired by hand, no Hilt. JDK 21.
+- Kotlin, Jetpack Compose with Material 3, Room. Dependencies are wired by hand, no Hilt. JDK 21.
+- No WorkManager and no background work: missing exchange rates are fetched only while the app is open, and the rate shows as pending until then (owner, 2026-12-09).
 - Money is `Long` minor units plus an ISO currency code; exchange rates are `BigDecimal`.
 - Few dependencies; justify each new one in its PR.
 - Code and config stay short; no settings that only restate a default.
+
+## Parser and data
+
+- Every misread becomes a text-only fixture plus a targeted fix. The parser has no chain-specific rules: nothing keyed to one shop's layout, slip number or barcode (owner, 2026-12-11).
+- Until 1.0 is published, a database schema change needs no migration (owner, 2026-12-10): commit the new schema JSON, and restore keeps refusing a backup of another schema. A build that changes the schema or the backup format needs the app's storage cleared before it is installed; say so when the owner is asked to test it.
 
 ## Git and PRs
 
@@ -29,6 +36,20 @@ SlipTrail (the receipt-ledger repository) is a personal Android app that scans p
 - Merge with rebase or merge commits, never squash, so the small commits survive.
 - PR descriptions are a short summary; nothing the diff already shows.
 - A PR into `phase-N` names the issue it fixes as `Refs #N`, because closing keywords only act on a merge into `main`. The `phase-N` -> `main` PR lists `Closes #N` for every issue the phase fixed.
+- Open the `phase-N` -> `main` PR only after every package of the phase is merged: GitHub treats a PR into `phase-N` as stacked on the open phase PR, and merging it then fails.
+- A PR into `phase-N` may be merged once CI is green and any required review is done, under the owner's standing OK (2026-12-09). Never merge into `main`.
+- A work PR ticks its own line in the status list of `docs/PLAN.md`; the first docs PR of the next phase ticks the previous gate.
+- Agents cannot delete remote branches; the owner removes merged `wp/*` branches.
+
+## Reviews and gates
+
+- A PR that changes the receipt parser, the OCR service (its AIDL interface, its permission and the manifest lines that bind it) or the database schema is reviewed by an Opus thread before it is merged: fix the must-fix findings, then a delta check.
+- Each phase ends at a gate. The `phase-N` -> `main` PR carries the gate's test steps as a comment, and the owner reports the result there. What the owner skips or defers is written beside the gate in `docs/PLAN.md`.
+
+## Test builds and releases
+
+- A test build is the pair of signed APKs of a release (see Layout), never the debug APKs of CI, which carry another key and cannot update an installed release. Both are installed, in either order.
+- Start a release only after everything meant for it is merged: agents cannot delete a tag or a release, and a tag name cannot be reused.
 
 ## Privacy
 
