@@ -32,16 +32,21 @@ class ExpenseRepository(private val dao: ExpenseDao, private val filesDir: File)
      * would otherwise delete the photo of an expense that is saved after all.
      */
     suspend fun addWithPhoto(expense: Expense, photo: File): Long = withContext(Dispatchers.IO + NonCancellable) {
-        val path = "photos/${UUID.randomUUID()}.jpg"
-        val copy = filesDir.resolve(path)
-        filesDir.resolve("photos").mkdirs()
-        photo.copyTo(copy)
+        val path = copyPhoto(photo)
         try {
             add(expense.copy(photoPath = path))
         } catch (e: Throwable) {
-            copy.delete()
+            filesDir.resolve(path).delete()
             throw e
         }
+    }
+
+    /** Copies [photo] under a new UUID name and returns the name, relative to [filesDir]. */
+    private fun copyPhoto(photo: File): String {
+        val path = "photos/${UUID.randomUUID()}.jpg"
+        filesDir.resolve("photos").mkdirs()
+        photo.copyTo(filesDir.resolve(path))
+        return path
     }
 
     suspend fun update(edit: ExpenseEdit) = dao.update(edit.copy(currency = requireCurrency(edit.currency)))
