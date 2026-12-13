@@ -3,16 +3,13 @@ package ledger.receipt.ui
 import android.content.ClipData
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.consumeWindowInsets
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
@@ -41,7 +38,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.ClipEntry
@@ -113,22 +109,8 @@ private fun ExpensePager(
     val pager = rememberPagerState(start) { siblings.size }
     // Swiping on is blocked while this page has edits that are not saved, so that they are not left behind.
     var unsaved by remember { mutableStateOf(false) }
-    val snackbar = remember { SnackbarHostState() }
-    val scope = rememberCoroutineScope()
-    Box(Modifier.fillMaxSize()) {
-        // A page that does not scroll leaves its horizontal drags alone, so this hears the swipe that was blocked.
-        val blocked = Modifier.pointerInput(unsaved) {
-            if (unsaved) {
-                detectHorizontalDragGestures(
-                    onDragStart = { if (snackbar.currentSnackbarData == null) scope.launch { snackbar.showSnackbar("Swiping is off while there are unsaved changes") } },
-                    onHorizontalDrag = { _, _ -> },
-                )
-            }
-        }
-        HorizontalPager(pager, blocked, userScrollEnabled = !unsaved, key = { siblings[it].id }) { page ->
-            ExpenseForm(accounts, siblings[page], accountId, repository, onBack, place = page + 1 to siblings.size, onUnsaved = { unsaved = it })
-        }
-        SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter).safeDrawingPadding())
+    HorizontalPager(pager, userScrollEnabled = !unsaved, key = { siblings[it].id }) { page ->
+        ExpenseForm(accounts, siblings[page], accountId, repository, onBack, place = page + 1 to siblings.size, onUnsaved = { unsaved = it })
     }
 }
 
@@ -224,7 +206,19 @@ internal fun ExpenseForm(
         }
     }
 
+    val snackbar = remember { SnackbarHostState() }
+    val hint = swipeHint(place != null, unsaved)
     Scaffold(
+        // A page that does not scroll leaves its horizontal drags alone, so this hears the swipe that is refused.
+        modifier = Modifier.pointerInput(hint) {
+            if (hint != null) {
+                detectHorizontalDragGestures(
+                    onDragStart = { if (snackbar.currentSnackbarData == null) scope.launch { snackbar.showSnackbar(hint) } },
+                    onHorizontalDrag = { _, _ -> },
+                )
+            }
+        },
+        snackbarHost = { SnackbarHost(snackbar) },
         topBar = {
             TopAppBar(
                 title = { Text(title) },
@@ -363,6 +357,16 @@ internal fun ExpenseForm(
             dismissButton = { TextButton(onClick = { confirmingDelete = false }) { Text("Cancel") } },
         )
     }
+}
+
+/**
+ * What to tell a user whose horizontal swipe does nothing, or null while it is not refused. A form that is not one of
+ * the [paged] saved expenses is never swiped; a paged one is, unless it has [unsaved] changes.
+ */
+internal fun swipeHint(paged: Boolean, unsaved: Boolean): String? = when {
+    !paged -> "Swiping works between saved expenses"
+    unsaved -> "Swiping is off while there are unsaved changes"
+    else -> null
 }
 
 /** Whether the fields of the form, as they stand, differ from what is saved in [expense]. */
