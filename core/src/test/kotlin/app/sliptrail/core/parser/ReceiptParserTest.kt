@@ -86,7 +86,7 @@ class ReceiptParserTest {
     fun aTimeWithSecondsIsNoDate() {
         val receipt = parse("Summe 5,00\nZeit 14:11:26", today = LocalDate.of(2026, 12, 11))
         assertNull(receipt.date)
-        assertEquals(LocalTime.of(14, 11, 26), receipt.time?.value)
+        assertEquals(LocalTime.of(14, 11), receipt.time?.value)
     }
 
     @Test
@@ -250,6 +250,13 @@ class ReceiptParserTest {
         val receipt = parse("08.12.2026\nSumme 5,00\n14:37\n15:02")
         assertEquals(LocalTime.of(14, 37), receipt.time?.value)
         assertEquals("earliest of 2 different times", receipt.time?.evidence?.reason)
+    }
+
+    @Test
+    fun timesInTheSameMinuteAreOneTime() {
+        val receipt = parse("09.12.2026\nSumme 5,00\nCreated 23:50:44\nFunded 23:50:53")
+        assertEquals(LocalTime.of(23, 51), receipt.time?.value)
+        assertEquals(Confidence.HIGH, receipt.time?.confidence)
     }
 
     @Test
