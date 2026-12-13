@@ -34,7 +34,6 @@ import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
@@ -203,7 +202,7 @@ private fun LiveCamera(multiShot: MultiShot, newCapture: () -> Uri, onShots: (Li
     Box(Modifier.fillMaxSize().background(Color.Black).safeDrawingPadding()) {
         Box(Modifier.align(Alignment.Center).aspectRatio(aspect)) {
             request?.let { CameraXViewfinder(it, Modifier.fillMaxSize(), contentScale = ContentScale.Fit) }
-            val color = MaterialTheme.colorScheme.primary
+            val color = BrandAmber
             Canvas(Modifier.fillMaxSize()) {
                 outline?.let { quad ->
                     val corners = quad.corners.map { Offset((it.x * size.width).toFloat(), (it.y * size.height).toFloat()) }
