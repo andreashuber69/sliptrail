@@ -22,6 +22,11 @@ SlipTrail (the receipt-ledger repository) is a personal Android app that scans p
 - Few dependencies; justify each new one in its PR.
 - Code and config stay short; no settings that only restate a default.
 
+## Parser and data
+
+- Every misread becomes a text-only fixture plus a targeted fix. The parser has no chain-specific rules: nothing keyed to one shop's layout, slip number or barcode (owner, 2026-12-11).
+- Until 1.0 is published, a database schema change needs no migration (owner, 2026-12-10): commit the new schema JSON, and restore keeps refusing a backup of another schema. A build that changes the schema or the backup format needs the app's storage cleared before it is installed; say so when the owner is asked to test it.
+
 ## Git and PRs
 
 - Branches: `main` <- `phase-N` <- `wp/<id>-<slug>`. Work packages open PRs into `phase-N`; the owner merges `phase-N` into `main` after the phase's gate.
