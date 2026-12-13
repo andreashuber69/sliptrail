@@ -61,6 +61,7 @@ import app.sliptrail.data.AccountRepository
 import app.sliptrail.data.Expense
 import app.sliptrail.data.ExpenseEdit
 import app.sliptrail.data.ExpenseRepository
+import app.sliptrail.data.ScanRecord
 import app.sliptrail.scan.Draft
 import app.sliptrail.scan.Part
 import java.io.File
@@ -133,10 +134,10 @@ private fun ExpensePager(
 }
 
 /**
- * A scanned receipt to review as a new expense: the scan's image, what was read from it as a [draft],
- * the recognized lines to keep with the expense, and why nothing was read, if that is so.
+ * A scanned receipt to review as a new expense: the scan's image, what was read from it as a [draft], the recognized
+ * lines and the [scan] record to keep with the expense, and why nothing was read, if that is so.
  */
-class Review(val photo: File, val draft: Draft, val ocrText: String?, val problem: String?)
+class Review(val photo: File, val draft: Draft, val ocrText: String?, val scan: ScanRecord?, val problem: String?)
 
 /**
  * The form for a new expense, an edit of [original], or a new expense read from a photo for [review]. [place] is the
@@ -213,7 +214,7 @@ internal fun ExpenseForm(
             } else {
                 val expense = Expense(
                     accountId = account.id, date = date, time = time, amountMinor = minor!!, currency = currency, share = share!!,
-                    rate = typedRate, rateManual = typedRate != null, comment = text, ocrText = review?.ocrText,
+                    rate = typedRate, rateManual = typedRate != null, comment = text, ocrText = review?.ocrText, scan = review?.scan,
                 )
                 if (review != null) repository.addWithPhoto(expense, review.photo) else repository.add(expense)
             }
