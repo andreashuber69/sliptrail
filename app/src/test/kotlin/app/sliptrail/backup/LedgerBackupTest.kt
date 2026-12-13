@@ -132,6 +132,22 @@ class LedgerBackupTest {
     }
 
     @Test
+    fun aBackupFromBeforeTheScanRecordIsRefusedBeforeAnythingIsUnpacked() = runTest {
+        val target = Phone("target").apply { db.addSampleData() }
+        val before = target.db.content()
+        val source = Phone("source").apply { photo("photos/a.jpg", "photo a") }
+        val database = folder.newFile("old.db").apply { writeText("rows") }
+        // As the test builds up to 0.4.5 wrote them: schema 2 has no migration to 3.
+        val old = BackupManifest(2, 2, "0.4.5", Instant.now())
+        val bytes = ByteArrayOutputStream().also { writeBackup(it, old, database, listOf("photos/a.jpg"), source.files) }.toByteArray()
+
+        val problem = runCatching { target.restore(bytes) }.exceptionOrNull()
+        assertTrue("$problem", problem is BackupException && "older" in problem.message.orEmpty())
+        assertEquals(before, target.db.content())
+        assertEquals(emptyList<String>(), target.photoFiles())
+    }
+
+    @Test
     fun aBackupOfAnOlderFormatIsRefusedEvenWithTheCurrentSchema() = runTest {
         val target = Phone("target").apply { db.addSampleData() }
         val before = target.db.content()

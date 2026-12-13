@@ -37,11 +37,24 @@ class ExpenseDaoTest {
             comment = "Lunch with Ä",
             photoPath = "photos/1.jpg",
             ocrText = "TOTAL CHF 19.99\n29.03.2026 09:05",
+            scan = sampleScan,
         )
         val minimal = expense(account)
 
         assertEquals(full.copy(id = 1), save(full).also { assertEquals(it, dao.get(it.id)) })
         assertEquals(minimal.copy(id = 2), save(minimal).also { assertEquals(it, dao.get(it.id)) })
+        assertNull(dao.get(2)!!.scan)
+        assertEquals("2026-12-01T17:22:41Z", Converters().toText(sampleScan.time))
+    }
+
+    @Test
+    fun anEditKeepsTheScanRecord() = runTest {
+        val saved = save(expense(db.newAccount()).copy(scan = sampleScan))
+        val other = db.newAccount("Other", "CHF")
+
+        dao.updateWithRate(saved.edit().copy(accountId = other.id, date = saved.date.plusDays(1), amountMinor = 999, comment = "x"), rate)
+
+        assertEquals(sampleScan, dao.get(saved.id)!!.scan)
     }
 
     @Test

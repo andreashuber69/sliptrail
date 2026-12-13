@@ -342,7 +342,7 @@ The repo copy of this plan is the source of truth from Phase 0 on. The coordinat
 Order: 5.1 goes first and alone, because it renames every package and any branch cut before it would conflict. Then 5.2, 5.7 and 5.8, which touch different files; then 5.3, 5.4 and 5.6, after 5.2 so that a copy keeps the scan record; then 5.5, which moves items out of the screens that 5.3 and 5.4 change; the README last, so that it describes the final app.
 
 - [x] 5.1 App ID app.sliptrail and the icon
-- [ ] 5.2 Scan record (#78)
+- [x] 5.2 Scan record (#78): time, version, photos read and the one kept, shown in the misread report in place of the multi-shot log, which is gone; files of schema 1 and 2 are emptied on opening, as no release with the new ID had them
 - [ ] 5.3 Move or copy an expense, no account pickers (#74)
 - [ ] 5.4 Delete an account with its expenses (#77)
 - [ ] 5.5 Settings page and report options (#75)

@@ -1,5 +1,6 @@
 package app.sliptrail.data
 
+import androidx.room3.Embedded
 import androidx.room3.Entity
 import androidx.room3.ForeignKey
 import androidx.room3.Index
@@ -44,6 +45,8 @@ data class Expense(
     val photoPath: String? = null,
     /** The recognized lines with their boxes and angles, in `OcrLine.format` form, for the misread export. */
     val ocrText: String? = null,
+    /** How the receipt was scanned; null for an expense typed in by hand. Its columns are all null or all set. */
+    @Embedded(prefix = "scan_") val scan: ScanRecord? = null,
 ) {
     /** True while a conversion is needed but no rate is known; the same test as [ExpenseDao.pendingRate]. */
     fun isRatePending(accountCurrency: String) = rate == null && currency != accountCurrency

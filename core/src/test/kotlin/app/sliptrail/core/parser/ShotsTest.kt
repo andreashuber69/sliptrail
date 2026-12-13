@@ -37,35 +37,4 @@ class ShotsTest {
         assertEquals(0, bestShot(listOf(ShotScore(3, 1), ShotScore(3, 1), ShotScore(2, 0))))
         assertEquals(0, bestShot(listOf(ShotScore(0, 4))))
     }
-
-    @Test
-    fun partsDifferWhenTheirValuesDoNotAndSayHowManyShotsAgreeWithTheKeptOne() {
-        val readings = listOf(
-            receipt(),
-            receipt(total = field(BigDecimal("28.45")), date = field(date.minusDays(1))),
-            receipt(total = field(BigDecimal("28.45"))),
-        )
-        assertEquals(listOf("date 2 of 3", "total 1 of 3"), disagreements(readings, 0))
-        assertEquals(listOf("date 1 of 3", "total 2 of 3"), disagreements(readings, 1))
-    }
-
-    @Test
-    fun aPartFoundInSomeShotsOnlyDiffers() {
-        assertEquals(listOf("time 1 of 2"), disagreements(listOf(receipt(time = null), receipt()), 0))
-        assertEquals(emptyList(), disagreements(listOf(receipt(time = null), receipt(time = null)), 1))
-    }
-
-    @Test
-    fun confidenceAndTrailingZerosDoNotMakeAPartDiffer() {
-        val readings = listOf(receipt(), receipt(total = field(BigDecimal("23.450"), Confidence.LOW)))
-        assertEquals(emptyList(), disagreements(readings, 0))
-        assertEquals(emptyList(), disagreements(listOf(receipt()), 0))
-    }
-
-    @Test
-    fun theLogLineHoldsScoresDifferencesAndTheKeptShot() {
-        val scores = listOf(ShotScore(3, 1), ShotScore(4, 0), ShotScore(3, 1))
-        assertEquals("3 shots: scores 3/1 4/0 3/1, differ: time 2 of 3, total 1 of 3, kept 2", shotLogLine(scores, listOf("time 2 of 3", "total 1 of 3"), 1))
-        assertEquals("2 shots: scores 4/0 4/0, differ: none, kept 1", shotLogLine(listOf(ShotScore(4, 0), ShotScore(4, 0)), emptyList(), 0))
-    }
 }

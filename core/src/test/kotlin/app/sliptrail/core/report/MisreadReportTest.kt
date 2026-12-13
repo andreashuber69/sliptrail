@@ -14,10 +14,11 @@ import kotlin.test.assertTrue
 class MisreadReportTest {
     private val sample = loadFixtures().first { it.name == "de-g0-sample.lines" }.lines
     private val entered = Entered(LocalDate.of(2026, 12, 8), LocalTime.of(14, 37), "23.45", "EUR")
+    private val scan = "Scanned 2026-12-08T13:40:02Z by app 0.1.0 (7), kept photo 1 of 2."
 
     @Test
     fun tableSetsTheParsersReadingAgainstTheEnteredValues() {
-        val report = misreadReport(sample, entered.let { Entered(it.date, null, "23.54", it.currency) }, "0.1.0 (7)")
+        val report = misreadReport(sample, entered.let { Entered(it.date, null, "23.54", it.currency) }, scan)
         val table = report.lines().filter { it.startsWith("| ") }.drop(2)
         assertEquals(
             listOf(
@@ -28,12 +29,12 @@ class MisreadReportTest {
             ),
             table,
         )
-        assertTrue(report.startsWith("App 0.1.0 (7)."))
+        assertTrue(report.startsWith("$scan Letters of names are masked"))
     }
 
     @Test
     fun linesAreMaskedAndPasteBackAsAFixture() {
-        val report = misreadReport(sample, entered, "0.1.0 (7)")
+        val report = misreadReport(sample, entered, scan)
         for (name in listOf("MUSTERLADEN", "Hauptstraße", "Musterstadt", "Brot", "Kaffee")) assertFalse(name in report, name)
 
         val block = report.substringAfter("```text\n").substringBefore("\n```")
@@ -44,24 +45,14 @@ class MisreadReportTest {
 
     @Test
     fun aReceiptWithNothingReadStillGivesAReport() {
-        val report = misreadReport(emptyList(), Entered(null, null, null, null), "0.1.0 (7)")
+        val report = misreadReport(emptyList(), Entered(null, null, null, null), scan)
         assertTrue("| Total | none | none |  |  |" in report)
     }
 
     @Test
     fun backticksInTheTextCannotEndTheFence() {
-        val report = misreadReport(listOf(OcrLine("``` SUMME `` 1,00", Box(0, 0, 10, 10))), entered, "0.1.0 (7)")
+        val report = misreadReport(listOf(OcrLine("``` SUMME `` 1,00", Box(0, 0, 10, 10))), entered, scan)
         assertTrue("````text\n" in report)
         assertTrue(report.trimEnd().endsWith("\n````"))
-    }
-
-    @Test
-    fun theMultiShotLogComesAfterTheLinesOnlyWhenThereIsOne() {
-        assertFalse("Multi-shot" in misreadReport(sample, entered, "0.1.0 (7)"))
-
-        val log = listOf("3 shots: scores 3/1 4/0 3/1, differ: total, kept 2", "2 shots: scores 2/2 2/2, differ: none, kept 1")
-        val report = misreadReport(sample, entered, "0.1.0 (7)", log)
-        assertEquals(log.joinToString("\n"), report.substringAfter("Multi-shot scans").substringAfter("```text\n").substringBefore("\n```"))
-        assertEquals(maskLines(sample), OcrLine.parse(report.substringAfter("```text\n").substringBefore("\n```")))
     }
 }
