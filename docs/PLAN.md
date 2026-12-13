@@ -24,7 +24,7 @@ The app:
 | Reports | One account per report, receipt photos appended, switchable per export |
 | Stack | Kotlin, Jetpack Compose, Room, WorkManager, Android's built-in PDF renderer |
 | Repository | `andreashuber69/receipt-ledger`, private; Claude works as `andreashuber69-agents` with write access, and only you merge into `main` |
-| App identity | Application ID `ledger.receipt`; display name SlipTrail (helper: SlipTrail OCR), chosen by the owner on 2026-12-12 |
+| App identity | Display name SlipTrail (helper: SlipTrail OCR), chosen by the owner on 2026-12-12; application ID `ledger.receipt` (helper `ledger.receipt.ocr`) until package 5.1, `app.sliptrail` (helper `app.sliptrail.ocr`) from then on, the last change before 1.0 |
 
 ## What you provide, and when
 
@@ -41,9 +41,9 @@ Your part is about 30 minutes of setup, one pasted prompt per phase, and 2–4 h
 - [x] Create the repo and give Claude access.
 
   Done: `andreashuber69/receipt-ledger` (private), `andreashuber69-agents` as collaborator with write access, the Claude GitHub app installed from `andreashuber69` on this repo only, and Claude connected to GitHub as the agent account.
-- [x] Choose the display name (SlipTrail, 2026-12-12); the application ID `ledger.receipt` is set.
+- [x] Choose the display name (SlipTrail, 2026-12-12) and the final application ID (`app.sliptrail`, 2026-12-12; the domain sliptrail.app is being reserved).
 
-  The ID is fixed from the first real install. The display name can change any time without a reinstall.
+  The ID is fixed from the first real install; package 5.1 moves the test builds from `ledger.receipt` to `app.sliptrail` before 1.0, and the new ID installs as a separate app. The display name can change any time without a reinstall.
 - [ ] During Phase 0, create the signing key and add it as four repo secrets; the coordinator posts the exact commands.
 
   A stable key lets each new APK install over the previous one. Keep a copy of the keystore outside the repo.
