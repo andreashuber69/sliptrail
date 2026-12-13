@@ -16,7 +16,8 @@ jobs:
           java-version: 21
           cache: gradle
       - run: scripts/setup-android-sdk.sh
-      - run: ./gradlew test assembleDebug
+      - run: ./gradlew test assembleDebug assembleRelease
+      - run: scripts/check-ocr-apk.sh ocr/build/outputs/apk/release/ocr-release-unsigned.apk
       - uses: actions/upload-artifact@v7
         with:
           path: app/build/outputs/apk/debug/app-debug.apk

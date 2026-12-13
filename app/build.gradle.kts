@@ -10,13 +10,13 @@ kotlin {
 }
 
 android {
-    namespace = "ledger.receipt"
+    namespace = "app.sliptrail"
     compileSdk {
         version = release(37) { minorApiLevel = 1 }
     }
 
     defaultConfig {
-        applicationId = "ledger.receipt"
+        applicationId = "app.sliptrail"
         minSdk = 33
         targetSdk = 37
         versionCode = System.getenv("GITHUB_RUN_NUMBER")?.toInt() ?: 1
@@ -35,6 +35,9 @@ android {
 
     buildTypes {
         release {
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), rootProject.file("proguard-rules.pro"))
             signingConfig = releaseSigning
         }
     }

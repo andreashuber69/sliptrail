@@ -4,5 +4,7 @@
     <style name="Theme.Ledger" parent="android:Theme.DeviceDefault.DayNight">
         <item name="android:windowActionBar">false</item>
         <item name="android:windowNoTitle">true</item>
+        <!-- Under the status bar is always the green top bar or the black camera, so its icons are always light. -->
+        <item name="android:windowLightStatusBar">false</item>
     </style>
 </resources>

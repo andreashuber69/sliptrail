@@ -1,0 +1,57 @@
+# SlipTrail
+
+SlipTrail is an Android app for keeping receipts. Photograph a paper receipt and the app reads its date, time, total and currency on your phone, converts foreign amounts into the currency of the account, and turns a month, a year or any period into a PDF report with the receipt photos attached. Everything stays on the phone.
+
+## Privacy
+
+- The only network request is the exchange-rate lookup. The app asks [Frankfurter](https://frankfurter.dev) for the ECB reference rate of a receipt's date; the request carries nothing but that date and two currency codes (the server sees your IP address, as any server does). Missing rates are fetched only while the app is open, and an expense shows "rate pending" until then.
+- Text recognition (Google's ML Kit, with the model bundled) runs in a second app, the OCR helper, which has no INTERNET permission. Android gives it no way to open a network connection, so what it reads cannot leave the phone. Android's app info lists the permissions of both apps.
+- No analytics, crash reporting, ads or other SDKs.
+- Photos, expenses and backups live on the phone. A backup is a ZIP file that you save wherever you choose.
+- SlipTrail asks for the camera only when you open its built-in scanner; the camera app and the photo picker need no permission. Besides the network and the camera, its only other permission lets Settings offer to uninstall the OCR helper.
+
+## Install
+
+SlipTrail needs Android 13 or newer. A release on the [Releases page](https://github.com/andreashuber69/receipt-ledger/releases) has two APKs:
+
+- `app-release.apk` is SlipTrail.
+- `ocr-release.apk` is SlipTrail OCR, the helper that reads the text. It has no launcher icon. Scanning needs it; entering expenses by hand, the reports and backups do not.
+
+1. Download both APKs to the phone.
+2. Open each one and install it. The first time, Android asks you to allow installs from the app that opened the file (browser or file manager).
+3. Open SlipTrail, create an account with a name and a currency, and scan a receipt.
+
+Both APKs are signed with the same key, which is how the two apps recognise each other, so the order does not matter. If the helper is missing, or from another release than the app, a scan says so; Settings has an OCR self-test.
+
+To update, install both APKs of the newer release over the old ones. Your data stays.
+
+Test builds from before 1.0 used the application ID `ledger.receipt`. The current ID, `app.sliptrail`, installs as a separate app, so uninstall the old app and its OCR helper first; their data and backups do not carry over.
+
+## What it does
+
+- **Scan.** The built-in scanner outlines the receipt as you hold the phone over it and takes two photos by default, keeping the one that reads better (Settings, Photos per scan). You can also use the camera app, pick a photo, or enter an expense by hand.
+- **Read.** The parser finds date, time, total and currency. A field it is unsure of is marked "Not sure" with the reason, and when a receipt shows several dates, the others are offered as chips. It reads Latin-script receipts in any ISO currency; the app is in English only.
+- **Accounts.** Each account has its own currency. A foreign amount is converted with the ECB reference rate for the receipt's date; you can type a rate instead, and must for a currency the ECB publishes none for. Expenses can be moved or copied between accounts, and an account can be deleted together with its expenses.
+- **Per expense.** An optional comment, and a share of the receipt (a half, a third, or your own fraction) when you pay only part of it. The report counts the share and prints the full total.
+- **PDF report.** One account for a month, a year or a custom period: a table with totals, then the receipt photos if you want them, on A4 or Letter with margins you can change. A receipt with small print gets a page of its own.
+- **Backup.** Settings has backup and restore to a ZIP with the database and the photos.
+- **Misreads.** "Report misread" on an expense copies a text-only report in which long digit runs and IBANs are masked. Paste it into a GitHub issue; each one becomes a test fixture.
+
+## Build
+
+You need JDK 21 and the Android SDK (platform 37.1, build tools 36.0.0). `scripts/setup-android-sdk.sh` installs the SDK and writes `local.properties`.
+
+```
+./gradlew test assembleDebug   # unit tests and both debug APKs
+./gradlew :core:test           # only the receipt parser and the other pure Kotlin code
+```
+
+The modules are `:core` (parser, money and report model, no Android), `:app`, `:ocr` (the helper) and `:ocr-api` (the AIDL interface they share). Debug builds carry the debug key and cannot update an installed release. `assembleRelease` signs with the keystore named by the environment variables `KEYSTORE_FILE`, `KEYSTORE_PASSWORD`, `KEY_ALIAS` and `KEY_PASSWORD`, and leaves the APKs unsigned without them.
+
+[`AGENTS.md`](AGENTS.md) has the rules for contributing, and [`docs/PLAN.md`](docs/PLAN.md) the plan and status.
+
+## Licence
+
+SlipTrail is free software: you can redistribute it and modify it under the terms of the GNU General Public License as published by the Free Software Foundation, either version 3 of the License or, at your option, any later version. See [`LICENSE`](LICENSE).
+
+As an additional permission, [`LICENSE-EXCEPTION`](LICENSE-EXCEPTION) lets you link the OCR helper with Google's proprietary ML Kit libraries. Copyright © 2026 Andreas Huber.
