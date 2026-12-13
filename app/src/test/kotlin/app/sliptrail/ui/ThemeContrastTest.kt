@@ -13,12 +13,11 @@ class ThemeContrastTest {
     }
 
     private fun check(name: String, scheme: ColorScheme) {
-        // Text and icons on the colours they sit on, at least 4.5:1 (WCAG AA); the buttons in the top bar are `primary` on `primaryContainer`.
+        // Text and icons on the colours they sit on, at least 4.5:1 (WCAG AA).
         val texts = with(scheme) {
             mapOf(
                 "onPrimary/primary" to (onPrimary to primary),
                 "onPrimaryContainer/primaryContainer" to (onPrimaryContainer to primaryContainer),
-                "primary/primaryContainer (top bar buttons)" to (primary to primaryContainer),
                 "onSecondary/secondary" to (onSecondary to secondary),
                 "onSecondaryContainer/secondaryContainer (chips)" to (onSecondaryContainer to secondaryContainer),
                 "onTertiary/tertiary" to (onTertiary to tertiary),
@@ -52,8 +51,8 @@ class ThemeContrastTest {
     fun darkColorsAreReadable() = check("dark", DarkColors)
 
     @Test
-    fun floatingButtonLabelIsReadable() {
-        // BrandFab: white on the icon's green, in both themes.
+    fun whiteOnBrandGreenIsReadable() {
+        // BrandFab and LedgerTopAppBar: white on the icon's green, in both themes.
         assertTrue("white on the brand green is ${contrast(Color.White, BrandGreen)}:1", contrast(Color.White, BrandGreen) >= 4.5)
     }
 }

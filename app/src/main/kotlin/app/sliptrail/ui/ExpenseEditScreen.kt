@@ -260,10 +260,10 @@ internal fun ExpenseForm(
                 title = { Text(title) },
                 navigationIcon = { if (review == null) BackButton(onBack) },
                 actions = {
-                    if (review != null) TextButton(enabled = !busy, onClick = { confirmingDiscard = true }) { Text("Discard") }
+                    if (review != null) BarTextButton(enabled = !busy, onClick = { confirmingDiscard = true }) { Text("Discard") }
                     // A saved expense is saved again only when it has changes, and Copy and Move wait until it has none.
                     val saveable = (original == null || unsaved) && minor != null && share != null && !rateInvalid && !busy
-                    TextButton(enabled = saveable, onClick = { save() }) { Text("Save") }
+                    BarTextButton(enabled = saveable, onClick = { save() }) { Text("Save") }
                     if (original != null) {
                         Box {
                             OverflowButton("More options") { menu = true }
