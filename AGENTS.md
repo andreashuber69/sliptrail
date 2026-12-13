@@ -31,6 +31,10 @@ SlipTrail (the receipt-ledger repository) is a personal Android app that scans p
 - Merge with rebase or merge commits, never squash, so the small commits survive.
 - PR descriptions are a short summary; nothing the diff already shows.
 - A PR into `phase-N` names the issue it fixes as `Refs #N`, because closing keywords only act on a merge into `main`. The `phase-N` -> `main` PR lists `Closes #N` for every issue the phase fixed.
+- Open the `phase-N` -> `main` PR only after every package of the phase is merged: GitHub treats a PR into `phase-N` as stacked on the open phase PR, and merging it then fails.
+- A PR into `phase-N` may be merged once CI is green and any required review is done, under the owner's standing OK (2026-12-09). Never merge into `main`.
+- A work PR ticks its own line in the status list of `docs/PLAN.md`; the first docs PR of the next phase ticks the previous gate.
+- Agents cannot delete remote branches; the owner removes merged `wp/*` branches.
 
 ## Privacy
 
