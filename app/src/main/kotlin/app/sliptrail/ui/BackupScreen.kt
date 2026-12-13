@@ -15,7 +15,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
@@ -98,7 +97,7 @@ fun BackupScreen(backup: LedgerBackup, onBack: () -> Unit) {
                 "A backup is one ZIP file with all accounts, expenses, exchange rates and receipt photos. " +
                     "It holds your receipts as they are, so keep it somewhere safe.",
             )
-            Button(
+            BrandButton(
                 onClick = { create.launch("sliptrail-${LocalDate.now()}.zip") },
                 enabled = !busy,
                 modifier = Modifier.fillMaxWidth(),

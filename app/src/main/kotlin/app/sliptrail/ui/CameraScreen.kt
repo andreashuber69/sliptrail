@@ -31,7 +31,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
-import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.SnackbarHost
@@ -102,7 +101,7 @@ fun CameraScreen(multiShot: MultiShot, newCapture: () -> Uri, onShots: (List<Sho
         Column(Modifier.fillMaxSize().safeDrawingPadding().padding(16.dp), Arrangement.Center) {
             Text("The camera needs the camera permission. You can also use the camera app, which needs none.")
             Row(Modifier.fillMaxWidth().padding(top = 16.dp), Arrangement.spacedBy(8.dp)) {
-                Button(onClick = { ask.launch(Manifest.permission.CAMERA) }) { Text("Allow camera") }
+                BrandButton(onClick = { ask.launch(Manifest.permission.CAMERA) }) { Text("Allow camera") }
                 TextButton(onClick = onAppCamera) { Text("Use the camera app") }
                 BackButton(onBack)
             }
@@ -224,7 +223,7 @@ private fun LiveCamera(multiShot: MultiShot, newCapture: () -> Uri, onShots: (Li
         Row(Modifier.align(Alignment.BottomCenter).padding(16.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
             val white = ButtonDefaults.textButtonColors(contentColor = Color.White)
             BackButton(onBack, tint = Color.White)
-            Button(onClick = ::shoot, enabled = !working && request != null) { Text("Take photo") }
+            BrandButton(onClick = ::shoot, enabled = !working && request != null) { Text("Take photo") }
             TextButton(onClick = onAppCamera, colors = white) { Text("Camera app") }
         }
         if (working) CircularProgressIndicator(Modifier.align(Alignment.Center))

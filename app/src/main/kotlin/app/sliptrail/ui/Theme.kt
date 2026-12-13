@@ -2,8 +2,11 @@ package app.sliptrail.ui
 
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.RowScope
+import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExtendedFloatingActionButton
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -13,6 +16,7 @@ import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 
 /** The icon's green (also `ic_launcher_background`), the same in light and dark. */
@@ -93,4 +97,28 @@ fun BarTextButton(onClick: () -> Unit, enabled: Boolean = true, content: @Compos
 @Composable
 fun BrandFab(text: String, onClick: () -> Unit) {
     ExtendedFloatingActionButton(onClick = onClick, containerColor = BrandGreen, contentColor = Color.White) { Text(text) }
+}
+
+/** A filled button in the icon's green with white text, the same in light and dark; a plain Button would be the light green in dark mode. */
+@Composable
+fun BrandButton(onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true, content: @Composable RowScope.() -> Unit) {
+    Button(
+        onClick = onClick,
+        modifier = modifier,
+        enabled = enabled,
+        colors = ButtonDefaults.buttonColors(containerColor = BrandGreen, contentColor = Color.White),
+        content = content,
+    )
+}
+
+/** A choice chip that is the icon's green with white text when selected; its outline is the theme's primary, which in dark mode is the light green that shows against the page. */
+@Composable
+fun BrandFilterChip(selected: Boolean, onClick: () -> Unit, label: @Composable () -> Unit) {
+    FilterChip(
+        selected = selected,
+        onClick = onClick,
+        label = label,
+        colors = FilterChipDefaults.filterChipColors(selectedContainerColor = BrandGreen, selectedLabelColor = Color.White),
+        border = FilterChipDefaults.filterChipBorder(enabled = true, selected = selected, selectedBorderColor = MaterialTheme.colorScheme.primary),
+    )
 }

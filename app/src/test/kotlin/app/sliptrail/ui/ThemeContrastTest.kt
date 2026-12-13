@@ -52,7 +52,7 @@ class ThemeContrastTest {
 
     @Test
     fun whiteOnBrandGreenIsReadable() {
-        // BrandFab and LedgerTopAppBar: white on the icon's green, in both themes.
+        // BrandFab, BrandButton, a selected BrandFilterChip and LedgerTopAppBar: white on the icon's green, in both themes.
         assertTrue("white on the brand green is ${contrast(Color.White, BrandGreen)}:1", contrast(Color.White, BrandGreen) >= 4.5)
     }
 }

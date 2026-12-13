@@ -15,7 +15,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -34,6 +33,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
 import app.sliptrail.ui.BackButton
+import app.sliptrail.ui.BrandButton
 import app.sliptrail.ui.LedgerTopAppBar
 import kotlinx.coroutines.launch
 
@@ -76,8 +76,8 @@ fun SelfTestScreen(onBack: () -> Unit) {
             val passed = CHECKS.count { outcomes[it]?.passed == true }
             Text(if (running) "Running…" else "$passed of ${CHECKS.size} checks passed")
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Button(onClick = { scope.launch { runAll() } }, enabled = !running) { Text("Run again") }
-                Button(
+                BrandButton(onClick = { scope.launch { runAll() } }, enabled = !running) { Text("Run again") }
+                BrandButton(
                     onClick = { pickPhoto.launch(PickVisualMediaRequest(PickVisualMedia.ImageOnly)) },
                     enabled = !running,
                 ) { Text("Pick a photo") }

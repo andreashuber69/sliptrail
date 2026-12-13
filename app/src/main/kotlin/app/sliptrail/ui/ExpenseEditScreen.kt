@@ -25,7 +25,6 @@ import androidx.compose.material3.AssistChip
 import androidx.compose.material3.AssistChipDefaults
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -338,13 +337,13 @@ internal fun ExpenseForm(
             Text("Share of the receipt that counts", style = MaterialTheme.typography.bodySmall)
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 for (preset in listOf(Share.ALL) + Share.PRESETS) {
-                    FilterChip(
+                    BrandFilterChip(
                         selected = !customShare && share == preset,
                         onClick = { shareText = preset.toString(); customShare = false },
                         label = { Text(preset.toString()) },
                     )
                 }
-                FilterChip(selected = customShare, onClick = { customShare = true }, label = { Text("Custom") })
+                BrandFilterChip(selected = customShare, onClick = { customShare = true }, label = { Text("Custom") })
             }
             if (customShare) {
                 OutlinedTextField(
