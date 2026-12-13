@@ -7,7 +7,7 @@ kotlin {
 }
 
 android {
-    namespace = "ledger.receipt.ocr"
+    namespace = "app.sliptrail.ocr"
     compileSdk {
         version = release(37) { minorApiLevel = 1 }
     }

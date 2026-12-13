@@ -3,7 +3,7 @@ plugins {
 }
 
 android {
-    namespace = "ledger.receipt.ocr.api"
+    namespace = "app.sliptrail.ocr.api"
     compileSdk {
         version = release(37) { minorApiLevel = 1 }
     }

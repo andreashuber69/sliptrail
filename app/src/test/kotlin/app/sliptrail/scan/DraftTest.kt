@@ -1,0 +1,107 @@
+package app.sliptrail.scan
+
+import java.math.BigDecimal
+import java.time.LocalDate
+import java.time.LocalTime
+import app.sliptrail.core.parser.Confidence
+import app.sliptrail.core.parser.Evidence
+import app.sliptrail.core.parser.Field
+import app.sliptrail.core.parser.ParsedReceipt
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Test
+
+class DraftTest {
+    private fun <T> field(value: T, confidence: Confidence = Confidence.HIGH, reason: String = "labelled") =
+        Field(value, confidence, Evidence(emptyList(), reason))
+
+    private val date = LocalDate.of(2026, 12, 1)
+    private val time = LocalTime.of(18, 22)
+
+    @Test
+    fun fillsTheFormFromAConfidentReceipt() {
+        val parsed = ParsedReceipt(field(date), field(time), field(BigDecimal("23.45")), field("CHF"))
+
+        val draft = draftOf(parsed, "EUR")
+
+        assertEquals(date, draft.date)
+        assertEquals(time, draft.time)
+        assertEquals(2345L, draft.amountMinor)
+        assertEquals("CHF", draft.currency)
+        assertEquals(emptyMap<Part, String>(), draft.checks)
+    }
+
+    @Test
+    fun marksLowConfidenceFieldsAndKeepsTheirValues() {
+        val parsed = ParsedReceipt(
+            field(date, Confidence.LOW, "earliest of 2 different dates"),
+            field(time, Confidence.MEDIUM),
+            field(BigDecimal("23.45"), Confidence.LOW, "no total row; largest amount"),
+            field("EUR", Confidence.LOW, "no currency sign; guessed from VAT numbers and tax words"),
+        )
+
+        val draft = draftOf(parsed, "EUR")
+
+        assertEquals(date, draft.date)
+        assertEquals(2345L, draft.amountMinor)
+        assertEquals(setOf(Part.DATE, Part.AMOUNT, Part.CURRENCY), draft.checks.keys)
+        assertEquals("Not sure: no total row; largest amount.", draft.checks[Part.AMOUNT])
+    }
+
+    @Test
+    fun offersTheOtherDatesOfTheReceipt() {
+        val other = LocalDate.of(2026, 11, 29)
+        val parsed = ParsedReceipt(
+            Field(date, Confidence.LOW, Evidence(emptyList(), "latest of 2 different dates"), listOf(other)),
+            null,
+            null,
+            null,
+        )
+
+        assertEquals(listOf(other), draftOf(parsed, "EUR").otherDates)
+        assertEquals(emptyList<LocalDate>(), draftOf(ParsedReceipt(field(date), null, null, null), "EUR").otherDates)
+    }
+
+    @Test
+    fun marksWhatWasNotFound() {
+        val draft = draftOf(ParsedReceipt(null, null, null, null), "SEK")
+
+        assertNull(draft.date)
+        assertNull(draft.time)
+        assertNull(draft.amountMinor)
+        assertEquals("SEK", draft.currency)
+        // A receipt need not show a time.
+        assertEquals(setOf(Part.DATE, Part.AMOUNT, Part.CURRENCY), draft.checks.keys)
+    }
+
+    @Test
+    fun draftsAnUnreadableReceiptLikeAnEmptyOne() {
+        val draft = draftOf(null, "EUR")
+
+        assertNull(draft.date)
+        assertNull(draft.amountMinor)
+        assertEquals(setOf(Part.DATE, Part.AMOUNT, Part.CURRENCY), draft.checks.keys)
+    }
+
+    @Test
+    fun convertsByTheFractionDigitsOfTheReceiptsCurrency() {
+        assertEquals(123400L, draftOf(ParsedReceipt(null, null, field(BigDecimal("1234")), field("HUF")), "EUR").amountMinor)
+        assertEquals(1234L, draftOf(ParsedReceipt(null, null, field(BigDecimal("1234")), field("ISK")), "EUR").amountMinor)
+    }
+
+    @Test
+    fun usesTheAccountsCurrencyWhenNoneWasFound() {
+        val draft = draftOf(ParsedReceipt(null, null, field(BigDecimal("1234")), null), "ISK")
+
+        assertEquals(1234L, draft.amountMinor)
+        assertEquals("ISK", draft.currency)
+    }
+
+    @Test
+    fun leavesTheAmountEmptyWhenItDoesNotFitTheCurrency() {
+        val draft = draftOf(ParsedReceipt(null, null, field(BigDecimal("12.345")), field("EUR")), "EUR")
+
+        assertNull(draft.amountMinor)
+        assertEquals("Read 12.345, which does not fit EUR.", draft.checks[Part.AMOUNT])
+    }
+}
