@@ -4,7 +4,6 @@ import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.LocalContentColor
@@ -63,22 +62,23 @@ fun LedgerTheme(content: @Composable () -> Unit) {
     MaterialTheme(colorScheme = if (isSystemInDarkTheme()) DarkColors else LightColors, content = content)
 }
 
-/** The top bar in the icon's green with white title and icons, the same in light and dark. */
+/** The top bar in the primary container, the icon's green with white title and icons in light and dark. */
 @Composable
 fun LedgerTopAppBar(
     title: @Composable () -> Unit,
     navigationIcon: @Composable () -> Unit = {},
     actions: @Composable RowScope.() -> Unit = {},
 ) {
+    val content = MaterialTheme.colorScheme.onPrimaryContainer
     TopAppBar(
         title = title,
         navigationIcon = navigationIcon,
         actions = actions,
         colors = TopAppBarDefaults.topAppBarColors(
-            containerColor = BrandGreen,
-            navigationIconContentColor = Color.White,
-            titleContentColor = Color.White,
-            actionIconContentColor = Color.White,
+            containerColor = MaterialTheme.colorScheme.primaryContainer,
+            navigationIconContentColor = content,
+            titleContentColor = content,
+            actionIconContentColor = content,
         ),
     )
 }
@@ -95,32 +95,32 @@ fun BarTextButton(onClick: () -> Unit, enabled: Boolean = true, content: @Compos
     )
 }
 
-/** A floating button in the icon's green with white text, the same in light and dark. */
-@Composable
-fun BrandFab(text: String, onClick: () -> Unit) {
-    ExtendedFloatingActionButton(onClick = onClick, containerColor = BrandGreen, contentColor = Color.White) { Text(text) }
-}
-
-/** A filled button in the icon's green with white text, the same in light and dark; a plain Button would be the light green in dark mode. */
+/** A filled button in the primary container, the icon's green with white text in light and dark; a plain Button would be the light green in dark mode. */
 @Composable
 fun BrandButton(onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true, content: @Composable RowScope.() -> Unit) {
     Button(
         onClick = onClick,
         modifier = modifier,
         enabled = enabled,
-        colors = ButtonDefaults.buttonColors(containerColor = BrandGreen, contentColor = Color.White),
+        colors = ButtonDefaults.buttonColors(
+            containerColor = MaterialTheme.colorScheme.primaryContainer,
+            contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+        ),
         content = content,
     )
 }
 
-/** A choice chip that is the icon's green with white text when selected; its outline is the theme's primary, which in dark mode is the light green that shows against the page. */
+/** A choice chip that is the primary container, the icon's green with white text, when selected; its outline is the theme's primary, which in dark mode is the light green that shows against the page. */
 @Composable
 fun BrandFilterChip(selected: Boolean, onClick: () -> Unit, label: @Composable () -> Unit) {
     FilterChip(
         selected = selected,
         onClick = onClick,
         label = label,
-        colors = FilterChipDefaults.filterChipColors(selectedContainerColor = BrandGreen, selectedLabelColor = Color.White),
+        colors = FilterChipDefaults.filterChipColors(
+            selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
+            selectedLabelColor = MaterialTheme.colorScheme.onPrimaryContainer,
+        ),
         border = FilterChipDefaults.filterChipBorder(enabled = true, selected = selected, selectedBorderColor = MaterialTheme.colorScheme.primary),
     )
 }

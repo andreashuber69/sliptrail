@@ -12,6 +12,7 @@ import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.ListItem
@@ -53,7 +54,7 @@ fun AccountsScreen(repository: AccountRepository, onOpen: (Long) -> Unit, onSett
                 },
             )
         },
-        floatingActionButton = { BrandFab("New account") { creating = true } },
+        floatingActionButton = { ExtendedFloatingActionButton(onClick = { creating = true }) { Text("New account") } },
     ) { padding ->
         if (accounts?.isEmpty() == true) {
             Text(
