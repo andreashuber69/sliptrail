@@ -1,5 +1,6 @@
 package app.sliptrail.ui
 
+import androidx.activity.compose.LocalActivity
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.material3.ButtonDefaults
@@ -13,7 +14,10 @@ import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalView
+import androidx.core.view.WindowCompat
 
 /** The icon's green (also `ic_launcher_background`), the same in light and dark. */
 val BrandGreen = Color(0xFF14573D)
@@ -64,6 +68,7 @@ fun LedgerTopAppBar(
     navigationIcon: @Composable () -> Unit = {},
     actions: @Composable RowScope.() -> Unit = {},
 ) {
+    LightStatusBarIcons()
     TopAppBar(
         title = title,
         navigationIcon = navigationIcon,
@@ -75,6 +80,19 @@ fun LedgerTopAppBar(
             actionIconContentColor = Color.White,
         ),
     )
+}
+
+/** The status bar sits on the green bar, so its icons are light while a bar is shown, and the system's again on a screen without one. */
+@Composable
+private fun LightStatusBarIcons() {
+    val window = LocalActivity.current?.window ?: return
+    val view = LocalView.current
+    val dark = isSystemInDarkTheme()
+    DisposableEffect(window, dark) {
+        val controller = WindowCompat.getInsetsController(window, view)
+        controller.isAppearanceLightStatusBars = false
+        onDispose { controller.isAppearanceLightStatusBars = !dark }
+    }
 }
 
 /** A text button in a top bar: it takes the bar's content colour, where a plain TextButton would be the primary colour, dark green in light mode. */
