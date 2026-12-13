@@ -2,7 +2,7 @@ name: release
 
 on:
   push:
-    tags: ["v*"]
+    tags: ["v0.*"]
   workflow_dispatch:
     inputs:
       tag:
@@ -47,11 +47,19 @@ jobs:
           export KEYSTORE_FILE="$RUNNER_TEMP/release.jks" VERSION_NAME="${TAG#v}"
           ./gradlew test assembleRelease
       - name: Publish the release
+        shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          flags=""
-          if [[ "$TAG" == v0.* ]]; then flags="--prerelease"; fi
+          if [[ "$TAG" == v0.* ]]; then
+            flags="--prerelease"
+          else
+            # A draft does not create its tag; the owner's publishing does, at the built commit.
+            flags="--draft"
+            gh api "repos/$GITHUB_REPOSITORY/releases" --paginate |
+              jq -r --arg tag "$TAG" '.[] | select(.draft and .tag_name == $tag) | .id' |
+              xargs -r -I{} gh api -X DELETE "repos/$GITHUB_REPOSITORY/releases/{}"
+          fi
           gh release create "$TAG" --target "$(git rev-parse HEAD)" \
             app/build/outputs/apk/release/app-release.apk ocr/build/outputs/apk/release/ocr-release.apk \
             --generate-notes $flags
