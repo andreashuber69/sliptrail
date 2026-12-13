@@ -18,6 +18,7 @@ import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -58,11 +59,20 @@ fun ExpenseListScreen(
     onAdd: () -> Unit,
     onReview: (String) -> Unit,
     onReport: () -> Unit,
+    notice: String? = null,
+    onNoticeShown: () -> Unit = {},
 ) {
     val account by produceState<Account?>(null, accountId) { value = accounts.get(accountId) }
     val list by remember(accountId) { expenses.observeByAccount(accountId) }.collectAsState(null)
     val scope = rememberCoroutineScope()
     val snackbar = remember { SnackbarHostState() }
+    // The note is cleared at once, so that it is not shown again when the list is shown next; the snackbar outlives this effect.
+    LaunchedEffect(notice) {
+        notice?.let { message ->
+            onNoticeShown()
+            scope.launch { snackbar.showSnackbar(message) }
+        }
+    }
     var importing by remember { mutableStateOf(false) }
     var adding by remember { mutableStateOf(false) }
     var scanning by rememberSaveable { mutableStateOf(false) }
