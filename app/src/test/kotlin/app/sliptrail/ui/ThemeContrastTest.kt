@@ -3,6 +3,7 @@ package app.sliptrail.ui
 import androidx.compose.material3.ColorScheme
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -51,8 +52,12 @@ class ThemeContrastTest {
     fun darkColorsAreReadable() = check("dark", DarkColors)
 
     @Test
-    fun whiteOnBrandGreenIsReadable() {
-        // BrandFab, BrandButton, a selected BrandFilterChip and LedgerTopAppBar: white on the icon's green, in both themes.
-        assertTrue("white on the brand green is ${contrast(Color.White, BrandGreen)}:1", contrast(Color.White, BrandGreen) >= 4.5)
+    fun thePrimaryContainerIsWhiteOnTheIconGreenInBothThemes() {
+        // The top bar, BrandButton, a selected BrandFilterChip, the floating button and a time picker's selected hour use it.
+        for ((name, scheme) in mapOf("light" to LightColors, "dark" to DarkColors)) {
+            assertEquals("$name primaryContainer", BrandGreen, scheme.primaryContainer)
+            assertEquals("$name onPrimaryContainer", Color.White, scheme.onPrimaryContainer)
+            assertTrue("white on the brand green is ${contrast(Color.White, BrandGreen)}:1", contrast(Color.White, BrandGreen) >= 4.5)
+        }
     }
 }

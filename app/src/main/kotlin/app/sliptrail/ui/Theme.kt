@@ -26,9 +26,11 @@ val BrandGreen = Color(0xFF14573D)
 val BrandAmber = Color(0xFFF5B52E)
 
 // Tonal palettes of Material 3's tones, made once from #14573D (primary, neutrals) and #F5B52E (secondary, tertiary); the
-// primary is the green itself in light and its container is the green in dark. Contrast is checked in ThemeContrastTest.
+// primary is the green itself in light and the lighter green in dark, for small text and outlines, and the primary container,
+// which standard controls such as a floating button or a time picker's selected hour use, is the green with white text in
+// both. Contrast is checked in ThemeContrastTest.
 internal val LightColors = lightColorScheme(
-    primary = BrandGreen, onPrimary = Color(0xFFFFFFFF), primaryContainer = Color(0xFFA9F2CC), onPrimaryContainer = Color(0xFF002114),
+    primary = BrandGreen, onPrimary = Color(0xFFFFFFFF), primaryContainer = BrandGreen, onPrimaryContainer = Color(0xFFFFFFFF),
     inversePrimary = Color(0xFF8ED5B1),
     secondary = Color(0xFF78591A), onSecondary = Color(0xFFFFFFFF), secondaryContainer = Color(0xFFFFDEA8), onSecondaryContainer = Color(0xFF271900),
     tertiary = Color(0xFF7C5800), onTertiary = Color(0xFFFFFFFF), tertiaryContainer = Color(0xFFFFDEA8), onTertiaryContainer = Color(0xFF271900),
@@ -42,7 +44,7 @@ internal val LightColors = lightColorScheme(
 )
 
 internal val DarkColors = darkColorScheme(
-    primary = Color(0xFF8ED5B1), onPrimary = Color(0xFF003825), primaryContainer = BrandGreen, onPrimaryContainer = Color(0xFFA9F2CC),
+    primary = Color(0xFF8ED5B1), onPrimary = Color(0xFF003825), primaryContainer = BrandGreen, onPrimaryContainer = Color(0xFFFFFFFF),
     inversePrimary = Color(0xFF226A4D),
     secondary = Color(0xFFEAC077), onSecondary = Color(0xFF422D00), secondaryContainer = Color(0xFF5E4202), onSecondaryContainer = Color(0xFFFFDEA8),
     tertiary = Color(0xFFFFBA23), onTertiary = Color(0xFF422D00), tertiaryContainer = Color(0xFF5E4200), onTertiaryContainer = Color(0xFFFFDEA8),
