@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Launcher icon: a white slip in an amber scan frame, inside the 66 dp safe zone. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path
+        android:pathData="M32 43V32H43"
+        android:strokeColor="#F5B52E"
+        android:strokeWidth="4.2"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+    <path
+        android:pathData="M76 43V32H65"
+        android:strokeColor="#F5B52E"
+        android:strokeWidth="4.2"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+    <path
+        android:pathData="M32 65V76H43"
+        android:strokeColor="#F5B52E"
+        android:strokeWidth="4.2"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+    <path
+        android:pathData="M76 65V76H65"
+        android:strokeColor="#F5B52E"
+        android:strokeWidth="4.2"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+    <path
+        android:pathData="M42 40A3 3 0 0 1 45 37H63A3 3 0 0 1 66 40V67L63 71L60 67L57 71L54 67L51 71L48 67L45 71L42 67Z"
+        android:fillColor="#FFFFFF" />
+    <path
+        android:pathData="M47.3 42H54.7A1.3 1.3 0 0 1 56 43.3V43.3A1.3 1.3 0 0 1 54.7 44.6H47.3A1.3 1.3 0 0 1 46 43.3V43.3A1.3 1.3 0 0 1 47.3 42Z"
+        android:fillColor="#14573D" />
+    <path
+        android:pathData="M47.3 47.4H60.7A1.3 1.3 0 0 1 62 48.7V48.7A1.3 1.3 0 0 1 60.7 50H47.3A1.3 1.3 0 0 1 46 48.7V48.7A1.3 1.3 0 0 1 47.3 47.4Z"
+        android:fillColor="#14573D" />
+    <path
+        android:pathData="M47.3 62H60.7A1.3 1.3 0 0 1 62 63.3V63.3A1.3 1.3 0 0 1 60.7 64.6H47.3A1.3 1.3 0 0 1 46 63.3V63.3A1.3 1.3 0 0 1 47.3 62Z"
+        android:fillColor="#14573D" />
+    <path
+        android:pathData="M36.6 54.2H71.4A1.6 1.6 0 0 1 73 55.8V55.8A1.6 1.6 0 0 1 71.4 57.4H36.6A1.6 1.6 0 0 1 35 55.8V55.8A1.6 1.6 0 0 1 36.6 54.2Z"
+        android:fillColor="#F5B52E" />
+</vector>
