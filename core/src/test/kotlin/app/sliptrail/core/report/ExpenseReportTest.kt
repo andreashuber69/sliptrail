@@ -1,5 +1,6 @@
 package app.sliptrail.core.report
 
+import app.sliptrail.core.Share
 import java.math.BigDecimal
 import java.time.LocalDate
 import java.time.LocalTime
@@ -11,7 +12,6 @@ import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
-import app.sliptrail.core.Share
 
 internal fun expense(
     id: Long,

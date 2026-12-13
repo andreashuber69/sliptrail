@@ -1,5 +1,12 @@
 package app.sliptrail.rates
 
+import app.sliptrail.core.rates.RateResult
+import app.sliptrail.core.rates.RateSource
+import app.sliptrail.core.rates.isRateSettled
+import app.sliptrail.data.ExchangeRate
+import app.sliptrail.data.ExchangeRateDao
+import app.sliptrail.data.ExpenseRepository
+import app.sliptrail.data.PendingRate
 import java.time.Clock
 import java.time.LocalDate
 import kotlin.time.Duration
@@ -10,13 +17,6 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.withContext
-import app.sliptrail.core.rates.RateResult
-import app.sliptrail.core.rates.RateSource
-import app.sliptrail.core.rates.isRateSettled
-import app.sliptrail.data.ExchangeRate
-import app.sliptrail.data.ExchangeRateDao
-import app.sliptrail.data.ExpenseRepository
-import app.sliptrail.data.PendingRate
 
 /**
  * Looks up the rates that expenses wait for. It runs only while the app is open: there is no background work, so

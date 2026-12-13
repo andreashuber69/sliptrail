@@ -1,11 +1,11 @@
 package app.sliptrail.scan
 
-import java.time.LocalDate
-import java.time.LocalTime
 import app.sliptrail.core.parser.Confidence
 import app.sliptrail.core.parser.Field
 import app.sliptrail.core.parser.ParsedReceipt
 import app.sliptrail.core.toMinorUnits
+import java.time.LocalDate
+import java.time.LocalTime
 
 /** The parts of the expense form that a scan fills in. */
 enum class Part { DATE, TIME, AMOUNT, CURRENCY }

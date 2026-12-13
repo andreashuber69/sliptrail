@@ -16,12 +16,12 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import kotlin.coroutines.cancellation.CancellationException
 import app.sliptrail.data.AccountRepository
 import app.sliptrail.data.ExpenseRepository
 import app.sliptrail.scan.ReceiptScanner
 import app.sliptrail.scan.Scan
 import app.sliptrail.scan.draftOf
+import kotlin.coroutines.cancellation.CancellationException
 
 /**
  * Reads scan [scanId], then shows what it found in the expense form for the user to correct and save.

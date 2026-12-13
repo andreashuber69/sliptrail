@@ -1,12 +1,12 @@
 package app.sliptrail.core.report
 
-import kotlin.test.Test
-import kotlin.test.assertContains
-import kotlin.test.assertEquals
 import app.sliptrail.core.parser.OcrLine
 import app.sliptrail.core.parser.loadFixtures
 import app.sliptrail.core.parser.parseReceipt
 import app.sliptrail.core.parser.testToday
+import kotlin.test.Test
+import kotlin.test.assertContains
+import kotlin.test.assertEquals
 
 class MaskingTest {
     @Test

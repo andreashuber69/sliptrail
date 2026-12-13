@@ -1,7 +1,7 @@
 package app.sliptrail.ui
 
-import java.math.BigDecimal
 import app.sliptrail.core.fractionDigits
+import java.math.BigDecimal
 
 /** The amount as typed into a field: plain digits and a point, for example "1234.50". */
 fun amountText(minor: Long, currency: String): String = BigDecimal.valueOf(minor, fractionDigits(currency)).toPlainString()

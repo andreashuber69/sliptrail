@@ -5,11 +5,11 @@ import androidx.room3.Insert
 import androidx.room3.Query
 import androidx.room3.Transaction
 import androidx.room3.Update
+import app.sliptrail.core.Share
 import java.math.BigDecimal
 import java.time.LocalDate
 import java.time.LocalTime
 import kotlinx.coroutines.flow.Flow
-import app.sliptrail.core.Share
 
 /** The fields an edit may change; the rate fields follow from them, see [ExpenseDao.update]. */
 data class ExpenseEdit(

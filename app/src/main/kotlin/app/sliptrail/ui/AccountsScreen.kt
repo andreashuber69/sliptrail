@@ -30,13 +30,13 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
-import kotlinx.coroutines.launch
 import app.sliptrail.core.targetCurrencies
 import app.sliptrail.data.Account
 import app.sliptrail.data.AccountRepository
 import app.sliptrail.ocr.isOcrHelperInstalled
 import app.sliptrail.ocr.ocrHelperUninstallIntent
 import app.sliptrail.scan.MultiShot
+import kotlinx.coroutines.launch
 
 @Composable
 fun AccountsScreen(repository: AccountRepository, multiShot: MultiShot, onOpen: (Long) -> Unit, onBackup: () -> Unit, onSelfTest: () -> Unit) {

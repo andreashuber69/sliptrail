@@ -12,8 +12,8 @@ import androidx.sqlite.SQLITE_DATA_INTEGER
 import androidx.sqlite.SQLITE_DATA_TEXT
 import androidx.sqlite.SQLiteConnection
 import androidx.sqlite.SQLiteDriver
-import java.io.File
 import app.sliptrail.core.backup.checkSchema
+import java.io.File
 
 /** Every table that holds data, parents before children. A test checks that none is missing. */
 internal val TABLES = listOf("Account", "Expense", "ExchangeRate")

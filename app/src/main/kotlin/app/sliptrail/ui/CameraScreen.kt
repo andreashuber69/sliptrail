@@ -62,6 +62,12 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.LifecycleOwner
+import app.sliptrail.core.outline.Luma
+import app.sliptrail.core.outline.OutlineTracker
+import app.sliptrail.core.outline.Quad
+import app.sliptrail.core.outline.findReceipt
+import app.sliptrail.scan.MultiShot
+import app.sliptrail.scan.Shot
 import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicBoolean
 import kotlin.coroutines.cancellation.CancellationException
@@ -69,12 +75,6 @@ import kotlin.coroutines.resume
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.suspendCancellableCoroutine
-import app.sliptrail.core.outline.Luma
-import app.sliptrail.core.outline.OutlineTracker
-import app.sliptrail.core.outline.Quad
-import app.sliptrail.core.outline.findReceipt
-import app.sliptrail.scan.MultiShot
-import app.sliptrail.scan.Shot
 
 /** The longer side of the pictures that the outline is looked for in: small, so that this keeps up with the camera. */
 private const val OUTLINE_EDGE = 160

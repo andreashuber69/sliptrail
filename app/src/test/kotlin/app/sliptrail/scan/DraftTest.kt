@@ -1,12 +1,12 @@
 package app.sliptrail.scan
 
-import java.math.BigDecimal
-import java.time.LocalDate
-import java.time.LocalTime
 import app.sliptrail.core.parser.Confidence
 import app.sliptrail.core.parser.Evidence
 import app.sliptrail.core.parser.Field
 import app.sliptrail.core.parser.ParsedReceipt
+import java.math.BigDecimal
+import java.time.LocalDate
+import java.time.LocalTime
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test

@@ -49,13 +49,6 @@ import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
-import java.io.File
-import java.io.IOException
-import java.math.BigDecimal
-import java.time.LocalDate
-import java.time.LocalTime
-import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.launch
 import app.sliptrail.LedgerApplication
 import app.sliptrail.core.Share
 import app.sliptrail.core.convertMinor
@@ -70,6 +63,13 @@ import app.sliptrail.data.ExpenseEdit
 import app.sliptrail.data.ExpenseRepository
 import app.sliptrail.scan.Draft
 import app.sliptrail.scan.Part
+import java.io.File
+import java.io.IOException
+import java.math.BigDecimal
+import java.time.LocalDate
+import java.time.LocalTime
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 
 private class Loaded(val expenses: List<Expense>)
 

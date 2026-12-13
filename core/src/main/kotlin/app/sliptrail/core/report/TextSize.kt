@@ -1,9 +1,9 @@
 package app.sliptrail.core.report
 
+import app.sliptrail.core.parser.OcrLine
 import kotlin.math.abs
 import kotlin.math.cos
 import kotlin.math.sin
-import app.sliptrail.core.parser.OcrLine
 
 /**
  * A receipt whose small print would be set smaller than this many points in the two-per-page layout gets a page of its

@@ -33,9 +33,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import java.time.YearMonth
-import kotlin.coroutines.cancellation.CancellationException
-import kotlinx.coroutines.launch
 import app.sliptrail.core.convertMinor
 import app.sliptrail.core.formatMoney
 import app.sliptrail.data.Account
@@ -44,6 +41,9 @@ import app.sliptrail.data.Expense
 import app.sliptrail.data.ExpenseRepository
 import app.sliptrail.scan.ReceiptScanner
 import app.sliptrail.scan.Shot
+import java.time.YearMonth
+import kotlin.coroutines.cancellation.CancellationException
+import kotlinx.coroutines.launch
 
 /**
  * The expenses of one account, newest first, under a heading for each month. Adding one starts from a

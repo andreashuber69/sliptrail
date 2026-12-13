@@ -8,9 +8,9 @@ import androidx.compose.runtime.saveable.SaveableStateHolder
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
-import java.io.Serializable
 import app.sliptrail.LedgerApplication
 import app.sliptrail.selftest.SelfTestScreen
+import java.io.Serializable
 
 /** A screen. A [Serializable] route lets the back stack survive rotation and process death. */
 sealed interface Route : Serializable {

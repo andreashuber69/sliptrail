@@ -1,12 +1,6 @@
 package app.sliptrail.backup
 
 import androidx.sqlite.driver.bundled.BundledSQLiteDriver
-import java.io.ByteArrayInputStream
-import java.io.ByteArrayOutputStream
-import java.io.File
-import java.time.Instant
-import java.util.zip.ZipInputStream
-import kotlinx.coroutines.test.runTest
 import app.sliptrail.core.backup.BACKUP_FORMAT
 import app.sliptrail.core.backup.BackupException
 import app.sliptrail.core.backup.BackupManifest
@@ -17,6 +11,12 @@ import app.sliptrail.data.assertFailsWith
 import app.sliptrail.data.content
 import app.sliptrail.data.schemaVersion
 import app.sliptrail.data.testDatabase
+import java.io.ByteArrayInputStream
+import java.io.ByteArrayOutputStream
+import java.io.File
+import java.time.Instant
+import java.util.zip.ZipInputStream
+import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue

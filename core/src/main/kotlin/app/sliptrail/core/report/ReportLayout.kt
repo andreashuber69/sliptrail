@@ -1,5 +1,6 @@
 package app.sliptrail.core.report
 
+import app.sliptrail.core.formatMoney
 import java.math.BigDecimal
 import java.math.RoundingMode
 import java.text.DecimalFormatSymbols
@@ -8,7 +9,6 @@ import java.time.format.DateTimeFormatter
 import java.util.Locale
 import kotlin.math.max
 import kotlin.math.min
-import app.sliptrail.core.formatMoney
 
 /** A paper format, in points (1/72 inch), the unit of everything below. */
 enum class PaperSize(val width: Float, val height: Float) {

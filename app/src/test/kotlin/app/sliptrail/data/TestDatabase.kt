@@ -2,11 +2,11 @@ package app.sliptrail.data
 
 import androidx.room3.Room
 import androidx.sqlite.driver.bundled.BundledSQLiteDriver
+import app.sliptrail.core.Share
 import java.math.BigDecimal
 import java.time.LocalDate
 import java.time.LocalTime
 import kotlinx.coroutines.flow.first
-import app.sliptrail.core.Share
 import org.junit.Assert.assertTrue
 
 /** A fresh in-memory database on the JVM, so that the tests need no emulator. */

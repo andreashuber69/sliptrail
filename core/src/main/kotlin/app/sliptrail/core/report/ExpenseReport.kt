@@ -1,13 +1,13 @@
 package app.sliptrail.core.report
 
+import app.sliptrail.core.Share
+import app.sliptrail.core.convertMinor
 import java.math.BigDecimal
 import java.time.LocalDate
 import java.time.LocalTime
 import java.time.YearMonth
 import java.time.format.DateTimeFormatter
 import java.util.Locale
-import app.sliptrail.core.Share
-import app.sliptrail.core.convertMinor
 
 /** The days that a report covers, both ends included. */
 sealed interface ReportPeriod {

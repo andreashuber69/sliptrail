@@ -7,18 +7,6 @@ import android.graphics.Matrix
 import android.net.Uri
 import android.os.ParcelFileDescriptor
 import androidx.core.content.FileProvider
-import java.io.File
-import java.nio.file.Files
-import java.nio.file.StandardCopyOption
-import java.util.UUID
-import java.util.concurrent.ConcurrentHashMap
-import kotlin.coroutines.cancellation.CancellationException
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Deferred
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.async
-import kotlinx.coroutines.withContext
 import app.sliptrail.core.outline.Quad
 import app.sliptrail.core.parser.Box
 import app.sliptrail.core.parser.OcrLine
@@ -31,6 +19,18 @@ import app.sliptrail.core.parser.scoreOf
 import app.sliptrail.core.parser.shotLogLine
 import app.sliptrail.core.parser.uprightTurns
 import app.sliptrail.ocr.withOcrService
+import java.io.File
+import java.nio.file.Files
+import java.nio.file.StandardCopyOption
+import java.util.UUID
+import java.util.concurrent.ConcurrentHashMap
+import kotlin.coroutines.cancellation.CancellationException
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Deferred
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.async
+import kotlinx.coroutines.withContext
 
 /** A line break in a recognized line would break [OcrLine.format]'s one-line-per-line form. */
 private val LINE_BREAKS = Regex("[\r\n]+")

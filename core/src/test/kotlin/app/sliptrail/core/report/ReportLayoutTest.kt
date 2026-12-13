@@ -1,5 +1,8 @@
 package app.sliptrail.core.report
 
+import app.sliptrail.core.Share
+import app.sliptrail.core.parser.Box
+import app.sliptrail.core.parser.OcrLine
 import java.time.LocalDate
 import java.time.YearMonth
 import java.util.Locale
@@ -7,9 +10,6 @@ import kotlin.math.roundToInt
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
-import app.sliptrail.core.Share
-import app.sliptrail.core.parser.Box
-import app.sliptrail.core.parser.OcrLine
 
 /** Every character is as wide as half the font size, so that tests can count on where text breaks. */
 private val MEASURER = TextMeasurer { text, style -> text.length * style.size / 2 }

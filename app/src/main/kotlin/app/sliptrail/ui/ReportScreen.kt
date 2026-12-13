@@ -39,15 +39,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
-import java.io.BufferedOutputStream
-import java.io.IOException
-import java.time.LocalDate
-import java.time.YearMonth
-import java.util.Locale
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.NonCancellable
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 import app.sliptrail.core.report.ExpenseReport
 import app.sliptrail.core.report.PaperSize
 import app.sliptrail.core.report.ReportExpense
@@ -58,6 +49,15 @@ import app.sliptrail.data.AccountRepository
 import app.sliptrail.data.Expense
 import app.sliptrail.data.ExpenseRepository
 import app.sliptrail.report.PdfReport
+import java.io.BufferedOutputStream
+import java.io.IOException
+import java.time.LocalDate
+import java.time.YearMonth
+import java.util.Locale
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 private enum class PeriodKind(val label: String) { MONTH("Month"), YEAR("Year"), CUSTOM("Custom period") }
 

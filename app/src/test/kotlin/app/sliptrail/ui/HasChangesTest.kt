@@ -1,10 +1,10 @@
 package app.sliptrail.ui
 
+import app.sliptrail.core.Share
+import app.sliptrail.data.Expense
 import java.math.BigDecimal
 import java.time.LocalDate
 import java.time.LocalTime
-import app.sliptrail.core.Share
-import app.sliptrail.data.Expense
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test

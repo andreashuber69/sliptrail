@@ -1,5 +1,6 @@
 package app.sliptrail.data
 
+import app.sliptrail.core.Share
 import java.io.File
 import java.math.BigDecimal
 import java.nio.file.Files
@@ -7,7 +8,6 @@ import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runTest
-import app.sliptrail.core.Share
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse

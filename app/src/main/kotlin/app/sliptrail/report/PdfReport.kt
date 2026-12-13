@@ -7,11 +7,6 @@ import android.graphics.Paint
 import android.graphics.RectF
 import android.graphics.Typeface
 import android.graphics.pdf.PdfDocument
-import java.io.File
-import java.io.OutputStream
-import java.time.LocalDate
-import java.util.Locale
-import kotlin.math.roundToInt
 import app.sliptrail.core.report.DrawPhoto
 import app.sliptrail.core.report.DrawRule
 import app.sliptrail.core.report.DrawText
@@ -21,6 +16,11 @@ import app.sliptrail.core.report.PhotoSize
 import app.sliptrail.core.report.TextMeasurer
 import app.sliptrail.core.report.TextStyle
 import app.sliptrail.core.report.layoutReport
+import java.io.File
+import java.io.OutputStream
+import java.time.LocalDate
+import java.util.Locale
+import kotlin.math.roundToInt
 
 /**
  * Photos are drawn at this many pixels per inch of page. The PDF holds the pixels without loss, so this keeps the

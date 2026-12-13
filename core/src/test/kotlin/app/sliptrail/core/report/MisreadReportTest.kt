@@ -1,15 +1,15 @@
 package app.sliptrail.core.report
 
+import app.sliptrail.core.parser.Box
+import app.sliptrail.core.parser.OcrLine
+import app.sliptrail.core.parser.loadFixtures
+import app.sliptrail.core.parser.parseReceipt
 import java.time.LocalDate
 import java.time.LocalTime
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
-import app.sliptrail.core.parser.Box
-import app.sliptrail.core.parser.OcrLine
-import app.sliptrail.core.parser.loadFixtures
-import app.sliptrail.core.parser.parseReceipt
 
 class MisreadReportTest {
     private val sample = loadFixtures().first { it.name == "de-g0-sample.lines" }.lines

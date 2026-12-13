@@ -1,11 +1,11 @@
 package app.sliptrail.data
 
+import app.sliptrail.core.Share
 import java.math.BigDecimal
 import java.time.LocalDate
 import java.time.LocalTime
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
-import app.sliptrail.core.Share
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull

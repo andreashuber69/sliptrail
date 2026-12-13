@@ -1,14 +1,6 @@
 package app.sliptrail.backup
 
 import androidx.sqlite.SQLiteDriver
-import java.io.File
-import java.io.InputStream
-import java.io.OutputStream
-import java.time.Instant
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.sync.Mutex
-import kotlinx.coroutines.sync.withLock
-import kotlinx.coroutines.withContext
 import app.sliptrail.core.backup.BACKUP_FORMAT
 import app.sliptrail.core.backup.BackupManifest
 import app.sliptrail.core.backup.readBackup
@@ -17,6 +9,14 @@ import app.sliptrail.data.LedgerDatabase
 import app.sliptrail.data.replaceContentWith
 import app.sliptrail.data.schemaVersion
 import app.sliptrail.data.snapshotTo
+import java.io.File
+import java.io.InputStream
+import java.io.OutputStream
+import java.time.Instant
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
 
 /** What a backup or a restore handled. [missingPhotos] are photos that expenses refer to but that are not there. */
 data class BackupSummary(val expenses: Int, val photos: Int, val missingPhotos: Int)

@@ -1,10 +1,10 @@
 package app.sliptrail.core.report
 
-import java.time.LocalDate
-import java.time.LocalTime
 import app.sliptrail.core.parser.Field
 import app.sliptrail.core.parser.OcrLine
 import app.sliptrail.core.parser.parseReceipt
+import java.time.LocalDate
+import java.time.LocalTime
 
 /** What the expense form holds for each field when the report is made; null for an empty one. */
 class Entered(val date: LocalDate?, val time: LocalTime?, val total: String?, val currency: String?)

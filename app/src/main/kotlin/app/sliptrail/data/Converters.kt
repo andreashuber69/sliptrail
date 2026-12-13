@@ -1,10 +1,10 @@
 package app.sliptrail.data
 
 import androidx.room3.ColumnTypeConverter
+import app.sliptrail.core.Share
 import java.math.BigDecimal
 import java.time.LocalDate
 import java.time.LocalTime
-import app.sliptrail.core.Share
 
 /** Text columns keep the database readable and let ISO dates sort and compare as strings. */
 class Converters {

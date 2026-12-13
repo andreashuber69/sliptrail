@@ -1,12 +1,12 @@
 package app.sliptrail.core.report
 
+import app.sliptrail.core.parser.Box
+import app.sliptrail.core.parser.OcrLine
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
-import app.sliptrail.core.parser.Box
-import app.sliptrail.core.parser.OcrLine
 
 /** [count] lines of [characters] characters each, all [height] pixels tall. */
 private fun lines(count: Int, characters: Int, height: Int, angle: Float = 0f) =

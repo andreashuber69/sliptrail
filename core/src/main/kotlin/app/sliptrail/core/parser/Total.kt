@@ -1,11 +1,11 @@
 package app.sliptrail.core.parser
 
-import java.math.BigDecimal
-import kotlin.math.abs
 import app.sliptrail.core.fractionDigits
 import app.sliptrail.core.parser.Confidence.HIGH
 import app.sliptrail.core.parser.Confidence.LOW
 import app.sliptrail.core.parser.Confidence.MEDIUM
+import java.math.BigDecimal
+import kotlin.math.abs
 
 /**
  * Finds the total: the amount on a row labelled as the amount to pay, preferring one that another

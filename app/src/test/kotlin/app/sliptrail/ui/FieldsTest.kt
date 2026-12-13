@@ -1,7 +1,7 @@
 package app.sliptrail.ui
 
-import java.util.Locale
 import app.sliptrail.core.isoCurrencies
+import java.util.Locale
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue

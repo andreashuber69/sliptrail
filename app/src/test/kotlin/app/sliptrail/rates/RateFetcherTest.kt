@@ -1,5 +1,13 @@
 package app.sliptrail.rates
 
+import app.sliptrail.core.rates.RateResult
+import app.sliptrail.core.rates.RateSource
+import app.sliptrail.data.Account
+import app.sliptrail.data.ExchangeRate
+import app.sliptrail.data.ExpenseRepository
+import app.sliptrail.data.expense
+import app.sliptrail.data.newAccount
+import app.sliptrail.data.testDatabase
 import java.io.File
 import java.math.BigDecimal
 import java.time.Clock
@@ -15,14 +23,6 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
-import app.sliptrail.core.rates.RateResult
-import app.sliptrail.core.rates.RateSource
-import app.sliptrail.data.Account
-import app.sliptrail.data.ExchangeRate
-import app.sliptrail.data.ExpenseRepository
-import app.sliptrail.data.expense
-import app.sliptrail.data.newAccount
-import app.sliptrail.data.testDatabase
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test

@@ -1,10 +1,10 @@
 package app.sliptrail.core.parser
 
-import java.time.LocalDate
-import java.time.LocalTime
 import app.sliptrail.core.parser.Confidence.HIGH
 import app.sliptrail.core.parser.Confidence.LOW
 import app.sliptrail.core.parser.Confidence.MEDIUM
+import java.time.LocalDate
+import java.time.LocalTime
 
 /** A field and the row it was read from. */
 internal class Located<T>(val field: Field<T>, val row: Row)
