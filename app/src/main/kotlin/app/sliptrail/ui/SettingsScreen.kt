@@ -7,7 +7,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.ListItem
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -56,6 +58,8 @@ fun SettingsScreen(multiShot: MultiShot, onBackup: () -> Unit, onSelfTest: () ->
             ListItem(onClick = onSelfTest, supportingContent = { Text("Check that the OCR helper reads text and cannot reach the network") }) {
                 Text("OCR self-test")
             }
+            HorizontalDivider()
+            About(appVersion(context), helperVersion)
         }
     }
 
@@ -75,6 +79,24 @@ fun SettingsScreen(multiShot: MultiShot, onBackup: () -> Unit, onSelfTest: () ->
             },
             dismissButton = { TextButton(onClick = { removingHelper = false }) { Text("Cancel") } },
         )
+    }
+}
+
+@Composable
+private fun About(appVersion: String, helperVersion: String?) {
+    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text("About", style = MaterialTheme.typography.titleMedium)
+        Text("SlipTrail $appVersion")
+        Text("OCR helper ${helperVersion ?: "not installed"}")
+        Text(APP_LICENCE)
+        Text("Open-source libraries", style = MaterialTheme.typography.titleSmall)
+        for (library in LIBRARIES) {
+            Column {
+                Text(library.name)
+                Text(library.licence, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        }
+        Text(ML_KIT)
     }
 }
 
