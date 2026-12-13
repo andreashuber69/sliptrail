@@ -24,7 +24,7 @@ The app:
 | Reports | One account per report, receipt photos appended, switchable per export |
 | Stack | Kotlin, Jetpack Compose, Room, WorkManager, Android's built-in PDF renderer |
 | Repository | `andreashuber69/receipt-ledger`, private; Claude works as `andreashuber69-agents` with write access, and only you merge into `main` |
-| App identity | Application ID `ledger.receipt`; display name SlipTrail (helper: SlipTrail OCR), chosen by the owner on 2026-12-12 |
+| App identity | Display name SlipTrail (helper: SlipTrail OCR), chosen by the owner on 2026-12-12; application ID `ledger.receipt` (helper `ledger.receipt.ocr`) until package 5.1, `app.sliptrail` (helper `app.sliptrail.ocr`) from then on, the last change before 1.0 |
 
 ## What you provide, and when
 
@@ -41,9 +41,9 @@ Your part is about 30 minutes of setup, one pasted prompt per phase, and 2–4 h
 - [x] Create the repo and give Claude access.
 
   Done: `andreashuber69/receipt-ledger` (private), `andreashuber69-agents` as collaborator with write access, the Claude GitHub app installed from `andreashuber69` on this repo only, and Claude connected to GitHub as the agent account.
-- [x] Choose the display name (SlipTrail, 2026-12-12); the application ID `ledger.receipt` is set.
+- [x] Choose the display name (SlipTrail, 2026-12-12) and the final application ID (`app.sliptrail`, 2026-12-12; the domain sliptrail.app is being reserved).
 
-  The ID is fixed from the first real install. The display name can change any time without a reinstall.
+  The ID is fixed from the first real install; package 5.1 moves the test builds from `ledger.receipt` to `app.sliptrail` before 1.0, and the new ID installs as a separate app. The display name can change any time without a reinstall.
 - [ ] During Phase 0, create the signing key and add it as four repo secrets; the coordinator posts the exact commands.
 
   A stable key lets each new APK install over the previous one. Keep a copy of the keystore outside the repo.
@@ -65,7 +65,8 @@ Your part is about 30 minutes of setup, one pasted prompt per phase, and 2–4 h
 | G2, end of Phase 2 | Export monthly, yearly and custom-period PDFs with and without photos; test backup and restore | 30 min |
 | G3, each hardening round (2–4) | Install the new release, rescan problem receipts, file new issues or close fixed ones | 15–30 min |
 | G4, end of Phase 4 | Before installing, clear the app's storage (App info → Storage → Clear storage), because the new database drops the old expenses but keeps their photos. Install the release, give receipts a share and check the list and the PDF totals, back up and restore, rescan the Wise receipt of issue #28 | 20–30 min |
-| Done | Merge the final PR; the coordinator tags v1.0 | 5 min |
+| G5, end of Phase 5 (release candidate) | Remove the old SlipTrail and OCR helper (the ID has changed), install the two APKs of the v1.0.0 draft release and go through the app once on that release build: scan (live, camera app, photo picker), edit, move and copy, share, delete an account, settings, PDF with its letter spacing (4.20), back after Home (4.21), backup and restore, the Wise receipt of issue #28 | 45–60 min |
+| Done | Merge the final PR into `main`, then publish the v1.0.0 draft release (Edit, then Publish release); its tag is created at the commit that was built | 5 min |
 
 Keep GrapheneOS's Network permission on for the main app, which needs it for exchange rates. The OCR process can't use the network either way.
 
@@ -171,6 +172,15 @@ Only G0 can change the plan's shape: if ML Kit won't run isolated, package 0.3 a
 | 4.1 | Receipt share: each expense has a share of its receipt, 1/1 by default, presets 1/2, 1/3, 2/3, 1/4, 3/4 and a custom fraction (numerator and denominator, not a float); the PDF report counts only the share in the totals, shows the full receipt total next to it and still includes the photo; the database schema changes without a migration (the owner agreed that old data is dropped) and the backup format carries the share and refuses older backups | Sonnet, Extra; Opus reviews the schema and backup | A share of 1/3 on a receipt shows in the list and the report total counts a third of it; a backup round trip keeps the share |
 | 4.2 | Parser fixes from G3 and later misreads, starting with issue #28 (Wise transfer confirmation: the largest amount rule did not apply, and the receipt currency should be pickable from the currencies found) | Sonnet, Extra; Opus reviews the parser diff | Every issue has a passing fixture |
 | 4.3 | Fixes from the November report check: a decimal read with a space ("8. 40") and EFT-POS as a card word (#52), a time whose last digit OCR read as a letter or slash (#55, #56), and the full-page PDF rule firing on ordinary till slips, threshold from 9 pt to 6.5 pt (#53); #54 (a leading 1 lost by OCR in the date and time) is checked for what the text can still tell | Sonnet, Extra; Opus reviews the parser diff | Every issue with a fixture passes and all earlier fixtures read as before; a November report has one page per two slips again, and the A4 bills still get their own page |
+| 5.1 | App ID and icon: application ID `app.sliptrail` (helper `app.sliptrail.ocr`, signature permission `app.sliptrail.permission.OCR`, with the AIDL constants and the manifest query), the Kotlin packages, namespaces and the Room schema folder renamed to match in a commit of their own, the adaptive icon 2a (green `#14573D` background, white slip, amber scan frame, with a monochrome layer for themed icons) for the app, and the same background with a badge for the helper, and the identity text in `AGENTS.md` and this plan | Opus, Extra (the permission and binding lines are the OCR service's); the package rename is mechanical | Both debug APKs build and the tests pass; nothing but history and the old schema files still says `ledger.receipt`; the phone test shows the helper binding, a scan and the icon |
+| 5.2 | Scan record (#78): each scanned expense stores its scan time, the app version (name and code) and the number of photos taken with the one kept; manual expenses and their copies leave them empty, copies of scans keep them; the misread report header shows the stored values instead of the installed version. Schema version 3 without a migration, because the new application ID starts with no database and old backups need no upgrade before 1.0 (owner, 2026-12-12); restore keeps refusing a backup of another schema | Opus, Extra (schema) | `3.json` is committed; a scan stores the fields and the misread report shows them; a manual expense stores none; a backup round trip keeps them |
+| 5.3 | Move or copy an expense, and no account pickers (#74): the account is a label on the review screen, the add form and the report screen; the review screen after a scan has Save and Discard (Discard asks first); a saved expense has Save (greyed while nothing changed) and a ⋮ menu with Copy, Move and Delete, Copy and Move greyed while there are unsaved changes; a copy gets its own photo file; the rate is looked up again only when the target account's currency differs | Sonnet, Extra | A moved expense is in the other account, a copy opens with its own photo file, deleting one leaves the other's photo; unit tests cover the rate rule and the unchanged check |
+| 5.4 | Delete an account that still has expenses (#77): the confirmation names the account and the number of its expenses; the expenses and the account go in one transaction, the photo files afterwards; no schema change | Sonnet, Extra | An account with expenses is deleted after the confirmation, its photo files are gone, the other accounts are untouched; DAO tests cover the count and the delete |
+| 5.5 | Settings page and report options (#75): one entry on the accounts screen opens Settings with Photos per scan, Backup and restore, Remove OCR helper (only while it is installed), OCR self-test and About (app and helper version, the libraries' open-source licences as a fixed list, ML Kit named under Google's terms); the report screen keeps its options and remembers them, with margins for left and right and for top and bottom, 1 in on Letter and 25 mm on A4 by default; no report language, which waits for a second language (#76) | Sonnet, Extra | Every item that was in the accounts menu or the top bar is reachable from Settings and works as before; a report lays out with the chosen margins and the footer stays inside the bottom margin; no new dependency or permission |
+| 5.6 | Brand colours: a Material 3 colour scheme from the icon's green, in place of the system's dynamic colours, for light and dark as the system selects, so that the floating buttons, the top bar and the chips take the brand colour; the colours are fixed values, no runtime dependency | Sonnet, Extra | Text and icons on the brand colours have a computed contrast of at least 4.5:1 in both themes (the PR lists the ratios); the look is checked on the phone at G5 |
+| 5.7 | R8 for release builds: shrinking and resource shrinking for the app and the helper, with keep rules only for what breaks; the test workflow also builds the release variant, so R8 errors show in the PR and not at release time | Sonnet, Extra | `assembleRelease` passes in CI; the PR lists the flows to try on a release APK (G5) |
+| 5.8 | Draft releases from v1.0.0: the release workflow turns a `v1.*` or later tag into a draft release with both APKs, the tag created only when the owner publishes the draft, at the built commit; `v0.*` stay pre-releases; a new run for a tag that has a draft replaces that draft; `AGENTS.md` says so | Sonnet, Extra | A run for `v1.0.0` on the phase head leaves a draft with both APKs and no tag; a second run replaces the draft; a `v0.*` run still publishes a pre-release |
+| 5.9 | README with the install steps for both APKs: what the app is and does with the network, installing the app and the OCR helper from a release (same key, either order, Android's prompt for installing from a file, the camera permission), updating, building from the source | Sonnet, Extra | A person with a phone and the release page can install and start scanning |
 
 - G0 passes: the app stays one APK. ML Kit fails in the isolated process: package 0.3, then G0 again.
 - Gate results arrive as PR comments and issues; each phase's coordinator reads them before anything else.
@@ -302,7 +312,6 @@ The repo copy of this plan is the source of truth from Phase 0 on. The coordinat
 - [x] 3.4 Remove the OCR helper from the app
 - [ ] Hardening rounds (2 to 4) until a round ends with no new misreads
 - [x] G3 passed (v0.3.0, 2026-12-10, steps 1 to 4); deferred by the owner, not failed: step 5, the optional checks left over from G2
-- [ ] v1.0 tagged
 
 ### Phase 4 (started 2026-12-10)
 
@@ -327,3 +336,22 @@ The repo copy of this plan is the source of truth from Phase 0 on. The coordinat
 - [x] 4.21 Going back from a screen discards its unsaved edits for good: they used to come back after the app had been stopped while the screen was open, because the saved copy of the screen was never removed (owner, 2026-12-13)
 - [ ] Later, after G4 testing of v0.4.0 (owner, 2026-12-10): pick the receipt currency from those found, with the account's currency as the default; needs a total per currency from the parser, and perhaps the other totals as chips like the dates
 - [ ] G4 passed (skipped by the owner, 2026-12-13: no Phase 4 test build; the fixes from 4.2 to 4.21 are tested in the first Phase 5 build)
+
+### Phase 5: the 1.0 release (started 2026-12-13)
+
+Order: 5.1 goes first and alone, because it renames every package and any branch cut before it would conflict. Then 5.2, 5.7 and 5.8, which touch different files; then 5.3, 5.4 and 5.6, after 5.2 so that a copy keeps the scan record; then 5.5, which moves items out of the screens that 5.3 and 5.4 change; the README last, so that it describes the final app.
+
+- [ ] 5.1 App ID app.sliptrail and the icon
+- [ ] 5.2 Scan record (#78)
+- [ ] 5.3 Move or copy an expense, no account pickers (#74)
+- [ ] 5.4 Delete an account with its expenses (#77)
+- [ ] 5.5 Settings page and report options (#75)
+- [ ] 5.6 Brand colours
+- [ ] 5.7 R8 for release builds
+- [ ] 5.8 Draft releases from v1.0.0
+- [ ] 5.9 README with the install steps
+- [ ] Test build v0.5.0 once 5.1, 5.2 and 5.7 are in (the owner decides): the new ID, the icon and the shrunk build, plus the 4.20 and 4.21 checks
+- [ ] G5 passed on the v1.0.0 draft release; it also covers what G4 skipped: the share on a receipt with the list and PDF totals, backup and restore, the Wise receipt of #28, the PDF letter spacing (4.20) and back after Home (4.21)
+- [ ] v1.0.0 published (the owner publishes the draft release)
+
+Not in 1.0: the receipt currency picker for receipts in several currencies (deferred by the owner; the "Later" line under Phase 4), and the language support of #76 (not on the owner's list for 1.0), which the report language of #75 waits for. Deferred earlier and still open: the table header repeated on page 2 of the PDF, and the rate checks for a Sunday receipt and for a receipt before and after 17:00 Berlin time.
