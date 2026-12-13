@@ -37,6 +37,8 @@ private const val POINTS_PER_INCH = 72f
  * to. Meant for a background thread: it reads and decodes every photo.
  */
 class PdfReport(private val filesDir: File, private val locale: Locale = Locale.getDefault()) {
+    // The page is 1 point per pixel, so without the two flags Android rounds each glyph advance to whole pixels, which
+    // at 8 to 9 pt spaces letters unevenly.
     private val text = TextStyle.entries.associateWith { style ->
         Paint(Paint.ANTI_ALIAS_FLAG or Paint.SUBPIXEL_TEXT_FLAG or Paint.LINEAR_TEXT_FLAG).apply {
             textSize = style.size
