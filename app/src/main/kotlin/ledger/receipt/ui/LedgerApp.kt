@@ -4,6 +4,7 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.SaveableStateHolder
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
@@ -42,7 +43,7 @@ fun LedgerApp(app: LedgerApplication) {
         val top = stack.last()
         // The scan's file is no longer needed: either the expense has its own copy, or the user gave up.
         if (top is Route.Review) app.scanner.discard(top.scanId)
-        states.removeState(top)
+        states.discard(top)
         stack = stack.dropLast(1)
     }
     BackHandler(enabled = stack.size > 1, onBack = back)
@@ -76,3 +77,6 @@ fun LedgerApp(app: LedgerApplication) {
         }
     }
 }
+
+/** Forgets what the screen for [key] has kept, so that it starts over the next time it is opened. */
+internal fun SaveableStateHolder.discard(key: Any) = removeState(key)
