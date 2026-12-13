@@ -349,7 +349,7 @@ Order: 5.1 goes first and alone, because it renames every package and any branch
 - [x] 5.6 Brand colours: green and amber schemes in place of the system's colours, light or dark as the system selects; the top bars, the floating buttons and the chips wear them, and the scan outline is amber
 - [x] 5.7 R8 for release builds
 - [x] 5.8 Draft releases from v1.0.0
-- [ ] 5.9 README with the install steps and the licence note (`LICENSE` and `LICENSE-EXCEPTION`, with the copyright line and the ML Kit exception, are already in the repo)
+- [x] 5.9 README with the install steps and the licence note (`LICENSE` and `LICENSE-EXCEPTION`, with the copyright line and the ML Kit exception, are already in the repo)
 - [ ] Test build v0.5.0 once 5.1, 5.2 and 5.7 are in (the owner decides): the new ID, the icon and the shrunk build, plus the 4.20 and 4.21 checks
 - [ ] G5 passed on the v1.0.0 draft release; it also covers what G4 skipped: the share on a receipt with the list and PDF totals, backup and restore, the Wise receipt of #28, the PDF letter spacing (4.20), the table header repeated on page 2 of the PDF (deferred since G2) and back after Home (4.21)
 - [ ] v1.0.0 published (the owner publishes the draft release)
