@@ -15,6 +15,9 @@ import androidx.compose.ui.graphics.Color
 /** The icon's green (also `ic_launcher_background`), the same in light and dark. */
 val BrandGreen = Color(0xFF14573D)
 
+/** The icon's amber, the colour of its scan corners. The scan outline uses it: it shows over any camera image, in light and dark. */
+val BrandAmber = Color(0xFFF5B52E)
+
 // Tonal palettes of Material 3's tones, made once from #14573D (primary, neutrals) and #F5B52E (secondary, tertiary); the
 // primary is the green itself in light and its container is the green in dark. Contrast is checked in ThemeContrastTest.
 internal val LightColors = lightColorScheme(
