@@ -324,5 +324,6 @@ The repo copy of this plan is the source of truth from Phase 0 on. The coordinat
 - [x] 4.16 A back arrow replaces the Back button on every screen, and a saved expense can be swiped to the account's other expenses, in the order of the list, with its place in the title; swiping waits while the expense has unsaved changes, and a swipe that is blocked says so in a snackbar (owner, 2026-12-12)
 - [x] 4.17 The date chips on the review screen wrap onto more lines like the share chips, so a receipt with many dates no longer has chips off the screen edge (owner, 2026-12-12)
 - [x] 4.20 The PDF report's text is drawn with subpixel, linear glyph metrics, so the letters in the small comment under a photo, in the footer and in the note under the total are evenly spaced (owner, 2026-12-13)
+- [x] 4.21 Going back from a screen discards its unsaved edits for good: they used to come back after the app had been stopped while the screen was open, because the saved copy of the screen was never removed (owner, 2026-12-13)
 - [ ] Later, after G4 testing of v0.4.0 (owner, 2026-12-10): pick the receipt currency from those found, with the account's currency as the default; needs a total per currency from the parser, and perhaps the other totals as chips like the dates
 - [ ] G4 passed
