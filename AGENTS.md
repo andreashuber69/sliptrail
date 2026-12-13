@@ -10,8 +10,8 @@ SlipTrail (the receipt-ledger repository) is a personal Android app that scans p
 - `:ocr-api`: the OCR service's AIDL interface, shared by `:app` and `:ocr`.
 - `gradle/libs.versions.toml`: all dependency and plugin versions.
 - `scripts/setup-android-sdk.sh`: installs the Android SDK and writes `local.properties`. Run it once in every fresh workspace.
-- `.github/workflows/`: `test.yml` runs the unit tests and builds the debug and release APKs on every PR; `release.yml` builds both signed APKs, with the same key, for every `v*` tag (`v0.*` are pre-releases), or when started by hand, from the repo secrets `KEYSTORE_BASE64`, `KEYSTORE_PASSWORD`, `KEY_ALIAS` and `KEY_PASSWORD`.
-  Agents release with `gh workflow run release.yml --ref phase-N -f tag=v0.N.M -f commit=<full SHA>`; the run refuses an existing tag, then builds, creates the tag and publishes. Agents cannot push tags or create releases through the API.
+- `.github/workflows/`: `test.yml` runs the unit tests and builds the debug and release APKs on every PR; `release.yml` builds both signed APKs, with the same key, for every pushed `v0.*` tag or when started by hand, from the repo secrets `KEYSTORE_BASE64`, `KEYSTORE_PASSWORD`, `KEY_ALIAS` and `KEY_PASSWORD`.
+  Agents release with `gh workflow run release.yml --ref phase-N -f tag=v0.N.M -f commit=<full SHA>`; the run refuses an existing tag, then builds, creates the tag and publishes. From `v1.0.0` on, the run leaves a draft release instead and creates no tag: the owner publishes the draft, which creates the tag at the built commit, and a new run for the same tag replaces its draft. `v0.*` stay pre-releases. Agents cannot push tags or create releases through the API.
 
 ## Stack and code
 

@@ -8,7 +8,7 @@ import app.sliptrail.core.rates.FrankfurterClient
 import app.sliptrail.data.AccountRepository
 import app.sliptrail.data.ExpenseRepository
 import app.sliptrail.data.LedgerDatabase
-import app.sliptrail.data.allowDroppingVersion1
+import app.sliptrail.data.allowDroppingOldVersions
 import app.sliptrail.rates.RateFetcher
 import app.sliptrail.scan.MultiShot
 import app.sliptrail.scan.ReceiptScanner
@@ -18,7 +18,7 @@ class LedgerApplication : Application() {
     private val database by lazy {
         Room.databaseBuilder<LedgerDatabase>(this, getDatabasePath("ledger.db").path)
             .setDriver(AndroidSQLiteDriver())
-            .allowDroppingVersion1()
+            .allowDroppingOldVersions()
             .build()
     }
 

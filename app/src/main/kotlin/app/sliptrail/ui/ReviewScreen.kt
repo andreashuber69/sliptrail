@@ -55,7 +55,7 @@ fun ReviewScreen(
         val review = remember(read, currency) {
             val scan = read.getOrNull()
             val problem = read.exceptionOrNull()?.let { "The receipt could not be read: ${reason(it)}. Fill in the fields yourself." }
-            Review(scanner.file(scanId), draftOf(scan?.parsed, currency), scan?.lines, problem)
+            Review(scanner.file(scanId), draftOf(scan?.parsed, currency), scan?.lines, scan?.record, problem)
         }
         ExpenseForm(list, null, accountId, expenses, onBack, review)
     }

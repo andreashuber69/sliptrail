@@ -1,6 +1,7 @@
 package app.sliptrail.scan
 
 import android.content.Context
+import android.content.pm.PackageManager.PackageInfoFlags
 import android.graphics.Bitmap
 import android.graphics.ImageDecoder
 import android.graphics.Matrix
@@ -12,16 +13,17 @@ import app.sliptrail.core.parser.Box
 import app.sliptrail.core.parser.OcrLine
 import app.sliptrail.core.parser.ParsedReceipt
 import app.sliptrail.core.parser.bestShot
-import app.sliptrail.core.parser.disagreements
 import app.sliptrail.core.parser.parseReceipt
 import app.sliptrail.core.parser.readableCharacters
 import app.sliptrail.core.parser.scoreOf
-import app.sliptrail.core.parser.shotLogLine
 import app.sliptrail.core.parser.uprightTurns
+import app.sliptrail.data.ScanRecord
 import app.sliptrail.ocr.withOcrService
 import java.io.File
 import java.nio.file.Files
 import java.nio.file.StandardCopyOption
+import java.time.Instant
+import java.time.temporal.ChronoUnit
 import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
 import kotlin.coroutines.cancellation.CancellationException
@@ -35,8 +37,14 @@ import kotlinx.coroutines.withContext
 /** A line break in a recognized line would break [OcrLine.format]'s one-line-per-line form. */
 private val LINE_BREAKS = Regex("[\r\n]+")
 
-/** What reading a receipt image found. [lines] is the recognized text in [OcrLine.format] form, kept for the misread export. */
-class Scan(val parsed: ParsedReceipt, val lines: String)
+/**
+ * What reading a receipt image found. [lines] is the recognized text in [OcrLine.format] form, kept for the misread export,
+ * and [record] says when and by which build it was read, and which photo was kept.
+ */
+class Scan(val parsed: ParsedReceipt, val lines: String, val record: ScanRecord)
+
+/** What one photo reads as. */
+private class Reading(val parsed: ParsedReceipt, val lines: String)
 
 /** A photo from the in-app camera, and the receipt's outline that the camera showed as it was taken (null if none). */
 class Shot(val image: Uri, val outline: Quad? = null)
@@ -54,6 +62,7 @@ class ReceiptScanner(private val context: Context, val multiShot: MultiShot) {
     private val authority = "${context.packageName}.captures"
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val reads = ConcurrentHashMap<String, Deferred<Scan>>()
+    private val version by lazy { context.packageManager.getPackageInfo(context.packageName, PackageInfoFlags.of(0)) }
 
     /** A Uri for the camera app or the in-app camera to write a photo to, which [import] deletes once it has read it. */
     fun newCapture(): Uri {
@@ -155,39 +164,40 @@ class ReceiptScanner(private val context: Context, val multiShot: MultiShot) {
         deleteFiles(id)
     }
 
-    /** Reads every shot of scan [id] and keeps the best (see [bestShot]); a shot that can't be read is left out, and the scan fails only if none can be. */
+    /**
+     * Reads every shot of scan [id] and keeps the best (see [bestShot]); a shot that can't be read is left out, and the scan
+     * fails only if none can be.
+     */
     private suspend fun recognizeShots(id: String): Scan {
+        val time = Instant.now().truncatedTo(ChronoUnit.SECONDS)
+        // In the order the photos were taken in, null where a photo could not be read.
         val files = shotFiles(id)
-        if (files.size == 1) return recognize(files.single())
-
-        val kept = mutableListOf<File>()
-        val scans = mutableListOf<Scan>()
         var failure: Exception? = null
-        for (file in files) {
+        val readings = files.map { file ->
             try {
-                scans += recognize(file)
-                kept += file
+                recognize(file)
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
                 failure = failure ?: e
+                null
             }
         }
-        if (scans.isEmpty()) throw failure!!
+        val read = readings.indices.filter { readings[it] != null }
+        if (read.isEmpty()) throw failure!!
 
-        val scores = scans.map { scoreOf(it.parsed) }
-        val best = bestShot(scores)
-        multiShot.add(shotLogLine(scores, disagreements(scans.map { it.parsed }, best), best))
-        if (kept[best] != files.first()) Files.move(kept[best].toPath(), files.first().toPath(), StandardCopyOption.ATOMIC_MOVE)
+        val best = read[bestShot(read.map { scoreOf(readings[it]!!.parsed) })]
+        if (best != 0) Files.move(files[best].toPath(), files.first().toPath(), StandardCopyOption.ATOMIC_MOVE)
         for (other in files.drop(1)) other.delete()
-        return scans[best]
+        val kept = readings[best]!!
+        return Scan(kept.parsed, kept.lines, ScanRecord(time, version.versionName.orEmpty(), version.longVersionCode, files.size, best + 1))
     }
 
-    private suspend fun recognize(image: File): Scan {
+    private suspend fun recognize(image: File): Reading {
         var lines = ocr(image)
         val turns = uprightTurns(lines)
         if (turns != 0) lines = readTurned(image, turns, lines) ?: lines
-        return Scan(parseReceipt(lines), OcrLine.format(lines))
+        return Reading(parseReceipt(lines), OcrLine.format(lines))
     }
 
     /**
