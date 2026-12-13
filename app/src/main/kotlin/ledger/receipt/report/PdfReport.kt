@@ -38,7 +38,7 @@ private const val POINTS_PER_INCH = 72f
  */
 class PdfReport(private val filesDir: File, private val locale: Locale = Locale.getDefault()) {
     private val text = TextStyle.entries.associateWith { style ->
-        Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        Paint(Paint.ANTI_ALIAS_FLAG or Paint.SUBPIXEL_TEXT_FLAG or Paint.LINEAR_TEXT_FLAG).apply {
             textSize = style.size
             typeface = Typeface.create(
                 Typeface.SANS_SERIF,
