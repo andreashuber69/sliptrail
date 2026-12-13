@@ -22,7 +22,9 @@ jobs:
         with:
           path: app/build/outputs/apk/debug/app-debug.apk
           archive: false
+          retention-days: 1
       - uses: actions/upload-artifact@v7
         with:
           path: ocr/build/outputs/apk/debug/ocr-debug.apk
           archive: false
+          retention-days: 1
