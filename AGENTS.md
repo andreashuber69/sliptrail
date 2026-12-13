@@ -5,9 +5,10 @@ SlipTrail (the receipt-ledger repository) is a personal Android app that scans p
 ## Layout
 
 - `:core`: pure Kotlin/JVM, no Android. Receipt parser, currency detection, money and rate arithmetic, report model. Its tests run in seconds without the Android SDK.
-- `:app`: Android (application ID `app.sliptrail`, minSdk 33). Compose UI, Room, WorkManager, PDF rendering, backup.
+- `:app`: Android (application ID `app.sliptrail`, minSdk 33). Compose UI, Room, PDF rendering, backup.
 - `:ocr`: the OCR helper app (application ID `app.sliptrail.ocr`). ML Kit text recognition in a service that only apps signed with the same key may bind, without the INTERNET permission.
 - `:ocr-api`: the OCR service's AIDL interface, shared by `:app` and `:ocr`.
+- `LICENSE`: the GNU GPL v3; the project is free software under GPL-3.0-or-later.
 - `gradle/libs.versions.toml`: all dependency and plugin versions.
 - `scripts/setup-android-sdk.sh`: installs the Android SDK and writes `local.properties`. Run it once in every fresh workspace.
 - `.github/workflows/`: `test.yml` runs the unit tests on every PR; `release.yml` builds both signed APKs, with the same key, for every pushed `v0.*` tag or when started by hand, from the repo secrets `KEYSTORE_BASE64`, `KEYSTORE_PASSWORD`, `KEY_ALIAS` and `KEY_PASSWORD`.
@@ -15,7 +16,8 @@ SlipTrail (the receipt-ledger repository) is a personal Android app that scans p
 
 ## Stack and code
 
-- Kotlin, Jetpack Compose with Material 3, Room, WorkManager. Dependencies are wired by hand, no Hilt. JDK 21.
+- Kotlin, Jetpack Compose with Material 3, Room. Dependencies are wired by hand, no Hilt. JDK 21.
+- No WorkManager and no background work: missing exchange rates are fetched only while the app is open, and the rate shows as pending until then (owner, 2026-12-09).
 - Money is `Long` minor units plus an ISO currency code; exchange rates are `BigDecimal`.
 - Few dependencies; justify each new one in its PR.
 - Code and config stay short; no settings that only restate a default.
