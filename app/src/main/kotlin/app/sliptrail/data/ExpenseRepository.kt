@@ -54,9 +54,9 @@ class ExpenseRepository(private val dao: ExpenseDao, private val filesDir: File)
 
     /** Deletes the photo file once the expense is gone, so that a failed delete never leaves a photoless expense. */
     suspend fun delete(id: Long) {
-        val photo = dao.get(id)?.photoPath?.let { filesDir.resolve(it).normalize() }
+        val photo = dao.get(id)?.photoPath
         dao.delete(id)
-        if (photo != null && photo.startsWith(filesDir.normalize())) photo.delete()
+        if (photo != null) deletePhoto(filesDir, photo)
     }
 
     /** Returns false when the expense, or its account's currency, changed, or it got a typed rate, since the lookup. */
