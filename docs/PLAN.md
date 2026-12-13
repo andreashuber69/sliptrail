@@ -312,7 +312,6 @@ The repo copy of this plan is the source of truth from Phase 0 on. The coordinat
 - [x] 3.4 Remove the OCR helper from the app
 - [ ] Hardening rounds (2 to 4) until a round ends with no new misreads
 - [x] G3 passed (v0.3.0, 2026-12-10, steps 1 to 4); deferred by the owner, not failed: step 5, the optional checks left over from G2
-- [ ] v1.0 tagged
 
 ### Phase 4 (started 2026-12-10)
 
@@ -337,3 +336,22 @@ The repo copy of this plan is the source of truth from Phase 0 on. The coordinat
 - [x] 4.21 Going back from a screen discards its unsaved edits for good: they used to come back after the app had been stopped while the screen was open, because the saved copy of the screen was never removed (owner, 2026-12-13)
 - [ ] Later, after G4 testing of v0.4.0 (owner, 2026-12-10): pick the receipt currency from those found, with the account's currency as the default; needs a total per currency from the parser, and perhaps the other totals as chips like the dates
 - [ ] G4 passed (skipped by the owner, 2026-12-13: no Phase 4 test build; the fixes from 4.2 to 4.21 are tested in the first Phase 5 build)
+
+### Phase 5: the 1.0 release (started 2026-12-13)
+
+Order: 5.1 goes first and alone, because it renames every package and any branch cut before it would conflict. Then 5.2, 5.7 and 5.8, which touch different files; then 5.3, 5.4 and 5.6, after 5.2 so that a copy keeps the scan record; then 5.5, which moves items out of the screens that 5.3 and 5.4 change; the README last, so that it describes the final app.
+
+- [ ] 5.1 App ID app.sliptrail and the icon
+- [ ] 5.2 Scan record (#78)
+- [ ] 5.3 Move or copy an expense, no account pickers (#74)
+- [ ] 5.4 Delete an account with its expenses (#77)
+- [ ] 5.5 Settings page and report options (#75)
+- [ ] 5.6 Brand colours
+- [ ] 5.7 R8 for release builds
+- [ ] 5.8 Draft releases from v1.0.0
+- [ ] 5.9 README with the install steps
+- [ ] Test build v0.5.0 once 5.1, 5.2 and 5.7 are in (the owner decides): the new ID, the icon and the shrunk build, plus the 4.20 and 4.21 checks
+- [ ] G5 passed on the v1.0.0 draft release; it also covers what G4 skipped: the share on a receipt with the list and PDF totals, backup and restore, the Wise receipt of #28, the PDF letter spacing (4.20) and back after Home (4.21)
+- [ ] v1.0.0 published (the owner publishes the draft release)
+
+Not in 1.0: the receipt currency picker for receipts in several currencies (deferred by the owner; the "Later" line under Phase 4), and the language support of #76 (not on the owner's list for 1.0), which the report language of #75 waits for. Deferred earlier and still open: the table header repeated on page 2 of the PDF, and the rate checks for a Sunday receipt and for a receipt before and after 17:00 Berlin time.
