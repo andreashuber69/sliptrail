@@ -15,7 +15,8 @@ internal class Located<T>(val field: Field<T>, val row: Row)
  * in the future, so such a date is a deadline without a label, or a misread year. Of the rest, a
  * date next to a time or a "Datum" label wins, then the latest, since an invoice lists the days of
  * a stay or an order before its own date. A date that may have lost a digit is only a guess, unless
- * another row shows the same date plainly. So is the pick when a better placed date was dropped as
+ * another row shows the same date plainly; if it may have lost it in several ways, as "16.1.26" may be
+ * January or November, each is a date of its own. So is the pick when a better placed date was dropped as
  * future, or when every date is in the future. A year that lost its last digit stands for the
  * latest year that isn't in the future, but counts only if that is within the last twelve months,
  * and is only a guess, too. Of dates placed alike a plain one beats it, since a printed year is
@@ -51,12 +52,13 @@ private fun <T> Located<T>.reasoned(confidence: Confidence, reason: String) =
 
 /**
  * Finds the purchase time: one on the date's row wins, then one labelled "Zeit" or the like, then
- * the earliest. Opening hours and times on total rows, such as Swedish "12:50" prices, don't count.
+ * the earliest. Opening hours and times on total rows, such as Swedish "12:50" prices, don't count. A time
+ * whose last digit ML Kit read as a b or a slash is only a guess.
  */
 internal fun findTime(rows: List<Row>, date: Located<LocalDate>?): Field<LocalTime>? {
     val candidates = rows.filter { it.normalized !in openingHours && it.totalStrength == 0 }.flatMap { row ->
         val score = (if (row == date?.row) 2 else 0) + (if (row.normalized in timeLabel) 1 else 0)
-        row.tokens.times.map { Scored(it.value, row, score) }
+        row.tokens.times.map { Scored(it.value, row, score, it.doubt) }
     }
     return pick(candidates, compareByDescending<Scored<LocalTime>> { it.score }.thenBy { it.value }, "time", "earliest")?.field
 }

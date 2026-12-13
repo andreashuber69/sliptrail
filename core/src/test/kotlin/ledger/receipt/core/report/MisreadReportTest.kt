@@ -54,4 +54,14 @@ class MisreadReportTest {
         assertTrue("````text\n" in report)
         assertTrue(report.trimEnd().endsWith("\n````"))
     }
+
+    @Test
+    fun theMultiShotLogComesAfterTheLinesOnlyWhenThereIsOne() {
+        assertFalse("Multi-shot" in misreadReport(sample, entered, "0.1.0 (7)"))
+
+        val log = listOf("3 shots: scores 3/1 4/0 3/1, differ: total, kept 2", "2 shots: scores 2/2 2/2, differ: none, kept 1")
+        val report = misreadReport(sample, entered, "0.1.0 (7)", log)
+        assertEquals(log.joinToString("\n"), report.substringAfter("Multi-shot scans").substringAfter("```text\n").substringBefore("\n```"))
+        assertEquals(maskLines(sample), OcrLine.parse(report.substringAfter("```text\n").substringBefore("\n```")))
+    }
 }

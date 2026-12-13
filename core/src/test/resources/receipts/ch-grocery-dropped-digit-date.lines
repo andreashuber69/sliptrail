@@ -1,7 +1,7 @@
 # Switzerland, grocery, photo tilted by about 12°: ML Kit read the printed date 07.11.26 as "07.1.26".
-# The day has a leading zero and the month doesn't, so the date is only a guess. From misread
-# report #17, with the VAT number masked.
-date: 2026-01-07 LOW
+# The day has two digits and the month one, so the date is only a guess: November, the latest reading up to
+# the day of the scan, with January as the alternative. From misread report #17, with the VAT number masked.
+date: 2026-11-07 LOW
 time: 17:39 HIGH
 total: 283.35 MEDIUM
 currency: CHF HIGH

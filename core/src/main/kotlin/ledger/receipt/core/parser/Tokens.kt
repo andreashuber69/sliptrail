@@ -6,7 +6,8 @@ import java.time.LocalTime
 
 /**
  * A value read from a row's text, and where in the text it was. A value with a [doubt], the reason why, may
- * have lost a digit to OCR. If the lost digit leaves several readings, [options] lists them, [value] first.
+ * have lost a digit to OCR. A year that lost its last digit lists its readings in [options], [value] first;
+ * other lost digits give a [Found] for each reading.
  */
 internal class Found<T>(val value: T, val range: IntRange, val doubt: String? = null, val options: List<T> = listOf(value))
 
@@ -47,6 +48,12 @@ internal fun tokenize(text: String, timesAsAmounts: Boolean = false): Tokens {
 /** A digit, or a character ML Kit reads in a digit's place: O and o for 0, I, l and | for 1. */
 private const val D = "[0-9OoIl|]"
 
+/** Characters that ML Kit reads for the last digit of a time, as "20:2b" for 20:26 and "19:3/" for 19:37. */
+private const val LOOKALIKES = "b/"
+
+/** The digits that [LOOKALIKES] stand for, in the same order. */
+private const val LOOKALIKE_DIGITS = "67"
+
 private fun fixDigits(s: String) = buildString(s.length) {
     for (c in s) append(
         when (c) {
@@ -69,12 +76,16 @@ private fun plausible(s: String): Boolean {
 private const val SIGN_BEFORE = "EUR|CHF|GBP|PLN|CZK|HUF|RON|SEK|NOK|DKK|ISK|[Kk][Rr]\\.?|S?Fr\\.?"
 private const val SIGN_AFTER = "zł|zl|kr|kč|kc|lei|eur|fr|ft"
 
-// Not part of a longer number such as "23:31:02" or "1.2.3".
+/** What may follow the last amount of a row: a currency sign or a tax class. */
+internal const val ROW_END = "\\s*[\\p{L}€£]{0,3}[.:*-]?\\s*"
+
+// Not part of a longer number such as "23:31:02" or "1.2.3". Cents after a space, as in "8. 40", only end a row,
+// not an address such as "Długa 1, 00-001 Warszawa".
 private val amountRegex = Regex(
     "(?:(?<![\\p{L}\\p{N}|.,'’:])|(?<=(?<!\\p{L})(?:$SIGN_BEFORE)))" +
         "(-\\s?)?" + // 1: leading minus
         "($D{1,3}(?:[.,'’ ]$D{3})+|$D+)" + // 2: whole part, maybe grouped
-        "(?:([.,:])($D{2})|([.,:])(?:--?|–))?" + // 3: decimal mark, 4: cents, 5: "12,-" or "12:-"
+        "(?:([.,:])(?:(?<=[.,]) (?=$D{2}$ROW_END\\z))?($D{2})|([.,:])(?:--?|–))?" + // 3: decimal mark, 4: cents, 5: "12,-" or "12:-"
         "(-)?" + // 6: trailing minus
         "(?![\\p{N}|]|(?!(?:$SIGN_AFTER)(?!\\p{L}))\\p{Ll}|[.,'’:]$D)",
 )
@@ -98,25 +109,40 @@ private fun findAmounts(text: String): List<Amount> = amountRegex.findAll(text).
 private const val NO_NUMBER_BEFORE = "(?<![\\p{L}\\p{N}.,/-])"
 private const val NO_NUMBER_AFTER = "(?![\\p{N}]|[.,]$D)"
 
-private val dayFirst = Regex("$NO_NUMBER_BEFORE($D{1,2})([./-]) ?($D{1,2})\\2 ?($D{4}|2[0Oo][0-9]|$D{2})$NO_NUMBER_AFTER")
+// The second separator may be read as a colon after a dot: "14.11:26" for "14.11.26". Not after a dash or slash, as in "Sa 8-12:00".
+// A bar between date and time may be read as a 1 glued to a four-digit year: "07.12.20261 18:05".
+private val dayFirst = Regex(
+    "$NO_NUMBER_BEFORE($D{1,2})([./-]) ?($D{1,2})(?:\\2|(?<=\\. ?$D{1,2}):) ?($D{4}|2[0Oo][0-9]|$D{2})" +
+        "(?:(?<=2[0Oo]$D{2})1(?= ?$D{1,2}[:h]$D{2}))?$NO_NUMBER_AFTER",
+)
 private val yearFirst = Regex("$NO_NUMBER_BEFORE($D{4})([./-]) ?($D{1,2})\\2 ?($D{1,2})\\.?$NO_NUMBER_AFTER")
 private val monthName = Regex("$NO_NUMBER_BEFORE($D{1,2})\\.? ?(\\p{L}{3,9})\\.?[ ,-]? ?($D{4}|$D{2})(?![\\p{N}])")
 
-private const val LEADING_ZERO = "a digit may be missing: the date's day has a leading zero, its month doesn't"
+// "December 09, 2026", as English receipts and confirmations write it; the year has four digits, since "Dec 12 26" is not a date.
+private val monthFirst = Regex("$NO_NUMBER_BEFORE(\\p{L}{3,9})\\.? ?($D{1,2})(?:st|nd|rd|th)?,? ?($D{4})(?![\\p{N}])")
+
+private const val LOST_ONE = "the month may be 11: a digit may be missing"
 internal const val CUT_OFF = "the year may be cut off"
+private const val LOOKALIKE_DIGIT = "the last digit of the time may be misread"
 
 private fun findDates(text: String): List<Found<LocalDate>> {
-    fun Regex.dates(day: Int, month: Int, year: Int, monthOf: (String) -> Int? = ::number) = findAll(text).mapNotNull {
+    fun Regex.dates(day: Int, month: Int, year: Int, monthOf: (String) -> Int? = ::number) = findAll(text).flatMap {
         val (d, m, y) = listOf(day, month, year).map { group -> it.groupValues[group] }
         val monthNumber = monthOf(m)
-        if (!plausible(d + y) || monthNumber == null) return@mapNotNull null
-        if (y.length == 3) return@mapNotNull cutOffYear(number(d), monthNumber, number(y), it.range)
-        // "07.1.26" is probably "07.11.26": no format writes the day with a leading zero but the month without.
-        val doubt = LEADING_ZERO.takeIf { d.length == 2 && number(d) < 10 && m.length == 1 }
-        date(number(d), monthNumber, number(y))?.let { date -> Found(date, it.range, doubt) }
+        if (!plausible(d + y) || monthNumber == null) return@flatMap emptyList()
+        if (y.length == 3) return@flatMap listOfNotNull(cutOffYear(number(d), monthNumber, number(y), it.range))
+        // "16.1.26" is probably "16.11.26", with a 1 lost: most tills pad the month, so next to a two-digit day it more likely lost a 1.
+        val months = if (d.length == 2 && m.length == 1 && monthNumber == 1) listOf(1, 11) else listOf(monthNumber)
+        val dates = months.mapNotNull { month -> date(number(d), month, number(y)) }
+        dates.map { date -> Found(date, it.range, LOST_ONE.takeIf { dates.size > 1 }) }
     }
 
-    return (dayFirst.dates(1, 3, 4) + yearFirst.dates(4, 3, 1) + monthName.dates(1, 2, 3, ::monthOf)).toList()
+    return listOf(
+        dayFirst.dates(1, 3, 4),
+        yearFirst.dates(4, 3, 1),
+        monthName.dates(1, 2, 3, ::monthOf),
+        monthFirst.dates(2, 1, 3) { englishMonths[normalize(it)] },
+    ).flatMap { it.toList() }
 }
 
 /**
@@ -133,6 +159,11 @@ private fun date(day: Int, month: Int, year: Int): LocalDate? {
     if (fullYear !in 2000..2099) return null
     return runCatching { LocalDate.of(fullYear, month, day) }.getOrNull()
 }
+
+// Only real month names before the day: "Marktweg 12, 2000 Neuchâtel" is an address.
+private val englishMonths = listOf(
+    "january", "february", "march", "april", "may", "june", "july", "august", "september", "october", "november", "december",
+).flatMapIndexed { i, name -> listOf(name to i + 1, name.take(3) to i + 1) }.toMap() + ("sept" to 9)
 
 private fun monthOf(name: String): Int? {
     val n = normalize(name)
@@ -162,7 +193,7 @@ private val months = mapOf(
 // Not part of an opening-hours range such as "8:00-20:00".
 private val timeRegex = Regex(
     "(?<![\\p{L}\\p{N}.,:])(?<![0-9][:h.][0-9]{2} ?[-–] ?)" +
-        "($D{1,2})[:h]($D{2})(?::($D{2}))?(?: ?([AaPp])\\.?[Mm]\\.?(?!\\p{L}))?" +
+        "($D{1,2})[:h]($D{2}|$D[$LOOKALIKES](?!\\p{L}))(?::($D{2}))?(?: ?([AaPp])\\.?[Mm]\\.?(?!\\p{L}))?" +
         "(?![\\p{N}]| ?[-–] ?$D{1,2}[:h.]$D{2})",
 )
 
@@ -170,7 +201,10 @@ private val timeRegex = Regex(
 private val dotTime = Regex("^,? +($D{1,2})\\.($D{2})(?:\\.($D{2}))?$NO_NUMBER_AFTER")
 
 private fun findTimes(text: String) = timeRegex.findAll(text).mapNotNull { m ->
-    time(m, m.groupValues[1], m.groupValues[2], m.groupValues[3], m.groupValues[4])?.let { Found(it, m.range) }
+    val lookalike = LOOKALIKES.indexOf(m.groupValues[2].last())
+    val minute = if (lookalike < 0) m.groupValues[2] else m.groupValues[2].dropLast(1) + LOOKALIKE_DIGITS[lookalike]
+    val doubt = LOOKALIKE_DIGIT.takeIf { lookalike >= 0 }
+    time(m, m.groupValues[1], minute, m.groupValues[3], m.groupValues[4])?.let { Found(it, m.range, doubt) }
 }.toList()
 
 private fun dotTimeAfter(text: String, start: Int): Found<LocalTime>? {

@@ -36,9 +36,10 @@ import ledger.receipt.data.Account
 import ledger.receipt.data.AccountRepository
 import ledger.receipt.ocr.isOcrHelperInstalled
 import ledger.receipt.ocr.ocrHelperUninstallIntent
+import ledger.receipt.scan.MultiShot
 
 @Composable
-fun AccountsScreen(repository: AccountRepository, onOpen: (Long) -> Unit, onBackup: () -> Unit, onSelfTest: () -> Unit) {
+fun AccountsScreen(repository: AccountRepository, multiShot: MultiShot, onOpen: (Long) -> Unit, onBackup: () -> Unit, onSelfTest: () -> Unit) {
     val accounts by repository.accounts.collectAsState(null)
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
@@ -47,6 +48,7 @@ fun AccountsScreen(repository: AccountRepository, onOpen: (Long) -> Unit, onBack
     // Looked up whenever the menu opens, because the helper can be uninstalled in Android's settings too.
     var helperInstalled by remember { mutableStateOf(false) }
     var removingHelper by rememberSaveable { mutableStateOf(false) }
+    var settingShots by rememberSaveable { mutableStateOf(false) }
     var creating by rememberSaveable { mutableStateOf(false) }
     var renaming by rememberSaveable { mutableStateOf<Long?>(null) }
     var deleting by rememberSaveable { mutableStateOf<Long?>(null) }
@@ -59,8 +61,9 @@ fun AccountsScreen(repository: AccountRepository, onOpen: (Long) -> Unit, onBack
                 actions = {
                     TextButton(onClick = onBackup) { Text("Backup") }
                     Box {
-                        TextButton(onClick = { helperInstalled = isOcrHelperInstalled(context); menu = true }) { Text("⋮") }
+                        OverflowButton("More options") { helperInstalled = isOcrHelperInstalled(context); menu = true }
                         DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+                            DropdownMenuItem(text = { Text("Photos per scan") }, onClick = { menu = false; settingShots = true })
                             DropdownMenuItem(text = { Text("OCR self-test") }, onClick = { menu = false; onSelfTest() })
                             if (helperInstalled) {
                                 DropdownMenuItem(text = { Text("Remove OCR helper") }, onClick = { menu = false; removingHelper = true })
@@ -91,6 +94,7 @@ fun AccountsScreen(repository: AccountRepository, onOpen: (Long) -> Unit, onBack
         }
     }
 
+    if (settingShots) MultiShotDialog(multiShot, onDismiss = { settingShots = false })
     if (removingHelper) {
         AlertDialog(
             onDismissRequest = { removingHelper = false },
@@ -98,7 +102,7 @@ fun AccountsScreen(repository: AccountRepository, onOpen: (Long) -> Unit, onBack
             text = {
                 Text(
                     "The OCR helper app reads the text on your receipts. Without it, scanning stops working until you " +
-                        "install it again. Your saved expenses and photos are not affected. Uninstalling Receipt Ledger " +
+                        "install it again. Your saved expenses and photos are not affected. Uninstalling SlipTrail " +
                         "leaves the helper behind, so remove it here first. Android asks you to confirm.",
                 )
             },
@@ -146,7 +150,7 @@ private fun AccountRow(account: Account, onOpen: () -> Unit, onRename: () -> Uni
         supportingContent = { Text(account.currency) },
         trailingContent = {
             Box {
-                TextButton(onClick = { menu = true }) { Text("⋮") }
+                OverflowButton("Options for ${account.name}") { menu = true }
                 DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
                     DropdownMenuItem(text = { Text("Rename") }, onClick = { menu = false; onRename() })
                     DropdownMenuItem(text = { Text("Delete") }, onClick = { menu = false; onDelete() })

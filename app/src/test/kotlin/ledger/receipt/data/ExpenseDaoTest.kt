@@ -5,6 +5,7 @@ import java.time.LocalDate
 import java.time.LocalTime
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
+import ledger.receipt.core.Share
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -18,7 +19,9 @@ class ExpenseDaoTest {
 
     private suspend fun save(expense: Expense) = expense.copy(id = dao.insert(expense))
 
-    private fun Expense.edit() = ExpenseEdit(id, accountId, date, time, amountMinor, currency, comment)
+    private fun third(parts: Int) = Share.of(parts, 3)!!
+
+    private fun Expense.edit() = ExpenseEdit(id, accountId, date, time, amountMinor, currency, share, comment)
 
     @Test
     fun storesEveryField() = runTest {
@@ -39,6 +42,28 @@ class ExpenseDaoTest {
 
         assertEquals(full.copy(id = 1), save(full).also { assertEquals(it, dao.get(it.id)) })
         assertEquals(minimal.copy(id = 2), save(minimal).also { assertEquals(it, dao.get(it.id)) })
+    }
+
+    @Test
+    fun storesTheShareAsNumeratorAndDenominator() = runTest {
+        val saved = save(expense(db.newAccount()).copy(share = third(2)))
+
+        assertEquals(third(2), dao.get(saved.id)!!.share)
+        assertEquals(Share.ALL, save(expense(db.newAccount("Other"))).let { dao.get(it.id)!!.share })
+        assertEquals("2/3", Converters().toText(saved.share))
+        assertFailsWith<IllegalArgumentException> { Converters().toShare("4/3") }
+        assertFailsWith<IllegalArgumentException> { Converters().toShare("0.33") }
+    }
+
+    @Test
+    fun anEditChangesTheShareAndKeepsTheRate() = runTest {
+        val saved = save(expense(db.newAccount(), currency = "CHF").copy(rate = rate))
+
+        dao.update(saved.edit().copy(share = third(1)))
+
+        assertEquals(saved.copy(share = third(1)), dao.get(saved.id))
+        dao.update(saved.edit().copy(share = Share.ALL))
+        assertEquals(saved, dao.get(saved.id))
     }
 
     @Test

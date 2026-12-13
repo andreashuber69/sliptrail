@@ -132,6 +132,21 @@ class LedgerBackupTest {
     }
 
     @Test
+    fun aBackupOfAnOlderFormatIsRefusedEvenWithTheCurrentSchema() = runTest {
+        val target = Phone("target").apply { db.addSampleData() }
+        val before = target.db.content()
+        val source = Phone("source").apply { photo("photos/a.jpg", "photo a") }
+        val database = folder.newFile("other.db").apply { writeText("rows") }
+        val older = BackupManifest(1, target.db.schemaVersion(), "0.3.0", Instant.now())
+        val bytes = ByteArrayOutputStream().also { writeBackup(it, older, database, listOf("photos/a.jpg"), source.files) }.toByteArray()
+
+        val problem = runCatching { target.restore(bytes) }.exceptionOrNull()
+        assertTrue("$problem", problem is BackupException && "older" in problem.message.orEmpty())
+        assertEquals(before, target.db.content())
+        assertEquals(emptyList<String>(), target.photoFiles())
+    }
+
+    @Test
     fun aDamagedDatabaseInTheBackupChangesNothingAndLeavesNoPhotos() = runTest {
         val target = Phone("target").apply { db.addSampleData(photoPath = "photos/old.jpg"); photo("photos/old.jpg", "old") }
         val before = target.db.content()

@@ -67,7 +67,7 @@ data class PhotoSize(val width: Int, val height: Int) {
 private const val LEFT = 40f
 private const val TOP = 48f
 private const val LINE = 11.5f
-private const val MAX_NOTE_LINES = 8
+private const val MAX_NOTE_LINES = 6
 
 private const val DATE_X = LEFT + 24f
 private const val NOTE_X = DATE_X + 94f
@@ -76,14 +76,20 @@ private const val CONVERTED_WIDTH = 84f
 private const val GUTTER = 16f
 private const val PHOTO_TOP = TOP + 16f
 
-/** Where things go on a page of [width] by [height] points. */
-private class Grid(width: Float, height: Float) {
+/** The comment under a photo is set small, and cut short with an ellipsis after this many lines. */
+private const val MAX_PHOTO_COMMENT_LINES = 3
+private const val COMMENT_GAP = 4f
+private const val COMMENT_LINE = LINE - 1f
+
+/** Where things go on a page of [width] by [height] points; a [shareColumn] moves the amount to the left to make room. */
+private class Grid(width: Float, height: Float, shareColumn: Boolean) {
     val right = width - 40f
     val bottom = height - 52f
     val footer = height - 28f
 
     // The columns right of the note keep their distance from the right margin, so a wider page gives the note more room.
-    val amountRight = right - 163f
+    val shareRight = right - 150f
+    val amountRight = right - if (shareColumn) 185f else 163f
     val noteRight = amountRight - 86f
     val rateRight = right - 91f
     val rateDigitsRight = rateRight - 7f
@@ -91,11 +97,14 @@ private class Grid(width: Float, height: Float) {
     val fullWidth = right - LEFT
     val cellWidth = (fullWidth - GUTTER) / 2
 
-    /** The width of a photo of [aspect] in a cell of [cellWidth], which the cell's height may limit. */
-    fun fitWidth(cellWidth: Float, aspect: Float) = min(cellWidth, (bottom - PHOTO_TOP) * aspect)
+    /** The height of [lines] lines of comment below a photo, with the gap above them. */
+    fun commentHeight(lines: Int) = if (lines == 0) 0f else COMMENT_GAP + lines * COMMENT_LINE
 
-    /** The points that one pixel of a photo of [size] covers if it is as large as fits a cell [cellWidth] wide. */
-    fun pointsPerPixel(size: PhotoSize, cellWidth: Float) = fitWidth(cellWidth, size.aspect) / size.width
+    /** The width of a photo of [aspect] in a cell of [cellWidth], which the cell's height, less the [comment] below the photo, may limit. */
+    fun fitWidth(cellWidth: Float, aspect: Float, comment: Float) = min(cellWidth, (bottom - PHOTO_TOP - comment) * aspect)
+
+    /** The points that one pixel of a photo of [size] covers if it is as large as fits a cell [cellWidth] wide with a [comment] below. */
+    fun pointsPerPixel(size: PhotoSize, cellWidth: Float, comment: Float) = fitWidth(cellWidth, size.aspect, comment) / size.width
 }
 
 private val TIME = DateTimeFormatter.ofPattern("HH:mm")
@@ -103,7 +112,9 @@ private val TIME = DateTimeFormatter.ofPattern("HH:mm")
 /**
  * Lays [report] out on pages of [paper]: a table with a repeated header row, the total, and, if [photoSize] is given, two
  * receipt photos to a page after it, in the report's order. A photo whose text would be too small to read at that size
- * gets a page of its own, if the page makes it larger. [photoSize] returns a photo's size, or null if it can't be read.
+ * gets a page of its own, if the page makes it larger. The expense's comment goes below its photo, which is scaled
+ * down if there is no room left for it; the table then shows one line of it. [photoSize] returns a photo's size, or
+ * null if it can't be read.
  */
 fun layoutReport(
     report: ExpenseReport,
@@ -113,7 +124,9 @@ fun layoutReport(
     measurer: TextMeasurer,
     photoSize: ((String) -> PhotoSize?)?,
 ): List<ReportPage> {
-    val grid = Grid(paper.width, paper.height)
+    // The share column only appears if some receipt is split, so that an ordinary report looks as before.
+    val shareColumn = report.rows.any { !it.expense.share.isAll }
+    val grid = Grid(paper.width, paper.height, shareColumn)
     val pager = Pager(measurer, grid)
     val currency = report.currency
 
@@ -123,6 +136,7 @@ fun layoutReport(
         pager.text("Date", DATE_X, base, TextStyle.Bold)
         pager.text("Note", NOTE_X, base, TextStyle.Bold)
         pager.text("Amount", grid.amountRight, base, TextStyle.Bold, rightAligned = true)
+        if (shareColumn) pager.text("Share", grid.shareRight, base, TextStyle.Bold, rightAligned = true)
         pager.text("Rate", grid.rateDigitsRight, base, TextStyle.Bold, rightAligned = true)
         pager.text("In $currency", grid.right, base, TextStyle.Bold, rightAligned = true)
         pager.y += LINE + 5f
@@ -145,7 +159,13 @@ fun layoutReport(
     }
     for (row in report.rows) {
         val expense = row.expense
-        val note = pager.wrap(expense.comment, grid.noteRight - NOTE_X, TextStyle.Body, MAX_NOTE_LINES)
+        // The table is the overview: a comment whose photo is in the report is cut to one line here and has its lines there.
+        val onPhotoPage = photoSize != null && expense.photoPath != null
+        val note = if (onPhotoPage) {
+            pager.wrap(expense.comment.oneLine(), grid.noteRight - NOTE_X, TextStyle.Body, 1)
+        } else {
+            pager.wrap(expense.comment, grid.noteRight - NOTE_X, TextStyle.Body, MAX_NOTE_LINES)
+        }
         val height = max(note.size, 1) * LINE + 5f
         if (pager.ensure(height)) tableHeader()
         val base = pager.y + 10f
@@ -154,6 +174,7 @@ fun layoutReport(
         note.forEachIndexed { i, line -> pager.text(line, NOTE_X, base + i * LINE, TextStyle.Body) }
         val amount = formatMoney(expense.amountMinor, expense.currency, locale)
         pager.text(pager.fit(amount, grid.amountRight - grid.noteRight - 6f, TextStyle.Body), grid.amountRight, base, TextStyle.Body, rightAligned = true)
+        if (!expense.share.isAll) pager.text(expense.share.toString(), grid.shareRight, base, TextStyle.Body, rightAligned = true)
         if (expense.rate != null && expense.currency != currency) {
             pager.text(rateText(expense.rate, locale), grid.rateDigitsRight, base, TextStyle.Body, rightAligned = true)
             if (expense.rateTyped) pager.text("*", grid.rateRight - 5f, base, TextStyle.Body)
@@ -173,6 +194,7 @@ fun layoutReport(
         if (report.pendingCount > 0) {
             add("${expenses(report.pendingCount)} without an exchange rate yet ${if (report.pendingCount == 1) "is" else "are"} not in the total.")
         }
+        if (shareColumn) add("Amount is the whole receipt; only its share counts in the total.")
         if (report.rows.any { it.expense.rateTyped && it.expense.currency != currency }) add("* Rate entered by hand.")
         if (report.rows.any { !it.expense.rateTyped && it.expense.rate != null && it.expense.currency != currency }) {
             add("Other rates: ECB reference rate of the receipt date, or of the last day before it that has one.")
@@ -190,7 +212,11 @@ fun layoutReport(
     }
 
     if (photoSize != null) {
-        val photos = report.rows.filter { it.expense.photoPath != null }.map { Photo(it, photoSize(it.expense.photoPath!!), grid) }
+        val photos = report.rows.filter { it.expense.photoPath != null }.map { row ->
+            val comment = row.expense.comment.oneLine()
+            fun wrapped(width: Float) = pager.wrap(comment, width, TextStyle.Small, MAX_PHOTO_COMMENT_LINES)
+            Photo(row, photoSize(row.expense.photoPath!!), wrapped(grid.cellWidth), wrapped(grid.fullWidth), grid)
+        }
         for (page in photoPages(photos)) {
             pager.newPage()
             page.forEachIndexed { i, photo ->
@@ -208,11 +234,20 @@ fun layoutReport(
     }
 }
 
-/** A receipt photo, with its [size] if it can be read, and whether it gets a page of its own. */
-private class Photo(val row: ReportRow, read: PhotoSize?, grid: Grid) {
+/**
+ * A receipt photo, with its [size] if it can be read, and whether it gets a page of its own. [halfComment] and
+ * [fullComment] are the lines of its comment as they wrap in half of a page and on a whole one.
+ */
+private class Photo(val row: ReportRow, read: PhotoSize?, halfComment: List<String>, fullComment: List<String>, grid: Grid) {
     val size = read?.takeIf { it.width > 0 && it.height > 0 }
-    val fullPage = size != null &&
-        needsFullPage(row.expense.ocrText, grid.pointsPerPixel(size, grid.cellWidth), grid.pointsPerPixel(size, grid.fullWidth))
+    val fullPage = size != null && needsFullPage(
+        row.expense.ocrText,
+        grid.pointsPerPixel(size, grid.cellWidth, grid.commentHeight(halfComment.size)),
+        grid.pointsPerPixel(size, grid.fullWidth, grid.commentHeight(fullComment.size)),
+    )
+
+    /** The comment lines for where the photo ends up. */
+    val comment = if (fullPage) fullComment else halfComment
 }
 
 /** The photos in order, two to a page, but alone on a page if either is a full page. */
@@ -228,16 +263,24 @@ private fun photoPages(photos: List<Photo>): List<List<Photo>> {
 private fun photoCell(grid: Grid, pager: Pager, photo: Photo, left: Float, cellWidth: Float, locale: Locale) {
     val expense = photo.row.expense
     val caption = "#${photo.row.number} · ${expense.date} · ${formatMoney(expense.amountMinor, expense.currency, locale)}" +
-        expense.comment.takeIf { it.isNotBlank() }?.let { " · ${it.replace('\n', ' ')}" }.orEmpty()
+        (if (expense.share.isAll) "" else " · share ${expense.share}")
     pager.text(pager.fit(caption, cellWidth, TextStyle.Small), left, TOP + 8f, TextStyle.Small)
     val size = photo.size
+    val bottom: Float
     if (size == null) {
         pager.text("Photo unavailable", left, PHOTO_TOP + 10f, TextStyle.Italic)
+        bottom = PHOTO_TOP + 12f
     } else {
-        val width = grid.fitWidth(cellWidth, size.aspect)
-        pager.draw(DrawPhoto(expense.photoPath!!, left, PHOTO_TOP, width, width / size.aspect, photo.fullPage))
+        val width = grid.fitWidth(cellWidth, size.aspect, grid.commentHeight(photo.comment.size))
+        val height = width / size.aspect
+        pager.draw(DrawPhoto(expense.photoPath!!, left, PHOTO_TOP, width, height, photo.fullPage))
+        bottom = PHOTO_TOP + height
     }
+    photo.comment.forEachIndexed { i, line -> pager.text(line, left, bottom + COMMENT_GAP + 8f + i * COMMENT_LINE, TextStyle.Small) }
 }
+
+/** The text with its line breaks turned into spaces, so that it fills the lines it is given. */
+private fun String.oneLine() = lines().joinToString(" ")
 
 private fun dateAndTime(expense: ReportExpense) = expense.date.toString() + expense.time?.let { " ${TIME.format(it)}" }.orEmpty()
 

@@ -1,0 +1,23 @@
+# Switzerland, a photo of a bank app's payment screen (issue #65): ML Kit read the date's bar as a 1 glued to the
+# year, "07.12.20261 18:05". The date and the time beside it are read all the same, not the phone's clock in the
+# status bar. The only amount is negative, which the parser leaves to discount rows, so there is no total or currency.
+# Account number and street number masked.
+today: 2026-12-11
+date: 2026-12-07 HIGH
+time: 18:05 MEDIUM
+total: -
+currency: -
+---
+248 208 577 298 1.2196876|12:13 D
+340 945 1084 1037 0.5312055|Xxxxxx Xxxxxxxxxx
+257 1087 990 1180 0.714965|07.12.20261 18:05
+126 1781 790 1870 0.0|Xxxxxxxxxxxxxxx
+796 561 1614 657 0.0|Xxxxxxxxxxxxxxxxxx
+127 2002 359 2070 0.54784584|Xxxxx
+119 2103 851 2190 0.50818735|Xxxxxxxxxxx Xxxxx
+169 2224 1232 2296 0.0|XXXX XXXX **** ** *****
+125 2481 475 2563 1.1642601|Xxxxxxxx
+215 2755 1669 2847 0.63996685|*** Xxxxxxxxxxxxxxxxxxx xxxxxxxx
+987 3151 1652 3239 0.0|Betrag xxxxxxxxx
+1747 234 1968 310 0.9064492|5Xxx
+1674 1322 2140 1444 0.0|-33.80

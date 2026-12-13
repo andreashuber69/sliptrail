@@ -4,6 +4,7 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.SaveableStateHolder
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
@@ -42,7 +43,7 @@ fun LedgerApp(app: LedgerApplication) {
         val top = stack.last()
         // The scan's file is no longer needed: either the expense has its own copy, or the user gave up.
         if (top is Route.Review) app.scanner.discard(top.scanId)
-        states.removeState(top)
+        states.discard(top)
         stack = stack.dropLast(1)
     }
     BackHandler(enabled = stack.size > 1, onBack = back)
@@ -52,6 +53,7 @@ fun LedgerApp(app: LedgerApplication) {
         when (route) {
             is Route.Accounts -> AccountsScreen(
                 app.accounts,
+                app.multiShot,
                 onOpen = { open(Route.Expenses(it)) },
                 onBackup = { open(Route.Backup) },
                 onSelfTest = { open(Route.SelfTest) },
@@ -74,4 +76,14 @@ fun LedgerApp(app: LedgerApplication) {
             is Route.SelfTest -> SelfTestScreen()
         }
     }
+}
+
+/**
+ * Forgets what the screen for [key] has kept, so that it starts over the next time it is opened. While the screen is
+ * shown, [SaveableStateHolder.removeState] only stops its state from being saved when it goes. A copy that the activity
+ * saved on the way, for instance when the app was stopped, stays, and the next call is the one that removes it.
+ */
+internal fun SaveableStateHolder.discard(key: Any) {
+    removeState(key)
+    removeState(key)
 }

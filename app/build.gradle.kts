@@ -42,6 +42,11 @@ android {
     buildFeatures {
         compose = true
     }
+
+    testOptions {
+        // The Compose runtime that a test runs logs through android.util.Log.
+        unitTests.isReturnDefaultValues = true
+    }
 }
 
 // Schema files are committed, so that later migrations can be tested against every released version.
@@ -57,6 +62,7 @@ dependencies {
     implementation(libs.androidx.camera.camera2)
     implementation(libs.androidx.camera.compose)
     implementation(libs.androidx.camera.lifecycle)
+    implementation(libs.androidx.compose.material.icons.core)
     implementation(libs.androidx.compose.material3)
     implementation(libs.androidx.room.runtime)
     ksp(libs.androidx.room.compiler)

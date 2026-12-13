@@ -69,6 +69,13 @@ class TextSizeTest {
     }
 
     @Test
+    fun keepsAWideTillSlipWhoseTextIsEightAndAHalfPoints() {
+        // 1468 pixels wide with 40 pixel text: 249.5 / 1468 points per pixel, 8.5 points of font size; a page enlarges it 2.1 times
+        val slip = text(lines(40, 30, 40))
+        assertFalse(needsFullPage(slip, halfScale = 249.5f / 1468, fullScale = 515f / 1468))
+    }
+
+    @Test
     fun keepsATillSlipWithAFewLinesOfFinePrint() {
         val slip = text(lines(40, 30, 40), lines(3, 25, 20))
         assertFalse(needsFullPage(slip, halfScale = 249.5f / 1200, fullScale = 515f / 1200))

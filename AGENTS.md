@@ -1,6 +1,6 @@
 # AGENTS.md
 
-receipt-ledger is a personal Android app that scans paper receipts, reads date, time, total and currency on the phone, and exports expenses as PDF. The plan is `docs/PLAN.md`, which also holds the status checklist and is the source of truth. Read it and this file before any work.
+SlipTrail (the receipt-ledger repository) is a personal Android app that scans paper receipts, reads date, time, total and currency on the phone, and exports expenses as PDF. The plan is `docs/PLAN.md`, which also holds the status checklist and is the source of truth. Read it and this file before any work.
 
 ## Layout
 

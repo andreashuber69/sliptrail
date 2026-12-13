@@ -84,7 +84,7 @@ fun BackupScreen(backup: LedgerBackup, onBack: () -> Unit) {
             Column {
                 TopAppBar(
                     title = { Text("Backup") },
-                    navigationIcon = { TextButton(onClick = onBack, enabled = !busy) { Text("Back") } },
+                    navigationIcon = { BackButton(onBack, enabled = !busy) },
                 )
                 if (busy) LinearProgressIndicator(Modifier.fillMaxWidth())
             }
@@ -100,7 +100,7 @@ fun BackupScreen(backup: LedgerBackup, onBack: () -> Unit) {
                     "It holds your receipts as they are, so keep it somewhere safe.",
             )
             Button(
-                onClick = { create.launch("receipt-ledger-${LocalDate.now()}.zip") },
+                onClick = { create.launch("sliptrail-${LocalDate.now()}.zip") },
                 enabled = !busy,
                 modifier = Modifier.fillMaxWidth(),
             ) { Text("Create backup") }

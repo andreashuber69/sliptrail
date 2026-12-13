@@ -7,6 +7,7 @@ import androidx.room3.PrimaryKey
 import java.math.BigDecimal
 import java.time.LocalDate
 import java.time.LocalTime
+import ledger.receipt.core.Share
 
 @Entity(
     foreignKeys = [
@@ -29,6 +30,8 @@ data class Expense(
     val amountMinor: Long,
     /** ISO 4217 code of the receipt's currency. */
     val currency: String,
+    /** The part of the receipt that counts in reports and totals; [amountMinor] stays the whole receipt. */
+    val share: Share = Share.ALL,
     /**
      * Units of the account's currency per unit of [currency]. Null while the rate is pending, and when
      * [currency] is the account's currency.

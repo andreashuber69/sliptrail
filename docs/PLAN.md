@@ -24,7 +24,7 @@ The app:
 | Reports | One account per report, receipt photos appended, switchable per export |
 | Stack | Kotlin, Jetpack Compose, Room, WorkManager, Android's built-in PDF renderer |
 | Repository | `andreashuber69/receipt-ledger`, private; Claude works as `andreashuber69-agents` with write access, and only you merge into `main` |
-| App identity | Application ID `ledger.receipt`; display name still open |
+| App identity | Application ID `ledger.receipt`; display name SlipTrail (helper: SlipTrail OCR), chosen by the owner on 2026-12-12 |
 
 ## What you provide, and when
 
@@ -41,7 +41,7 @@ Your part is about 30 minutes of setup, one pasted prompt per phase, and 2–4 h
 - [x] Create the repo and give Claude access.
 
   Done: `andreashuber69/receipt-ledger` (private), `andreashuber69-agents` as collaborator with write access, the Claude GitHub app installed from `andreashuber69` on this repo only, and Claude connected to GitHub as the agent account.
-- [ ] Choose the display name; the application ID `ledger.receipt` is set.
+- [x] Choose the display name (SlipTrail, 2026-12-12); the application ID `ledger.receipt` is set.
 
   The ID is fixed from the first real install. The display name can change any time without a reinstall.
 - [ ] During Phase 0, create the signing key and add it as four repo secrets; the coordinator posts the exact commands.
@@ -64,6 +64,7 @@ Your part is about 30 minutes of setup, one pasted prompt per phase, and 2–4 h
 | G1, end of Phase 1 | Create your accounts, scan 15–20 real receipts in several currencies, file misreads with the in-app export | 45–60 min |
 | G2, end of Phase 2 | Export monthly, yearly and custom-period PDFs with and without photos; test backup and restore | 30 min |
 | G3, each hardening round (2–4) | Install the new release, rescan problem receipts, file new issues or close fixed ones | 15–30 min |
+| G4, end of Phase 4 | Before installing, clear the app's storage (App info → Storage → Clear storage), because the new database drops the old expenses but keeps their photos. Install the release, give receipts a share and check the list and the PDF totals, back up and restore, rescan the Wise receipt of issue #28 | 20–30 min |
 | Done | Merge the final PR; the coordinator tags v1.0 | 5 min |
 
 Keep GrapheneOS's Network permission on for the main app, which needs it for exchange rates. The OCR process can't use the network either way.
@@ -167,6 +168,9 @@ Only G0 can change the plan's shape: if ML Kit won't run isolated, package 0.3 a
 | 3.3 | Paper format A4 or Letter on the report screen, Letter by default where CLDR lists it as the usual paper (US, CA, MX, PH, CL, CO, VE, GT, CR, PA, SV, NI, BZ, PR) (low priority) | Sonnet, Extra | A Letter report lays out on Letter pages; A4 reports are unchanged |
 | 3.4 | Remove OCR helper: a menu entry on the accounts screen opens Android's uninstall prompt for the helper app (permission `REQUEST_DELETE_PACKAGES`, approved by the owner), shown only while the helper is installed, with a dialog that says scanning stops without it | Sonnet, Extra | With the helper installed the entry opens the prompt and disappears once the helper is gone |
 | 3.x | Hardening round: triage new issues, fix, release | Sonnet, Extra | A round ends with no new misreads from you |
+| 4.1 | Receipt share: each expense has a share of its receipt, 1/1 by default, presets 1/2, 1/3, 2/3, 1/4, 3/4 and a custom fraction (numerator and denominator, not a float); the PDF report counts only the share in the totals, shows the full receipt total next to it and still includes the photo; the database schema changes without a migration (the owner agreed that old data is dropped) and the backup format carries the share and refuses older backups | Sonnet, Extra; Opus reviews the schema and backup | A share of 1/3 on a receipt shows in the list and the report total counts a third of it; a backup round trip keeps the share |
+| 4.2 | Parser fixes from G3 and later misreads, starting with issue #28 (Wise transfer confirmation: the largest amount rule did not apply, and the receipt currency should be pickable from the currencies found) | Sonnet, Extra; Opus reviews the parser diff | Every issue has a passing fixture |
+| 4.3 | Fixes from the November report check: a decimal read with a space ("8. 40") and EFT-POS as a card word (#52), a time whose last digit OCR read as a letter or slash (#55, #56), and the full-page PDF rule firing on ordinary till slips, threshold from 9 pt to 6.5 pt (#53); #54 (a leading 1 lost by OCR in the date and time) is checked for what the text can still tell | Sonnet, Extra; Opus reviews the parser diff | Every issue with a fixture passes and all earlier fixtures read as before; a November report has one page per two slips again, and the A4 bills still get their own page |
 
 - G0 passes: the app stays one APK. ML Kit fails in the isolated process: package 0.3, then G0 again.
 - Gate results arrive as PR comments and issues; each phase's coordinator reads them before anything else.
@@ -297,5 +301,29 @@ The repo copy of this plan is the source of truth from Phase 0 on. The coordinat
 - [x] 3.3 Paper format A4 or Letter
 - [x] 3.4 Remove the OCR helper from the app
 - [ ] Hardening rounds (2 to 4) until a round ends with no new misreads
-- [ ] G3 passed
+- [x] G3 passed (v0.3.0, 2026-12-10, steps 1 to 4); deferred by the owner, not failed: step 5, the optional checks left over from G2
 - [ ] v1.0 tagged
+
+### Phase 4 (started 2026-12-10)
+
+- [x] 4.1 Receipt share
+- [x] 4.2 Parser fixes from G3 and later misreads (issue #28 fixed in PR #50; further misreads get their own fixtures)
+- [x] 4.3 Fixes from the November report check (issues #52, #53, #55, #56 fixed in PR #57; #54 is an OCR loss the parser cannot see)
+- [x] 4.4 Larger ⋮ menu buttons (owner's screenshot, 2026-12-11): both overflow buttons on Accounts are 48 dp icon buttons with a 24 dp icon
+- [x] 4.5 Date misreads from the v0.4.1 rescan: a month of 1 next to a two-digit day reads as January or November, the latest up to today, with the other as a date chip (#60); a colon for the second dot of a date (#61); #62 is an OCR loss ("11:39:39" read as "11:99:99")
+- [x] 4.6 A cash total without a total row is confirmed by an equal subtotal row, which removes "Amount: not sure" on Osteria slips
+- [x] 4.7 Date misread from the v0.4.2 rescan: a 1 glued to a four-digit year, as OCR read the bar between date and time, no longer hides the date, so the time beside it wins over the phone's clock (#65); #64 (19:42 read as 19:12) and #66 ("12:0" for 12:10) are OCR losses the parser cannot see
+- [x] 4.8 The misread report masks IBANs (country code, check digits and groups, OCR look-alikes and spacing allowed) as it masks long digit runs, so a pasted issue shows no account number (#65)
+- [x] 4.9 Multi-shot scan, an experiment (owner, 2026-12-11): "Scan a receipt" takes several photos back to back, 3 by default (changed to 2 in 4.11), set under "Photos per scan" in the Accounts ⋮ menu (1 is the single photo as before); each photo is read, and the one with the most HIGH fields, then the fewest missing ones, is kept; the misread report lists how the photos of the last scans differed, so that a test can show whether this helps; the v0.4.3 test showed that it does (the kept photo beat the first one in 8 of 33 scans), so it stays
+- [x] 4.10 The share chips on the expense screen wrap onto a second line, so the Custom chip is no longer cut off at the screen edge (#69)
+- [x] 4.11 Multi-shot settings for 1.0 (owner, 2026-12-12): the interval setting is gone, as a capture takes about 0.6 s anyway, and 2 photos are the default, because the third photo was the best in only 2 of 33 logged scans
+- [x] 4.12 The PDF report shows an expense's comment below its photo, in up to three lines of small type, instead of at the end of the one-line caption, where a long comment was cut off; the photo is scaled down only if the page has no room left for the lines, and the photo tops stay aligned (owner, 2026-12-12)
+- [x] 4.13 The PDF report table keeps a comment to one line, with an ellipsis, whenever the expense's photo is in the report, since the lines are below the photo; an expense without a photo, or a report without photos, still wraps it in the table, in up to six lines (owner, 2026-12-12)
+- [x] 4.14 Tap the receipt photo on the review and expense screens to see it full screen on black (owner, 2026-12-12): pinch zooms up to 5 times, a drag moves it within the photo's edges, a double tap switches between fit and 2.5 times, Back or Close leaves; the photo is read at up to 4096 pixels on its longer edge, so small print stays sharp
+- [x] 4.15 The expense list shows an expense's comment on a line of its own under the date, cut to one line with an ellipsis instead of wrapping over as many lines as it needs (owner, 2026-12-12)
+- [x] 4.16 A back arrow replaces the Back button on every screen, and a saved expense can be swiped to the account's other expenses, in the order of the list, with its place in the title; swiping waits while the expense has unsaved changes, and a swipe that is blocked says so in a snackbar (owner, 2026-12-12)
+- [x] 4.17 The date chips on the review screen wrap onto more lines like the share chips, so a receipt with many dates no longer has chips off the screen edge (owner, 2026-12-12)
+- [x] 4.20 The PDF report's text is drawn with subpixel, linear glyph metrics, so the letters in the small comment under a photo, in the footer and in the note under the total are evenly spaced (owner, 2026-12-13)
+- [x] 4.21 Going back from a screen discards its unsaved edits for good: they used to come back after the app had been stopped while the screen was open, because the saved copy of the screen was never removed (owner, 2026-12-13)
+- [ ] Later, after G4 testing of v0.4.0 (owner, 2026-12-10): pick the receipt currency from those found, with the account's currency as the default; needs a total per currency from the parser, and perhaps the other totals as chips like the dates
+- [ ] G4 passed (skipped by the owner, 2026-12-13: no Phase 4 test build; the fixes from 4.2 to 4.21 are tested in the first Phase 5 build)

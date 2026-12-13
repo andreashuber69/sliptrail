@@ -26,6 +26,19 @@ class TokensTest {
     }
 
     @Test
+    fun readsCentsAfterASpaceThatOcrInserted() {
+        assertEquals(money("8.40"), amounts("ZW-SUMME   8. 40"))
+        assertEquals(money("8.40"), amounts("Total 8, 40 CHF"))
+        assertEquals(money("1234.50"), amounts("Total 1'234. 50 B"))
+        // Only the amount that ends the row, and only after a decimal point or comma.
+        assertEquals(emptyList(), amounts("ul. Długa 1, 00-001 Warszawa"))
+        assertEquals(emptyList(), amounts("Tisch 8. 40 Personen"))
+        assertEquals(emptyList(), amounts("Att betala 49: 50"))
+        assertEquals(emptyList(), amounts("Pos 3. 123"))
+        assertEquals(emptyList(), amounts("Menge 8 40"))
+    }
+
+    @Test
     fun readsSignsAndWholeUnitNotations() {
         assertEquals(money("-2.36"), amounts("Coupon -2,36"))
         assertEquals(money("-1.00"), amounts("Leergut 1,00-"))
@@ -90,11 +103,28 @@ class TokensTest {
         val day = LocalDate.of(2026, 12, 8)
         val formats = listOf(
             "08.12.2026", "8. 12. 2026", "08/12/26", "08-12-2026", "08.12.2026.", "2026-12-08", "2026.12.08.",
-            "08 Dec 2026", "8. Dezember 2026", "8 déc. 2026",
+            "08 Dec 2026", "8. Dezember 2026", "8 déc. 2026", "December 08, 2026", "Dec. 8 2026", "Dec 8th, 2026",
         )
         for (text in formats) {
             assertEquals(listOf(day), dates("Datum $text"), text)
         }
+    }
+
+    @Test
+    fun aStreetNamedLikeAMonthBeforeAPostcodeIsNoDate() {
+        // Postcodes of 2000 to 2099 look like years, and "Mar", "Mai" or "Meir" begin like months.
+        for (text in listOf("Marktweg 12, 2000 Neuchâtel", "Grote Markt 1, 2000 Antwerpen", "Meir 12, 2000 Antwerpen", "Decimus 5 2012")) {
+            assertEquals(emptyList(), dates(text), text)
+        }
+    }
+
+    @Test
+    fun aMonthNameBeforeTheDayNeedsAFourDigitYear() {
+        assertEquals(emptyList(), dates("Dec 12 26"))
+        assertEquals(emptyList(), dates("Total 12, 2026"))
+        assertEquals(listOf(LocalDate.of(2026, 12, 9)), dates("December 09, 2026 23:50:44 CET"))
+        assertEquals(listOf(LocalDate.of(2026, 9, 8)), dates("SEPT 8, 2026"))
+        assertEquals(emptyList(), amounts("December 09, 2026 23:50:44 CET"))
     }
 
     @Test
@@ -120,6 +150,16 @@ class TokensTest {
     }
 
     @Test
+    fun aOneGluedToAFourDigitYearIsNotPartOfTheDate() {
+        assertEquals(listOf(LocalDate.of(2026, 12, 7)), dates("07.12.20261 18:05"))
+        assertEquals(listOf(LocalTime.of(18, 5)), times("07.12.20261 18:05"))
+        // Only a 1, only after a four-digit year, only before a time: "4.12.101" and an ID such as "Art 12-03-20241" are no dates.
+        for (text in listOf("07.12.20262 18:05", "07.12.20267", "07.12.261 18:05", "4.12.101", "07.12.20261", "Art 12-03-20241")) {
+            assertEquals(emptyList(), dates(text), text)
+        }
+    }
+
+    @Test
     fun rejectsImpossibleDates() {
         assertEquals(emptyList(), dates("31.02.2026"))
         assertEquals(emptyList(), dates("08.12.1987"))
@@ -134,6 +174,19 @@ class TokensTest {
         assertEquals(listOf(LocalTime.of(14, 37)), times("2:37 PM"))
         assertEquals(listOf(LocalTime.of(0, 15)), times("12:15 am"))
         assertEquals(listOf(LocalTime.of(14, 37)), times("8.12.2026 14.37"))
+    }
+
+    @Test
+    fun readsATimeWhoseLastDigitOcrReadAsALookalike() {
+        assertEquals(listOf(LocalTime.of(20, 26)), times("20:2b"))
+        assertEquals(listOf(LocalTime.of(19, 37)), times("17/11/2026 19:3/-R"))
+        assertEquals("the last digit of the time may be misread", tokenize("20:2b").times.single().doubt)
+        assertEquals(null, tokenize("20:26").times.single().doubt)
+        // A fraction, a letter that follows the digits, or a minute that can't exist is no time.
+        assertEquals(emptyList(), times("Mehl 1:3/4"))
+        assertEquals(emptyList(), times("Kasse 1:2bis"))
+        assertEquals(emptyList(), times("Gang 12:6/"))
+        assertEquals(listOf(LocalTime.of(12, 30)), times("Ticket 12:30/31"))
     }
 
     @Test

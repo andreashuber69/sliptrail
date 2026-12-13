@@ -6,7 +6,7 @@ import java.math.BigDecimal
  * One printed row of the receipt, with what its text says about it. With [colonDecimals], "12:50"
  * is an amount unless the row also has a date or a time label.
  */
-internal class Row(val index: Int, val lines: List<OcrLine>, colonDecimals: Boolean = false) {
+internal class Row(val index: Int, val lines: List<OcrLine>, val colonDecimals: Boolean = false) {
     val text = lines.joinToString("   ") { it.text }
     val normalized = normalize(text)
     val tokens = tokenize(text, timesAsAmounts = colonDecimals && normalized !in timeLabel)
@@ -64,8 +64,7 @@ internal class Row(val index: Int, val lines: List<OcrLine>, colonDecimals: Bool
     }
 }
 
-// What may follow a whole-number amount at the end of a row: a currency sign or a tax class.
-private val rowEnd = Regex("\\s*[\\p{L}€£]{0,3}[.:*-]?\\s*")
+private val rowEnd = Regex(ROW_END)
 
 /** The units that may stand between a quantity's number and its "x" or "@". */
 internal val units = listOf("kg", "g", "l", "st", "stk", "pcs", "szt", "ks", "db")

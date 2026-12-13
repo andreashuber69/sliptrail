@@ -1,6 +1,5 @@
 package ledger.receipt.ui
 
-import android.net.Uri
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -32,18 +31,19 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontStyle
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import java.time.YearMonth
 import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.launch
 import ledger.receipt.core.convertMinor
 import ledger.receipt.core.formatMoney
-import ledger.receipt.core.outline.Quad
 import ledger.receipt.data.Account
 import ledger.receipt.data.AccountRepository
 import ledger.receipt.data.Expense
 import ledger.receipt.data.ExpenseRepository
 import ledger.receipt.scan.ReceiptScanner
+import ledger.receipt.scan.Shot
 
 /**
  * The expenses of one account, newest first, under a heading for each month. Adding one starts from a
@@ -69,11 +69,11 @@ fun ExpenseListScreen(
     var importing by remember { mutableStateOf(false) }
     var adding by remember { mutableStateOf(false) }
     var scanning by rememberSaveable { mutableStateOf(false) }
-    val startImport = { image: Uri, outline: Quad? ->
+    val startImport = { shots: List<Shot> ->
         scope.launch {
             importing = true
             try {
-                onReview(scanner.import(image, outline))
+                onReview(scanner.import(shots))
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
@@ -85,17 +85,18 @@ fun ExpenseListScreen(
     }
     val capture = rememberCapture(
         scanner,
-        onImage = { startImport(it, null) },
+        onImage = { startImport(listOf(Shot(it))) },
         onFailed = { scope.launch { snackbar.showSnackbar(it) } },
     )
 
     if (scanning) {
         BackHandler { scanning = false }
         CameraScreen(
+            multiShot = scanner.multiShot,
             newCapture = scanner::newCapture,
-            onImage = { image, outline ->
+            onShots = { shots ->
                 scanning = false
-                startImport(image, outline)
+                startImport(shots)
             },
             onAppCamera = {
                 scanning = false
@@ -111,7 +112,7 @@ fun ExpenseListScreen(
             Column {
                 TopAppBar(
                     title = { Text(account?.let { "${it.name} (${it.currency})" }.orEmpty()) },
-                    navigationIcon = { TextButton(onClick = onBack) { Text("Back") } },
+                    navigationIcon = { BackButton(onBack) },
                     actions = { TextButton(onClick = onReport) { Text("PDF report") } },
                 )
                 if (importing) LinearProgressIndicator(Modifier.fillMaxWidth())
@@ -154,17 +155,29 @@ fun ExpenseListScreen(
 
 @Composable
 private fun ExpenseRow(expense: Expense, accountCurrency: String, onClick: () -> Unit) {
-    val converted = expense.rate?.let { convertMinor(expense.amountMinor, expense.currency, accountCurrency, it) }
+    // What counts in the account's currency: the share of the receipt, which the headline amount shows whole.
+    val counted = when {
+        expense.currency == accountCurrency -> if (expense.share.isAll) null else expense.share.of(expense.amountMinor)
+        else -> expense.rate?.let { convertMinor(expense.amountMinor, expense.currency, accountCurrency, it, expense.share) }
+    }
     val details = listOfNotNull(
         formatDate(expense.date) + expense.time?.let { " ${formatTime(it)}" }.orEmpty(),
-        expense.comment.takeIf { it.isNotBlank() },
+        expense.share.takeIf { !it.isAll }?.let { "share $it" },
     )
     ListItem(
         onClick = onClick,
-        supportingContent = { Text(details.joinToString(" · ")) },
+        supportingContent = {
+            Column {
+                Text(details.joinToString(" · "))
+                // The list is the overview: one line of the comment, all of it on the edit screen.
+                if (expense.comment.isNotBlank()) {
+                    Text(expense.comment.lines().joinToString(" "), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                }
+            }
+        },
         trailingContent = {
             when {
-                converted != null -> Text(formatMoney(converted, accountCurrency))
+                counted != null -> Text(formatMoney(counted, accountCurrency))
                 expense.isRatePending(accountCurrency) -> Text("rate pending", fontStyle = FontStyle.Italic)
                 else -> Unit
             }

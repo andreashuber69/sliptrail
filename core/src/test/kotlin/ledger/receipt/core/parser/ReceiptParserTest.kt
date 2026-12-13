@@ -31,24 +31,69 @@ class ReceiptParserTest {
     }
 
     @Test
-    fun aDayWithALeadingZeroAndAOneDigitMonthIsOnlyAGuess() {
-        // ML Kit read "07.11.26" as "07.1.26"; nobody writes a month like that next to a day like that.
-        val date = parse("Summe 5,00\n07.1.26 17:39").date
-        assertEquals(LocalDate.of(2026, 1, 7), date?.value)
-        assertEquals(Confidence.LOW, date?.confidence)
+    fun aMonthOfOneNextToATwoDigitDayMayHaveLostAOne() {
+        // ML Kit read "16.11.26" as "16.1.26"; most tills pad the month, so it more likely lost a 1 than stands for January.
+        for (text in listOf("16.1.26 17:39", "07.1.26 17:39", "16/1/2026 17:39", "16/l/2026 17:39")) {
+            val date = parse("Summe 5,00\n$text", today = LocalDate.of(2026, 12, 11)).date
+            val day = text.take(2).toInt()
+            assertEquals(LocalDate.of(2026, 11, day), date?.value, text)
+            assertEquals(Confidence.LOW, date?.confidence, text)
+            assertEquals(listOf(LocalDate.of(2026, 1, day)), date?.alternatives, text)
+        }
     }
 
     @Test
-    fun aDoubtedDateAnotherRowShowsPlainlyIsNotDoubted() {
-        val date = parse("Summe 5,00\n07.1.26 14:37\nBon 07.01.26").date
-        assertEquals(LocalDate.of(2026, 1, 7), date?.value)
-        assertEquals(Confidence.HIGH, date?.confidence)
+    fun aMonthOfOneThatCannotBeNovemberYetIsJanuary() {
+        val date = parse("Summe 5,00\n16.1.26 17:39", today = LocalDate.of(2026, 2, 1)).date
+        assertEquals(LocalDate.of(2026, 1, 16), date?.value)
+        assertEquals(emptyList(), date?.alternatives)
+        // Known limit: the warning is not needed here, since November is still to come.
+        assertEquals(Confidence.LOW, date?.confidence)
     }
 
     @Test
     fun datesWithoutLeadingZerosAreNotDoubted() {
         val date = parse("Summe 5,00\n7.1.2026 17:39").date
         assertEquals(LocalDate.of(2026, 1, 7), date?.value)
+        assertEquals(Confidence.HIGH, date?.confidence)
+    }
+
+    @Test
+    fun datesThatCouldNotHaveLostAOneAreNotDoubted() {
+        for (text in listOf("16.01.26", "16.3.26", "07.3.26", "10.12.26")) {
+            val date = parse("Summe 5,00\n$text 17:39", today = LocalDate.of(2026, 12, 11)).date
+            assertEquals(Confidence.HIGH, date?.confidence, text)
+        }
+    }
+
+    @Test
+    fun aColonForTheSecondDotOfADateIsRead() {
+        // ML Kit read "14.11.26 19:53" as "14.11:26 19:53".
+        val receipt = parse("Summe 5,00\n14.11:26 19:53", today = LocalDate.of(2026, 12, 11))
+        assertEquals(LocalDate.of(2026, 11, 14), receipt.date?.value)
+        assertEquals(Confidence.HIGH, receipt.date?.confidence)
+        assertEquals(LocalTime.of(19, 53), receipt.time?.value)
+    }
+
+    @Test
+    fun openingHoursWithAColonAreNoDate() {
+        val date = parse("Summe 5,00\nDatum 14.11.26\nMo-Fr 8-18:30 Sa 8-12:00", today = LocalDate.of(2026, 12, 11)).date
+        assertEquals(LocalDate.of(2026, 11, 14), date?.value)
+        assertEquals(Confidence.HIGH, date?.confidence)
+    }
+
+    @Test
+    fun aTimeWithSecondsIsNoDate() {
+        val receipt = parse("Summe 5,00\nZeit 14:11:26", today = LocalDate.of(2026, 12, 11))
+        assertNull(receipt.date)
+        assertEquals(LocalTime.of(14, 11, 26), receipt.time?.value)
+    }
+
+    @Test
+    fun anAddressWithAStreetNamedLikeAMonthIsNoDate() {
+        assertNull(parse("Marktweg 12, 2000 Neuchâtel\nSumme 5,00").date)
+        val date = parse("Marktweg 12, 2000 Neuchâtel\nDatum 08.12.2026\nSumme 5,00").date
+        assertEquals(LocalDate.of(2026, 12, 8), date?.value)
         assertEquals(Confidence.HIGH, date?.confidence)
     }
 
@@ -69,6 +114,14 @@ class ReceiptParserTest {
         val total = parse("Brot 3,20\nKäse 4,58\nBar 10,00\nRückgeld 2,22").total
         assertEquals(BigDecimal("7.78"), total?.value)
         assertEquals(Confidence.MEDIUM, total?.confidence)
+    }
+
+    @Test
+    fun withoutATotalLabelCashThatMatchesTheSubtotalIsConfirmed() {
+        val total = parse("Subtotal 47,40\nBar CHF 47,40").total
+        assertEquals(BigDecimal("47.40"), total?.value)
+        assertEquals(Confidence.HIGH, total?.confidence)
+        assertEquals(Confidence.LOW, parse("Subtotal 47,40\nBar CHF 50,00").total?.confidence)
     }
 
     @Test
@@ -351,5 +404,129 @@ class ReceiptParserTest {
         assertEquals(BigDecimal("12500"), receipt.total?.value)
         assertEquals(Confidence.LOW, receipt.total?.confidence)
         assertEquals(Confidence.HIGH, receipt.currency?.confidence)
+    }
+
+    // A line of text 40 pixels high, 20 pixels per character.
+    private fun at(text: String, left: Int, top: Int) = OcrLine(text, Box(left, top, left + 20 * text.length, top + 40))
+
+    @Test
+    fun readsAnAmountUnderItsLabelBesideAnotherColumn() {
+        // The "838.06 CHF" line shares its row with a fee of the other column.
+        val receipt = parseReceipt(listOf(at("Amount sent", 100, 100), at("838.06 CHF", 100, 160), at("Fee 2.37 CHF", 700, 150)))
+        assertEquals(BigDecimal("838.06"), receipt.total?.value)
+        assertEquals("labelled “amount”", receipt.total?.evidence?.reason)
+        assertEquals(listOf("Amount sent", "838.06 CHF"), receipt.total?.evidence?.lines?.map { it.text })
+    }
+
+    @Test
+    fun anAmountUnderALabelIsNoItemOfALaterTotal() {
+        // The fee total of the right column would be "confirmed" by the 2.37 on the row of the left column's amount.
+        val receipt = parseReceipt(
+            listOf(
+                at("Amount sent", 100, 100), at("838.06 CHF", 100, 160), at("Fee 2.37 CHF", 700, 150), at("Total 2.37 CHF", 700, 230),
+            ),
+        )
+        assertEquals(Confidence.LOW, receipt.total?.confidence)
+    }
+
+    @Test
+    fun anItemsPriceUnderAColumnHeadingIsNotTheAmountUnderIt() {
+        // "Total" heads the column of prices, so the first price stands under it, but the item's name stands left of it.
+        val slip = parseReceipt(
+            listOf(
+                at("Artikel", 100, 100), at("Total", 700, 100), at("Brot", 100, 160), at("4.95", 720, 160),
+                at("Kase", 100, 220), at("4.95", 720, 220), at("Milch", 100, 280), at("4.95", 720, 280),
+                at("Total CHF", 100, 400), at("14.85", 700, 400),
+            ),
+        )
+        assertEquals(BigDecimal("14.85"), slip.total?.value)
+        assertEquals(Confidence.HIGH, slip.total?.confidence)
+        val invoice = parseReceipt(
+            listOf(
+                at("Description", 100, 100), at("Qty", 500, 100), at("Amount", 700, 100),
+                at("Advice", 100, 160), at("1", 500, 160), at("100.00", 700, 160),
+                at("Material", 100, 220), at("1", 500, 220), at("65.50", 720, 220),
+                at("Total", 100, 340), at("165.50", 700, 340),
+            ),
+        )
+        assertEquals(BigDecimal("165.50"), invoice.total?.value)
+        assertEquals(Confidence.HIGH, invoice.total?.confidence)
+    }
+
+    @Test
+    fun aFeeTotalIsNoTotalEvenWhenItsColumnIsShiftedAgainstTheOther() {
+        // The transfer above with the fees a line lower: "Total 2.37" matches its one fee, which proves nothing.
+        val receipt = parseReceipt(
+            listOf(
+                at("Amount sent", 100, 100), at("838.06 CHF", 100, 160),
+                at("Fee 2.37 CHF", 700, 216), at("Total 2.37 CHF", 700, 296),
+                at("Amount converted", 100, 360), at("835.69 CHF", 100, 420),
+                at("Total to recipient", 100, 520), at("899.00 EUR", 100, 580),
+            ),
+        )
+        assertEquals(BigDecimal("838.06"), receipt.total?.value)
+        assertEquals(Confidence.LOW, receipt.total?.confidence)
+    }
+
+    @Test
+    fun readsTheCodeOfAnyCurrencyOnTheRowUnderATotalLabel() {
+        // Dollars are no target currency, so their code counts on money rows only, and the amount under a label is on none.
+        val receipt = parseReceipt(
+            listOf(
+                at("Amount sent", 100, 100), at("838.06 CHF", 100, 160),
+                at("Fee 2.37 CHF", 700, 150), at("Total 2.37 CHF", 700, 230),
+                at("Amount converted", 100, 260), at("835.69 CHF", 100, 320),
+                at("Total to recipient", 100, 420), at("950.12 USD", 100, 480),
+            ),
+        )
+        assertEquals("CHF", receipt.currency?.value)
+        assertEquals(BigDecimal("838.06"), receipt.total?.value)
+        assertEquals("labelled “amount”; ignoring amounts in USD", receipt.total?.evidence?.reason)
+    }
+
+    @Test
+    fun anAmountAwayFromTheLabelsEdgeIsNotUnderTheLabel() {
+        val receipt = parseReceipt(listOf(at("Total", 100, 100), at("Bread", 100, 160), at("12.50", 700, 160), at("4.00", 700, 220)))
+        assertEquals("no total row; largest amount", receipt.total?.evidence?.reason)
+        assertEquals(BigDecimal("12.50"), receipt.total?.value)
+    }
+
+    @Test
+    fun onAReceiptInSeveralCurrenciesTheLargestAmountInTheReceiptsCurrencyIsTheTotal() {
+        val receipt = parse("Amount sent 838.06 CHF\nTotal fees 2.37 CHF\nAmount converted 835.69 CHF\nTotal to recipient 899.00 EUR")
+        assertEquals("CHF", receipt.currency?.value)
+        assertEquals(BigDecimal("838.06"), receipt.total?.value)
+        assertEquals(Confidence.LOW, receipt.total?.confidence)
+        assertEquals("labelled “amount”; ignoring amounts in EUR", receipt.total?.evidence?.reason)
+    }
+
+    @Test
+    fun aTotalInAnotherCurrencyIsNeverTheTotalOfTheReceiptsCurrency() {
+        val receipt = parse("Total CHF 52.00\nTotal EUR 48.20")
+        assertEquals("CHF", receipt.currency?.value)
+        assertEquals(BigDecimal("52.00"), receipt.total?.value)
+        assertEquals(Confidence.LOW, receipt.total?.confidence)
+        assertEquals("the receipt shows several currencies: CHF, EUR", receipt.currency?.evidence?.reason)
+    }
+
+    @Test
+    fun anAmountInAnotherCurrencyUnderALabelIsNoItemOfTheTotal() {
+        val total = parse("Amount received\n5.00 EUR\nFee 1.00 CHF\nFee 4.00 CHF\nTotal CHF 5.00").total
+        assertEquals(BigDecimal("5.00"), total?.value)
+        assertEquals("labelled “total”; matches sum of 2 items; ignoring amounts in EUR", total?.evidence?.reason)
+    }
+
+    @Test
+    fun ofConfirmedTotalsTheLowerRowWinsEvenWithATotalInAnotherCurrency() {
+        // A credit note after the first total: both CHF totals match the items above them, the last one is the receipt's.
+        val total = parse("Wein 23.40\nTotal CHF 23.40\nGutschrift -2.00\nTotal CHF 21.40\nTotal EUR 22.80").total
+        assertEquals(BigDecimal("21.40"), total?.value)
+        assertEquals(Confidence.HIGH, total?.confidence)
+    }
+
+    @Test
+    fun inOneCurrencyTheLowerOfTwoDisagreeingTotalsStillWins() {
+        assertEquals(BigDecimal("13.50"), parse("Summe 14,00\nTotal 13,50").total?.value)
+        assertEquals(BigDecimal("14.00"), parse("Summe 13,50\nTotal 14,00").total?.value)
     }
 }
