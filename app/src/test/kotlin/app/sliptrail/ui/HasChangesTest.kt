@@ -17,7 +17,6 @@ class HasChangesTest {
 
     private fun changes(
         expense: Expense = saved,
-        accountId: Long = 1,
         date: LocalDate = LocalDate.of(2026, 11, 28),
         time: LocalTime? = LocalTime.of(14, 5),
         amount: String = "12.50",
@@ -25,7 +24,7 @@ class HasChangesTest {
         share: Share? = Share.parse("1/2"),
         comment: String = "Lunch",
         rateField: String = "",
-    ) = hasChanges(expense, accountId, date, time, amount, currency, share, comment, rateField)
+    ) = hasChanges(expense, date, time, amount, currency, share, comment, rateField)
 
     @Test
     fun theFormAsItWasOpenedHasNoChanges() {
@@ -34,7 +33,6 @@ class HasChangesTest {
 
     @Test
     fun anEditedFieldIsAChange() {
-        assertTrue(changes(accountId = 2))
         assertTrue(changes(date = LocalDate.of(2026, 11, 29)))
         assertTrue(changes(time = LocalTime.of(14, 6)))
         assertTrue(changes(time = null))

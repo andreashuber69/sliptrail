@@ -139,15 +139,15 @@ private fun ExpensePager(
 class Review(val photo: File, val draft: Draft, val ocrText: String?, val scan: ScanRecord?, val problem: String?)
 
 /**
- * The form for a new expense, an edit of [original], or a new expense read from a photo for [review]. [place] is the
- * number of [original] among the expenses that can be swiped through, and their count; [onUnsaved] hears whether
- * the form has changes that are not saved.
+ * The form for a new expense, an edit of [original], or a new expense read from a photo for [review], all in the
+ * account [accountId]. [place] is the number of [original] among the expenses that can be swiped through, and their
+ * count; [onUnsaved] hears whether the form has changes that are not saved.
  */
 @Composable
 internal fun ExpenseForm(
     accounts: List<Account>,
     original: Expense?,
-    defaultAccountId: Long,
+    accountId: Long,
     repository: ExpenseRepository,
     onBack: () -> Unit,
     review: Review? = null,
@@ -156,7 +156,6 @@ internal fun ExpenseForm(
 ) {
     val scope = rememberCoroutineScope()
     val draft = review?.draft
-    var accountId by rememberSaveable { mutableStateOf(original?.accountId ?: defaultAccountId) }
     var date by rememberSaveable { mutableStateOf(original?.date ?: draft?.date ?: LocalDate.now()) }
     var time by rememberSaveable { mutableStateOf(original?.time ?: draft?.time) }
     var amount by rememberSaveable {
@@ -166,7 +165,7 @@ internal fun ExpenseForm(
         )
     }
     var currency by rememberSaveable {
-        mutableStateOf(original?.currency ?: draft?.currency ?: accounts.first { it.id == defaultAccountId }.currency)
+        mutableStateOf(original?.currency ?: draft?.currency ?: accounts.first { it.id == accountId }.currency)
     }
     // The share is kept as the text of the fraction, which saves and restores without a custom saver.
     var shareText by rememberSaveable { mutableStateOf((original?.share ?: Share.ALL).toString()) }
@@ -201,7 +200,7 @@ internal fun ExpenseForm(
     val converts = currency != account.currency
     val typedRate = if (converts) parseRate(rateField) else null
     val rateInvalid = converts && rateField.isNotBlank() && typedRate == null
-    val unsaved = original != null && hasChanges(original, accountId, date, time, amount, currency, share, comment, rateField)
+    val unsaved = original != null && hasChanges(original, date, time, amount, currency, share, comment, rateField)
     LaunchedEffect(unsaved) { onUnsaved(unsaved) }
 
     fun save() = scope.launch {
@@ -242,7 +241,7 @@ internal fun ExpenseForm(
         ) {
             review?.problem?.let { Check(it) }
             if (photo != null) Photo(photo, onClick = { zooming = true })
-            DropdownField("Account", account, accounts, { "${it.name} (${it.currency})" }, { accountId = it.id })
+            AccountLabel(account)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedButton(onClick = { pickingDate = true }, modifier = Modifier.weight(1f)) { Text(formatDate(date)) }
                 OutlinedButton(onClick = { pickingTime = true }, modifier = Modifier.weight(1f)) {
@@ -318,7 +317,7 @@ internal fun ExpenseForm(
                     supportingText = { Text(if (rateInvalid) "A positive number like 1.0710" else "Empty: the ECB rate is looked up. If the ECB has none for $currency, type one") },
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                 )
-                Text(rateNote(original, accounts, account, currency, date, minor, typedRate, share ?: Share.ALL), style = MaterialTheme.typography.bodyMedium)
+                Text(rateNote(original, account, currency, date, minor, typedRate, share ?: Share.ALL), style = MaterialTheme.typography.bodyMedium)
             }
             if (ocrText != null) OutlinedButton(onClick = { reporting = true }, modifier = Modifier.fillMaxWidth()) { Text("Report misread") }
             failure?.let { Check(it) }
@@ -367,7 +366,6 @@ internal fun ExpenseForm(
 /** Whether the fields of the form, as they stand, differ from what is saved in [expense]. */
 internal fun hasChanges(
     expense: Expense,
-    accountId: Long,
     date: LocalDate,
     time: LocalTime?,
     amount: String,
@@ -380,7 +378,7 @@ internal fun hasChanges(
     val savedRate = expense.rate.takeIf { expense.rateManual }
     // Text that is no rate is a change, as it is no rate that could be saved.
     val rateChanged = if (rateField.isBlank()) savedRate != null else typedRate == null || savedRate == null || typedRate.compareTo(savedRate) != 0
-    return accountId != expense.accountId || date != expense.date || time != expense.time || currency != expense.currency ||
+    return date != expense.date || time != expense.time || currency != expense.currency ||
         parseMinor(amount, currency) != expense.amountMinor || share != expense.share || comment.trim() != expense.comment || rateChanged
 }
 
@@ -396,7 +394,6 @@ private fun Check(text: String) {
  */
 private fun rateNote(
     original: Expense?,
-    accounts: List<Account>,
     account: Account,
     currency: String,
     date: LocalDate,
@@ -404,9 +401,7 @@ private fun rateNote(
     typedRate: BigDecimal?,
     share: Share,
 ): String {
-    val originalAccountCurrency = original?.let { o -> accounts.first { it.id == o.accountId }.currency }
-    val keepsRate = original != null && currency == original.currency && account.currency == originalAccountCurrency &&
-        (date == original.date || original.rateManual)
+    val keepsRate = original != null && currency == original.currency && (date == original.date || original.rateManual)
     val fetchedRate = original?.takeIf { keepsRate && !it.rateManual }?.rate
     val rate = typedRate ?: fetchedRate
     return when {
