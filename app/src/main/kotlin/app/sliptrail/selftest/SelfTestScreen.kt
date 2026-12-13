@@ -33,6 +33,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
+import app.sliptrail.ui.BackButton
+import app.sliptrail.ui.LedgerTopAppBar
 import kotlinx.coroutines.launch
 
 private const val HELPER = "OCR runs in the helper app"
@@ -43,7 +45,7 @@ private val CHECKS = listOf(HELPER, NETWORK, SAMPLE, PHOTO)
 
 /** The OCR self-test for Gate G0: runs on start, then on demand. */
 @Composable
-fun SelfTestScreen() {
+fun SelfTestScreen(onBack: () -> Unit) {
     val context = LocalContext.current
     val test = remember { SelfTest(context.applicationContext) }
     val outcomes = remember { mutableStateMapOf<String, Outcome>() }
@@ -65,7 +67,7 @@ fun SelfTestScreen() {
     }
     LaunchedEffect(Unit) { runAll() }
 
-    Scaffold { padding ->
+    Scaffold(topBar = { LedgerTopAppBar(title = { Text("OCR self-test") }, navigationIcon = { BackButton(onBack) }) }) { padding ->
         Column(
             Modifier.padding(padding).padding(16.dp).verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.spacedBy(12.dp),
