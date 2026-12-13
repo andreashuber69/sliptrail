@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -64,7 +63,7 @@ fun ReviewScreen(
 @Composable
 private fun Reading(onBack: () -> Unit) {
     Scaffold(
-        topBar = { TopAppBar(title = { Text("Review receipt") }, navigationIcon = { BackButton(onBack) }) },
+        topBar = { LedgerTopAppBar(title = { Text("Review receipt") }, navigationIcon = { BackButton(onBack) }) },
     ) { padding ->
         Column(
             Modifier.padding(padding).fillMaxSize(),
