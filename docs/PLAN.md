@@ -101,7 +101,7 @@ Next to it, a one-line `CLAUDE.md` holds just `@AGENTS.md`, because some Claude 
 ### Layout
 
 - `:core`: pure Kotlin/JVM, no Android. Receipt parser, currency detection, money and rate arithmetic, report model. Its tests run in seconds without the Android SDK.
-- `:app`: Android. Compose UI, Room, WorkManager, PDF rendering, backup.
+- `:app`: Android. Compose UI, Room, PDF rendering, backup.
 - `:ocr`, `:ocr-api`: the OCR helper app without the INTERNET permission (package 0.3), and the AIDL interface it shares with `:app`.
 - `docs/PLAN.md`: this plan plus a status checklist. From Phase 0 on, the repo copy is the source of truth.
 - `scripts/setup-android-sdk.sh`: installs the Android SDK in a fresh workspace; every new session runs it once.
@@ -110,7 +110,7 @@ Next to it, a one-line `CLAUDE.md` holds just `@AGENTS.md`, because some Claude 
 
 ### Stack and code
 
-- Kotlin, Jetpack Compose with Material 3, Room, WorkManager; dependencies wired by hand, no Hilt.
+- Kotlin, Jetpack Compose with Material 3, Room; dependencies wired by hand, no Hilt. No WorkManager and no background work: missing exchange rates are fetched only while the app is open.
 - minSdk 33; every Pixel that GrapheneOS supports runs a newer Android.
 - Money as `Long` minor units plus an ISO currency code; exchange rates as `BigDecimal`.
 - Few dependencies; each new one is justified in its PR.
