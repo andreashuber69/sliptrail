@@ -1,6 +1,7 @@
 package app.sliptrail.data
 
 import java.io.File
+import java.io.IOException
 import java.math.BigDecimal
 import java.time.LocalDate
 import java.util.UUID
@@ -32,16 +33,21 @@ class ExpenseRepository(private val dao: ExpenseDao, private val filesDir: File)
      * would otherwise delete the photo of an expense that is saved after all.
      */
     suspend fun addWithPhoto(expense: Expense, photo: File): Long = withContext(Dispatchers.IO + NonCancellable) {
-        val path = "photos/${UUID.randomUUID()}.jpg"
-        val copy = filesDir.resolve(path)
-        filesDir.resolve("photos").mkdirs()
-        photo.copyTo(copy)
+        val path = copyPhoto(photo)
         try {
             add(expense.copy(photoPath = path))
         } catch (e: Throwable) {
-            copy.delete()
+            filesDir.resolve(path).delete()
             throw e
         }
+    }
+
+    /** Copies [photo] under a new UUID name and returns the name, relative to [filesDir]. */
+    private fun copyPhoto(photo: File): String {
+        val path = "photos/${UUID.randomUUID()}.jpg"
+        filesDir.resolve("photos").mkdirs()
+        photo.copyTo(filesDir.resolve(path))
+        return path
     }
 
     suspend fun update(edit: ExpenseEdit) = dao.update(edit.copy(currency = requireCurrency(edit.currency)))
@@ -50,6 +56,26 @@ class ExpenseRepository(private val dao: ExpenseDao, private val filesDir: File)
     suspend fun updateWithRate(edit: ExpenseEdit, typedRate: BigDecimal?) {
         require(typedRate == null || typedRate.signum() > 0) { "A typed rate must be positive" }
         dao.updateWithRate(edit.copy(currency = requireCurrency(edit.currency)), typedRate)
+    }
+
+    /** Moves the expense to the account [accountId]. The photo stays with it. */
+    suspend fun move(id: Long, accountId: Long) = dao.move(id, accountId)
+
+    /**
+     * Adds a copy of the expense to the account [accountId] and returns its id, or null when the expense is gone. The
+     * copy gets a file of its own for the photo, because deleting an expense deletes its photo and a backup stores
+     * every expense's photo as it is; if the copy cannot be made, nothing is added and an [IOException] says why.
+     */
+    suspend fun copy(id: Long, accountId: Long): Long? = withContext(Dispatchers.IO + NonCancellable) {
+        val source = dao.get(id) ?: return@withContext null
+        val path = source.photoPath?.let { relative ->
+            val photo = filesDir.resolve(relative).normalize()
+            if (!photo.startsWith(filesDir.normalize())) throw IOException("The photo is not in the app's files")
+            copyPhoto(photo)
+        }
+        val copied = runCatching { dao.copy(id, accountId, path) }
+        if (copied.getOrNull() == null) path?.let { filesDir.resolve(it).delete() }
+        copied.getOrThrow()
     }
 
     /** Deletes the photo file once the expense is gone, so that a failed delete never leaves a photoless expense. */

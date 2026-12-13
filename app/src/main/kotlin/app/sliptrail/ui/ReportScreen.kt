@@ -73,16 +73,14 @@ private fun SharedPreferences.paper() =
 @Composable
 fun ReportScreen(accounts: AccountRepository, expenses: ExpenseRepository, accountId: Long, onBack: () -> Unit) {
     val accountList by accounts.accounts.collectAsState(null)
-    accountList?.takeIf { it.isNotEmpty() }?.let { ReportForm(it, expenses, accountId, onBack) }
+    accountList?.firstOrNull { it.id == accountId }?.let { ReportForm(it, expenses, onBack) }
 }
 
 @Composable
-private fun ReportForm(accounts: List<Account>, repository: ExpenseRepository, defaultAccountId: Long, onBack: () -> Unit) {
+private fun ReportForm(account: Account, repository: ExpenseRepository, onBack: () -> Unit) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val snackbar = remember { SnackbarHostState() }
-    var accountId by rememberSaveable { mutableStateOf(defaultAccountId) }
-    val account = accounts.firstOrNull { it.id == accountId } ?: accounts.first()
     val expenses by remember(account.id) { repository.observeByAccount(account.id) }.collectAsState(null)
     var kind by rememberSaveable { mutableStateOf(PeriodKind.MONTH) }
     var month by rememberSaveable { mutableStateOf<YearMonth?>(null) }
@@ -159,7 +157,7 @@ private fun ReportForm(accounts: List<Account>, repository: ExpenseRepository, d
             Modifier.padding(padding).verticalScroll(rememberScrollState()).padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            DropdownField("Account", account, accounts, { "${it.name} (${it.currency})" }, { accountId = it.id })
+            AccountLabel(account)
             DropdownField("Period", kind, PeriodKind.entries, { it.label }, { kind = it })
             when (kind) {
                 PeriodKind.MONTH ->

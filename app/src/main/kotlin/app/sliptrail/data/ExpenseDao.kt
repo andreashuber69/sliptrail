@@ -91,6 +91,26 @@ abstract class ExpenseDao {
         }
     }
 
+    /** Moves the expense to the account [accountId]; its rate follows the rule of [update]. */
+    @Transaction
+    open suspend fun move(id: Long, accountId: Long) {
+        val old = get(id) ?: return
+        update(ExpenseEdit(id, accountId, old.date, old.time, old.amountMinor, old.currency, old.share, old.comment))
+    }
+
+    /**
+     * Adds a copy of the expense to the account [accountId], with [photoPath] as its photo, and returns its id, or null
+     * when the expense is gone. As in [update], the rate stays only in an account of the same currency as the original's.
+     */
+    @Transaction
+    open suspend fun copy(id: Long, accountId: Long, photoPath: String?): Long? {
+        val old = get(id) ?: return null
+        val keepsRate = accountCurrency(old.accountId) == accountCurrency(accountId)
+        return insert(
+            old.copy(id = 0, accountId = accountId, rate = old.rate.takeIf { keepsRate }, rateManual = old.rateManual && keepsRate, photoPath = photoPath),
+        )
+    }
+
     @Query("SELECT currency FROM Account WHERE id = :id")
     protected abstract suspend fun accountCurrency(id: Long): String?
 
