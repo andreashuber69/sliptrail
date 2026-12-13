@@ -10,7 +10,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
@@ -18,7 +17,6 @@ import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -56,7 +54,7 @@ fun AccountsScreen(repository: AccountRepository, multiShot: MultiShot, onOpen: 
 
     Scaffold(
         topBar = {
-            TopAppBar(
+            LedgerTopAppBar(
                 title = { Text("Accounts") },
                 actions = {
                     TextButton(onClick = onBackup) { Text("Backup") }
@@ -73,7 +71,7 @@ fun AccountsScreen(repository: AccountRepository, multiShot: MultiShot, onOpen: 
                 },
             )
         },
-        floatingActionButton = { ExtendedFloatingActionButton(onClick = { creating = true }) { Text("New account") } },
+        floatingActionButton = { BrandFab("New account") { creating = true } },
         snackbarHost = { SnackbarHost(snackbar) },
     ) { padding ->
         if (accounts?.isEmpty() == true) {
