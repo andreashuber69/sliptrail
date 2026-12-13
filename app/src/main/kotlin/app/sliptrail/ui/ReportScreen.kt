@@ -255,6 +255,7 @@ private suspend fun savePdf(context: Context, uri: Uri, report: ExpenseReport, p
     withContext(Dispatchers.IO + NonCancellable) {
         val resolver = context.contentResolver
         try {
+            // "wt" truncates: the picker can return an existing file, and the default mode leaves the end of a longer old one.
             val stream = resolver.openOutputStream(uri, "wt") ?: throw IOException("Cannot open the file")
             val pages = BufferedOutputStream(stream).use { PdfReport(context.filesDir).write(report, paper, margins, withPhotos, LocalDate.now(), it) }
             val size = resolver.query(uri, arrayOf(OpenableColumns.SIZE), null, null, null)?.use { if (it.moveToFirst()) it.getLong(0) else null }
