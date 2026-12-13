@@ -215,11 +215,11 @@ internal fun ExpenseForm(
     val typedRate = if (converts) parseRate(rateField) else null
     val rateInvalid = converts && rateField.isNotBlank() && typedRate == null
     val unsaved = original != null && hasChanges(original, date, time, amount, currency, share, comment, rateField)
-    // A form for a new expense has something to discard once anything differs from the empty form; a scan always has its photo.
-    val discardable = review != null || amount.isNotBlank() || comment.isNotBlank() || time != null || date != LocalDate.now() ||
+    // A form for a new expense has something to lose once anything differs from the empty form; a scan always has its photo.
+    val hasEntries = review != null || amount.isNotBlank() || comment.isNotBlank() || time != null || date != LocalDate.now() ||
         currency != account.currency || shareText != Share.ALL.toString() || rateField.isNotBlank()
     // Leaving asks first when something would be lost: a new expense with something entered, a scan, a saved expense with edits.
-    val askBeforeLeaving = if (original == null) discardable else unsaved
+    val askBeforeLeaving = if (original == null) hasEntries else unsaved
     LaunchedEffect(unsaved) { onUnsaved(unsaved) }
 
     fun save() = scope.launch {
@@ -262,9 +262,8 @@ internal fun ExpenseForm(
         topBar = {
             LedgerTopAppBar(
                 title = { Text(title) },
-                navigationIcon = { if (review == null) BackButton(onClick = { if (askBeforeLeaving) confirmingDiscard = true else onBack() }) },
+                navigationIcon = { BackButton(onClick = { if (askBeforeLeaving) confirmingDiscard = true else onBack() }, enabled = !busy) },
                 actions = {
-                    if (original == null) BarTextButton(enabled = discardable && !busy, onClick = { confirmingDiscard = true }) { Text("Discard") }
                     // A saved expense is saved again only when it has changes, and Copy and Move wait until it has none.
                     val saveable = (original == null || unsaved) && minor != null && share != null && !rateInvalid && !busy
                     BarTextButton(enabled = saveable, onClick = { save() }) { Text("Save") }
@@ -386,7 +385,7 @@ internal fun ExpenseForm(
         }
     }
 
-    // A scan that is not saved is lost on the way out, so Back asks first, as Discard does.
+    // The system Back does what the arrow does.
     BackHandler(enabled = askBeforeLeaving) { confirmingDiscard = true }
     if (zooming && photo != null) PhotoViewer(photo, onClose = { zooming = false })
     if (pickingDate) {
