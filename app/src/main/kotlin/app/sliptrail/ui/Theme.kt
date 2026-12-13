@@ -1,7 +1,10 @@
 package app.sliptrail.ui
 
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
@@ -44,4 +47,25 @@ internal val DarkColors = darkColorScheme(
 @Composable
 fun LedgerTheme(content: @Composable () -> Unit) {
     MaterialTheme(colorScheme = if (isSystemInDarkTheme()) DarkColors else LightColors, content = content)
+}
+
+/** The top bar in the brand colour: the primary container, a light tint of the green in light and the icon's green in dark. */
+@Composable
+fun LedgerTopAppBar(
+    title: @Composable () -> Unit,
+    navigationIcon: @Composable () -> Unit = {},
+    actions: @Composable RowScope.() -> Unit = {},
+) {
+    val colors = MaterialTheme.colorScheme
+    TopAppBar(
+        title = title,
+        navigationIcon = navigationIcon,
+        actions = actions,
+        colors = TopAppBarDefaults.topAppBarColors(
+            containerColor = colors.primaryContainer,
+            navigationIconContentColor = colors.onPrimaryContainer,
+            titleContentColor = colors.onPrimaryContainer,
+            actionIconContentColor = colors.onPrimaryContainer,
+        ),
+    )
 }
