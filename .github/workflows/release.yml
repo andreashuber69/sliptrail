@@ -46,6 +46,7 @@ jobs:
           printf '%s' "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/release.jks"
           export KEYSTORE_FILE="$RUNNER_TEMP/release.jks" VERSION_NAME="${TAG#v}"
           ./gradlew test assembleRelease
+      - run: scripts/check-ocr-apk.sh ocr/build/outputs/apk/release/ocr-release.apk
       - name: Publish the release
         shell: bash
         env:

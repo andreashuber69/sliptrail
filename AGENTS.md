@@ -21,6 +21,7 @@ SlipTrail (the receipt-ledger repository) is a personal Android app that scans p
 - Money is `Long` minor units plus an ISO currency code; exchange rates are `BigDecimal`.
 - Few dependencies; justify each new one in its PR.
 - R8 shrinks the release builds of `:app` and `:ocr` without renaming classes (`proguard-rules.pro`). Add a keep rule there only for what breaks, such as a class that a library or native code looks up by name.
+  `scripts/check-ocr-apk.sh` runs in CI and before every release: it fails when R8 removed the constructor of an ML Kit component registrar, which broke every scan once and shows only on a phone.
 - Code and config stay short; no settings that only restate a default.
 
 ## Parser and data
