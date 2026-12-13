@@ -185,6 +185,7 @@ Only G0 can change the plan's shape: if ML Kit won't run isolated, package 0.3 a
 | 5.11 | G5 fix: a report or backup saved over an existing file of the same name was a mix of the old and the new file, because the output stream was opened without truncating; open it with `"wt"` | Sonnet, Extra | Replacing a longer report with a shorter one gives a clean PDF; a backup replacing a longer one restores |
 | 5.12 | G5 fix: the table columns are tighter, so the note column is about twice as wide at the usual margins (Date 78 pt, Amount 66 pt, In CHF 66 pt, Rate and Share closer together) | Sonnet, Extra | The December report at the default margin shows a note in one or two lines; a long amount is still readable |
 | 5.13 | G5 fix: the status bar icons were dark on the black camera in light mode (the top bar effect restored the system colour there); a static light-icons theme attribute replaces it, and the OCR self-test gets a top bar and back arrow | Sonnet, Extra | In light mode the clock and icons are light on the camera and on every green bar, including the self-test |
+| 5.14 | G5 fix: the form of an expense entered by hand has a Discard button like a scan has, greyed out until something is entered, with a confirmation | Sonnet, Extra | New expense: Discard is grey on the empty form, active after typing an amount or note or changing the date, and asks before leaving |
 
 - G0 passes: the app stays one APK. ML Kit fails in the isolated process: package 0.3, then G0 again.
 - Gate results arrive as PR comments and issues; each phase's coordinator reads them before anything else.
@@ -358,6 +359,7 @@ Order: 5.1 goes first and alone, because it renames every package and any branch
 - [x] 5.11 Reports and backups are written with the truncating mode, so replacing an existing file leaves no old tail (G5, step 13)
 - [x] 5.12 The report table has tighter columns and the note column about twice as wide at the usual margins (G5, step 14)
 - [x] 5.13 Status bar icons are light on every screen (camera included) through the theme; the OCR self-test has a top bar (G5, step 18)
+- [x] 5.14 The form of a new expense has a Discard button, greyed out until something is entered (G5, step 5)
 - [ ] Test build v0.5.0 once 5.1, 5.2 and 5.7 are in (the owner decides): the new ID, the icon and the shrunk build, plus the 4.20 and 4.21 checks
 - [ ] G5 passed on the v1.0.0 draft release; it also covers what G4 skipped: the share on a receipt with the list and PDF totals, backup and restore, the Wise receipt of #28, the PDF letter spacing (4.20), the table header repeated on page 2 of the PDF (deferred since G2) and back after Home (4.21)
 - [ ] v1.0.0 published (the owner publishes the draft release)
