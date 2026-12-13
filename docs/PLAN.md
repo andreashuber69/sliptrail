@@ -326,4 +326,4 @@ The repo copy of this plan is the source of truth from Phase 0 on. The coordinat
 - [x] 4.20 The PDF report's text is drawn with subpixel, linear glyph metrics, so the letters in the small comment under a photo, in the footer and in the note under the total are evenly spaced (owner, 2026-12-13)
 - [x] 4.21 Going back from a screen discards its unsaved edits for good: they used to come back after the app had been stopped while the screen was open, because the saved copy of the screen was never removed (owner, 2026-12-13)
 - [ ] Later, after G4 testing of v0.4.0 (owner, 2026-12-10): pick the receipt currency from those found, with the account's currency as the default; needs a total per currency from the parser, and perhaps the other totals as chips like the dates
-- [ ] G4 passed
+- [ ] G4 passed (skipped by the owner, 2026-12-13: no Phase 4 test build; the fixes from 4.2 to 4.21 are tested in the first Phase 5 build)
