@@ -105,7 +105,7 @@ Next to it, a one-line `CLAUDE.md` holds just `@AGENTS.md`, because some Claude 
 - `:ocr`, `:ocr-api`: the OCR helper app without the INTERNET permission (package 0.3), and the AIDL interface it shares with `:app`.
 - `docs/PLAN.md`: this plan plus a status checklist. From Phase 0 on, the repo copy is the source of truth.
 - `scripts/setup-android-sdk.sh`: installs the Android SDK in a fresh workspace; every new session runs it once.
-- `.github/workflows/`: unit tests on every PR; a signed release APK for every `v*` tag, or when the release workflow is started by hand.
+- `.github/workflows/`: unit tests on every PR; a signed release APK for every `v0.*` tag, or when the release workflow is started by hand (from v1.0.0 as a draft release).
 - `.github/ISSUE_TEMPLATE/misread.md`: the misread report that the app's debug export fills in.
 
 ### Stack and code
@@ -348,7 +348,7 @@ Order: 5.1 goes first and alone, because it renames every package and any branch
 - [ ] 5.5 Settings page and report options (#75)
 - [ ] 5.6 Brand colours
 - [ ] 5.7 R8 for release builds
-- [ ] 5.8 Draft releases from v1.0.0
+- [x] 5.8 Draft releases from v1.0.0
 - [ ] 5.9 README with the install steps
 - [ ] Test build v0.5.0 once 5.1, 5.2 and 5.7 are in (the owner decides): the new ID, the icon and the shrunk build, plus the 4.20 and 4.21 checks
 - [ ] G5 passed on the v1.0.0 draft release; it also covers what G4 skipped: the share on a receipt with the list and PDF totals, backup and restore, the Wise receipt of #28, the PDF letter spacing (4.20) and back after Home (4.21)
