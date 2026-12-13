@@ -13,11 +13,9 @@ import app.sliptrail.core.parser.Box
 import app.sliptrail.core.parser.OcrLine
 import app.sliptrail.core.parser.ParsedReceipt
 import app.sliptrail.core.parser.bestShot
-import app.sliptrail.core.parser.disagreements
 import app.sliptrail.core.parser.parseReceipt
 import app.sliptrail.core.parser.readableCharacters
 import app.sliptrail.core.parser.scoreOf
-import app.sliptrail.core.parser.shotLogLine
 import app.sliptrail.core.parser.uprightTurns
 import app.sliptrail.data.ScanRecord
 import app.sliptrail.ocr.withOcrService
@@ -188,10 +186,7 @@ class ReceiptScanner(private val context: Context, val multiShot: MultiShot) {
         val read = readings.indices.filter { readings[it] != null }
         if (read.isEmpty()) throw failure!!
 
-        val scores = read.map { scoreOf(readings[it]!!.parsed) }
-        val pick = bestShot(scores)
-        if (files.size > 1) multiShot.add(shotLogLine(scores, disagreements(read.map { readings[it]!!.parsed }, pick), pick))
-        val best = read[pick]
+        val best = read[bestShot(read.map { scoreOf(readings[it]!!.parsed) })]
         if (best != 0) Files.move(files[best].toPath(), files.first().toPath(), StandardCopyOption.ATOMIC_MOVE)
         for (other in files.drop(1)) other.delete()
         val kept = readings[best]!!
