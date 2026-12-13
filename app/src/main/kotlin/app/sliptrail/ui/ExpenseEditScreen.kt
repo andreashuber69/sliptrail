@@ -49,7 +49,6 @@ import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
-import app.sliptrail.LedgerApplication
 import app.sliptrail.core.Share
 import app.sliptrail.core.convertMinor
 import app.sliptrail.core.formatMoney
@@ -338,8 +337,7 @@ internal fun ExpenseForm(
             misreadReport(
                 OcrLine.parse(ocrText),
                 Entered(date, time, minor?.let { amountText(it, currency) }, currency),
-                appVersion(context),
-                (context.applicationContext as LedgerApplication).multiShot.lines(),
+                scanSentence(review?.scan ?: original?.scan, appVersion(context)),
             )
         }
         MisreadReportDialog(
