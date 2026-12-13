@@ -7,7 +7,7 @@ import org.junit.Test
 class HelperProblemTest {
     @Test
     fun acceptsAHelperWithTheSameKeyAndNoNetwork() {
-        assertNull(helperProblem(true, 7, 7, listOf("ledger.receipt.permission.OCR")))
+        assertNull(helperProblem(true, 7, 7, listOf("app.sliptrail.permission.OCR")))
     }
 
     @Test

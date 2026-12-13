@@ -5,7 +5,7 @@ import app.sliptrail.ocr.OcrResult;
 /** Text recognition in the OCR helper app. */
 interface IOcrService {
     /** The helper app's package, and this service's class in it. */
-    const String PACKAGE = "ledger.receipt.ocr";
+    const String PACKAGE = "app.sliptrail.ocr";
     const String SERVICE = "app.sliptrail.ocr.OcrService";
 
     /** Reads the text in the encoded image (JPEG, PNG, HEIF, ...) that image reads from. */

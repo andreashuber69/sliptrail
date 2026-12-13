@@ -16,7 +16,7 @@ android {
     }
 
     defaultConfig {
-        applicationId = "ledger.receipt"
+        applicationId = "app.sliptrail"
         minSdk = 33
         targetSdk = 37
         versionCode = System.getenv("GITHUB_RUN_NUMBER")?.toInt() ?: 1
