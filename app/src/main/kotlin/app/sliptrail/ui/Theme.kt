@@ -2,9 +2,12 @@ package app.sliptrail.ui
 
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.RowScope
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExtendedFloatingActionButton
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.darkColorScheme
@@ -54,24 +57,35 @@ fun LedgerTheme(content: @Composable () -> Unit) {
     MaterialTheme(colorScheme = if (isSystemInDarkTheme()) DarkColors else LightColors, content = content)
 }
 
-/** The top bar in the brand colour: the primary container, a light tint of the green in light and the icon's green in dark. */
+/** The top bar in the icon's green with white title and icons, the same in light and dark. */
 @Composable
 fun LedgerTopAppBar(
     title: @Composable () -> Unit,
     navigationIcon: @Composable () -> Unit = {},
     actions: @Composable RowScope.() -> Unit = {},
 ) {
-    val colors = MaterialTheme.colorScheme
     TopAppBar(
         title = title,
         navigationIcon = navigationIcon,
         actions = actions,
         colors = TopAppBarDefaults.topAppBarColors(
-            containerColor = colors.primaryContainer,
-            navigationIconContentColor = colors.onPrimaryContainer,
-            titleContentColor = colors.onPrimaryContainer,
-            actionIconContentColor = colors.onPrimaryContainer,
+            containerColor = BrandGreen,
+            navigationIconContentColor = Color.White,
+            titleContentColor = Color.White,
+            actionIconContentColor = Color.White,
         ),
+    )
+}
+
+/** A text button in a top bar: it takes the bar's content colour, where a plain TextButton would be the primary colour, dark green in light mode. */
+@Composable
+fun BarTextButton(onClick: () -> Unit, enabled: Boolean = true, content: @Composable RowScope.() -> Unit) {
+    val color = LocalContentColor.current
+    TextButton(
+        onClick = onClick,
+        enabled = enabled,
+        colors = ButtonDefaults.textButtonColors(contentColor = color, disabledContentColor = color.copy(alpha = 0.38f)),
+        content = content,
     )
 }
 
