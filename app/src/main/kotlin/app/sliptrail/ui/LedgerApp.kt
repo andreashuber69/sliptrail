@@ -83,7 +83,7 @@ fun LedgerApp(app: LedgerApplication) {
                 onBack = back,
             )
             is Route.Backup -> BackupScreen(app.backup, onBack = back)
-            is Route.SelfTest -> SelfTestScreen()
+            is Route.SelfTest -> SelfTestScreen(onBack = back)
         }
     }
 }
