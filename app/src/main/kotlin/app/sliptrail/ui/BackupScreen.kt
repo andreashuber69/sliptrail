@@ -134,7 +134,8 @@ fun BackupScreen(backup: LedgerBackup, onBack: () -> Unit) {
 private suspend fun saveBackup(context: Context, backup: LedgerBackup, uri: Uri): String = withContext(Dispatchers.IO + NonCancellable) {
     val resolver = context.contentResolver
     try {
-        val stream = resolver.openOutputStream(uri) ?: throw IOException("Cannot open the file")
+        // "wt" truncates: the picker can return an existing file, and the default mode leaves the end of a longer old one.
+        val stream = resolver.openOutputStream(uri, "wt") ?: throw IOException("Cannot open the file")
         val summary = BufferedOutputStream(stream).use { backup.create(it) }
         val size = resolver.query(uri, arrayOf(OpenableColumns.SIZE), null, null, null)?.use { if (it.moveToFirst()) it.getLong(0) else null }
         "Backup saved: ${describe(summary)}" + size?.let { ", ${Formatter.formatShortFileSize(context, it)}" }.orEmpty()
