@@ -22,6 +22,8 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.AssistChip
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -76,7 +78,8 @@ private class Loaded(val expenses: List<Expense>)
 
 /**
  * Shows the expense [expenseId] for editing, or an empty form for a new one when it is null. A saved expense is one
- * page of the account's expenses, in the order of the list, and the user swipes to the others.
+ * page of the account's expenses, in the order of the list, and the user swipes to the others. [onOpen] opens another
+ * expense, given its account and id: the copy that was just made.
  */
 @Composable
 fun ExpenseEditScreen(
@@ -85,6 +88,7 @@ fun ExpenseEditScreen(
     accountId: Long,
     expenseId: Long?,
     onBack: () -> Unit,
+    onOpen: (accountId: Long, expenseId: Long) -> Unit,
 ) {
     val accountList by accounts.accounts.collectAsState(null)
     // Read once, so that the pages do not shift under the user while an expense is edited.
@@ -97,7 +101,7 @@ fun ExpenseEditScreen(
         list == null || siblings == null -> Unit
         expenseId == null -> ExpenseForm(list, null, accountId, expenses, onBack)
         siblings.none { it.id == expenseId } -> LaunchedEffect(Unit) { onBack() }
-        else -> ExpensePager(list, siblings, siblings.indexOfFirst { it.id == expenseId }, accountId, expenses, onBack)
+        else -> ExpensePager(list, siblings, siblings.indexOfFirst { it.id == expenseId }, accountId, expenses, onBack, onOpen)
     }
 }
 
@@ -110,6 +114,7 @@ private fun ExpensePager(
     accountId: Long,
     repository: ExpenseRepository,
     onBack: () -> Unit,
+    onOpen: (Long, Long) -> Unit,
 ) {
     val pager = rememberPagerState(start) { siblings.size }
     // Swiping on is blocked while this page has edits that are not saved, so that they are not left behind.
@@ -127,7 +132,10 @@ private fun ExpensePager(
             }
         }
         HorizontalPager(pager, blocked, userScrollEnabled = !unsaved, key = { siblings[it].id }) { page ->
-            ExpenseForm(accounts, siblings[page], accountId, repository, onBack, place = page + 1 to siblings.size, onUnsaved = { unsaved = it })
+            ExpenseForm(
+                accounts, siblings[page], accountId, repository, onBack,
+                place = page + 1 to siblings.size, onUnsaved = { unsaved = it }, onOpen = onOpen,
+            )
         }
         SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter).safeDrawingPadding())
     }
@@ -142,7 +150,8 @@ class Review(val photo: File, val draft: Draft, val ocrText: String?, val scan: 
 /**
  * The form for a new expense, an edit of [original], or a new expense read from a photo for [review], all in the
  * account [accountId]. [place] is the number of [original] among the expenses that can be swiped through, and their
- * count; [onUnsaved] hears whether the form has changes that are not saved.
+ * count; [onUnsaved] hears whether the form has changes that are not saved. [onOpen] opens the copy of [original] that
+ * was made in another account, given that account and the copy's id.
  */
 @Composable
 internal fun ExpenseForm(
@@ -154,6 +163,7 @@ internal fun ExpenseForm(
     review: Review? = null,
     place: Pair<Int, Int>? = null,
     onUnsaved: (Boolean) -> Unit = {},
+    onOpen: (Long, Long) -> Unit = { _, _ -> },
 ) {
     val scope = rememberCoroutineScope()
     val draft = review?.draft
@@ -181,11 +191,14 @@ internal fun ExpenseForm(
     var pickingTime by rememberSaveable { mutableStateOf(false) }
     var confirmingDelete by rememberSaveable { mutableStateOf(false) }
     var confirmingDiscard by rememberSaveable { mutableStateOf(false) }
+    var menu by remember { mutableStateOf(false) }
+    var transferring by rememberSaveable { mutableStateOf<Transfer?>(null) }
     var reporting by rememberSaveable { mutableStateOf(false) }
     var zooming by rememberSaveable { mutableStateOf(false) }
     var busy by remember { mutableStateOf(false) }
 
     val account = accounts.first { it.id == accountId }
+    val others = accounts.filter { it.id != accountId }
     val title = when {
         review != null -> "Review receipt"
         original == null -> "New expense"
@@ -225,6 +238,22 @@ internal fun ExpenseForm(
         }
     }
 
+    fun transfer(kind: Transfer, id: Long, target: Account) = scope.launch {
+        busy = true
+        try {
+            when (kind) {
+                Transfer.MOVE -> {
+                    repository.move(id, target.id)
+                    onBack()
+                }
+                Transfer.COPY -> repository.copy(id, target.id)?.let { onOpen(target.id, it) } ?: onBack()
+            }
+        } catch (e: IOException) {
+            failure = "Cannot copy the photo: ${e.message}"
+            busy = false
+        }
+    }
+
     Scaffold(
         topBar = {
             TopAppBar(
@@ -232,8 +261,26 @@ internal fun ExpenseForm(
                 navigationIcon = { if (review == null) BackButton(onBack) },
                 actions = {
                     if (review != null) TextButton(enabled = !busy, onClick = { confirmingDiscard = true }) { Text("Discard") }
-                    if (original != null) TextButton(enabled = !busy, onClick = { confirmingDelete = true }) { Text("Delete") }
-                    TextButton(enabled = minor != null && share != null && !rateInvalid && !busy, onClick = { save() }) { Text("Save") }
+                    // A saved expense is saved again only when it has changes, and Copy and Move wait until it has none.
+                    val saveable = (original == null || unsaved) && minor != null && share != null && !rateInvalid && !busy
+                    TextButton(enabled = saveable, onClick = { save() }) { Text("Save") }
+                    if (original != null) {
+                        Box {
+                            OverflowButton("More options") { menu = true }
+                            DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+                                if (others.isNotEmpty()) {
+                                    for (kind in Transfer.entries) {
+                                        DropdownMenuItem(
+                                            text = { Text("${kind.label} to account…") },
+                                            enabled = !unsaved && !busy,
+                                            onClick = { menu = false; transferring = kind },
+                                        )
+                                    }
+                                }
+                                DropdownMenuItem(text = { Text("Delete") }, enabled = !busy, onClick = { menu = false; confirmingDelete = true })
+                            }
+                        }
+                    }
                 },
             )
         },
@@ -353,6 +400,24 @@ internal fun ExpenseForm(
             onDismiss = { reporting = false },
         )
     }
+    val kind = transferring
+    if (kind != null && original != null) {
+        AlertDialog(
+            onDismissRequest = { transferring = null },
+            title = { Text("${kind.label} to account") },
+            text = {
+                Column(Modifier.verticalScroll(rememberScrollState())) {
+                    for (target in others) {
+                        TextButton(onClick = { transferring = null; transfer(kind, original.id, target) }, Modifier.fillMaxWidth()) {
+                            Text("${target.name} (${target.currency})", Modifier.fillMaxWidth())
+                        }
+                    }
+                }
+            },
+            confirmButton = {},
+            dismissButton = { TextButton(onClick = { transferring = null }) { Text("Cancel") } },
+        )
+    }
     if (confirmingDiscard) {
         AlertDialog(
             onDismissRequest = { confirmingDiscard = false },
@@ -376,6 +441,9 @@ internal fun ExpenseForm(
         )
     }
 }
+
+/** What the menu of a saved expense can do with it in another account. */
+private enum class Transfer(val label: String) { COPY("Copy"), MOVE("Move") }
 
 /** Whether the fields of the form, as they stand, differ from what is saved in [expense]. */
 internal fun hasChanges(
