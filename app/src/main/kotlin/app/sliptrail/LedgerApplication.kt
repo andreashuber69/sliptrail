@@ -22,7 +22,7 @@ class LedgerApplication : Application() {
             .build()
     }
 
-    val accounts by lazy { AccountRepository(database.accounts()) }
+    val accounts by lazy { AccountRepository(database.accounts(), filesDir) }
     val expenses by lazy { ExpenseRepository(database.expenses(), filesDir) }
     val exchangeRates by lazy { database.exchangeRates() }
     val rates by lazy { RateFetcher(expenses, exchangeRates, FrankfurterClient()) }

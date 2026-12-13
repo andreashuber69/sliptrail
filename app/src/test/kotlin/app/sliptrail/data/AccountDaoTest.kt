@@ -44,15 +44,60 @@ class AccountDaoTest {
     }
 
     @Test
-    fun deletesAnEmptyAccountOnly() = runTest {
+    fun countsTheExpensesOfOneAccount() = runTest {
         val empty = db.newAccount("Empty")
         val used = db.newAccount("Used")
-        db.expenses().insert(expense(used))
+        val other = db.newAccount("Other")
+        repeat(2) { db.expenses().insert(expense(used)) }
+        db.expenses().insert(expense(other))
 
-        assertEquals(1, dao.deleteIfEmpty(empty.id))
-        assertNull(dao.get(empty.id))
-        assertEquals(0, dao.deleteIfEmpty(used.id))
-        assertEquals(used, dao.get(used.id))
+        assertEquals(0, dao.expenseCount(empty.id))
+        assertEquals(2, dao.expenseCount(used.id))
+        assertEquals(1, dao.expenseCount(other.id))
+    }
+
+    @Test
+    fun deletesAnAccountWithItsExpensesAndReturnsTheirPhotos() = runTest {
+        val doomed = db.newAccount("Doomed")
+        val kept = db.newAccount("Kept")
+        val expenses = db.expenses()
+        expenses.insert(expense(doomed).copy(photoPath = "photos/a.jpg"))
+        expenses.insert(expense(doomed))
+        expenses.insert(expense(doomed).copy(photoPath = "photos/b.jpg"))
+        val keptId = expenses.insert(expense(kept).copy(photoPath = "photos/c.jpg"))
+
+        assertEquals(listOf("photos/a.jpg", "photos/b.jpg"), dao.deleteWithExpenses(doomed.id).sorted())
+
+        assertNull(dao.get(doomed.id))
+        assertEquals(0, dao.expenseCount(doomed.id))
+        assertEquals(listOf(kept), dao.observeAll().first())
+        assertEquals(listOf(keptId), expenses.observeByAccount(kept.id).first().map { it.id })
+    }
+
+    @Test
+    fun deletesAnEmptyAccountAndIgnoresAnUnknownOne() = runTest {
+        val empty = db.newAccount("Empty")
+        val other = db.newAccount("Other")
+
+        assertEquals(emptyList<String>(), dao.deleteWithExpenses(empty.id))
+        assertEquals(emptyList<String>(), dao.deleteWithExpenses(other.id + 1))
+
+        assertEquals(listOf(other), dao.observeAll().first())
+    }
+
+    @Test
+    fun keepsEverythingWhenTheAccountCannotBeDeleted() = runTest {
+        val account = db.newAccount()
+        db.expenses().insert(expense(account))
+        db.expenses().insert(expense(account))
+        db.useWriterConnection {
+            it.usePrepared("CREATE TRIGGER nope BEFORE DELETE ON Account BEGIN SELECT RAISE(ABORT, 'nope'); END") { statement -> statement.step() }
+        }
+
+        assertFailsWith<Exception> { dao.deleteWithExpenses(account.id) }
+
+        assertEquals(2, dao.expenseCount(account.id))
+        assertEquals(account, dao.get(account.id))
     }
 
     @Test
