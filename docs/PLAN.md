@@ -346,7 +346,7 @@ Order: 5.1 goes first and alone, because it renames every package and any branch
 - [ ] 5.3 Move or copy an expense, no account pickers (#74)
 - [ ] 5.4 Delete an account with its expenses (#77)
 - [ ] 5.5 Settings page and report options (#75)
-- [ ] 5.6 Brand colours
+- [x] 5.6 Brand colours: green and amber schemes in place of the system's colours, light or dark as the system selects; the top bars, the floating buttons and the chips wear them, and the scan outline is amber
 - [ ] 5.7 R8 for release builds
 - [x] 5.8 Draft releases from v1.0.0
 - [ ] 5.9 README with the install steps
