@@ -8,11 +8,11 @@ SlipTrail is an Android app for keeping receipts. Photograph a paper receipt and
 - Text recognition (Google's ML Kit, with the model bundled) runs in a second app, the OCR helper, which has no INTERNET permission. Android gives it no way to open a network connection, so what it reads cannot leave the phone. Android's app info lists the permissions of both apps.
 - No analytics, crash reporting, ads or other SDKs.
 - Photos, expenses and backups live on the phone. A backup is a ZIP file that you save wherever you choose.
-- SlipTrail asks for the camera only when you open its built-in scanner; the camera app and the photo picker need no permission. Its third permission lets Settings offer to uninstall the OCR helper.
+- SlipTrail asks for the camera only when you open its built-in scanner; the camera app and the photo picker need no permission. Besides the network and the camera, its only other permission lets Settings offer to uninstall the OCR helper.
 
 ## Install
 
-SlipTrail needs Android 13 or newer. A release on the [Releases page](../../releases) has two APKs:
+SlipTrail needs Android 13 or newer. A release on the [Releases page](https://github.com/andreashuber69/receipt-ledger/releases) has two APKs:
 
 - `app-release.apk` is SlipTrail.
 - `ocr-release.apk` is SlipTrail OCR, the helper that reads the text. It has no launcher icon. Scanning needs it; entering expenses by hand, the reports and backups do not.
