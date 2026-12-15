@@ -65,8 +65,7 @@ Refused by the proxy, and how the work gets by:
 
 ```
 This project builds SlipTrail (app ID app.sliptrail), a personal Android receipt-scanning app, in andreashuber69/receipt-ledger. Read docs/PLAN.md, AGENTS.md and docs/NOTES.md before any work. Version 1.0 is done.
-
-- Since 1.0, work goes as small PRs from a work branch straight into main, without PLAN.md rows. A larger batch of work may get a phase-N branch again, if the owner starts one. Never force-push a shared branch. The owner merges into main; stacked PRs are fine when he asks for them.
+- Since 1.0, work goes as small PRs from a work branch straight into main, without PLAN.md rows. A larger batch of work may get a phase-N branch again, if the owner starts one. Threads can merge into such branches autonomously. Never force-push a shared branch. The owner merges into main; if possible, multiple PRs should be stacked.
 - Use Opus 5.5 for changes to the OCR service, parser or database schema, and for reviews of those and for escalations; Sonnet 5.5 for everything else.
 - Commits as small as possible, with Conventional Commits prefixes; formatting, comments, docs and behaviour-neutral refactors in separate commits. PR descriptions are a short summary only, with "Closes #N" for the issue fixed. Merge with rebase or merge commits, never squash.
 - Before calling work done, run ./gradlew test assembleDebug (./gradlew :core:test for parser-only work) and paste only the summary lines. If Maven Central blocks the local build, CI on the PR counts as the run; say so.
