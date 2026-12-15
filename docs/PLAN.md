@@ -371,7 +371,7 @@ Order: 5.1 goes first and alone, because it renames every package and any branch
 - [x] 5.18 No Discard button: the back arrow on every form asks before it throws away a scan, input or edits (G5 retest, step 5)
 - [x] 5.19 The primary container is the icon's green with white text, so standard controls follow the brand (G5 retest, step 18)
 - [ ] Test build v0.5.0 once 5.1, 5.2 and 5.7 are in (the owner decides): the new ID, the icon and the shrunk build, plus the 4.20 and 4.21 checks
-- [ ] G5 passed on the v1.0.0 draft release; it also covers what G4 skipped: the share on a receipt with the list and PDF totals, backup and restore, the Wise receipt of #28, the PDF letter spacing (4.20), the table header repeated on page 2 of the PDF (deferred since G2) and back after Home (4.21)
-- [ ] v1.0.0 published (the owner publishes the draft release)
+- [x] G5 passed on the v1.0.0 draft release (2026-12-13); it also covers what G4 skipped: the share on a receipt with the list and PDF totals, backup and restore, the Wise receipt of #28, the PDF letter spacing (4.20), the table header repeated on page 2 of the PDF (deferred since G2) and back after Home (4.21)
+- [x] v1.0.0 published (the owner published the draft release on 2026-12-13, tag at f6586b5)
 
 Not in 1.0: the receipt currency picker for receipts in several currencies (deferred by the owner; the "Later" line under Phase 4), and the language support of #76 (not on the owner's list for 1.0), which the report language of #75 waits for. Deferred earlier and still open: the rate checks for a Sunday receipt and for a receipt before and after 17:00 Berlin time. The table header repeated on page 2 of the PDF is checked at G5.
