@@ -197,3 +197,33 @@ Agents work as the agents account (see the Repository row of PLAN.md), with writ
 - Actions artifacts cannot be downloaded from the cloud (their storage host is refused); job logs can.
 - Images in issues: `github.com/user-attachments/...` is refused. The issue's `body_html` (`gh api -H 'Accept: application/vnd.github.full+json' repos/andreashuber69/receipt-ledger/issues/N --jq .body_html`) holds a signed `private-user-images.githubusercontent.com` URL, valid for about five minutes, which downloads when that host is allowed.
 - Hidden from agents: Actions secrets, collaborators, webhooks, deploy keys, and the edit history of issues and comments. GraphQL is refused, so `gh pr` and `gh issue` fail; `gh api` with REST works. `--paginate` can stop after the first page: page with `per_page=100&page=N`.
+
+## Deferred and open
+
+Deferred by the owner
+- Picking the receipt currency on a receipt in several currencies, with the account's currency as the default (#28, the "Later" line in PLAN.md). The parser would need a total per currency, and the choice belongs where the form is filled (`draftOf`), since the scanner parses before it knows the account.
+- Language support (#76), and with it the report language of #75. All UI strings are written in the code (`strings.xml` holds only the app name); parser reasons and report texts need a way to be translated; the parser has no keywords for Turkish, Indonesian and Vietnamese and lacks some Portuguese ones; whether the ECB publishes a VND rate is unchecked.
+- Offering the helper's download when it is missing: only if the app goes to a store.
+
+Open questions for the owner
+- Should the PDF follow the 12 or 24-hour setting too, or keep `HH:mm` (#114)?
+- Before the repository goes public: the owner's privacy audit of 2026-12-14 listed issue content, fixture details and history to clean up first. Rewriting history does not remove the old commits behind PR refs, so a real purge means a new repository from a filtered clone. Once public, other people's misread reports are public as well: masking digit groups shaped like phone or VAT numbers, and a line in the issue template, would help.
+
+Proposed in reviews, not done
+- Offer the year before as a chip for a cut-off year; print the parse day in the misread report.
+- Read a bare "Fr" or "Fr." as CHF (butcher labels print nothing else).
+- Read three-decimal currencies as thousandths.
+- Spaced cents only on money rows.
+- A second OCR pass of the date row, from the stored photo, when no date was found.
+- Rotating the phone while a scan is imported loses the scan; a photo file left by a crash between copy and insert is never cleaned up.
+- A release step that compares the signing certificates of the two APKs.
+- The window and splash background in the brand green.
+- `<uses-feature android:name="android.hardware.camera" android:required="false">`, which clears the lint error.
+- A hand-edited backup with an impossible share ("5/3") restores and then fails to load; restore could check it.
+- "Total (1 expense)" in the PDF counts only converted rows; a total alone on page 2, when the table exactly fills page 1, was accepted as cosmetic.
+
+Never checked on a phone
+- The rate for a Sunday receipt, and for a receipt dated today before and after 17:00 Berlin time.
+- The changes on `main` after v1.0.0, which are in no release yet: outlined date chips (#121), 12 or 24-hour times (#123), the six share chips on one line and an old 3/4 share opening as Custom (#118).
+- The hint for a blocked swipe when the drag starts on a text field; double tap against panning in the photo zoom.
+- A PDF of a long period with many photos (memory), and a backup over 4 GB.
