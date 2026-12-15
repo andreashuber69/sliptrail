@@ -28,7 +28,7 @@ class Share private constructor(val numerator: Int, val denominator: Int) {
         val ALL = Share(1, 1)
 
         /** The presets of the edit form, besides [ALL]. */
-        val PRESETS = listOf(of(1, 2), of(1, 3), of(2, 3), of(1, 4), of(3, 4)).map { checkNotNull(it) }
+        val PRESETS = listOf(of(1, 2), of(1, 3), of(2, 3), of(1, 4)).map { checkNotNull(it) }
 
         /** The share of [numerator] parts out of [denominator], or null unless 0 < numerator <= denominator <= [MAX_DENOMINATOR]. */
         fun of(numerator: Int, denominator: Int): Share? {
