@@ -39,7 +39,7 @@ Refused by the proxy, and how the work gets by:
 
 ## GitHub connection
 
-- The repository `andreashuber69/receipt-ledger` is private, and the owner `andreashuber69` is its only admin.
+- The repository `andreashuber69/sliptrail` is private, and the owner `andreashuber69` is its only admin.
 - Agents work as a separate GitHub user, the agents account named in PLAN.md: a collaborator with write access and no admin rights, so it cannot change settings, secrets or collaborators. Only the owner merges into `main`.
 - claude.ai connects to GitHub as the agents account, and the Claude GitHub App is installed from the owner's account on this repository only. The connection belongs to the claude.ai account, not to a project: every project of that claude.ai account acts as the same GitHub user.
 - Each PR body starts with a hidden attribution comment that names the GitHub login claude.ai has on record for the person who asked. It comes from claude.ai, not from this repository; check on the first PR of a new account that it names the login you expect.
@@ -55,16 +55,16 @@ Refused by the proxy, and how the work gets by:
 
 1. Create the project in claude.ai and paste the project instructions below into its settings.
 2. Choose Opus 5.5 for the project's coordinator and Sonnet 5.5 as the threads' default model; the instructions say when a thread uses Opus.
-3. Connect claude.ai to GitHub as the agents account (claude.ai/connect-github), check that the Claude GitHub App is still installed on the repository, and add `andreashuber69/receipt-ledger` to the project's repositories.
+3. Connect claude.ai to GitHub as the agents account (claude.ai/connect-github), check that the Claude GitHub App is still installed on the repository, and add `andreashuber69/sliptrail` to the project's repositories.
 4. In the project's cloud environment, set the network level to Limited, keep Allow package managers ticked, and add `dl.google.com` and `private-user-images.githubusercontent.com` under Allowed domains. Add no variables, secrets or setup script.
-5. In the first thread, check the identity and the rights: `gh api user --jq .login` names the agents account, and `gh api repos/andreashuber69/receipt-ledger --jq .permissions` shows push but not admin. Then run `scripts/setup-android-sdk.sh` and `./gradlew test assembleDebug` (or let CI on a first small PR stand in for it).
+5. In the first thread, check the identity and the rights: `gh api user --jq .login` names the agents account, and `gh api repos/andreashuber69/sliptrail --jq .permissions` shows push but not admin. Then run `scripts/setup-android-sdk.sh` and `./gradlew test assembleDebug` (or let CI on a first small PR stand in for it).
 6. The new project starts with an empty memory: NOTES.md takes its place. Put what later threads must know into NOTES.md through a PR, rather than only into the project's memory.
 7. Optionally upload project files that are still useful; the repository holds everything the agents need.
 
 ### Project instructions
 
 ```
-This project builds SlipTrail (app ID app.sliptrail), a personal Android receipt-scanning app, in andreashuber69/receipt-ledger. Read docs/PLAN.md, AGENTS.md and docs/NOTES.md before any work. Version 1.0 is done.
+This project builds SlipTrail (app ID app.sliptrail), a personal Android receipt-scanning app, in andreashuber69/sliptrail. Read docs/PLAN.md, AGENTS.md and docs/NOTES.md before any work. Version 1.0 is done.
 - Since 1.0, work goes as small PRs from a work branch straight into main, without PLAN.md rows. A larger batch of work may get a phase-N branch again, if the owner starts one. Threads can merge into such branches autonomously. Never force-push a shared branch. The owner merges into main; if possible, multiple PRs should be stacked.
 - Use Opus 5.5 for changes to the OCR service, parser or database schema, and for reviews of those and for escalations; Sonnet 5.5 for everything else.
 - Commits as small as possible, with Conventional Commits prefixes; formatting, comments, docs and behaviour-neutral refactors in separate commits. PR descriptions are a short summary only, with "Closes #N" for the issue fixed. Merge with rebase or merge commits, never squash.

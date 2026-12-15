@@ -23,7 +23,7 @@ The app:
 | Receipts | Euro area plus CHF, GBP, PLN, CZK, HUF, RON, SEK, NOK, DKK and ISK; Latin script only, so Greek and Cyrillic receipts are out of scope |
 | Reports | One account per report, receipt photos appended, switchable per export |
 | Stack | Kotlin, Jetpack Compose, Room, WorkManager, Android's built-in PDF renderer |
-| Repository | `andreashuber69/receipt-ledger`, private; Claude works as `andreashuber69-agents` with write access, and only you merge into `main` |
+| Repository | `andreashuber69/sliptrail`, private; Claude works as `andreashuber69-agents` with write access, and only you merge into `main` |
 | App identity | Display name SlipTrail (helper: SlipTrail OCR), chosen by the owner on 2026-12-12; application ID `app.sliptrail` (helper `app.sliptrail.ocr`) since package 5.1, the last change before 1.0; the test builds before it used `ledger.receipt` |
 
 ## What you provide, and when
@@ -40,7 +40,7 @@ Your part is about 30 minutes of setup, one pasted prompt per phase, and 2–4 h
   The default list already covers Maven Central, Google Maven and the Gradle hosts; the Android SDK downloads from `dl.google.com`. Threads use this list, not Settings → Capabilities.
 - [x] Create the repo and give Claude access.
 
-  Done: `andreashuber69/receipt-ledger` (private), `andreashuber69-agents` as collaborator with write access, the Claude GitHub app installed from `andreashuber69` on this repo only, and Claude connected to GitHub as the agent account.
+  Done: `andreashuber69/sliptrail` (private, created as `receipt-ledger`), `andreashuber69-agents` as collaborator with write access, the Claude GitHub app installed from `andreashuber69` on this repo only, and Claude connected to GitHub as the agent account.
 - [x] Choose the display name (SlipTrail, 2026-12-12) and the final application ID (`app.sliptrail`, 2026-12-12; the domain sliptrail.app is being reserved).
 
   The ID is fixed from the first real install; package 5.1 moves the test builds from `ledger.receipt` to `app.sliptrail` before 1.0, and the new ID installs as a separate app. The display name can change any time without a reinstall.
@@ -240,7 +240,7 @@ For Phase 0, export this doc as Markdown, attach it to the message or add it to 
 The project instructions, pasted once into Project settings → Memory → Project instructions, reach the coordinator and every new thread:
 
 ```
-This project builds receipt-ledger, a personal Android receipt-scanning app, in andreashuber69/receipt-ledger. The plan is docs/PLAN.md and the rules are AGENTS.md; read both before any work. Until Phase 0 has committed them, the plan is the Markdown file the owner gave with the Phase 0 kickoff.
+This project builds SlipTrail, a personal Android receipt-scanning app, in andreashuber69/sliptrail. The plan is docs/PLAN.md and the rules are AGENTS.md; read both before any work. Until Phase 0 has committed them, the plan is the Markdown file the owner gave with the Phase 0 kickoff.
 
 - Each phase runs on branch phase-N from main. Threads branch from phase-N as wp/<id>-<slug> and open a PR into phase-N. Never push to main, force-push a shared branch, or merge into main.
 - Use Opus 5.5 for work packages 0.2, 0.3 and 1.4, for reviews of the OCR service, parser and database schema, and for escalations; Sonnet 5.5 for everything else.
