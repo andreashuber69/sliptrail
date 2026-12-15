@@ -16,8 +16,16 @@ class ShareTest {
     }
 
     @Test
-    fun offersTheFivePresets() {
-        assertEquals(listOf("1/2", "1/3", "2/3", "1/4", "3/4"), Share.PRESETS.map { it.toString() })
+    fun offersTheFourPresets() {
+        assertEquals(listOf("1/2", "1/3", "2/3", "1/4"), Share.PRESETS.map { it.toString() })
+    }
+
+    @Test
+    fun threeQuartersIsNoPresetButStillValid() {
+        val threeQuarters = checkNotNull(Share.parse("3/4"))
+        assertFalse(threeQuarters in Share.PRESETS)
+        assertEquals("3/4", threeQuarters.toString())
+        assertEquals(7500L, threeQuarters.of(10000L))
     }
 
     @Test
