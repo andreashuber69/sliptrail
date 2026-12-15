@@ -1,4 +1,4 @@
-rootProject.name = "receipt-ledger"
+rootProject.name = "sliptrail"
 
 pluginManagement {
     repositories {
