@@ -297,7 +297,7 @@ internal fun ExpenseForm(
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedButton(onClick = { pickingDate = true }, modifier = Modifier.weight(1f)) { Text(formatDate(date)) }
                 OutlinedButton(onClick = { pickingTime = true }, modifier = Modifier.weight(1f)) {
-                    Text(time?.let(::formatTime) ?: "No time")
+                    Text(time?.let { formatTime(it) } ?: "No time")
                 }
             }
             checks[Part.DATE]?.let { Check("Date: $it") }
