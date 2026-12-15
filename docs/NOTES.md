@@ -103,3 +103,61 @@ Releases and licence
 - R8 merges `IOcrService`, its stub and `OcrResult` into other classes in the helper. The wire format does not change, but suspect this first if the binding ever fails.
 - After any R8 or shrinker change, scan once with a release APK before the owner gets the build.
 - `:app:lintDebug` fails on an old finding (CAMERA without `<uses-feature android:required="false">`); lint is not part of CI.
+
+## Receipt parser
+
+`parseReceipt(lines, today)` in `:core` (`parser/`) reads date, time, total and currency, each with a confidence (LOW, MEDIUM, HIGH) and its evidence. The review screen warns only for LOW, so a wrong MEDIUM is as silent as a wrong HIGH: a new rule must not turn doubtful readings into MEDIUM or HIGH.
+
+### Fixtures and checks
+
+- `core/src/test/resources/receipts/` holds `*.receipt` files (the receipt drawn as monospace text, which the tests turn into ML Kit-like lines, with `skew:` in degrees) and `*.lines` files (OCR lines in `OcrLine.format` form, as a misread report gives them). Headers are `field: value [CONFIDENCE]`, `-` for none, and `today:` to pin the parse day; otherwise fixtures parse on a fixed day (2030-01-01), so no result depends on the clock. Every fixture is also parsed reversed and shuffled.
+- Names in fixtures are invented; store, register, slip, phone, VAT and transaction numbers are masked with `*`.
+- Before a parser change merges, print every fixture's four fields with confidence and reason on the base and on the branch and diff the two: twice a regression passed every test and showed only in that diff.
+
+### Rules
+
+Rows: lines are grouped into rows by their boxes and the median angle; the text height is solved from box and angle up to about 39° of tilt, beyond that the box height is used.
+
+Dates
+- Day first with `.`, `-` or `/` and a two- or four-digit year; year first; English month names written month first ("December 09, 2026", four-digit year, known month only).
+- Dates on rows with validity or deadline words (bis, gültig, due, zahlbar, fällig, Frist, return and others) are dropped. A date beside a time scores 2, beside a date label 1. Dates after today plus one day are ignored. The best score wins, and among equals the latest; several different dates without a score gap give LOW. The others become chips, only on a new scan.
+- A three-digit year ("28-11-202", #34) reads as the latest year that fits, up to today plus one day, and only within the last twelve months: LOW, "the year may be cut off". A plain date of the same score beats it.
+- A month of 1 beside a two-digit day ("16.1.26", #60) is November or January, whichever is later up to today: LOW, the other one as a chip.
+- A colon as the second separator counts only after a dot ("14.11:26", #61); after a dash or slash it turned opening hours "Sa 8-12:00" into a date.
+- A 1 glued to a four-digit year counts only when a time follows ("07.12.20261 18:05", #65).
+
+Times
+- Rounded to the nearest minute, except that 23:59 never rounds up to midnight. A time on the date row or beside a time label wins; among equals the latest.
+- A minute whose last character is `b` or `/` reads as 6 or 7, LOW ("20:2b", "19:3/-R"). Other look-alikes were not added without evidence.
+- Opening hours ("08:00-18:00", "0-24:00") are masked before times and amounts are read.
+
+Totals
+- A labelled total row wins. With several currencies on the receipt, total rows in another currency than the receipt's are dropped, and the largest unconfirmed amount wins, LOW. A total is confirmed (HIGH) when the items above add up to it, or when cash paid minus change equals a subtotal row.
+- A label's amount may stand on the next row, or in a two-column layout on the line below it in the same column.
+- Without a total row: cash paid minus change (LOW unless a subtotal row confirms it), a card payment (MEDIUM; EFT-POS counts as a card word), or else the largest amount (LOW).
+- A space after the decimal point ("8. 40") counts only for the amount that ends its row; elsewhere it turned an address into 1.00.
+- Colon decimals ("Att betala 49:50") only when a colon price cannot be a time, or, for time-like numbers, when the receipt looks Swedish (kr, SEK, `:-` or Swedish words).
+
+Currency
+- The codes and words of the plan's eleven currencies (such as Fr., zł and kr), plus any other ISO code in capitals right beside an amount on a money row. Twelve codes that are also words (ALL, BOB, COP, CUP, DOP, GEL, MAD, MOP, PEN, SOS, TOP, TRY) are never read, and symbols such as $ or ¥ are not read either.
+- Swiss VAT rates (2.6, 3.8, 7.7, 8.1) next to MWST, TVA or IVA point to CHF, a spaced French VAT number to EUR; VAT words alone give a LOW guess. With no currency found, the form takes the account's currency.
+- Three-decimal currencies (BHD, KWD and others): "12.500" reads as 12500, LOW.
+
+### Accepted limits
+
+Each of these was weighed in a review and left as it is:
+- A Swedish receipt without any Swedish cue reads no total, and its price as a time.
+- Opening hours with dots ("07.00-20.00") can be read as amounts.
+- A later date without a deadline word (an expiry date, say) beats the purchase date, LOW, with the purchase date one tap away.
+- An ID shaped like a date with a fifth year digit ("12-03-20241") reads as a date when a time follows it.
+- Spaced cents on a row without money ("gültig bis 31. 12.") can become the largest amount, LOW.
+- 14:37:29 and 14:37:31 round to different minutes; a later time printed on its own row (a reprint) becomes the default, LOW.
+- A year cut to two digits ("28-11-20") still reads 2020, HIGH; cut-off years with month names or year first are not covered.
+- A real "16.1.26" scanned before November reads as January, LOW, with the reason meant for a lost 1.
+- Amount columns aligned right under their labels are not paired; a currency code on the row below a Total label is missed; "USD23.45" without a space is not an amount.
+
+OCR losses that no rule can see in the text, closed as not planned: #54 (a leading 1 lost in date and time), #62 ("11:99:99"), #64 (19:42 read as 19:12), #66 ("12:0") and #72 (a crease through the date row in every photo).
+
+### Trying the parser without Gradle
+
+kotlinc 2.5.0 (the JetBrains release zip on GitHub; check its sha256) compiles `Money.kt`, `Share.kt` and `parser/*.kt` from `:core` together with a small `main` that reads `OcrLine.parse` or `OcrLine.stack` text, in about 15 seconds. That answers what a given misread report or a changed rule yields. [`ocr-comparison.md`](ocr-comparison.md) and `scripts/ocr-comparison/` do the same for a whole backup.
