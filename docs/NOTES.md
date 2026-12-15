@@ -161,3 +161,39 @@ OCR losses that no rule can see in the text, closed as not planned: #54 (a leadi
 ### Trying the parser without Gradle
 
 kotlinc 2.5.0 (the JetBrains release zip on GitHub; check its sha256) compiles `Money.kt`, `Share.kt` and `parser/*.kt` from `:core` together with a small `main` that reads `OcrLine.parse` or `OcrLine.stack` text, in about 15 seconds. That answers what a given misread report or a changed rule yields. [`ocr-comparison.md`](ocr-comparison.md) and `scripts/ocr-comparison/` do the same for a whole backup.
+
+## Releasing
+
+- Start a release with `gh workflow run release.yml -R andreashuber69/receipt-ledger --ref main -f tag=vX.Y.Z -f commit=<full SHA>`. The session needs the repository attached with push access first. The run refuses a tag that exists, runs the tests, builds and signs both APKs, checks the helper APK and publishes.
+- `v0.*` tags became pre-releases with their tag at once. From `v1.0.0` on the run leaves a draft with both APKs and no tag; a new run for the same tag replaces the draft; the owner publishes it (Edit, then Publish release), which creates the tag at the built commit, and after that the run refuses the tag. The `push: tags` trigger covers `v0.*` only, because publishing a draft creates a tag and would otherwise start a second build.
+- Agents cannot delete tags or releases and a tag name cannot be used twice, so start a release only once everything meant for it is merged.
+- A run takes 3 to 11 minutes (cold caches and R8 make it slow). Check once after about 8 minutes and again later rather than polling. `gh api repos/andreashuber69/receipt-ledger/releases` lists drafts too; a draft's APK downloads with `gh api -H "Accept: application/octet-stream" repos/andreashuber69/receipt-ledger/releases/assets/<id>`, and `aapt2 dump badging` shows its versionCode and permissions.
+- The versionCode is the run number and the versionName the tag without `v`, so every release installs over the one before, and the two APKs of one run always match.
+- To tell whether a new build changes the database or the backup format, list the changed files: `gh api repos/andreashuber69/receipt-ledger/compare/<last tag>...<commit> --jq '[.files[].filename]'` and look for the schema JSON or `BackupManifest.kt`.
+- Signing uses the keystore in the repository's Actions secrets (names in [`ENVIRONMENT.md`](ENVIRONMENT.md)). The owner keeps a copy of the keystore outside GitHub: without it no later APK installs over the current app.
+
+## Building and testing in the cloud
+
+- Run `scripts/setup-android-sdk.sh` once in every fresh container (about 11 seconds); JDK 21 is preinstalled. Versions live in `gradle/libs.versions.toml` and the wrapper; at 1.0 they were Gradle 9.9.3, AGP 9.5.3 with its built-in Kotlin, Kotlin 2.5.0, KSP 2.3.15, compileSdk 37.1 and build tools 36.0.0.
+- Maven Central answers many requests from the cloud with HTTP 429. After the first 429 Gradle stops asking that repository for the rest of the build and reports the jars as not found, so a plain rerun rarely helps. Three ways around it, in the order they were used:
+  1. A retry loop: `./gradlew test assembleDebug --no-configuration-cache -Dorg.gradle.internal.repository.max.retries=12 -Dorg.gradle.internal.repository.initial.backoff=2000`, run again after a short pause while the output shows "Could not resolve", "Received status code 429" or "was not found in any of the following" (`./gradlew --stop` first if a daemon hangs). It needed 1 to 11 attempts; with a warm Gradle cache usually one. Building only `:app:test :app:assembleDebug` skips the helper's dependencies when those are the ones that fail.
+  2. A mirror: an init script, `~/.gradle/init.d/maven-central-mirror.gradle`, whose `beforeSettings` hook points every Maven Central repository in `pluginManagement` and `dependencyResolutionManagement` (`.all { }`) at `https://maven-central.storage-download.googleapis.com/maven2/`. It is not in the repository and has to be written in each container. Auto mode refused to write it unless the owner allowed it in that thread.
+  3. CI as the test run: push, open the PR and read the job's log with `gh api repos/andreashuber69/receipt-ledger/actions/jobs/<job id>/logs` (a run takes 4 to 9 minutes). The project instructions accept this when Maven Central blocks the local build; say so in the PR.
+- For `:core` alone, kotlinc 2.5.0 compiles `core/src/main` (without `rates/`, which needs kotlinx-serialization) and the tests, with JUnit 4.13.2 and hamcrest-core 1.3 from the Google mirror of Maven Central; `org.junit.runner.JUnitCore` runs them with `core/src/test/resources` on the classpath in about 20 seconds.
+- KSP failing with "Number of loaded files in snapshots differs" after a branch switch: delete `app/build/kspCaches` and build again.
+- `aapt2` and `dexdump` from the SDK's build tools inspect an APK (permissions, versionCode, which classes and constructors R8 kept).
+- CI uses only open-source actions (`actions/checkout`, `actions/setup-java` with `cache: gradle`); `gradle/actions/setup-gradle` was avoided because its caching is a closed-source component, which needs the owner's OK. `test.yml` uploads no artifacts: GitHub Free has 0.5 GB of Actions storage a month, counted in GB-hours, and the debug APKs of every PR used it up in December 2026, which blocked CI until the month's end. Don't add uploads back while the repository is private.
+
+## GitHub for agents
+
+Agents work as the agents account (see the Repository row of PLAN.md), with write access and no admin rights.
+
+- Branch pushes work. Pushing tags and creating tags or releases through the API are refused (403), hence the release workflow.
+- Deleting branches is refused. The repository deletes a PR's head branch when it merges; other branches are the owner's to delete.
+- Only the owner merges into `main`. Merging through the API was once refused for a PR whose base branch had an open PR of its own ("stacked PRs"); the owner then merged both in the GitHub UI.
+- Requesting a review from, or assigning, someone who is not a collaborator fails with 422 or silently does nothing: skip it. The agents account cannot approve or request changes on PRs it opened, so reviews are posted as comments.
+- Never write close, closes, closed, fix, fixes, fixed, resolve, resolves or resolved next to an issue number in a PR into `main`, not even negated: "Not closed: #76" closed #76 when the PR merged. Write "#76 stays open".
+- CI runs on pull requests only, so a merge commit on a branch shows no checks; the release workflow runs the tests again.
+- Actions artifacts cannot be downloaded from the cloud (their storage host is refused); job logs can.
+- Images in issues: `github.com/user-attachments/...` is refused. The issue's `body_html` (`gh api -H 'Accept: application/vnd.github.full+json' repos/andreashuber69/receipt-ledger/issues/N --jq .body_html`) holds a signed `private-user-images.githubusercontent.com` URL, valid for about five minutes, which downloads when that host is allowed.
+- Hidden from agents: Actions secrets, collaborators, webhooks, deploy keys, and the edit history of issues and comments. GraphQL is refused, so `gh pr` and `gh issue` fail; `gh api` with REST works. `--paginate` can stop after the first page: page with `per_page=100&page=N`.
