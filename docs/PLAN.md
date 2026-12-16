@@ -306,3 +306,25 @@ Order: 5.1 goes first and alone, because it renames every package and any branch
 - [x] v1.0.0 published (the owner published the draft release on 2026-12-13, tag at f6586b5)
 
 Not in 1.0: the receipt currency picker for receipts in several currencies (deferred by the owner; the "Later" line under Phase 4), and the language support of #76 (not on the owner's list for 1.0), which the report language of #75 waits for. Deferred earlier and still open: the rate checks for a Sunday receipt and for a receipt before and after 17:00 Berlin time. The table header repeated on page 2 of the PDF is checked at G5.
+
+### Phase 6: merchant, categories, tags and several photos (planned 2026-12-16)
+
+- [ ] 6.1 Schema 4 and its migration
+- [ ] 6.2 Backup format 3 and restore of older backups
+- [ ] 6.3 Merchant in the parser
+- [ ] 6.4 Pages in the parser
+- [ ] 6.5 Merchant and category on the screens
+- [ ] 6.6 Tags on the screens
+- [ ] 6.7 Several photos on the screens
+- [ ] 6.8 PDF with merchant, categories and tags
+- [ ] 6.9 PDF with several photos
+- [ ] 6.10 README and NOTES.md
+- [ ] G6 passed
+
+### Phase 7: the other must-haves (planned 2026-12-16)
+
+- [ ] 7.1 CSV export, optionally with the photos
+- [ ] 7.2 Search and filter
+- [ ] 7.3 PDFs and the Share menu
+- [ ] 7.4 Duplicate warning
+- [ ] G7 passed
