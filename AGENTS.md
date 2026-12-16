@@ -58,7 +58,7 @@ SlipTrail (the sliptrail repository) is a personal Android app that scans paper 
 
 - The only network request is the exchange-rate lookup (a date and currency codes). No analytics, crash reporting or other SDKs.
 - ML Kit runs only in the OCR helper app, which has no INTERNET permission.
-- Never commit real receipt photos. Test fixtures hold text only, with names and long digit runs masked.
+- The repository is public: anything committed, or written in an issue, a PR or a comment, is public. No receipt photos, unmasked receipt text, personal details or secrets, in any of them. Test fixtures hold text only, with names and long digit runs masked.
 
 ## Commands
 
