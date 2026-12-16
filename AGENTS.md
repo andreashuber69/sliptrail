@@ -31,22 +31,23 @@ SlipTrail (the sliptrail repository) is a personal Android app that scans paper 
 
 ## Git and PRs
 
-- Branches: `main` <- `phase-N` <- `wp/<id>-<slug>`. Work packages open PRs into `phase-N`; the owner merges `phase-N` into `main` after the phase's gate.
+- Since 1.0, work goes as small PRs from a work branch straight into `main`, without rows in `docs/PLAN.md`; PRs that depend on each other are stacked. The owner merges into `main`.
+- A larger batch of work may get a `phase-N` branch again if the owner starts one: `main` <- `phase-N` <- `wp/<id>-<slug>`. Work packages open PRs into `phase-N`; the owner merges `phase-N` into `main` after the phase's gate.
 - Nobody pushes to `main` or force-pushes a shared branch.
 - Commits are as small as possible, with Conventional Commits prefixes: `feat:`, `fix:`, `refactor:`, `test:`, `docs:`, `build:`, `ci:`, `chore:`.
 - Formatting, comments, docs and behaviour-neutral refactors go in commits of their own, separate from functional changes.
 - Merge with rebase or merge commits, never squash, so the small commits survive.
 - PR descriptions are a short summary; nothing the diff already shows.
-- A PR into `phase-N` names the issue it fixes as `Refs #N`, because closing keywords only act on a merge into `main`. The `phase-N` -> `main` PR lists `Closes #N` for every issue the phase fixed.
+- A PR into `main` closes the issue it fixes with `Closes #N`. A PR into `phase-N` names it as `Refs #N` instead, because closing keywords only act on a merge into `main`; the `phase-N` -> `main` PR lists `Closes #N` for every issue the phase fixed.
 - Open the `phase-N` -> `main` PR only after every package of the phase is merged: GitHub treats a PR into `phase-N` as stacked on the open phase PR, and merging it then fails.
 - A PR into `phase-N` may be merged once CI is green and any required review is done, under the owner's standing OK (2026-12-09). Never merge into `main`.
-- A work PR ticks its own line in the status list of `docs/PLAN.md`; the first docs PR of the next phase ticks the previous gate.
+- In a phase, a work PR ticks its own line in the status list of `docs/PLAN.md`; the first docs PR of the next phase ticks the previous gate.
 - Agents cannot delete remote branches; the owner removes merged `wp/*` branches.
 
 ## Reviews and gates
 
 - A PR that changes the receipt parser, the OCR service (its AIDL interface, its permission and the manifest lines that bind it) or the database schema is reviewed by an Opus thread before it is merged: fix the must-fix findings, then a delta check.
-- Each phase ends at a gate. The `phase-N` -> `main` PR carries the gate's test steps as a comment, and the owner reports the result there. What the owner skips or defers is written beside the gate in `docs/PLAN.md`.
+- A phase ends at a gate. The `phase-N` -> `main` PR carries the gate's test steps as a comment, and the owner reports the result there. What the owner skips or defers is written beside the gate in `docs/PLAN.md`.
 
 ## Test builds and releases
 
