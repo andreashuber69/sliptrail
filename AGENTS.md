@@ -1,6 +1,6 @@
 # AGENTS.md
 
-SlipTrail (the sliptrail repository) is a personal Android app that scans paper receipts, reads date, time, total and currency on the phone, and exports expenses as PDF. The plan is `docs/PLAN.md`, which also holds the status checklist and is the source of truth. Read it, `docs/NOTES.md` (decisions, facts and procedures learned so far) and this file before any work. `docs/ENVIRONMENT.md` describes the cloud environment the agents need.
+SlipTrail (the sliptrail repository) is a personal Android app that scans paper receipts, reads date, time, total and currency on the phone, and exports expenses as PDF. `docs/PLAN.md` holds the plan and the status of the build up to 1.0. Read it, `docs/NOTES.md` (decisions, facts and procedures learned so far) and this file before any work. `docs/ENVIRONMENT.md` describes the cloud environment the agents need.
 
 ## Layout
 
@@ -12,7 +12,7 @@ SlipTrail (the sliptrail repository) is a personal Android app that scans paper 
 - `gradle/libs.versions.toml`: all dependency and plugin versions.
 - `scripts/setup-android-sdk.sh`: installs the Android SDK and writes `local.properties`. Run it once in every fresh workspace.
 - `.github/workflows/`: `test.yml` runs the unit tests and builds the debug and release APKs on every PR; `release.yml` builds both signed APKs, with the same key, for every pushed `v0.*` tag or when started by hand, from the repo secrets `KEYSTORE_BASE64`, `KEYSTORE_PASSWORD`, `KEY_ALIAS` and `KEY_PASSWORD`.
-  Agents release with `gh workflow run release.yml --ref phase-N -f tag=v0.N.M -f commit=<full SHA>`; the run refuses an existing tag, then builds, creates the tag and publishes. From `v1.0.0` on, the run leaves a draft release instead and creates no tag: the owner publishes the draft, which creates the tag at the built commit, and a new run for the same tag replaces its draft. `v0.*` stay pre-releases. Agents cannot push tags or create releases through the API.
+  Agents release with `gh workflow run release.yml --ref main -f tag=vX.Y.Z -f commit=<full SHA>`; the run refuses an existing tag, then builds both APKs. From `v1.0.0` on, it leaves a draft release and creates no tag: the owner publishes the draft, which creates the tag at the built commit, and a new run for the same tag replaces its draft. A `v0.*` tag still publishes a pre-release and creates the tag. Agents cannot push tags or create releases through the API.
 
 ## Stack and code
 
