@@ -23,7 +23,7 @@ The app:
 | Receipts | Euro area plus CHF, GBP, PLN, CZK, HUF, RON, SEK, NOK, DKK and ISK; Latin script only, so Greek and Cyrillic receipts are out of scope |
 | Reports | One account per report, receipt photos appended, switchable per export |
 | Stack | Kotlin, Jetpack Compose, Room, WorkManager, Android's built-in PDF renderer |
-| Repository | `andreashuber69/sliptrail`, private; Claude works as `andreashuber69-agents` with write access, and only you merge into `main` |
+| Repository | `andreashuber69/sliptrail`, public since 2026-12-16; Claude works as `andreashuber69-agents` with write access, and only you merge into `main` |
 | App identity | Display name SlipTrail (helper: SlipTrail OCR), chosen by the owner on 2026-12-12; application ID `app.sliptrail` (helper `app.sliptrail.ocr`) since package 5.1, the last change before 1.0; the test builds before it used `ledger.receipt` |
 
 ## What you provide, and when
