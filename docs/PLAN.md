@@ -153,21 +153,16 @@ Run Phase <N> of docs/PLAN.md following its coordinator rules. I explicitly ask 
 
 ## Risks and fallbacks
 
-The biggest unknown is whether ML Kit runs in an isolated process; Gate G0 settles it in the first phase, before anything is built on top.
-
 | Risk | Fallback |
 | --- | --- |
-| ML Kit won't run in an isolated process | Helper app without the INTERNET permission (package 0.3): two APKs, same self-test |
-| ML Kit needs Google Play services on your profile after all | Shows at G0; swap in Tesseract behind the same isolated service, at lower accuracy |
 | The parser misreads some receipt layouts | Every misread becomes a fixture plus a fix; the review screen always allows corrections before saving |
-| Receipt text exposed in a public repo | Keep the repo private, or rely on the export's masking of names and long digit runs |
+| Receipt text exposed in a public repo (the repository has been public since 2026-12-16) | The misread export masks long digit runs, IBANs and the letters of words the parser does not look for; phone and VAT numbers can pass through, so each fixture is masked again by hand |
 | Frankfurter is unreachable or shuts down | The rate stays pending and can be typed in; the rate client is one small class to swap |
 | Signing keystore lost | No more updates over the installed app; restore a ZIP backup into a fresh install signed with a new key |
-| Usage runs out mid-phase | State lives in the repo; continue after the reset or with usage credits |
 
 ## Status
 
-The repo copy of this plan is the source of truth from Phase 0 on. The coordinator ticks items when their work is merged or their gate has passed.
+The status of phases 0 to 5 as of v1.0.0. The coordinator ticked items when their work was merged or their gate had passed; since 1.0 no rows are added (see [`NOTES.md`](NOTES.md), "After 1.0").
 
 ### Phase 0 (started 2026-12-08)
 
