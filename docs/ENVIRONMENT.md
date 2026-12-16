@@ -63,7 +63,7 @@ Refused by the proxy, and how the work gets by:
 7. Upload the project files worth keeping from the old project's shared files, to the new project's files. Only what is not in the repository:
    - `reports/test-receipt/` (printable fake slip, `make_receipt.py`, expected results);
    - `reports/icon-drafts/draft-2-green-amber/` and `reports/icon-drafts/generator/` (SVG sources of the chosen icon and the script that builds them);
-   - optional: `reports/brand-colours/` (mock-ups) and `reports/pdf-report-previews/` (stand-in writer previews, not Android output);
+   - optional: `reports/brand-colours/` (mock-ups) and `reports/pdf-report-previews/` (stand-in writer previews, not Android output)
 
 ### Project instructions
 
