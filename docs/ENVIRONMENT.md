@@ -36,10 +36,11 @@ Refused by the proxy, and how the work gets by:
 - Release signing lives in the GitHub repository's Actions secrets: `KEYSTORE_BASE64` (the keystore file in base64), `KEYSTORE_PASSWORD`, `KEY_ALIAS` and `KEY_PASSWORD`. They belong to the repository, so moving the claude.ai project does not touch them. Agents can neither read nor list them (the proxy refuses the secrets API). The owner keeps a copy of the keystore outside GitHub.
 - A signed build on a computer reads `KEYSTORE_FILE` (a path), `KEYSTORE_PASSWORD`, `KEY_ALIAS` and `KEY_PASSWORD` from the environment (see the README); without them `assembleRelease` leaves the APKs unsigned. None of these belong in the cloud environment: releases are built by the workflow.
 - GitHub access comes from the claude.ai GitHub connection, not from a token stored in the environment. The `GH_TOKEN` a session sees is only a placeholder that the proxy replaces.
+- Anyone with write access can start `release.yml` for any commit and get it signed with the repository's key, and a workflow change on a branch could reach the secrets the same way. Write access therefore equals the right to release.
 
 ## GitHub connection
 
-- The repository `andreashuber69/sliptrail` is private, and the owner `andreashuber69` is its only admin.
+- The repository `andreashuber69/sliptrail` is public (since 2026-12-16), and the owner `andreashuber69` is its only admin. Anyone can read what is committed or written in issues and PRs.
 - Agents work as a separate GitHub user, the agents account named in PLAN.md: a collaborator with write access and no admin rights, so it cannot change settings, secrets or collaborators. Only the owner merges into `main`.
 - claude.ai connects to GitHub as the agents account, and the Claude GitHub App is installed from the owner's account on this repository only. The connection belongs to the claude.ai account, not to a project: every project of that claude.ai account acts as the same GitHub user.
 - Each PR body starts with a hidden attribution comment that names the GitHub login claude.ai has on record for the person who asked. It comes from claude.ai, not from this repository; check on the first PR of a new account that it names the login you expect.
@@ -59,7 +60,10 @@ Refused by the proxy, and how the work gets by:
 4. In the project's cloud environment, set the network level to Limited, keep Allow package managers ticked, and add `dl.google.com` and `private-user-images.githubusercontent.com` under Allowed domains. Add no variables, secrets or setup script.
 5. In the first thread, check the identity and the rights: `gh api user --jq .login` names the agents account, and `gh api repos/andreashuber69/sliptrail --jq .permissions` shows push but not admin. Then run `scripts/setup-android-sdk.sh` and `./gradlew test assembleDebug` (or let CI on a first small PR stand in for it).
 6. The new project starts with an empty memory: NOTES.md takes its place. Put what later threads must know into NOTES.md through a PR, rather than only into the project's memory.
-7. Optionally upload project files that are still useful; the repository holds everything the agents need.
+7. Upload the project files worth keeping from the old project's shared files, to the new project's files. Only what is not in the repository:
+   - `reports/test-receipt/` (printable fake slip, `make_receipt.py`, expected results);
+   - `reports/icon-drafts/draft-2-green-amber/` and `reports/icon-drafts/generator/` (SVG sources of the chosen icon and the script that builds them);
+   - optional: `reports/brand-colours/` (mock-ups) and `reports/pdf-report-previews/` (stand-in writer previews, not Android output);
 
 ### Project instructions
 
@@ -71,6 +75,7 @@ This project builds SlipTrail (app ID app.sliptrail), a personal Android receipt
 - Before calling work done, run ./gradlew test assembleDebug (./gradlew :core:test for parser-only work) and paste only the summary lines. If Maven Central blocks the local build, CI on the PR counts as the run; say so.
 - If something you need is missing, such as a blocked host, a secret or repo access, say exactly what in your first message and stop. Don't substitute, mock or guess.
 - The app's only network request is the exchange-rate lookup. No analytics or other SDKs. Never commit real receipt photos or unmasked receipt text.
+- The repository is public: anything committed, or written in an issue, a PR or a comment, is public. No receipt photos, unmasked receipt text, personal details or secrets, in any of them.
 - End every thread with: PR link, at most ten lines of summary, test result, open questions.
 - Ask the owner first about application ID changes, new permissions, non-open-source dependencies or a different rate source.
 ```
