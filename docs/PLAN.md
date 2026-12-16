@@ -252,22 +252,6 @@ This project builds SlipTrail, a personal Android receipt-scanning app, in andre
 - Ask the owner first about application ID changes, new permissions, non-open-source dependencies or a different rate source.
 ```
 
-## Usage budget
-
-The whole build should use roughly 5–10 times what this planning conversation used, and Phase 1 takes about a third of that. The multiples below are my estimates, with this conversation as 1×; they aren't measurements.
-
-| Phase | Usage vs this conversation | Note |
-| --- | --- | --- |
-| 0 | about 1× | Skeleton and isolation spike |
-| 1 | 2–4× | The largest phase |
-| 2 | 1–2× | PDF, backup, first parser fixes |
-| 3 | 0.5–1× per round | 2–4 rounds |
-| Total | 5–10× | Less when Sonnet takes more of the work |
-
-- Calibrate after Phase 0: compare Settings → Usage before and after it. Phase 1 needs about 2–4 times that; if it won't fit in what's left of your week, start Phase 1 after the weekly reset.
-- Most plans also have a five-hour limit, so a phase may take two sittings. Continue in the same conversation when the window resets; the state is in the repo either way.
-- Running out mid-phase: wait for the reset, or turn on usage credits, billed at standard API rates ([usage credits](https://support.claude.com/en/articles/12429409-manage-usage-credits-for-paid-claude-plans)).
-
 ## Risks and fallbacks
 
 The biggest unknown is whether ML Kit runs in an isolated process; Gate G0 settles it in the first phase, before anything is built on top.
