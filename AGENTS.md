@@ -1,6 +1,6 @@
 # AGENTS.md
 
-SlipTrail (the sliptrail repository) is a personal Android app that scans paper receipts, reads date, time, total and currency on the phone, and exports expenses as PDF. `docs/PLAN.md` holds the plan and the status of the build up to 1.0. Read it, `docs/NOTES.md` (decisions, facts and procedures learned so far) and this file before any work. `docs/ENVIRONMENT.md` describes the cloud environment the agents need.
+SlipTrail (the sliptrail repository) is a personal Android app that scans paper receipts, reads date, time, total and currency on the phone, and exports expenses as PDF. `docs/PLAN.md` holds the plan and the status of the build up to 1.0 and of the phases planned after it. Read it, `docs/NOTES.md` (decisions, facts and procedures learned so far) and this file before any work. `docs/ENVIRONMENT.md` describes the cloud environment the agents need.
 
 ## Layout
 

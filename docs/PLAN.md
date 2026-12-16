@@ -4,7 +4,7 @@ Dec 4, 2026 · @Andreas
 
 ## Summary
 
-The project in Claude Code built the app in phases 0 to 5: its coordinator (Opus 5.5) started threads that wrote the code, mostly on Sonnet 5.5, and the owner tested on the phone at each gate. Version 1.0.0 was published on 2026-12-13. This plan is the record of that build; since 1.0, work goes as small PRs straight into `main` without rows here (see [`NOTES.md`](NOTES.md), "After 1.0").
+The project in Claude Code built the app in phases 0 to 5: its coordinator (Opus 5.5) started threads that wrote the code, mostly on Sonnet 5.5, and the owner tested on the phone at each gate. Version 1.0.0 was published on 2026-12-13. This plan is the record of that build; since 1.0, work goes as small PRs straight into `main` without rows here (see [`NOTES.md`](NOTES.md), "After 1.0"), except for the two batches planned on 2026-12-16, phases 6 and 7 below.
 
 The app:
 
@@ -165,7 +165,7 @@ Starts after G6 and the merge of `phase-6`. The packages below are sketches: the
 
 ## Coordinator operating rules
 
-The coordinator ran one phase at a time in the project conversation and stopped at that phase's gate. These rules apply again if the owner starts a new phase for a larger batch of work; otherwise work goes as small PRs straight into `main` without them (see [`NOTES.md`](NOTES.md), "After 1.0"). Its loop:
+The coordinator ran one phase at a time in the project conversation and stopped at that phase's gate. These rules apply again to phases 6 and 7 and to any other phase the owner starts for a larger batch of work; otherwise work goes as small PRs straight into `main` without them (see [`NOTES.md`](NOTES.md), "After 1.0"). Its loop:
 
 1. Check through a first thread that the repo is reachable, the build hosts respond, and the thread has push but not admin rights on the repo (it should work as andreashuber69-agents). Anything wrong: stop and tell the user.
 2. Read what came in since the last phase: gate comments on the previous phase PR and new issues.
@@ -215,7 +215,7 @@ Run Phase <N> of docs/PLAN.md following its coordinator rules. I explicitly ask 
 
 ## Status
 
-The status of phases 0 to 5 as of v1.0.0. The coordinator ticked items when their work was merged or their gate had passed; since 1.0 no rows are added (see [`NOTES.md`](NOTES.md), "After 1.0").
+The status of phases 0 to 5 as of v1.0.0, then phases 6 and 7. The coordinator ticks items when their work is merged or their gate has passed; apart from phases 6 and 7, no rows are added since 1.0 (see [`NOTES.md`](NOTES.md), "After 1.0").
 
 ### Phase 0 (started 2026-12-08)
 

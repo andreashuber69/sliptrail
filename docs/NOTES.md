@@ -7,7 +7,7 @@ Issue and PR numbers point to the discussion on GitHub. "Untested on a phone" me
 ## After 1.0
 
 - v1.0.0 was published on 2026-12-13, at f6586b5. From then on the next schema change needs a real Room migration (see [Database and backup](#database-and-backup)).
-- PLAN.md's status list ends with Phase 5: since 1.0, work goes as small PRs straight into `main` without rows there (the branch rules are in AGENTS.md).
+- PLAN.md's status list has phases 6 and 7, planned on 2026-12-16 (merchant, categories, tags and several photos behind one migration, then the other must-haves). Other work since 1.0 goes as small PRs straight into `main` without rows there (the branch rules are in AGENTS.md).
 - PLAN.md's "Hardening rounds" and "Test build v0.5.0" stay unticked: both were skipped.
 
 ## Decisions and their reasons

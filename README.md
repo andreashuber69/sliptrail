@@ -46,7 +46,7 @@ You need JDK 21 and the Android SDK (platform 37.1, build tools 36.0.0). `script
 
 The modules are `:core` (parser, money and report model, no Android), `:app`, `:ocr` (the helper) and `:ocr-api` (the AIDL interface they share). Debug builds carry the debug key and cannot update an installed release. `assembleRelease` signs with the keystore named by the environment variables `KEYSTORE_FILE`, `KEYSTORE_PASSWORD`, `KEY_ALIAS` and `KEY_PASSWORD`, and leaves the APKs unsigned without them.
 
-[`AGENTS.md`](AGENTS.md) has the rules for contributing, [`docs/PLAN.md`](docs/PLAN.md) the plan and status up to 1.0, and [`docs/NOTES.md`](docs/NOTES.md) the decisions and facts behind the app.
+[`AGENTS.md`](AGENTS.md) has the rules for contributing, [`docs/PLAN.md`](docs/PLAN.md) the plan and status up to 1.0 and of the phases planned after it, and [`docs/NOTES.md`](docs/NOTES.md) the decisions and facts behind the app.
 
 ## Licence
 
