@@ -59,11 +59,9 @@ The model split is in the project instructions (a copy is in [`ENVIRONMENT.md`](
 
 ## Phases, work packages and test gates
 
-Four phases, each ending in a release and a phone test; a phase starts only after you've reported on the previous gate. Phase 1 is the largest, and Phase 3 repeats until your receipts read reliably.
+The work ran in phases 0 to 5, each ending in a gate where the owner tested a release on the phone; a phase started only after the owner had reported on the previous gate. The table lists the work packages with the model and effort each used.
 
-&#91;embedded content: phase roadmap · 4 phases, 4 gates\]
-
-Only G0 can change the plan's shape: if ML Kit won't run isolated, package 0.3 adds the helper app before Phase 1 starts.
+G0 changed the plan's shape: ML Kit would not run in an isolated process, so package 0.3 added the helper app before Phase 1 started.
 
 | ID | Work package | Model, effort | Done when |
 | --- | --- | --- | --- |
@@ -111,7 +109,6 @@ Only G0 can change the plan's shape: if ML Kit won't run isolated, package 0.3 a
 | 5.18 | G5 retest (owner, 2026-12-13): the Discard button is gone (5.14 added it for new expenses, the scan review had it); the back arrow, now on the scan review too, and the system Back are the one way to say never mind, and they ask first when something would be lost: "Discard this scan?", "Discard this expense?" (new expense with something entered), "Discard changes?" (saved expense with edits); with nothing to lose they leave at once | Sonnet, Extra | Scan review: arrow and Save only, Back asks. New expense: type an amount, Back asks; empty, Back leaves. Saved expense: change the comment, Back asks; unchanged, Back leaves |
 | 5.19 | G5 retest (owner, 2026-12-13): the primary container is the icon's green with white text in light and dark, so standard controls that use it (a time picker's selected hour, the floating button) follow the brand; the top bar, BrandButton and BrandFilterChip read it instead of repeating the colours, and BrandFab goes | Sonnet, Extra | Time picker: the selected hour is white on dark green in both modes; the floating buttons, bars, buttons and the chip look as before |
 
-- G0 passes: the app stays one APK. ML Kit fails in the isolated process: package 0.3, then G0 again.
 - Gate results arrive as PR comments and issues; each phase's coordinator reads them before anything else.
 
 ## Coordinator operating rules
