@@ -152,6 +152,17 @@ Open questions for the owner. Threads use the default until it says otherwise.
 
 G6 follows 6.10: a release build for the owner and the `phase-6` → `main` PR with the gate's test steps as a comment. The migration is the main risk, so the owner makes a backup in the installed v1.0.0 before installing and keeps it. What the owner skips or defers is written here.
 
+### Phase 7: the other must-haves (next)
+
+Starts after G6 and the merge of `phase-6`. The packages below are sketches: the coordinator writes their model, effort and "done when" at the start, from the report and from what G6 showed. None needs a schema change; a package that touches the parser or the OCR service gets the Opus review as always.
+
+| ID | Work package (sketch) |
+| --- | --- |
+| 7.1 | CSV export, optionally with the photos: a report's rows as CSV (merchant, category and tags included), alone or in a ZIP with the photos, through the system file picker; no permission and no dependency |
+| 7.2 | Search and filter: text search over merchant, comment and the OCR lines of every page; filters for date range, amount, category, tag and currency; the total of what is shown, always within one account |
+| 7.3 | PDFs and the Share menu: pick a PDF, or share a PDF or an image from another app to SlipTrail (an intent filter, no permission); pages are rendered with Android's `PdfRenderer` and read with the usual OCR and parser, each page of a PDF becoming a page of the expense; text embedded in a PDF may be read without OCR |
+| 7.4 | Duplicate warning: on save, warn when the account already holds an expense with the same date, time, total, currency and merchant; no image fingerprints, which fail when angle, crop or shadows differ between two photos of one receipt (owner, 2026-12-16) |
+
 ## Coordinator operating rules
 
 The coordinator ran one phase at a time in the project conversation and stopped at that phase's gate. These rules apply again if the owner starts a new phase for a larger batch of work; otherwise work goes as small PRs straight into `main` without them (see [`NOTES.md`](NOTES.md), "After 1.0"). Its loop:
