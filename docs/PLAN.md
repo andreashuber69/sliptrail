@@ -4,7 +4,7 @@ Dec 4, 2026 · @Andreas
 
 ## Summary
 
-The receipt-ledger project in Claude Code builds the app in four phases: its coordinator (Opus 5.5) starts threads that write the code, mostly on Sonnet 5.5. You set things up once (about 30 minutes), start each phase with a message in the project conversation, and test on your phone at four gates.
+The project in Claude Code built the app in phases 0 to 5: its coordinator (Opus 5.5) started threads that wrote the code, mostly on Sonnet 5.5, and the owner tested on the phone at each gate. Version 1.0.0 was published on 2026-12-13. This plan is the record of that build; since 1.0, work goes as small PRs straight into `main` without rows here (see [`NOTES.md`](NOTES.md), "After 1.0").
 
 The app:
 
@@ -17,12 +17,12 @@ The app:
 
 | Decision | Choice |
 | --- | --- |
-| Text recognition | ML Kit bundled model in an isolated process that can't open network connections; fallback: a separate OCR helper app without the INTERNET permission |
+| Text recognition | ML Kit bundled model in a separate OCR helper app without the INTERNET permission; the planned isolated process of the app failed at G0 (see [`NOTES.md`](NOTES.md)) |
 | Network use | Only the main app goes online, and only to fetch exchange rates from Frankfurter |
 | Distribution | Sideloaded APK for you on GrapheneOS; no store listing, no translations |
-| Receipts | Euro area plus CHF, GBP, PLN, CZK, HUF, RON, SEK, NOK, DKK and ISK; Latin script only, so Greek and Cyrillic receipts are out of scope |
+| Receipts | Any ISO currency (package 2.6; the plan began with the euro area plus CHF, GBP, PLN, CZK, HUF, RON, SEK, NOK, DKK and ISK); Latin script only, so Greek and Cyrillic receipts are out of scope |
 | Reports | One account per report, receipt photos appended, switchable per export |
-| Stack | Kotlin, Jetpack Compose, Room, WorkManager, Android's built-in PDF renderer |
+| Stack | Kotlin, Jetpack Compose, Room, Android's built-in PDF renderer; no WorkManager and no background work; minSdk 33, since every Pixel that GrapheneOS supports runs a newer Android |
 | Repository | `andreashuber69/sliptrail`, public since 2026-12-16; Claude works as `andreashuber69-agents` with write access, and only you merge into `main` |
 | App identity | Display name SlipTrail (helper: SlipTrail OCR), chosen by the owner on 2026-12-12; application ID `app.sliptrail` (helper `app.sliptrail.ocr`) since package 5.1, the last change before 1.0; the test builds before it used `ledger.receipt` |
 
