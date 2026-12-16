@@ -1,6 +1,6 @@
 # AGENTS.md
 
-SlipTrail (the sliptrail repository) is a personal Android app that scans paper receipts, reads date, time, total and currency on the phone, and exports expenses as PDF. `docs/PLAN.md` holds the plan and the status of the build up to 1.0. Read it, `docs/NOTES.md` (decisions, facts and procedures learned so far) and this file before any work. `docs/ENVIRONMENT.md` describes the cloud environment the agents need.
+SlipTrail (the sliptrail repository) is a personal Android app that scans paper receipts, reads date, time, total and currency on the phone, and exports expenses as PDF. `docs/PLAN.md` holds the plan and the status of the build up to 1.0 and of the phases planned after it. Read it, `docs/NOTES.md` (decisions, facts and procedures learned so far) and this file before any work. `docs/ENVIRONMENT.md` describes the cloud environment the agents need.
 
 ## Layout
 
@@ -27,7 +27,7 @@ SlipTrail (the sliptrail repository) is a personal Android app that scans paper 
 ## Parser and data
 
 - Every misread becomes a text-only fixture plus a targeted fix. The parser has no chain-specific rules: nothing keyed to one shop's layout, slip number or barcode (owner, 2026-12-11).
-- Since v1.0.0 (published 2026-12-13) a database schema change needs a Room migration, a test of it and a restore that still reads older backups (how: "Database and backup" in `docs/NOTES.md`); commit the new schema JSON.
+- Since v1.0.0 (published 2026-12-13) a database schema change needs a Room migration, a test of it and a restore that still reads older backups (how: "Database and backup" in `docs/NOTES.md`); commit the new schema JSON. The one exception is schema 4 of phase 6, which drops the data of v1.0.x and refuses its backups (owner, 2026-12-16); the rule applies again from the next change.
 
 ## Git and PRs
 

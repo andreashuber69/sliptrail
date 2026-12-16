@@ -4,7 +4,7 @@ Dec 4, 2026 · @Andreas
 
 ## Summary
 
-The project in Claude Code built the app in phases 0 to 5: its coordinator (Opus 5.5) started threads that wrote the code, mostly on Sonnet 5.5, and the owner tested on the phone at each gate. Version 1.0.0 was published on 2026-12-13. This plan is the record of that build; since 1.0, work goes as small PRs straight into `main` without rows here (see [`NOTES.md`](NOTES.md), "After 1.0").
+The project in Claude Code built the app in phases 0 to 5: its coordinator (Opus 5.5) started threads that wrote the code, mostly on Sonnet 5.5, and the owner tested on the phone at each gate. Version 1.0.0 was published on 2026-12-13. This plan is the record of that build; since 1.0, work goes as small PRs straight into `main` without rows here (see [`NOTES.md`](NOTES.md), "After 1.0"), except for the two batches planned on 2026-12-16, phases 6 and 7 below.
 
 The app:
 
@@ -39,6 +39,7 @@ The owner tested on the phone at each gate, and the coordinator stopped there un
 | G4, end of Phase 4 | Before installing, clear the app's storage (App info → Storage → Clear storage), because the new database drops the old expenses but keeps their photos. Install the release, give receipts a share and check the list and the PDF totals, back up and restore, rescan the Wise receipt of issue #28 | 20–30 min |
 | G5, end of Phase 5 (release candidate) | Remove the old SlipTrail and OCR helper (the ID has changed), install the two APKs of the v1.0.0 draft release and go through the app once on that release build: scan (live, camera app, photo picker), edit, move and copy, share, delete an account, settings, PDF with its letter spacing (4.20) and, in a report of more than one page, the table header repeated on page 2 (deferred since G2), back after Home (4.21), backup and restore, the Wise receipt of issue #28 | 45–60 min |
 | Done | Merge the final PR into `main`, then publish the v1.0.0 draft release (Edit, then Publish release); its tag is created at the commit that was built | 5 min |
+| G6, end of Phase 6 (release candidate) | Before installing, make PDF reports with photos of what is worth keeping, and keep a backup ZIP from v1.0.0 (only v1.0.0 can restore it). Install the two APKs of the draft over v1.0.0 without clearing storage: the app starts empty with the four starter categories, and a v1.0 backup is refused with the older-version text. Then scan receipts and check the merchant, set categories and tags, add pages to a bill, copy and move it, delete a page, make a report with category subtotals, a tag choice and a multi-page receipt, and back up and restore in the new format | 45–60 min |
 
 On GrapheneOS the Network permission stays on for the main app, which needs it for exchange rates. The OCR helper can't use the network either way.
 
@@ -111,9 +112,56 @@ G0 changed the plan's shape: ML Kit would not run in an isolated process, so pac
 
 - Gate results arrive as PR comments and issues; each phase's coordinator reads them before anything else.
 
+## After 1.0: phases 6 and 7
+
+On 2026-12-16 the owner compared SlipTrail with other receipt apps (the report "SlipTrail: features to take from competing receipt apps", a document in the project's claude.ai workspace, ranked for private use) and planned two batches of work. Phase 6 holds every feature that changes the database schema, so that the schema changes only once; phase 7 holds the other must-haves, which build on the new fields. Both follow the coordinator rules below, with `phase-6` and `phase-7` branches and a status list at the end of this file. The report's other ideas wait.
+
+### Phase 6: merchant, categories, tags and several photos
+
+| Decision (owner, 2026-12-16) | Choice |
+| --- | --- |
+| Scope | The four features that need a schema change: merchant name, categories, tags and several photos per receipt. One schema version (4) and one backup change. Schema 4 has no migration: the update empties the database of v1.0.x and its backups no longer restore, because the owner is most likely the only user (owner, 2026-12-16). A one-time exception to the rule that a schema change since 1.0 needs a migration and a restore of older backups; the rule applies again from the next change |
+| Merchant | The parser reads it from the top of the receipt (a generic heuristic, no chain rules, LOW when unsure) and the user can edit it; stored as text, empty when unknown |
+| Categories | One list for the whole app that the user edits, starting with Meals, Lodging, Transport and Other so that a first-time user sees what categories are for; one category per expense, or none; picked on the review and expense screens, with the category of the latest expense of the same merchant (ignoring case) as the default, found by a query and not stored; deleting a category leaves its expenses without one; the PDF adds subtotals per category |
+| Tags | One list for the whole app, several tags per expense, so Move and Copy keep them; filters and totals by tag stay inside one account, since each account has its own currency; an expense with two tags counts under both, so the PDF's subtotals add up by category, never by tag |
+| Several photos | An expense has pages in order, each with its own photo and OCR lines (hotel bills have several); the parser reads every page and merges the readings; pages are added only while scanning, never to a saved expense (owner, 2026-12-16), on a Pages screen with Add photo and Done that comes before the review: always after the camera app, and otherwise only after a pick of several images or in the in-app camera's Multi-page mode; the report prints every page; the backup carries them; at most 10 pages per expense, to keep the PDF's memory use in check (see "PDF report" in NOTES.md) |
+| Filters | Phase 6 filters only the report, by tag; filtering the expense list by tag or category comes with search and filter (7.2) |
+| Currency | Unchanged: every account keeps its currency. A report in another currency is a later idea and needs no schema change |
+| Unchanged | The OCR service and its AIDL (pages are read one at a time), permissions, dependencies and network use |
+
+Schema 4 (package 6.1) adds `Expense.merchant` (text, empty by default) and `Expense.categoryId` (null for none, set to null when its category is deleted), and the tables `Category` and `Tag` (names unique ignoring case), `ExpenseTag` (expense and tag, a row goes with either) and `ExpensePhoto` (expense, position, path relative to the files directory, OCR lines; a row goes with its expense). `Expense.photoPath` and `Expense.ocrText` move into `ExpensePhoto`, one row per page. The scan record stays on `Expense`; its `shots` and `kept` describe the first page. No later package changes the schema: one that finds it must stops and asks, because the next schema change needs a migration again. Phase 7 needs none either: search reads merchant, comment and the pages' OCR lines, and the duplicate check is a query.
+
+| ID | Work package | Model, effort | Done when |
+| --- | --- | --- | --- |
+| 6.1 | Schema 4 without a migration: the columns and tables above (`TABLES` lists them, parents first), DAOs and repositories for them (a list row comes with its category name, tags and number of pages), `allowDroppingOldVersions` also dropping version 3, so that a v1.0.x database is emptied when the new build opens it and its photo files, which nothing refers to any more, are deleted then, the four starter categories inserted when a database is created (once: a category the user deletes stays gone), `ExpenseEdit` carries merchant and category without defaults so that an edit cannot reset them, `ExpensePhoto` in place of `photoPath` and `ocrText` wherever the data layer used them (save, copy, delete, delete account, the photo paths a backup lists), the screens showing the first page as before, and `4.json` committed | Opus, Extra; Opus reviews the schema | A schema 3 file with expenses and photos is emptied on opening, as `OldDatabaseTest` shows for versions 1 and 2, and its photo files are gone; a new database holds the four starter categories; DAO tests cover copy, delete and delete account with several pages; the `TABLES` guard test passes; the app behaves as before |
+| 6.2 | Backup format 3: `BACKUP_FORMAT` 3 and `OLDEST_FORMAT` 3, so that a v1.0.x backup (format 2, schema 3) is refused with the older-version text, as format 1 is; the pages of every expense, its categories and its tags travel in the backup, and a page missing from the ZIP is counted as now | Sonnet, Extra | A format 2 backup is refused and changes nothing; a format 3 round trip keeps merchant, categories (a deleted starter category stays deleted), tags and several pages with their files; a missing page is counted |
+| 6.3 | Merchant in the parser: `ParsedReceipt.merchant`, read from the first rows (the most prominent text lines that are no date, amount, address, phone, VAT or receipt-type row), LOW when no line stands out and null when nothing fits, with no rule keyed to one shop, slip number or barcode; `draftOf` passes it on; fixtures get an optional `merchant:` header and invented shop names; `scoreOf` stays on the four fields, so multi-shot keeps choosing as before; the misread report and its masking are unchanged | Opus, Extra; Opus reviews the parser diff | Fixtures with a merchant header pass; the four other fields of every earlier fixture read as before (the base-and-branch diff is in the PR); `MaskingTest` compares the four fields only, because masking turns a shop name into x letters, which also means real shop names can never become fixtures |
+| 6.4 | Pages in the parser: `mergePages` in `:core` combines the readings of a receipt's pages: the total from the last page that has one (a bill's total is on its last page, a carried-forward subtotal on an earlier one), the merchant from the first, the latest date and time as on one page, the currency from the first page that has one, the evidence naming the page. The thread may stack the pages' lines into one tall receipt instead if its fixtures read better, and says why in the PR | Opus, Extra; Opus reviews the parser diff | Invented two- and three-page hotel bills (merchant and date on the first page, a carried-forward subtotal on a middle one, the total on the last) read right; a single page reads exactly as before; every earlier fixture is unchanged |
+| 6.5 | Merchant and category on the screens: a merchant field on the review and expense screens with the check text when LOW, the merchant as the list row's title where there is one, a category picker with "Add category" and the default from the latest expense of the same merchant, Settings → Categories (add, rename, delete with the number of expenses in the confirmation), `hasChanges`, Copy and Move keep both | Sonnet, Extra | A scan fills the merchant; a second receipt of the same merchant offers the earlier category; a renamed category shows on all its expenses; a deleted one leaves them without; unit tests cover the default lookup and `hasChanges`; the manual flows are listed in the PR |
+| 6.6 | Tags on the screens: tag chips on the review and expense screens (pick several, type a new one), tags under the list row, Settings → Tags (rename, delete with the number of expenses), Copy keeps the tags | Sonnet, Extra | Two tags on an expense show in the list; a renamed tag changes everywhere; a copy in another account has the same tags; a deleted tag leaves every expense; unit tests |
+| 6.7 | Several photos on the screens: a Pages screen shows the pages so far as thumbnails with "Add photo" (the same source again) and "Done", lets the user remove and move pages, and is followed by the review, which shows one reading merged from all pages by 6.4. The camera app always ends on it, because it returns after every photo and has no Done of its own; the photo picker ends on it when it was given several images (up to the cap at once); the in-app camera ends on it when its Multi-page switch, on the camera screen and off for every new scan, is on. A single in-app photo or a single picked image goes straight to the review as now. Each page is read as soon as it is taken (with multi-shot as now); the pages survive process death as a scan does, and Back asks before it discards them; no page can be added to a saved expense. The full-screen viewer swipes between pages, "Report misread" names the page, save copies every page to `files/photos`, delete and delete account remove every page's file, Copy gives the copy its own files, at most 10 pages | Sonnet, Extra | A two-page bill from each of the three sources saves with both photos and one merged reading; a single in-app photo or picked image still goes straight to the review; a page removed on the Pages screen is not saved; deleting an expense removes all its files and its copy has files of its own; unit tests for the page rules |
+| 6.8 | PDF with merchant, categories and tags: the merchant in the table's note column above the comment, so the columns stay as they are, the tags under it, a "By category" block after the total (each category's total in the account's currency and a line for what has none, shown only when some expense has a category), and a tag choice on the report screen that limits the report to one tag, named in its header | Sonnet, Extra | The subtotals of a report add up to its total; the tag choice shows only that tag's expenses and total; a report without any of the new fields looks as before (the layout tests pin it); sample PDFs are attached to the PR |
+| 6.9 | PDF with several photos: every page of an expense is printed in order and captioned with its number and page ("No. 7, page 2 of 3"), each judged by its own OCR lines for a page of its own, the comment under the first page, the pages of one expense kept together where the layout allows | Sonnet, Extra | The three-page sample bill prints its pages in order and as large as their small print needs; a report of single photos is unchanged; sample PDFs are attached to the PR |
+| 6.10 | README and NOTES.md: the README's feature list and a note that updating from 1.0.x empties the app's data and that v1.0 backups no longer restore (it can go once nobody is expected to be on 1.0.x), NOTES.md for schema 4 and its exception, backup format 3, the merchant heuristic and its limits, pages and categories, and the status list of this plan | Sonnet, Extra | The README names every new feature; NOTES.md states nothing that schema 4 made false, such as "Schema version 3", and says that the next schema change, to version 5, needs a `Migration(4, 5)` again |
+
+Order: 6.1 goes first and alone, because every other package builds on its tables and the schema files would conflict. Then 6.2, 6.3 and 6.4: 6.2 touches only the backup code and may run beside 6.3, but 6.3 and 6.4 both change `ParsedReceipt`, so 6.4 follows 6.3. The screens 6.5, 6.6 and 6.7 share the review and expense screens and run one after another (6.5 after 6.3, 6.7 after 6.4). 6.8 touches the report instead and may run beside them; 6.9 follows 6.7 and 6.8, because both change the layout; 6.10 comes last, so that the README and NOTES.md describe the final app. Every package opens its PR into `phase-6`.
+
+G6 follows 6.10: a release build for the owner and the `phase-6` → `main` PR with the gate's test steps as a comment. Schema 4 has no migration, so the first start of the new build empties the database; before installing, the owner exports PDF reports of what is worth keeping and keeps a v1.0 backup ZIP, which only v1.0.0 can restore. What the owner skips or defers is written here.
+
+### Phase 7: the other must-haves (next)
+
+Starts after G6 and the merge of `phase-6`. The packages below are sketches: the coordinator writes their model, effort and "done when" at the start, from the report and from what G6 showed. None needs a schema change; a package that touches the parser or the OCR service gets the Opus review as always.
+
+| ID | Work package (sketch) |
+| --- | --- |
+| 7.1 | CSV export, optionally with the photos: a report's rows as CSV (merchant, category and tags included), alone or in a ZIP with the photos, through the system file picker; no permission and no dependency |
+| 7.2 | Search and filter: text search over merchant, comment and the OCR lines of every page; filters for date range, amount, category, tag and currency; the total of what is shown, always within one account |
+| 7.3 | PDFs and the Share menu: pick a PDF, or share a PDF or an image from another app to SlipTrail (an intent filter, no permission); pages are rendered with Android's `PdfRenderer` and read with the usual OCR and parser, each page of a PDF becoming a page of the expense; text embedded in a PDF may be read without OCR |
+| 7.4 | Duplicate warning: on save, warn when the account already holds an expense with the same date, time, total, currency and merchant; no image fingerprints, which fail when angle, crop or shadows differ between two photos of one receipt (owner, 2026-12-16) |
+
 ## Coordinator operating rules
 
-The coordinator ran one phase at a time in the project conversation and stopped at that phase's gate. These rules apply again if the owner starts a new phase for a larger batch of work; otherwise work goes as small PRs straight into `main` without them (see [`NOTES.md`](NOTES.md), "After 1.0"). Its loop:
+The coordinator ran one phase at a time in the project conversation and stopped at that phase's gate. These rules apply again to phases 6 and 7 and to any other phase the owner starts for a larger batch of work; otherwise work goes as small PRs straight into `main` without them (see [`NOTES.md`](NOTES.md), "After 1.0"). Its loop:
 
 1. Check through a first thread that the repo is reachable, the build hosts respond, and the thread has push but not admin rights on the repo (it should work as andreashuber69-agents). Anything wrong: stop and tell the user.
 2. Read what came in since the last phase: gate comments on the previous phase PR and new issues.
@@ -159,10 +207,11 @@ Run Phase <N> of docs/PLAN.md following its coordinator rules. I explicitly ask 
 | Receipt text exposed in a public repo (the repository has been public since 2026-12-16) | The misread export masks long digit runs, IBANs and the letters of words the parser does not look for; phone and VAT numbers can pass through, so each fixture is masked again by hand |
 | Frankfurter is unreachable or shuts down | The rate stays pending and can be typed in; the rate client is one small class to swap |
 | Signing keystore lost | No more updates over the installed app; restore a ZIP backup into a fresh install signed with a new key |
+| Updating from v1.0.x empties the app's data, because schema 4 has no migration (the owner's choice, 2026-12-16) | PDF reports of what is worth keeping, and a v1.0 backup ZIP, which v1.0.0 restores after the new build is uninstalled; the README says so |
 
 ## Status
 
-The status of phases 0 to 5 as of v1.0.0. The coordinator ticked items when their work was merged or their gate had passed; since 1.0 no rows are added (see [`NOTES.md`](NOTES.md), "After 1.0").
+The status of phases 0 to 5 as of v1.0.0, then phases 6 and 7. The coordinator ticks items when their work is merged or their gate has passed; apart from phases 6 and 7, no rows are added since 1.0 (see [`NOTES.md`](NOTES.md), "After 1.0").
 
 ### Phase 0 (started 2026-12-08)
 
@@ -253,3 +302,25 @@ Order: 5.1 goes first and alone, because it renames every package and any branch
 - [x] v1.0.0 published (the owner published the draft release on 2026-12-13, tag at f6586b5)
 
 Not in 1.0: the receipt currency picker for receipts in several currencies (deferred by the owner; the "Later" line under Phase 4), and the language support of #76 (not on the owner's list for 1.0), which the report language of #75 waits for. Deferred earlier and still open: the rate checks for a Sunday receipt and for a receipt before and after 17:00 Berlin time. The table header repeated on page 2 of the PDF is checked at G5.
+
+### Phase 6: merchant, categories, tags and several photos (planned 2026-12-16)
+
+- [ ] 6.1 Schema 4 without a migration
+- [ ] 6.2 Backup format 3
+- [ ] 6.3 Merchant in the parser
+- [ ] 6.4 Pages in the parser
+- [ ] 6.5 Merchant and category on the screens
+- [ ] 6.6 Tags on the screens
+- [ ] 6.7 Several photos on the screens
+- [ ] 6.8 PDF with merchant, categories and tags
+- [ ] 6.9 PDF with several photos
+- [ ] 6.10 README and NOTES.md
+- [ ] G6 passed
+
+### Phase 7: the other must-haves (planned 2026-12-16)
+
+- [ ] 7.1 CSV export, optionally with the photos
+- [ ] 7.2 Search and filter
+- [ ] 7.3 PDFs and the Share menu
+- [ ] 7.4 Duplicate warning
+- [ ] G7 passed
