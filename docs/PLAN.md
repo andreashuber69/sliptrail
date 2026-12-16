@@ -120,7 +120,7 @@ The coordinator ran one phase at a time in the project conversation and stopped 
 3. Have `phase-N` created from `main` and this phase's checklist in `docs/PLAN.md` marked as started.
 4. Start threads for the phase's work packages, in dependency order and at most three at a time, each told its model, branch and check.
 5. Have an Opus thread review the risky PRs (OCR service, parser, database schema); check the rest by diff. Send fixes back to the thread, or merge into `phase-N`.
-6. Build and test `phase-N`, release the pre-release `v0.N.0` (see `AGENTS.md`), and open the PR `phase-N` → `main`.
+6. Build and test `phase-N`, release the build for the gate (see `AGENTS.md`), and open the PR `phase-N` → `main`.
 7. Post the gate's test steps on that PR, tick the plan's checklist, and stop.
 
 ### Thread task
