@@ -113,7 +113,7 @@ G0 changed the plan's shape: ML Kit would not run in an isolated process, so pac
 
 ## Coordinator operating rules
 
-The coordinator runs one phase at a time in the project conversation and stops at that phase's gate. Its loop:
+The coordinator ran one phase at a time in the project conversation and stopped at that phase's gate. These rules apply again if the owner starts a new phase for a larger batch of work; otherwise work goes as small PRs straight into `main` without them (see [`NOTES.md`](NOTES.md), "After 1.0"). Its loop:
 
 1. Check through a first thread that the repo is reachable, the build hosts respond, and the thread has push but not admin rights on the repo (it should work as andreashuber69-agents). Anything wrong: stop and tell the user.
 2. Read what came in since the last phase: gate comments on the previous phase PR and new issues.
@@ -143,29 +143,12 @@ Every thread starts from the project instructions, so its task only adds:
 - Add network requests, analytics or SDKs beyond the exchange-rate lookup.
 - Commit real receipt photos or unmasked receipt text.
 
-## Kickoff message and project instructions
+## Kickoff message
 
-Each phase starts with this message in the receipt-ledger project conversation, with the phase number filled in:
+A phase starts with this message in the project conversation, with the phase number filled in. The project instructions, which reach the coordinator and every new thread, are in Project settings → Memory → Project instructions; [`ENVIRONMENT.md`](ENVIRONMENT.md) keeps a copy.
 
 ```
 Run Phase <N> of docs/PLAN.md following its coordinator rules. I explicitly ask you to start one thread per work package with the model the plan lists. Stop at the phase's gate.
-```
-
-For Phase 0, export this doc as Markdown, attach it to the message or add it to the project's files, and add: "This is the plan; have the first thread commit it as docs/PLAN.md." Edit this doc before Phase 0; after that, change the plan in the repo.
-
-The project instructions, pasted once into Project settings → Memory → Project instructions, reach the coordinator and every new thread:
-
-```
-This project builds SlipTrail, a personal Android receipt-scanning app, in andreashuber69/sliptrail. The plan is docs/PLAN.md and the rules are AGENTS.md; read both before any work. Until Phase 0 has committed them, the plan is the Markdown file the owner gave with the Phase 0 kickoff.
-
-- Each phase runs on branch phase-N from main. Threads branch from phase-N as wp/<id>-<slug> and open a PR into phase-N. Never push to main, force-push a shared branch, or merge into main.
-- Use Opus 5.5 for work packages 0.2, 0.3 and 1.4, for reviews of the OCR service, parser and database schema, and for escalations; Sonnet 5.5 for everything else.
-- Commits as small as possible, with Conventional Commits prefixes; formatting, comments, docs and behaviour-neutral refactors in separate commits. PR descriptions are a short summary only. Merge with rebase or merge commits, never squash.
-- Before calling work done, run ./gradlew test assembleDebug (./gradlew :core:test for parser-only work) and paste only the summary lines.
-- If something you need is missing, such as a blocked host, a secret or repo access, say exactly what in your first message and stop. Don't substitute, mock or guess.
-- The app's only network request is the exchange-rate lookup. No analytics or other SDKs. Never commit real receipt photos or unmasked receipt text.
-- End every thread with: PR link, at most ten lines of summary, test result, open questions.
-- Ask the owner first about application ID changes, new permissions, non-open-source dependencies or a different rate source.
 ```
 
 ## Risks and fallbacks
