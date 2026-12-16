@@ -53,51 +53,9 @@ The model split is in the project instructions (a copy is in [`ENVIRONMENT.md`](
 - A thread ends with its PR link, a summary of at most ten lines, the test result and open questions; no file dumps or full build logs.
 - New work goes to a fresh thread rather than one that has sat idle, which would re-read its whole conversation.
 
-## Repository setup and conventions
+## Repository conventions
 
-The repo's `AGENTS.md` carries these rules, so the coordinator and every thread work the same way. Phase 0 writes it; later changes go through a phase PR.
-
-Next to it, a one-line `CLAUDE.md` holds just `@AGENTS.md`, because some Claude sessions can't read `AGENTS.md` directly.
-
-### Layout
-
-- `:core`: pure Kotlin/JVM, no Android. Receipt parser, currency detection, money and rate arithmetic, report model. Its tests run in seconds without the Android SDK.
-- `:app`: Android. Compose UI, Room, PDF rendering, backup.
-- `:ocr`, `:ocr-api`: the OCR helper app without the INTERNET permission (package 0.3), and the AIDL interface it shares with `:app`.
-- `docs/PLAN.md`: this plan plus a status checklist. From Phase 0 on, the repo copy is the source of truth.
-- `scripts/setup-android-sdk.sh`: installs the Android SDK in a fresh workspace; every new session runs it once.
-- `.github/workflows/`: unit tests on every PR; a signed release APK for every `v0.*` tag, or when the release workflow is started by hand (from v1.0.0 as a draft release).
-- `.github/ISSUE_TEMPLATE/misread.md`: the misread report that the app's debug export fills in.
-
-### Stack and code
-
-- Kotlin, Jetpack Compose with Material 3, Room; dependencies wired by hand, no Hilt. No WorkManager and no background work: missing exchange rates are fetched only while the app is open.
-- minSdk 33; every Pixel that GrapheneOS supports runs a newer Android.
-- Money as `Long` minor units plus an ISO currency code; exchange rates as `BigDecimal`.
-- Few dependencies; each new one is justified in its PR.
-- Code and config stay short; no settings that only restate a default.
-
-### Git and PRs
-
-- Branches: `main` ← `phase-N` ← `wp/<id>-<slug>`. Subagents open PRs into `phase-N`, the coordinator merges them, and you merge `phase-N` into `main` after the gate.
-- Commits as small as possible, with Conventional Commits prefixes (`feat:`, `fix:`, `refactor:`, `test:`, `docs:`, `build:`, `ci:`, `chore:`).
-- Formatting, comments, docs and behaviour-neutral refactors go in commits of their own, separate from functional changes.
-- Merge with rebase or merge commits, never squash, so the small commits survive.
-- PR descriptions are a short summary; nothing the diff already shows.
-- Nobody pushes to `main` or force-pushes a shared branch.
-
-The default branch is `main`. The empty repo still shows `develop`, so Phase 0 pushes `main` first; afterwards you check the default branch in the repo's settings and switch it to `main` if needed.
-
-### Privacy
-
-- The only network request is the exchange-rate lookup (a date and currency codes). No analytics, crash reporting or other SDKs.
-- ML Kit runs only in the OCR helper app, which has no INTERNET permission.
-- Real receipt photos are never committed. Test fixtures hold text only, with names and long digit runs masked.
-
-### Commands
-
-- `./gradlew :core:test` for parser work; `./gradlew test assembleDebug` before every PR.
-- Build output is trimmed to the errors before it goes into a conversation.
+`AGENTS.md` carries the rules for layout, stack, git and PRs, privacy and commands, so that the coordinator and every thread work the same way. A one-line `CLAUDE.md` holds just `@AGENTS.md`, because some Claude sessions can't read `AGENTS.md` directly.
 
 ## Phases, work packages and test gates
 
