@@ -62,10 +62,9 @@ Refused by the proxy, and how the work gets by:
 4. In the project's cloud environment, set the network level to Limited, keep Allow package managers ticked, and add `dl.google.com`, `private-user-images.githubusercontent.com` and `play.google.com` under Allowed domains. Add no variables, secrets or setup script.
 5. In the first thread, check the identity and the rights: `gh api user --jq .login` names the agents account, and `gh api repos/andreashuber69/sliptrail --jq .permissions` shows push but not admin. Then run `scripts/setup-android-sdk.sh` and `./gradlew test assembleDebug` (or let CI on a first small PR stand in for it).
 6. The new project starts with an empty memory: NOTES.md takes its place. Put what later threads must know into NOTES.md through a PR, rather than only into the project's memory.
-7. Upload the project files worth keeping from the old project's shared files, to the new project's files. Only what is not in the repository:
+7. Copy the project files worth keeping from the shared files of the project you are replacing to the new project's files. Only what is not in the repository:
    - `reports/test-receipt/` (printable fake slip, `make_receipt.py`, expected results);
-   - `reports/icon-drafts/draft-2-green-amber/` and `reports/icon-drafts/generator/` (SVG sources of the chosen icon and the script that builds them);
-   - optional: `reports/brand-colours/` (mock-ups) and `reports/pdf-report-previews/` (stand-in writer previews, not Android output)
+   - `reports/icon-drafts/draft2-green-amber/` and `reports/icon-drafts/generator/` (SVG sources of the chosen icon and the script that builds them).
 
 ### Project instructions
 
