@@ -4,10 +4,11 @@ What the agents' cloud sessions (Claude Code in a claude.ai project) need to bui
 
 ## Network
 
-The project's cloud environment uses the network level **Limited**, with **Allow package managers** ticked and two **Allowed domains** added:
+The project's cloud environment uses the network level **Limited**, with **Allow package managers** ticked and three **Allowed domains** added:
 
 - `dl.google.com`: the Android SDK that `scripts/setup-android-sdk.sh` installs, and Google's Maven repository.
 - `private-user-images.githubusercontent.com`: screenshots attached to issues (see "GitHub for agents" in NOTES.md).
+- `play.google.com`: where the Android command-line tools send their usage data while `scripts/setup-android-sdk.sh` runs. Without it the setup still finishes, but the proxy logs a refusal.
 
 MCP servers are allowed (the default). The environment has no environment variables, no network secrets and no setup script.
 
@@ -20,6 +21,7 @@ Hosts the work uses, all reachable with those settings:
 | `objects.githubusercontent.com`, `release-assets.githubusercontent.com` | GitHub release downloads, such as the kotlinc zip and the Gradle distribution |
 | `services.gradle.org`, `plugins.gradle.org` | Gradle wrapper and plugins |
 | `dl.google.com`, `maven.google.com` | Android SDK, AndroidX, ML Kit |
+| `play.google.com` | usage data of the Android command-line tools during the SDK setup |
 | `repo1.maven.org`, `repo.maven.apache.org` | Maven Central, which often answers HTTP 429 (workarounds in NOTES.md) |
 | `maven-central.storage-download.googleapis.com` | Google's mirror of Maven Central |
 | `pypi.org`, `files.pythonhosted.org`, `registry.npmjs.org`, `*.ubuntu.com` | tools for one-off checks (PDF and image scripts, Tesseract) |
@@ -57,13 +59,12 @@ Refused by the proxy, and how the work gets by:
 1. Create the project in claude.ai and paste the project instructions below into its settings.
 2. Choose Opus 5.5 for the project's coordinator and Sonnet 5.5 as the threads' default model; the instructions say when a thread uses Opus.
 3. Connect claude.ai to GitHub as the agents account (claude.ai/connect-github), check that the Claude GitHub App is still installed on the repository, and add `andreashuber69/sliptrail` to the project's repositories.
-4. In the project's cloud environment, set the network level to Limited, keep Allow package managers ticked, and add `dl.google.com` and `private-user-images.githubusercontent.com` under Allowed domains. Add no variables, secrets or setup script.
+4. In the project's cloud environment, set the network level to Limited, keep Allow package managers ticked, and add `dl.google.com`, `private-user-images.githubusercontent.com` and `play.google.com` under Allowed domains. Add no variables, secrets or setup script.
 5. In the first thread, check the identity and the rights: `gh api user --jq .login` names the agents account, and `gh api repos/andreashuber69/sliptrail --jq .permissions` shows push but not admin. Then run `scripts/setup-android-sdk.sh` and `./gradlew test assembleDebug` (or let CI on a first small PR stand in for it).
 6. The new project starts with an empty memory: NOTES.md takes its place. Put what later threads must know into NOTES.md through a PR, rather than only into the project's memory.
-7. Upload the project files worth keeping from the old project's shared files, to the new project's files. Only what is not in the repository:
+7. Copy the project files worth keeping from the shared files of the project you are replacing to the new project's files. Only what is not in the repository:
    - `reports/test-receipt/` (printable fake slip, `make_receipt.py`, expected results);
-   - `reports/icon-drafts/draft-2-green-amber/` and `reports/icon-drafts/generator/` (SVG sources of the chosen icon and the script that builds them);
-   - optional: `reports/brand-colours/` (mock-ups) and `reports/pdf-report-previews/` (stand-in writer previews, not Android output)
+   - `reports/icon-drafts/draft2-green-amber/` and `reports/icon-drafts/generator/` (SVG sources of the chosen icon and the script that builds them).
 
 ### Project instructions
 

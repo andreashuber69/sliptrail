@@ -1,6 +1,6 @@
 # AGENTS.md
 
-SlipTrail (the sliptrail repository) is a personal Android app that scans paper receipts, reads date, time, total and currency on the phone, and exports expenses as PDF. The plan is `docs/PLAN.md`, which also holds the status checklist and is the source of truth. Read it, `docs/NOTES.md` (decisions, facts and procedures learned so far) and this file before any work. `docs/ENVIRONMENT.md` describes the cloud environment the agents need.
+SlipTrail (the sliptrail repository) is a personal Android app that scans paper receipts, reads date, time, total and currency on the phone, and exports expenses as PDF. `docs/PLAN.md` holds the plan and the status of the build up to 1.0. Read it, `docs/NOTES.md` (decisions, facts and procedures learned so far) and this file before any work. `docs/ENVIRONMENT.md` describes the cloud environment the agents need.
 
 ## Layout
 
@@ -12,7 +12,7 @@ SlipTrail (the sliptrail repository) is a personal Android app that scans paper 
 - `gradle/libs.versions.toml`: all dependency and plugin versions.
 - `scripts/setup-android-sdk.sh`: installs the Android SDK and writes `local.properties`. Run it once in every fresh workspace.
 - `.github/workflows/`: `test.yml` runs the unit tests and builds the debug and release APKs on every PR; `release.yml` builds both signed APKs, with the same key, for every pushed `v0.*` tag or when started by hand, from the repo secrets `KEYSTORE_BASE64`, `KEYSTORE_PASSWORD`, `KEY_ALIAS` and `KEY_PASSWORD`.
-  Agents release with `gh workflow run release.yml --ref phase-N -f tag=v0.N.M -f commit=<full SHA>`; the run refuses an existing tag, then builds, creates the tag and publishes. From `v1.0.0` on, the run leaves a draft release instead and creates no tag: the owner publishes the draft, which creates the tag at the built commit, and a new run for the same tag replaces its draft. `v0.*` stay pre-releases. Agents cannot push tags or create releases through the API.
+  Agents release with `gh workflow run release.yml --ref main -f tag=vX.Y.Z -f commit=<full SHA>`; the run refuses an existing tag, then builds both APKs. From `v1.0.0` on, it leaves a draft release and creates no tag: the owner publishes the draft, which creates the tag at the built commit, and a new run for the same tag replaces its draft. A `v0.*` tag still publishes a pre-release and creates the tag. Agents cannot push tags or create releases through the API.
 
 ## Stack and code
 
@@ -27,26 +27,27 @@ SlipTrail (the sliptrail repository) is a personal Android app that scans paper 
 ## Parser and data
 
 - Every misread becomes a text-only fixture plus a targeted fix. The parser has no chain-specific rules: nothing keyed to one shop's layout, slip number or barcode (owner, 2026-12-11).
-- Until 1.0 is published, a database schema change needs no migration (owner, 2026-12-10): commit the new schema JSON, and restore keeps refusing a backup of another schema. A build that changes the schema or the backup format needs the app's storage cleared before it is installed; say so when the owner is asked to test it.
+- Since v1.0.0 (published 2026-12-13) a database schema change needs a Room migration, a test of it and a restore that still reads older backups (how: "Database and backup" in `docs/NOTES.md`); commit the new schema JSON.
 
 ## Git and PRs
 
-- Branches: `main` <- `phase-N` <- `wp/<id>-<slug>`. Work packages open PRs into `phase-N`; the owner merges `phase-N` into `main` after the phase's gate.
+- Since 1.0, work goes as small PRs from a work branch straight into `main`, without rows in `docs/PLAN.md`; PRs that depend on each other are stacked. The owner merges into `main`.
+- A larger batch of work may get a `phase-N` branch again if the owner starts one: `main` <- `phase-N` <- `wp/<id>-<slug>`. Work packages open PRs into `phase-N`; the owner merges `phase-N` into `main` after the phase's gate.
 - Nobody pushes to `main` or force-pushes a shared branch.
 - Commits are as small as possible, with Conventional Commits prefixes: `feat:`, `fix:`, `refactor:`, `test:`, `docs:`, `build:`, `ci:`, `chore:`.
 - Formatting, comments, docs and behaviour-neutral refactors go in commits of their own, separate from functional changes.
 - Merge with rebase or merge commits, never squash, so the small commits survive.
 - PR descriptions are a short summary; nothing the diff already shows.
-- A PR into `phase-N` names the issue it fixes as `Refs #N`, because closing keywords only act on a merge into `main`. The `phase-N` -> `main` PR lists `Closes #N` for every issue the phase fixed.
+- A PR into `main` closes the issue it fixes with `Closes #N`. A PR into `phase-N` names it as `Refs #N` instead, because closing keywords only act on a merge into `main`; the `phase-N` -> `main` PR lists `Closes #N` for every issue the phase fixed.
 - Open the `phase-N` -> `main` PR only after every package of the phase is merged: GitHub treats a PR into `phase-N` as stacked on the open phase PR, and merging it then fails.
 - A PR into `phase-N` may be merged once CI is green and any required review is done, under the owner's standing OK (2026-12-09). Never merge into `main`.
-- A work PR ticks its own line in the status list of `docs/PLAN.md`; the first docs PR of the next phase ticks the previous gate.
+- In a phase, a work PR ticks its own line in the status list of `docs/PLAN.md`; the first docs PR of the next phase ticks the previous gate.
 - Agents cannot delete remote branches; the owner removes merged `wp/*` branches.
 
 ## Reviews and gates
 
 - A PR that changes the receipt parser, the OCR service (its AIDL interface, its permission and the manifest lines that bind it) or the database schema is reviewed by an Opus thread before it is merged: fix the must-fix findings, then a delta check.
-- Each phase ends at a gate. The `phase-N` -> `main` PR carries the gate's test steps as a comment, and the owner reports the result there. What the owner skips or defers is written beside the gate in `docs/PLAN.md`.
+- A phase ends at a gate. The `phase-N` -> `main` PR carries the gate's test steps as a comment, and the owner reports the result there. What the owner skips or defers is written beside the gate in `docs/PLAN.md`.
 
 ## Test builds and releases
 
@@ -57,7 +58,7 @@ SlipTrail (the sliptrail repository) is a personal Android app that scans paper 
 
 - The only network request is the exchange-rate lookup (a date and currency codes). No analytics, crash reporting or other SDKs.
 - ML Kit runs only in the OCR helper app, which has no INTERNET permission.
-- Never commit real receipt photos. Test fixtures hold text only, with names and long digit runs masked.
+- The repository is public: anything committed, or written in an issue, a PR or a comment, is public. No receipt photos, unmasked receipt text, personal details or secrets, in any of them. Test fixtures hold text only, with names and long digit runs masked.
 
 ## Commands
 
