@@ -42,23 +42,12 @@ The owner tested on the phone at each gate, and the coordinator stopped there un
 
 On GrapheneOS the Network permission stays on for the main app, which needs it for exchange rates. The OCR helper can't use the network either way.
 
-## Roles, models and effort
+## Roles and delegation
 
-The project's coordinator runs on Opus 5.5 at a fixed effort, which suits its job: it routes work, tracks threads and merges. Threads do the heavy lifting and default to Sonnet 5.5 at Extra, the level Anthropic designs for long-running coding work ([effort guide](https://support.claude.com/en/articles/8664678-change-the-model-effort-and-thinking-settings)). Where the table says Opus, the coordinator asks for it in the thread's task; Sonnet uses noticeably less of your quota ([model guide](https://support.claude.com/en/articles/14552983-models-usage-and-limits-in-claude-code)).
-
-| Work | Model | Effort | Why |
-| --- | --- | --- | --- |
-| Coordination: plan the phase, start threads, merge PRs, release, write test notes | Opus 5.5, project coordinator | Fixed | Routing and tracking; the code is written in threads |
-| Review of risky PRs: OCR service, parser, database schema | Opus 5.5 thread | Extra | Fresh eyes on the code that matters most |
-| OCR isolation spike and helper-app fallback | Opus 5.5 thread | Extra | ML Kit in Android's process sandbox is untested ground |
-| Receipt parser design and first version | Opus 5.5 thread | Extra | The hardest logic in the app |
-| Everything else: scaffolding, CI, data layer, screens, capture, rates, PDF, backup, debug export | Sonnet 5.5 thread | Extra | Standard Android work |
-| Parser fixes from issues | Sonnet 5.5 thread | Extra | A fixture plus a targeted fix; structural changes go to Opus |
-| Escalation after two failed attempts | Opus 5.5 thread | Extra, or Max via the thread's model picker | One more try, then ask you |
+The model split is in the project instructions (a copy is in [`ENVIRONMENT.md`](ENVIRONMENT.md)): Opus 5.5 for the OCR service, the parser and the database schema, for reviews of those and for escalations, Sonnet 5.5 for everything else. The package table below lists the model and effort each package used.
 
 ### Delegation rules
 
-- The repo owner asks for this split: each thread's task names its model from the table; otherwise threads use the project default.
 - One work package per thread, each on its own branch. Threads are whole cloud sessions and may still use subagents for side tasks.
 - Run at most three threads at once. Packages that touch shared files (Gradle files, navigation, database schema) run one after another.
 - A thread ends with its PR link, a summary of at most ten lines, the test result and open questions; no file dumps or full build logs.
