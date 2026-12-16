@@ -27,7 +27,7 @@ SlipTrail (the sliptrail repository) is a personal Android app that scans paper 
 ## Parser and data
 
 - Every misread becomes a text-only fixture plus a targeted fix. The parser has no chain-specific rules: nothing keyed to one shop's layout, slip number or barcode (owner, 2026-12-11).
-- Until 1.0 is published, a database schema change needs no migration (owner, 2026-12-10): commit the new schema JSON, and restore keeps refusing a backup of another schema. A build that changes the schema or the backup format needs the app's storage cleared before it is installed; say so when the owner is asked to test it.
+- Since v1.0.0 (published 2026-12-13) a database schema change needs a Room migration, a test of it and a restore that still reads older backups (how: "Database and backup" in `docs/NOTES.md`); commit the new schema JSON.
 
 ## Git and PRs
 
