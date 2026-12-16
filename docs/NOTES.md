@@ -6,8 +6,8 @@ Issue and PR numbers point to the discussion on GitHub. "Untested on a phone" me
 
 ## After 1.0
 
-- v1.0.0 was published on 2026-12-13, at f6586b5. From then on the AGENTS.md exemption "until 1.0 is published, a database schema change needs no migration" is over: the next schema change needs a real Room migration (see [Database and backup](#database-and-backup)).
-- Since 1.0, work goes as small PRs from a work branch straight into `main`, without rows in PLAN.md; the owner merges. A larger batch may get a `phase-N` branch again if the owner starts one. The project instructions say so; PLAN.md's status list ends with Phase 5.
+- v1.0.0 was published on 2026-12-13, at f6586b5. From then on the next schema change needs a real Room migration (see [Database and backup](#database-and-backup)).
+- PLAN.md's status list ends with Phase 5: since 1.0, work goes as small PRs straight into `main` without rows there (the branch rules are in AGENTS.md).
 - PLAN.md's "Hardening rounds" and "Test build v0.5.0" stay unticked: both were skipped.
 
 ## Decisions and their reasons
