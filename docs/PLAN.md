@@ -26,37 +26,9 @@ The app:
 | Repository | `andreashuber69/sliptrail`, public since 2026-12-16; Claude works as `andreashuber69-agents` with write access, and only you merge into `main` |
 | App identity | Display name SlipTrail (helper: SlipTrail OCR), chosen by the owner on 2026-12-12; application ID `app.sliptrail` (helper `app.sliptrail.ocr`) since package 5.1, the last change before 1.0; the test builds before it used `ledger.receipt` |
 
-## What you provide, and when
+## Gates
 
-Your part is about 30 minutes of setup, one pasted prompt per phase, and 2–4 hours of phone testing spread over the gates. Everything else runs without you unless the coordinator stops to ask.
-
-### Before and during Phase 0 (once)
-
-- [ ] Set up the project: in Project settings → General, choose Opus 5.5 for the coordinator and Sonnet 5.5 at Extra for threads; paste the brief from the kickoff section into Memory → Project instructions.
-
-  The coordinator's effort is fixed by design; effort applies to threads, which do the actual work.
-- [ ] Open the build hosts: in the project's environment, keep network access Limited with Allow package managers checked, and add `dl.google.com` under Allowed domains.
-
-  The default list already covers Maven Central, Google Maven and the Gradle hosts; the Android SDK downloads from `dl.google.com`. Threads use this list, not Settings → Capabilities.
-- [x] Create the repo and give Claude access.
-
-  Done: `andreashuber69/sliptrail` (private, created as `receipt-ledger`), `andreashuber69-agents` as collaborator with write access, the Claude GitHub app installed from `andreashuber69` on this repo only, and Claude connected to GitHub as the agent account.
-- [x] Choose the display name (SlipTrail, 2026-12-12) and the final application ID (`app.sliptrail`, 2026-12-12; the domain sliptrail.app is being reserved).
-
-  The ID is fixed from the first real install; package 5.1 moves the test builds from `ledger.receipt` to `app.sliptrail` before 1.0, and the new ID installs as a separate app. The display name can change any time without a reinstall.
-- [ ] During Phase 0, create the signing key and add it as four repo secrets; the coordinator posts the exact commands.
-
-  A stable key lets each new APK install over the previous one. Keep a copy of the keystore outside the repo.
-- [ ] Optional: install Obtainium on the phone and point it at the repo's releases.
-
-  It installs new versions from GitHub releases; a private repo needs a read-only GitHub token.
-
-### At the start of each phase
-
-- [ ] Note your weekly usage in Settings → Usage; Project settings → Usage also shows what each thread used.
-- [ ] Send the phase's kickoff message in the receipt-ledger project conversation.
-
-### At each gate
+The owner tested on the phone at each gate, and the coordinator stopped there until the result was in.
 
 | Gate | What you do | Your time |
 | --- | --- | --- |
@@ -68,7 +40,7 @@ Your part is about 30 minutes of setup, one pasted prompt per phase, and 2–4 h
 | G5, end of Phase 5 (release candidate) | Remove the old SlipTrail and OCR helper (the ID has changed), install the two APKs of the v1.0.0 draft release and go through the app once on that release build: scan (live, camera app, photo picker), edit, move and copy, share, delete an account, settings, PDF with its letter spacing (4.20) and, in a report of more than one page, the table header repeated on page 2 (deferred since G2), back after Home (4.21), backup and restore, the Wise receipt of issue #28 | 45–60 min |
 | Done | Merge the final PR into `main`, then publish the v1.0.0 draft release (Edit, then Publish release); its tag is created at the commit that was built | 5 min |
 
-Keep GrapheneOS's Network permission on for the main app, which needs it for exchange rates. The OCR process can't use the network either way.
+On GrapheneOS the Network permission stays on for the main app, which needs it for exchange rates. The OCR helper can't use the network either way.
 
 ## Roles, models and effort
 
