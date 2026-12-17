@@ -10,6 +10,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import app.sliptrail.LedgerApplication
+import app.sliptrail.scan.PageSource
 import app.sliptrail.selftest.SelfTestScreen
 import java.io.Serializable
 
@@ -22,8 +23,11 @@ sealed interface Route : Serializable {
     /** [expenseId] is null for a new expense in the account. */
     data class Edit(val accountId: Long, val expenseId: Long?) : Route
 
-    /** A new expense in the account, read from the scan with this id. */
-    data class Review(val accountId: Long, val scanId: String) : Route
+    /** The pages of a new receipt, [first] of them so far, from [source]; the screen keeps the pages it adds. */
+    data class Pages(val accountId: Long, val first: ArrayList<String>, val source: PageSource) : Route
+
+    /** A new expense in the account, read from the scans with these ids, one for each of its pages. */
+    data class Review(val accountId: Long, val pages: ArrayList<String>) : Route
 
     /** A PDF report of an account's expenses. */
     data class Report(val accountId: Long) : Route
@@ -53,10 +57,15 @@ fun LedgerApp(app: LedgerApplication) {
     val open = { route: Route -> stack = stack + route }
     val back = {
         val top = stack.last()
-        // The scan's file is no longer needed: either the expense has its own copy, or the user gave up.
-        if (top is Route.Review) app.scanner.discard(top.scanId)
+        // The scans' files are no longer needed: either the expense has its own copies, or the user gave up.
+        if (top is Route.Review) top.pages.forEach(app.scanner::discard)
         states.discard(top)
         stack = stack.dropLast(1)
+    }
+    // The pages go on to the review, which discards them: the screen below is forgotten but the scans are not.
+    val replace = { route: Route ->
+        states.discard(stack.last())
+        stack = stack.dropLast(1) + route
     }
     BackHandler(enabled = stack.size > 1, onBack = back)
 
@@ -72,7 +81,8 @@ fun LedgerApp(app: LedgerApplication) {
                 onBack = back,
                 onOpen = { open(Route.Edit(route.accountId, it)) },
                 onAdd = { open(Route.Edit(route.accountId, null)) },
-                onReview = { open(Route.Review(route.accountId, it)) },
+                onReview = { open(Route.Review(route.accountId, ArrayList(it))) },
+                onPages = { pages, source -> open(Route.Pages(route.accountId, ArrayList(pages), source)) },
                 onReport = { open(Route.Report(route.accountId)) },
                 notice = notice,
                 onNoticeShown = { notice = null },
@@ -87,7 +97,14 @@ fun LedgerApp(app: LedgerApplication) {
                 onBack = back,
                 onCopied = { message -> notice = message; back() },
             )
-            is Route.Review -> ReviewScreen(app.accounts, app.expenses, app.categories, app.tags, app.scanner, route.accountId, route.scanId, onBack = back)
+            is Route.Pages -> PagesScreen(
+                app.scanner,
+                route.first,
+                route.source,
+                onDone = { replace(Route.Review(route.accountId, ArrayList(it))) },
+                onBack = back,
+            )
+            is Route.Review -> ReviewScreen(app.accounts, app.expenses, app.categories, app.tags, app.scanner, route.accountId, route.pages, onBack = back)
             is Route.Report -> ReportScreen(app.accounts, app.expenses, route.accountId, onBack = back)
             is Route.Settings -> SettingsScreen(
                 app.multiShot,
