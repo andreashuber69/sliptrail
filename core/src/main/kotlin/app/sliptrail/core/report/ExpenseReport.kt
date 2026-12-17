@@ -52,7 +52,8 @@ operator fun ReportPeriod.contains(date: LocalDate) = date >= from && date <= to
  * An expense as the report needs it. [rate] is the account's currency per unit of [currency], and null while it is
  * pending or when [currency] is the account's; [photoPath] is relative to the app's files directory. [ocrText] is what
  * was read from the photo, as `OcrLine.format` writes it, and null for an expense that was typed in. [amountMinor] is
- * the whole receipt; only its [share] counts in the report.
+ * the whole receipt; only its [share] counts in the report. [merchant] and [category] (a name) are empty or null when
+ * unset; [tags] are names.
  */
 class ReportExpense(
     val id: Long,
@@ -66,6 +67,9 @@ class ReportExpense(
     val photoPath: String?,
     val ocrText: String? = null,
     val share: Share = Share.ALL,
+    val merchant: String = "",
+    val category: String? = null,
+    val tags: List<String> = emptyList(),
 )
 
 /**
@@ -74,18 +78,50 @@ class ReportExpense(
  */
 class ReportRow(val number: Int, val expense: ReportExpense, val convertedMinor: Long?)
 
+/** What the expenses of one [category] add up to; [category] is null for those that have none. */
+class CategoryTotal(val category: String?, val totalMinor: Long)
+
 /**
- * The expenses of one account in [period], oldest first. The total adds up the shares of what has a rate; an expense
- * whose rate is pending is listed, and left out of the total.
+ * The expenses of one account in [period], oldest first; with a [tag], only those that have it. The total adds up the
+ * shares of what has a rate; an expense whose rate is pending is listed, and left out of the total.
  */
-class ExpenseReport(val accountName: String, val currency: String, val period: ReportPeriod, val rows: List<ReportRow>) {
+class ExpenseReport(
+    val accountName: String,
+    val currency: String,
+    val period: ReportPeriod,
+    val rows: List<ReportRow>,
+    val tag: String? = null,
+) {
     val totalMinor: Long = rows.sumOf { it.convertedMinor ?: 0L }
     val pendingCount: Int = rows.count { it.convertedMinor == null }
+
+    /**
+     * The total of each category by name, and last the expenses without one; empty unless some expense has a category.
+     * An expense has one category, so these add up to [totalMinor] (tags overlap, so there is no such list for them).
+     */
+    val byCategory: List<CategoryTotal> = if (rows.none { it.expense.category != null }) {
+        emptyList()
+    } else {
+        val groups = rows.groupBy { it.expense.category }
+        groups.keys.filterNotNull().sortedWith(String.CASE_INSENSITIVE_ORDER).plus(null).filter { it in groups }
+            .map { name -> CategoryTotal(name, groups.getValue(name).sumOf { it.convertedMinor ?: 0L }) }
+    }
 }
 
-/** The report of the account's [expenses] that fall in [period], converted to the account's [currency]. */
-fun buildReport(accountName: String, currency: String, period: ReportPeriod, expenses: List<ReportExpense>): ExpenseReport {
-    val inPeriod = expenses.filter { it.date in period }.sortedWith(compareBy({ it.date }, { it.time }, { it.id }))
+/**
+ * The report of the account's [expenses] that fall in [period], converted to the account's [currency]; with a [tag],
+ * only the expenses that have it.
+ */
+fun buildReport(
+    accountName: String,
+    currency: String,
+    period: ReportPeriod,
+    expenses: List<ReportExpense>,
+    tag: String? = null,
+): ExpenseReport {
+    val inPeriod = expenses
+        .filter { it.date in period && (tag == null || it.tags.any { name -> name.equals(tag, ignoreCase = true) }) }
+        .sortedWith(compareBy({ it.date }, { it.time }, { it.id }))
     val rows = inPeriod.mapIndexed { index, expense ->
         val converted = when {
             expense.currency == currency -> expense.share.of(expense.amountMinor)
@@ -94,5 +130,5 @@ fun buildReport(accountName: String, currency: String, period: ReportPeriod, exp
         }
         ReportRow(index + 1, expense, converted)
     }
-    return ExpenseReport(accountName, currency, period, rows)
+    return ExpenseReport(accountName, currency, period, rows, tag)
 }
