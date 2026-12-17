@@ -484,6 +484,34 @@ class ExpenseDaoTest {
     }
 
     @Test
+    fun aFailedTagLeavesTheTagsAsTheyWere() = runTest {
+        val saved = save(expense(db.newAccount()))
+        val (a, b) = listOf("a", "b").map { db.tags().insert(Tag(name = it)) }
+        dao.setTags(saved.id, listOf(a))
+
+        assertFailsWith<Exception> { dao.setTags(saved.id, listOf(b, b + 100)) }
+
+        assertEquals(listOf(a), dao.tagIds(saved.id))
+        // Positive control: the same without the unknown tag works.
+        dao.setTags(saved.id, listOf(b))
+        assertEquals(listOf(b), dao.tagIds(saved.id))
+    }
+
+    @Test
+    fun aFailedTagAddsNoExpenseAndNoPages() = runTest {
+        val account = db.newAccount()
+        val tag = db.tags().insert(Tag(name = "t"))
+
+        assertFailsWith<Exception> { dao.insertWithPhotos(expense(account), pages("photos/a.jpg"), listOf(tag, tag + 100)) }
+
+        assertEquals(emptyList<Expense>(), dao.expensesOf(account.id))
+        assertEquals(emptyList<String>(), dao.photoPaths())
+        // Positive control.
+        dao.insertWithPhotos(expense(account), pages("photos/a.jpg"), listOf(tag))
+        assertEquals(listOf("photos/a.jpg"), dao.photoPaths())
+    }
+
+    @Test
     fun anEditKeepsThePagesAndTagsAndChangesMerchantAndCategory() = runTest {
         val account = db.newAccount()
         val full = fullExpense(account)

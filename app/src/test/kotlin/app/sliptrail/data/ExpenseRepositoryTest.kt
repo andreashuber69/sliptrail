@@ -152,6 +152,31 @@ class ExpenseRepositoryTest {
     }
 
     @Test
+    fun removesTheCopiesWhenATagIsUnknown() = runTest {
+        val account = db.newAccount()
+        val scan = File(filesDir, "scan.jpg").apply { writeText("jpeg") }
+        val tag = db.tags().insert(Tag(name = "t"))
+
+        assertFailsWith<Exception> { repository.addWithPhotos(expense(account), listOf(NewPage(scan, null)), listOf(tag, tag + 100)) }
+
+        assertEquals(emptyList<String>(), File(filesDir, "photos").list()!!.toList())
+        assertEquals(emptyList<Expense>(), repository.expensesOf(account.id))
+        assertEquals(emptyList<String>(), db.expenses().photoPaths())
+    }
+
+    @Test
+    fun takesAtMostTenPages() = runTest {
+        val account = db.newAccount()
+        val scan = File(filesDir, "scan.jpg").apply { writeText("jpeg") }
+
+        assertFailsWith<IllegalArgumentException> { repository.addWithPhotos(expense(account), List(MAX_PAGES + 1) { NewPage(scan, null) }) }
+
+        assertEquals(emptyList<Expense>(), repository.expensesOf(account.id))
+        val id = repository.addWithPhotos(expense(account), List(MAX_PAGES) { NewPage(scan, null) })
+        assertEquals(MAX_PAGES, repository.photos(id).size)
+    }
+
+    @Test
     fun deletesThePhotosWhenTheCallerLeavesMidway() = runTest {
         val account = db.newAccount()
         val scan = File(filesDir, "scan.jpg").apply { writeText("jpeg") }
