@@ -776,9 +776,9 @@ class ReportLayoutTest {
     fun printsEveryPageInOrderWithItsNumberAndPage() {
         val pages = layout(listOf(scanned(1, "slip"), bundle(7, "slip", "slip", "slip")), photoSize = ::size)
         assertEquals(listOf(listOf("slip1", "slip7.1"), listOf("slip7.2", "slip7.3")), pages.pagePaths())
-        val captions = pages.drop(1).texts().map { it.text }.filter { it.startsWith("#") || it.startsWith("No.") }
+        val captions = pages.drop(1).texts().map { it.text }.filter { it.startsWith("#") }
         assertEquals(
-            listOf("#1 · 2026-11-01 · 1.00 EUR", "No. 2, page 1 of 3 · 2026-11-07 · 1.00 EUR", "No. 2, page 2 of 3 · 2026-11-07 · 1.00 EUR", "No. 2, page 3 of 3 · 2026-11-07 · 1.00 EUR"),
+            listOf("#1 · 2026-11-01 · 1.00 EUR", "#2, page 1 of 3 · 2026-11-07 · 1.00 EUR", "#2, page 2 of 3 · 2026-11-07 · 1.00 EUR", "#2, page 3 of 3 · 2026-11-07 · 1.00 EUR"),
             captions,
         )
     }
