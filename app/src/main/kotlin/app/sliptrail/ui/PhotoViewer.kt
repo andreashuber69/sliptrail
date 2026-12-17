@@ -110,7 +110,9 @@ private fun ZoomableImage(image: ImageBitmap) {
                     do {
                         val event = awaitPointerEvent()
                         if (event.changes.any { it.isConsumed }) break
-                        if (zoom.scale > 1f || event.changes.count { it.pressed } > 1) {
+                        val pressed = event.changes.count { it.pressed }
+                        // The event in which the last finger lifts has no centroid, so it changes nothing.
+                        if (pressed > 0 && (zoom.scale > 1f || pressed > 1)) {
                             val centroid = event.calculateCentroid()
                             val pan = event.calculatePan()
                             zoom = area.transform(zoom, centroid.x - area.width / 2, centroid.y - area.height / 2, pan.x, pan.y, event.calculateZoom())

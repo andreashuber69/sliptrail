@@ -25,8 +25,9 @@ internal class ZoomArea(val width: Float, val height: Float, val fitWidth: Float
         return Zoom(scale, zoom.x.coerceIn(-rangeX, rangeX), zoom.y.coerceIn(-rangeY, rangeY))
     }
 
-    /** What a pinch by [factor] around ([cx], [cy]) and a drag by ([panX], [panY]) does to [zoom]: the point under the fingers stays there. */
+    /** What a pinch by [factor] around ([cx], [cy]) and a drag by ([panX], [panY]) does to [zoom]: the point under the fingers stays there. [zoom] is unchanged if ([cx], [cy]) is not a number, as the centroid of no fingers is. */
     fun transform(zoom: Zoom, cx: Float, cy: Float, panX: Float, panY: Float, factor: Float): Zoom {
+        if (!cx.isFinite() || !cy.isFinite()) return zoom
         val scale = (zoom.scale * factor).coerceIn(1f, MAX_ZOOM)
         val change = scale / zoom.scale
         return clamp(Zoom(scale, (zoom.x - cx) * change + cx + panX, (zoom.y - cy) * change + cy + panY))

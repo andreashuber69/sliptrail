@@ -44,6 +44,15 @@ class ZoomTest {
     }
 
     @Test
+    fun aCentroidOfNoFingersChangesNothing() {
+        // The event in which the last finger lifts has no centroid: NaN, not a point.
+        val zoomed = Zoom(2f, 300f, 0f)
+        assertZoom(2f, 300f, 0f, wide.transform(zoomed, Float.NaN, Float.NaN, 0f, 0f, 1f))
+        assertZoom(2f, 300f, 0f, wide.transform(zoomed, 0f, Float.NaN, 10f, 10f, 2f))
+        assertZoom(2f, 300f, 0f, wide.transform(zoomed, Float.POSITIVE_INFINITY, 0f, 0f, 0f, 1f))
+    }
+
+    @Test
     fun zoomStaysBetweenFitAndFiveTimes() {
         assertZoom(MAX_ZOOM, 0f, 0f, wide.transform(Zoom(), 0f, 0f, 0f, 0f, 100f))
         assertZoom(1f, 0f, 0f, wide.transform(Zoom(2f), 0f, 0f, 0f, 0f, 0.1f))
