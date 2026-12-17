@@ -177,7 +177,7 @@ class MerchantTest {
     fun aZeroBesideLettersIsAnO() {
         for ((read, name) in listOf(
             "0STERIA ESEMPIO" to "OSTERIA ESEMPIO", "Trattoria R0ma" to "Trattoria Roma", "BISTR0 BEISPIEL" to "BISTRO BEISPIEL",
-            "Bistr0 Beispiel" to "Bistro Beispiel",
+            "Bistr0 Beispiel" to "Bistro Beispiel", "Pizzeria 0lympia" to "Pizzeria Olympia",
         )) {
             val merchant = merchant(read, *items)
             assertEquals(name, merchant?.value, read)

@@ -77,12 +77,14 @@ private fun Row.largestPrint(layout: Layout, large: Double): Row {
 }
 
 /**
- * The name as printed: OCR's 0 for O, which [mayBeName] lets through, is an O in the case of the letter after it, or
- * else of the one before it, and the space that OCR puts before the apostrophe of "Beispiel's" is gone.
+ * The name as printed: OCR's 0 for O, which [mayBeName] lets through, is a capital O at the start of a word, as a 0 is
+ * as tall as a capital, and otherwise an O in the case of the letter after it, or else of the one before it; and the
+ * space that OCR puts before the apostrophe of "Beispiel's" is gone.
  */
 private fun cleaned(name: String) = zero.replace(name) { match ->
-    val beside = name.getOrNull(match.range.last + 1)?.takeIf { it.isLetter() } ?: name[match.range.first - 1]
-    if (beside.isLowerCase()) "o" else "O"
+    val before = name.getOrNull(match.range.first - 1)?.takeIf { it.isLetter() }
+    val after = name.getOrNull(match.range.last + 1)?.takeIf { it.isLetter() }
+    if (before == null || (after ?: before).isUpperCase()) "O" else "o"
 }.replace(spacedApostrophe, "$1")
 
 // A 0 beside a letter, with no digit beside it.
