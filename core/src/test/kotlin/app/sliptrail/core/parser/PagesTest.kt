@@ -80,6 +80,15 @@ class PagesTest {
     }
 
     @Test
+    fun aTotalThatTheLastPageOnlyGuessedStaysLow() {
+        // The subtotal carried forward on the first page, and the last page, where OCR missed the total row but read
+        // the line that brings the subtotal forward.
+        val merged = merge(page(total = total("304.00")), page(total = total("304.00", LOW, "no total row; largest amount")))
+        assertEquals(LOW, merged.total?.confidence)
+        assertEquals("no total row; largest amount (page 2)", merged.total?.evidence?.reason)
+    }
+
+    @Test
     fun theMerchantComesFromTheFirstPageOnly() {
         val name = field("HOTEL BEISPIEL", MEDIUM, "the largest print at the top")
         val merged = merge(page(merchant = name), page(merchant = field("Minibar", LOW)))

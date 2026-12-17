@@ -43,7 +43,8 @@ fun mergePages(pages: List<ParsedReceipt>, today: LocalDate = LocalDate.now()): 
         val value = chosen?.let { field(pages[it]) }?.value ?: return chosen
         return all.filter { field(pages[it])?.value == value }.maxWith(compareBy({ field(pages[it])?.confidence }, { it == chosen }))
     }
-    val totalPage = surest(all.lastOrNull { pages[it].total != null }) { it.total }
+    val lastTotal = all.lastOrNull { pages[it].total != null }
+    val totalPage = if (lastTotal?.let { pages[it].total?.confidence } == LOW) lastTotal else surest(lastTotal) { it.total }
     val firstCurrency = all.firstOrNull { pages[it].currency != null }
     val currencyPage = surest(totalPage?.takeIf { pages[it].currency != null } ?: firstCurrency) { it.currency }
     val codes = pages.mapNotNull { it.currency?.value }.distinct()
