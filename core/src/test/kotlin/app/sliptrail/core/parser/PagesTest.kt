@@ -73,11 +73,8 @@ class PagesTest {
         assertEquals("labelled “summe”; matches sum of 4 items (page 1)", merged.total?.evidence?.reason)
         assertEquals(HIGH, merged.currency?.confidence)
         assertEquals("read (page 1)", merged.currency?.evidence?.reason)
-        // Of pages as sure, the last; and a surer page of another amount doesn't count.
+        // Of pages as sure, the last.
         assertEquals("read (page 2)", merge(page(total = total("512.40")), page(total = total("512.40"))).total?.evidence?.reason)
-        val tip = merge(bill, page(total = total("530.00", MEDIUM, "labelled “betrag”")))
-        assertEquals(BigDecimal("530.00"), tip.total?.value)
-        assertEquals(MEDIUM, tip.total?.confidence)
         // A bill that prints whole euros ("12,-"), and its card slip with the cents.
         val whole = merge(page(total = total("12")), page(total = total("12.00", MEDIUM, "labelled “importo”")))
         assertEquals(HIGH, whole.total?.confidence)
@@ -104,13 +101,30 @@ class PagesTest {
     }
 
     @Test
-    fun aPageWithoutAReadingAfterTheTotalsPageMakesTheTotalLow() {
+    fun aSurerReadingOfAnotherAmountMakesTheTotalLow() {
+        // A terms page whose card deposit, larger than the bill, is read as a card payment.
+        val deposit = merge(page(total = total("367.00")), page(total = total("500.00", MEDIUM, "no total row; card payment")))
+        assertEquals(BigDecimal("500.00"), deposit.total?.value)
+        assertEquals(LOW, deposit.total?.confidence)
+        assertEquals("page 1 is surer of another amount (page 2)", deposit.total?.evidence?.reason)
+        // A bill and the card slip of its tip, which is as much a guess.
+        val tip = merge(page(total = total("512.40")), page(total = total("530.00", MEDIUM, "labelled “betrag”")))
+        assertEquals(BigDecimal("530.00"), tip.total?.value)
+        assertEquals(LOW, tip.total?.confidence)
+        // A surer reading of the same amount is no doubt.
+        assertEquals(HIGH, merge(page(total = total("512.40")), page(total = total("512.40", MEDIUM))).total?.confidence)
+    }
+
+    @Test
+    fun aPageWithoutAReadingMakesTheTotalLow() {
         // A bill whose last page could not be read, so that its total is the subtotal carried forward.
         val merged = merge(page(total = total("304.00")), empty)
         assertEquals(LOW, merged.total?.confidence)
         assertEquals("nothing could be read on page 2 (page 1)", merged.total?.evidence?.reason)
-        // A page without a reading before the total's page doesn't count.
-        assertEquals(HIGH, merge(empty, page(total = total("304.00"))).total?.confidence)
+        // A tip slip that could not be read, before the bill it paid; or the bill's pages in the wrong order.
+        val before = merge(empty, page(total = total("304.00")))
+        assertEquals(LOW, before.total?.confidence)
+        assertEquals("nothing could be read on page 1 (page 2)", before.total?.evidence?.reason)
     }
 
     @Test
