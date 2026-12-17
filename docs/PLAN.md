@@ -145,6 +145,7 @@ Schema 4 (package 6.1) adds `Expense.merchant` (text, empty by default) and `Exp
 | 6.10 | README and NOTES.md: the README's feature list and a note that updating from 1.0.x empties the app's data and that v1.0 backups no longer restore (it can go once nobody is expected to be on 1.0.x), NOTES.md for schema 4 and its exception, backup format 3, the merchant heuristic and its limits, pages and categories, and the status list of this plan | Sonnet, Extra | The README names every new feature; NOTES.md states nothing that schema 4 made false, such as "Schema version 3", and says that the next schema change, to version 5, needs a `Migration(4, 5)` again |
 | 6.11 | G6 fix (owner, 2026-12-17): the pages of a receipt with several are captioned "#7, page 2 of 3", as a single photo is "#7", instead of "No. 7, page 2 of 3" | Sonnet, Extra | The three-page sample bill reads "#3, page 1 of 3" to "#3, page 3 of 3"; single photos are captioned as before |
 | 6.12 | G6 fix (owner, 2026-12-17): every scan said "A photo was no longer there and was left out." and lost its photo, because the callers of `gonePages` passed "is missing" where it expected "exists"; `gonePages` now takes the file of a page and checks it itself | Opus (escalation) | A scan from the in-app camera or the camera app keeps its photo and reads it; the test checks real files |
+| 6.14 | G6 fix (owner, 2026-12-17): dates read from a backup of 26 real receipts: OCR read the first dot of a footer date as a space ("09 12. 26 18:41"), so no date was found and the scan day was filled in, and lost the 1 of a day ("4.11:26"), which read as the 4th, HIGH. A space counts as the first dot right before a time, up to today; a one-digit day before a two-digit month and a two-digit year may have lost a 1, LOW, the later reading up to today | Opus, Extra; Opus reviews the parser diff | Invented fixtures read 9 Dec HIGH, 19 Nov LOW and 14 Nov LOW; the four fields of every earlier fixture read as before |
 
 Order: 6.1 goes first and alone, because every other package builds on its tables and the schema files would conflict. Then 6.2, 6.3 and 6.4: 6.2 touches only the backup code and may run beside 6.3, but 6.3 and 6.4 both change `ParsedReceipt`, so 6.4 follows 6.3. The screens 6.5, 6.6 and 6.7 share the review and expense screens and run one after another (6.5 after 6.3, 6.7 after 6.4). 6.8 touches the report instead and may run beside them; 6.9 follows 6.7 and 6.8, because both change the layout; 6.10 comes last, so that the README and NOTES.md describe the final app. Every package opens its PR into `phase-6`.
 
@@ -319,6 +320,7 @@ Not in 1.0: the receipt currency picker for receipts in several currencies (defe
 - [x] 6.10 README and NOTES.md
 - [x] 6.11 Pages of a receipt are captioned "#7, page 2 of 3", as single photos are (G6)
 - [x] 6.12 Scans keep their photos: the check for photos the cache lost dropped every one (G6)
+- [x] 6.14 Footer dates with a space for the first dot are read, and a one-digit day that may have lost a 1 is doubted (G6)
 - [ ] G6 passed
 
 ### Phase 7: the other must-haves (planned 2026-12-16)
