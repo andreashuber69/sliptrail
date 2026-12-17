@@ -37,6 +37,8 @@ import app.sliptrail.scan.PageList
 import app.sliptrail.scan.PageSource
 import app.sliptrail.scan.ReceiptScanner
 import app.sliptrail.scan.Shot
+import app.sliptrail.scan.gonePages
+import app.sliptrail.scan.gonePhotosNote
 import app.sliptrail.scan.scanDiscardNote
 import app.sliptrail.scan.skippedImagesNote
 import kotlin.coroutines.cancellation.CancellationException
@@ -75,8 +77,16 @@ fun PagesScreen(scanner: ReceiptScanner, first: List<String>, source: PageSource
         }
     }
 
-    // Said once, as the screen opens; the pages that could not be imported are not on it.
-    LaunchedEffect(Unit) { skippedImagesNote(skipped)?.let { snackbar.showSnackbar(it) } }
+    // As the screen opens: the pages whose files the cache lost meanwhile (process death, the sweep) leave, and the images
+    // that could not be imported are not on it.
+    LaunchedEffect(Unit) {
+        val gone = gonePages(pages.ids) { !scanner.file(it).exists() }
+        if (gone.isNotEmpty()) {
+            pages = pages.removeAll(gone)
+            gone.forEach(scanner::discard)
+        }
+        listOfNotNull(skippedImagesNote(skipped), gonePhotosNote(gone.size)).forEach { snackbar.showSnackbar(it) }
+    }
 
     val capture = rememberCapture(
         scanner,

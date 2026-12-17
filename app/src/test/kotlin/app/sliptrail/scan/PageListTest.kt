@@ -86,4 +86,18 @@ class PageListTest {
         assertNull(skippedImagesNote(0))
         assertEquals("2 of the images could not be read", skippedImagesNote(2))
     }
+
+    @Test
+    fun pagesWhoseFileIsGoneLeave() {
+        val gone = gonePages(ids(4)) { it == "p1" || it == "p3" }.also { assertEquals(listOf("p2", "p4"), it) }
+        assertEquals(listOf("p1", "p3"), PageList(ids(4)).removeAll(gone).ids)
+        assertEquals(emptyList<String>(), gonePages(ids(2)) { true })
+    }
+
+    @Test
+    fun goneFilesAreSaidOnlyWhenThereAreSome() {
+        assertNull(gonePhotosNote(0))
+        assertEquals("A photo was no longer there and was left out.", gonePhotosNote(1))
+        assertEquals("3 photos were no longer there and were left out.", gonePhotosNote(3))
+    }
 }

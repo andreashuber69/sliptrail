@@ -23,6 +23,8 @@ import app.sliptrail.data.TagRepository
 import app.sliptrail.scan.ReceiptScanner
 import app.sliptrail.scan.Scan
 import app.sliptrail.scan.draftOf
+import app.sliptrail.scan.gonePages
+import app.sliptrail.scan.gonePhotosNote
 import app.sliptrail.scan.mergedReading
 import app.sliptrail.scan.readingProblem
 import app.sliptrail.scan.recordOf
@@ -40,9 +42,12 @@ fun ReviewScreen(
     tags: TagRepository,
     scanner: ReceiptScanner,
     accountId: Long,
-    pages: List<String>,
+    scanned: List<String>,
     onBack: () -> Unit,
 ) {
+    // Scans whose files the cache lost (process death, the sweep) are left out.
+    val gone = remember(scanned) { gonePages(scanned) { !scanner.file(it).exists() } }
+    val pages = remember(scanned) { scanned - gone.toSet() }
     val accountList by accounts.accounts.collectAsState(null)
     val result by produceState<List<Result<Scan>>?>(null, pages) {
         value = pages.map { id ->
@@ -63,7 +68,8 @@ fun ReviewScreen(
         val currency = list.first { it.id == accountId }.currency
         val review = remember(read, currency) {
             val scans = read.map { it.getOrNull() }
-            val problem = readingProblem(read.map { page -> page.exceptionOrNull()?.let(::reason) })
+            val problem = listOfNotNull(gonePhotosNote(gone.size), readingProblem(read.map { page -> page.exceptionOrNull()?.let(::reason) }))
+                .joinToString(" ").ifEmpty { null }
             val newPages = pages.zip(scans) { id, scan -> NewPage(scanner.file(id), scan?.lines) }
             val record = recordOf(scans.map { it?.record })
             Review(newPages, draftOf(mergedReading(scans.map { it?.parsed }), currency), record?.first, record?.second ?: 1, problem)

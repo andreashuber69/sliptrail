@@ -42,6 +42,9 @@ class PageList(ids: List<String> = emptyList()) : Serializable {
 
     fun remove(id: String) = PageList(ids - id)
 
+    /** Without the pages [gone]. */
+    fun removeAll(gone: Collection<String>) = PageList(ids - gone.toSet())
+
     /** The page [id] one place earlier; the first stays. */
     fun moveUp(id: String): PageList = moved(id, -1)
 
@@ -73,3 +76,13 @@ fun scanDiscardNote(pages: Int): String =
 
 /** What is said when [skipped] of the images could not be read, or null if all could. */
 fun skippedImagesNote(skipped: Int): String? = if (skipped > 0) "$skipped of the images could not be read" else null
+
+/** The ids among [ids] whose scan file no longer [exists], as after the cache was cleaned. */
+fun gonePages(ids: List<String>, exists: (String) -> Boolean): List<String> = ids.filter { !exists(it) }
+
+/** What is said when [gone] photos left the scan cache before they were used, or null if none did. */
+fun gonePhotosNote(gone: Int): String? = when (gone) {
+    0 -> null
+    1 -> "A photo was no longer there and was left out."
+    else -> "$gone photos were no longer there and were left out."
+}
