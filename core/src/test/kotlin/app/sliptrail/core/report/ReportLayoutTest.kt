@@ -763,4 +763,88 @@ class ReportLayoutTest {
         assertTrue("Total (1 expense)" in texts && "10.00 EUR" in texts && "20.00 EUR" !in texts)
         assertEquals(texts.indexOf("Period: November 2026") + 1, texts.indexOf("Tag: trip"))
     }
+
+    /** An expense of several pages, one for each of the [kinds] of receipt; the pages are named after the kind, the expense and the page. */
+    private fun bundle(id: Int, vararg kinds: String, comment: String = "") = expense(
+        id.toLong(), "2026-11-%02d".format(id), 100, comment = comment,
+        pages = kinds.mapIndexed { index, kind -> PhotoPage("$kind$id.${index + 1}", PRINT.getValue(kind)) },
+    )
+
+    private fun List<ReportPage>.pagePaths() = photos().map { page -> page.map { it.path } }
+
+    @Test
+    fun printsEveryPageInOrderWithItsNumberAndPage() {
+        val pages = layout(listOf(scanned(1, "slip"), bundle(7, "slip", "slip", "slip")), photoSize = ::size)
+        assertEquals(listOf(listOf("slip1", "slip7.1"), listOf("slip7.2", "slip7.3")), pages.pagePaths())
+        val captions = pages.drop(1).texts().map { it.text }.filter { it.startsWith("#") || it.startsWith("No.") }
+        assertEquals(
+            listOf("#1 · 2026-11-01 · 1.00 EUR", "No. 2, page 1 of 3 · 2026-11-07 · 1.00 EUR", "No. 2, page 2 of 3 · 2026-11-07 · 1.00 EUR", "No. 2, page 3 of 3 · 2026-11-07 · 1.00 EUR"),
+            captions,
+        )
+    }
+
+    @Test
+    fun judgesEachPageByItsOwnLines() {
+        for (paper in PaperSize.entries) {
+            val pages = layout(listOf(bundle(7, "slip", "bill", "slip", "slip")), paper = paper, photoSize = ::size)
+            assertEquals(listOf(listOf("slip7.1"), listOf("bill7.2"), listOf("slip7.3", "slip7.4")), pages.pagePaths(), "$paper")
+            assertEquals(listOf(listOf(false), listOf(true), listOf(false, false)), pages.photos().map { page -> page.map { it.fullPage } }, "$paper")
+        }
+    }
+
+    @Test
+    fun keepsAPageWithoutLinesInItsHalfWhileAnotherPageGetsAPage() {
+        val noLines = expense(7, "2026-11-07", 100, pages = listOf(PhotoPage("bill7.1", PRINT.getValue("bill")), PhotoPage("bill7.2", null)))
+        val photos = layout(listOf(noLines), photoSize = ::size).photos()
+        assertEquals(listOf(listOf(true), listOf(false)), photos.map { page -> page.map { it.fullPage } })
+    }
+
+    @Test
+    fun putsTheCommentUnderTheFirstPageOnly() {
+        for (paper in PaperSize.entries) {
+            val page = layout(listOf(bundle(7, "slip", "slip", comment = "Hotel, three nights")), paper = paper, photoSize = ::size).last()
+            val comment = page.comments(paper).single()
+            assertEquals("Hotel, three nights", comment.text, "$paper")
+            assertEquals(page.photos()[0].left, comment.x, "$paper")
+        }
+    }
+
+    @Test
+    fun keepsTheCommentOnTheFirstPageWhenItGetsAPageOfItsOwn() {
+        val pages = layout(listOf(bundle(7, "bill", "slip", comment = "Dinner")), photoSize = ::size)
+        assertEquals(listOf("Dinner"), pages[1].comments(PaperSize.A4).map { it.text })
+        assertEquals(emptyList(), pages[2].comments(PaperSize.A4))
+    }
+
+    @Test
+    fun keepsTheTwoPagesOfAnExpenseOnOneSheetWhenTheyFitOnANewOne() {
+        val pages = layout(listOf(scanned(1, "slip"), bundle(2, "slip", "slip"), scanned(3, "slip")), photoSize = ::size)
+        assertEquals(listOf(listOf("slip1"), listOf("slip2.1", "slip2.2"), listOf("slip3")), pages.pagePaths())
+    }
+
+    @Test
+    fun fillsTheSheetWhenTheExpenseNeedsAsManyEitherWay() {
+        val pages = layout(listOf(scanned(1, "slip"), bundle(2, "slip", "slip", "slip")), photoSize = ::size)
+        assertEquals(listOf(listOf("slip1", "slip2.1"), listOf("slip2.2", "slip2.3")), pages.pagePaths())
+    }
+
+    @Test
+    fun followsAFullPagePageWithTheNextExpenseOnANewSheet() {
+        val pages = layout(listOf(bundle(1, "bill", "slip"), bundle(2, "slip", "slip")), photoSize = ::size)
+        assertEquals(listOf(listOf("bill1.1"), listOf("slip1.2"), listOf("slip2.1", "slip2.2")), pages.pagePaths())
+    }
+
+    @Test
+    fun printsAReportOfSinglePhotosAsBefore() {
+        val single = layout(listOf(scanned(1, "slip"), scanned(2, "bill"), scanned(3, "slip")), photoSize = ::size)
+        val again = layout(listOf(bundle(1, "slip"), bundle(2, "bill"), bundle(3, "slip")), photoSize = ::size)
+        fun List<ReportPage>.unnamed() = map { page -> page.draws.map { if (it is DrawPhoto) it.copy(path = "") else it } }
+        assertEquals(single.unnamed(), again.unnamed())
+    }
+
+    @Test
+    fun cutsTheCommentInTheTableToOneLineForAnExpenseWithPages() {
+        val pages = layout(listOf(bundle(7, "slip", "slip", comment = "word ".repeat(30))), photoSize = ::size)
+        assertEquals(1, listOf(pages.first()).noteLines().size)
+    }
 }
