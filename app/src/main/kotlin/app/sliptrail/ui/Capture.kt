@@ -24,8 +24,8 @@ private const val NEEDS_PERMISSION = "The camera app needs the camera permission
 class Capture(val takePhoto: () -> Unit, val pickPhotos: () -> Unit)
 
 /**
- * The system camera and the photo picker, which need no permission: the camera app takes the photo
- * and the picker hands over only the images that the user chooses, up to [maxImages] of them. Both pass what they got to
+ * The system camera and the photo picker: the camera app takes the photo, once SlipTrail has the camera permission,
+ * which Android requires of an app that declares it, and the picker, which needs no permission, hands over only the images that the user chooses, up to [maxImages] of them. Both pass what they got to
  * [onImages] as Uris, with the source they came from, the only thing that the rest of the scan flow knows about capture, so that an in-app camera
  * can also be one more caller of it. The camera app gives one image, and the picker at most [maxImages].
  */
