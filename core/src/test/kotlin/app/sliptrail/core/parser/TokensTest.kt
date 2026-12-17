@@ -164,14 +164,14 @@ class TokensTest {
         // ML Kit read "09.12.26 18:41" as "09 12. 26 18:41".
         assertEquals(listOf(LocalDate.of(2026, 12, 9)), dates("09 12. 26 18:41 0815 02"))
         assertEquals(listOf(LocalDate.of(2026, 12, 9)), dates("09 12.2026   18:41"))
-        assertEquals(listOf(true), tokenize("09 12. 26 18:41").dates.map { it.pastOnly })
+        assertEquals(listOf(true), tokenize("09 12. 26 18:41").dates.map { it.fallback })
         assertEquals(listOf(LocalTime.of(18, 41)), times("09 12. 26 18:41"))
         // Only with a two-digit day, a dot second, a time right after and no other date on the row.
         for (text in listOf("7 12.26 18:41", "09 12 26 18:41", "09 12-26 18:41", "09 12.26", "09 12.26 Bon 18:41", "Tisch 12 4.80")) {
             assertEquals(emptyList(), dates(text), text)
         }
         assertEquals(listOf(LocalDate.of(2026, 12, 8)), dates("08.12.2026 09 12.26 18:41"))
-        assertEquals(listOf(false), tokenize("08.12.2026 18:41").dates.map { it.pastOnly })
+        assertEquals(listOf(false), tokenize("08.12.2026 18:41").dates.map { it.fallback })
     }
 
     @Test

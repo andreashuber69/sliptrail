@@ -8,15 +8,15 @@ import java.time.temporal.ChronoUnit
 /**
  * A value read from a row's text, and where in the text it was. A value with a [doubt], the reason why, may
  * have lost a digit to OCR. A year that lost its last digit lists its readings in [options], [value] first;
- * other lost digits give a [Found] for each reading. A date that is [pastOnly] is no date if it lies ahead,
- * as it was read from numbers that may also be something else.
+ * other lost digits give a [Found] for each reading. A [fallback] date was read from numbers that may also be
+ * something else, such as a number and a price, so it counts only where the receipt shows no other date.
  */
 internal class Found<T>(
     val value: T,
     val range: IntRange,
     val doubt: String? = null,
     val options: List<T> = listOf(value),
-    val pastOnly: Boolean = false,
+    val fallback: Boolean = false,
 )
 
 /**
@@ -138,7 +138,7 @@ internal const val CUT_OFF = "the year may be cut off"
 private const val LOOKALIKE_DIGIT = "the last digit of the time may be misread"
 
 private fun findDates(text: String): List<Found<LocalDate>> {
-    fun Regex.dates(day: Int, month: Int, year: Int, pastOnly: Boolean = false, monthOf: (String) -> Int? = ::number) = findAll(text).flatMap {
+    fun Regex.dates(day: Int, month: Int, year: Int, fallback: Boolean = false, monthOf: (String) -> Int? = ::number) = findAll(text).flatMap {
         val (d, m, y) = listOf(day, month, year).map { group -> it.groupValues[group] }
         val monthNumber = monthOf(m)
         if (!plausible(d + y) || monthNumber == null) return@flatMap emptyList()
@@ -151,7 +151,7 @@ private fun findDates(text: String): List<Found<LocalDate>> {
         val days = if (lostDay) listOf(number(d), 10 + number(d)) else listOf(number(d))
         val dates = months.flatMap { month -> days.mapNotNull { day -> date(day, month, number(y)) } }
         val doubt = if (lostDay) LOST_DAY_ONE else LOST_ONE
-        dates.map { date -> Found(date, it.range, doubt.takeIf { dates.size > 1 }, pastOnly = pastOnly) }
+        dates.map { date -> Found(date, it.range, doubt.takeIf { dates.size > 1 }, fallback = fallback) }
     }
 
     return listOf(
@@ -159,7 +159,7 @@ private fun findDates(text: String): List<Found<LocalDate>> {
         yearFirst.dates(4, 3, 1),
         monthName.dates(1, 2, 3, monthOf = ::monthOf),
         monthFirst.dates(2, 1, 3) { englishMonths[normalize(it)] },
-    ).flatMap { it.toList() }.ifEmpty { spacedDayFirst.dates(1, 2, 3, pastOnly = true).toList() }
+    ).flatMap { it.toList() }.ifEmpty { spacedDayFirst.dates(1, 2, 3, fallback = true).toList() }
 }
 
 /**

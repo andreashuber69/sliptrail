@@ -16,18 +16,21 @@ internal class Located<T>(val field: Field<T>, val row: Row)
  * date next to a time or a "Datum" label wins, then the latest, since an invoice lists the days of
  * a stay or an order before its own date. A date that may have lost a digit is only a guess, unless
  * another row shows the same date plainly; if it may have lost it in several ways, as "16.1.26" may be
- * January or November and "4.11.26" the 4th or the 14th, each is a date of its own. So is the pick when a better placed date was dropped as
- * future, or when every date is in the future. A year that lost its last digit stands for the
- * latest year that isn't in the future, but counts only if that is within the last twelve months,
- * and is only a guess, too. Of dates placed alike a plain one beats it, since a printed year is
- * evidence and a cut-off's is a guess. The other dates found are the field's alternatives, best first.
+ * January or November and "4.11.26" the 4th or the 14th, each is a date of its own. So is the pick when
+ * a better placed date was dropped as future, or when every date is in the future. A year that lost its
+ * last digit stands for the latest year that isn't in the future, but counts only if that is within the
+ * last twelve months, and is only a guess, too. Of dates placed alike a plain one beats it, since a printed
+ * year is evidence and a cut-off's is a guess. A fallback date, read from numbers that may be something
+ * else, stands in only for a receipt without another date up to today. The other dates found are the
+ * field's alternatives, best first.
  */
 internal fun findDate(rows: List<Row>, today: LocalDate): Located<LocalDate>? {
     val limit = today.plusDays(1)
-    val all = rows.filter { it.normalized !in otherDate }.flatMap { row ->
+    val read = rows.filter { it.normalized !in otherDate }.flatMap { row ->
         val score = (if (row.tokens.times.isNotEmpty()) 2 else 0) + (if (row.normalized in dateLabel) 1 else 0)
-        row.tokens.dates.mapNotNull { found -> found.on(limit)?.let { Scored(it, row, score, found.doubt) } }
+        row.tokens.dates.mapNotNull { found -> found.on(limit)?.let { Scored(it, row, score, found.doubt, found.fallback) } }
     }
+    val all = read.filterNot { it.fallback }.takeIf { plain -> plain.any { it.value <= limit } } ?: read
     val (past, future) = all.partition { it.value <= limit }
     val order = compareByDescending<Scored<LocalDate>> { it.score }.thenBy { it.doubt == CUT_OFF }.thenByDescending { it.value }
     val found = pick(past.ifEmpty { all }, order, "date", "latest") ?: return null
@@ -42,12 +45,12 @@ internal fun findDate(rows: List<Row>, today: LocalDate): Located<LocalDate>? {
 
 /**
  * The date; for a cut-off year, the latest of its options up to [limit] if that is less than a year before it, since
- * another decade is more likely an ID or a price than a year that faded from print, and none otherwise. A date that may
- * be something else counts only up to [limit].
+ * another decade is more likely an ID or a price than a year that faded from print, and none otherwise. A fallback date
+ * counts only up to [limit] and within the twelve months before it, as an older one is more likely a price.
  */
 private fun Found<LocalDate>.on(limit: LocalDate) = when {
     doubt == CUT_OFF -> options.lastOrNull { it <= limit }?.takeIf { it >= limit.minusYears(1) }
-    pastOnly && value > limit -> null
+    fallback -> value.takeIf { it <= limit && it >= limit.minusYears(1) }
     else -> value
 }
 
@@ -68,7 +71,7 @@ internal fun findTime(rows: List<Row>, date: Located<LocalDate>?): Field<LocalTi
     return pick(candidates, compareByDescending<Scored<LocalTime>> { it.score }.thenByDescending { it.value }, "time", "latest")?.field
 }
 
-private class Scored<T>(val value: T, val row: Row, val score: Int, val doubt: String? = null)
+private class Scored<T>(val value: T, val row: Row, val score: Int, val doubt: String? = null, val fallback: Boolean = false)
 
 /** The best of [candidates] by [order]; when no placement separates it from the next, it is [tie], such as "latest", of the rest. */
 private fun <T> pick(candidates: List<Scored<T>>, order: Comparator<Scored<T>>, what: String, tie: String): Located<T>? {

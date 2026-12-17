@@ -117,12 +117,21 @@ class ReceiptParserTest {
     }
 
     @Test
-    fun aDateReadAcrossASpaceIsNoDateInTheFuture() {
-        // "12 4.80" before a time reads as 12 April 2080: it neither demotes the printed date nor stands in for a missing one.
-        val date = parse("Datum 08.12.2026\nTisch 12 4.80 19:30\nSumme 5,00", today = LocalDate.of(2026, 12, 17)).date
-        assertEquals(LocalDate.of(2026, 12, 8), date?.value)
-        assertEquals(Confidence.HIGH, date?.confidence)
-        assertNull(parse("Tisch 12 4.80 19:30\nSumme 5,00", today = LocalDate.of(2026, 12, 17)).date)
+    fun aDateReadAcrossASpaceStandsInOnlyForAMissingRecentDate() {
+        // A number and a price before a time read like a day, a month and a year: "12 2.25" is 12 February 2025.
+        val today = LocalDate.of(2026, 12, 17)
+        val printed = listOf("Datum 08.12.2026\nTisch 12 8.00 19:30", "08.12.2026\nTisch 12 2.25 19:30", "08.12.2026\nTisch 12 2.26 19:30")
+        for (text in printed + "08.12.2026\nTisch 12 4.80 19:30") {
+            val date = parse("$text\nSumme 5,00", today).date
+            assertEquals(LocalDate.of(2026, 12, 8), date?.value, text)
+            assertEquals(Confidence.HIGH, date?.confidence, text)
+            assertEquals(emptyList(), date?.alternatives, text)
+        }
+        for (text in listOf("Tisch 12 2.25 19:30", "Tisch 12 8.00 19:30", "Tisch 12 4.80 19:30")) {
+            assertNull(parse("$text\nSumme 5,00", today).date, text)
+        }
+        // Known limit: on a receipt without another date, a price within the last year still reads as a date.
+        assertEquals(LocalDate.of(2026, 2, 12), parse("Tisch 12 2.26 19:30\nSumme 5,00", today).date?.value)
     }
 
     @Test
