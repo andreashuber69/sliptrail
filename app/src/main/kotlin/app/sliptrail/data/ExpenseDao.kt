@@ -34,6 +34,9 @@ private const val PENDING_RATE =
         "FROM Expense JOIN Account ON Account.id = accountId " +
         "WHERE rate IS NULL AND Expense.currency <> Account.currency ORDER BY date, Expense.id"
 
+/** An expense's merchant and category. */
+data class MerchantCategory(val merchant: String, val categoryId: Long?)
+
 /** What a rate lookup needs: it converts [currency] to [accountCurrency] on [date]. */
 data class PendingRate(val id: Long, val date: LocalDate, val currency: String, val accountCurrency: String)
 
@@ -61,14 +64,18 @@ abstract class ExpenseDao {
     abstract suspend fun tagIds(id: Long): List<Long>
 
     /**
-     * The category of the latest expense of [merchant], ignoring case, or null when there is none or it has no category;
-     * the default for a new expense of that merchant.
+     * The category of the latest expense of [merchant], ignoring case and the spaces around it, or null when there is
+     * none or it has no category; the default for a new expense of that merchant. The names are compared here, as
+     * SQLite's NOCASE folds only the letters A to Z, and receipts print names such as BÄCKEREI in capitals.
      */
-    @Query(
-        "SELECT categoryId FROM Expense WHERE merchant = :merchant COLLATE NOCASE AND merchant <> '' " +
-            "ORDER BY date DESC, time DESC, id DESC LIMIT 1",
-    )
-    abstract suspend fun latestCategoryOf(merchant: String): Long?
+    suspend fun latestCategoryOf(merchant: String): Long? {
+        val name = merchant.trim().takeIf { it.isNotEmpty() } ?: return null
+        return merchants().firstOrNull { it.merchant.trim().equals(name, ignoreCase = true) }?.categoryId
+    }
+
+    /** The merchant and category of every expense with a merchant, the latest first. */
+    @Query("SELECT merchant, categoryId FROM Expense WHERE merchant <> '' ORDER BY date DESC, time DESC, id DESC")
+    protected abstract suspend fun merchants(): List<MerchantCategory>
 
     /** Expenses in another currency than their account's that still wait for a rate, oldest first. */
     @Query(PENDING_RATE)

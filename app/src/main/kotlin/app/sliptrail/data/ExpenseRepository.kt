@@ -26,7 +26,7 @@ class ExpenseRepository(private val dao: ExpenseDao, private val filesDir: File)
     suspend fun tagIds(id: Long) = dao.tagIds(id)
 
     /** The category of the latest expense of [merchant], ignoring case; null when there is none, or [merchant] is blank. */
-    suspend fun latestCategoryOf(merchant: String): Long? = merchant.takeIf { it.isNotBlank() }?.let { dao.latestCategoryOf(it) }
+    suspend fun latestCategoryOf(merchant: String): Long? = dao.latestCategoryOf(merchant)
 
     suspend fun pendingRate() = dao.pendingRate()
 

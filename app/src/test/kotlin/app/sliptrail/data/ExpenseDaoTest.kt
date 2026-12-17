@@ -513,12 +513,16 @@ class ExpenseDaoTest {
         save(expense(account, day.plusDays(2)).copy(merchant = "Café"))
         save(expense(account, day.plusDays(2)).copy(categoryId = lodging))
 
+        save(expense(account, day).copy(merchant = "BÄCKEREI MÜLLER ", categoryId = meals))
         assertEquals(lodging, dao.latestCategoryOf("hotel alpenblick"))
+        // Letters beyond A to Z and spaces around the name count as the same name.
+        assertEquals(meals, dao.latestCategoryOf(" Bäckerei Müller"))
         // The latest expense of the merchant has none.
         assertNull(dao.latestCategoryOf("Café"))
         assertNull(dao.latestCategoryOf("Bakery"))
         // An empty merchant is no merchant.
         assertNull(dao.latestCategoryOf(""))
+        assertNull(dao.latestCategoryOf("  "))
     }
 
     @Test
