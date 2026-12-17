@@ -38,14 +38,11 @@ fun mergePages(pages: List<ParsedReceipt>, today: LocalDate = LocalDate.now()): 
     fun doubt(values: List<*>, what: String) = "latest of ${values.size} different $what on the pages".takeIf { values.size > 1 }
     // The other pages' dates, after the page's own others, for the user to pick instead.
     val otherDates = dated.flatMap { listOfNotNull(pages[it].date?.value) + pages[it].date?.alternatives.orEmpty() }
-    // Of the pages that show the value of page [chosen]'s field, the one that read it surest, else [chosen].
-    fun <T> surest(chosen: Int?, field: (ParsedReceipt) -> Field<T>?): Int? {
-        val value = chosen?.let { field(pages[it]) }?.value ?: return chosen
-        return all.filter { field(pages[it])?.value == value }.maxWith(compareBy({ field(pages[it])?.confidence }, { it == chosen }))
-    }
-    val lastTotal = all.lastOrNull { pages[it].total != null }
-    val totalPage = if (lastTotal?.let { pages[it].total?.confidence } == LOW) lastTotal else surest(lastTotal) { it.total }
     fun amount(page: Int?) = page?.let { pages[it].total?.value }
+    val lastTotal = all.lastOrNull { amount(it) != null }
+    val totalPage = lastTotal?.takeIf { pages[it].total?.confidence != LOW }?.let { last ->
+        all.filter { compareValues(amount(it), amount(last)) == 0 }.maxWith(compareBy({ pages[it].total?.confidence }, { it == last }))
+    } ?: lastTotal
     val larger = all.maxWith(compareBy({ amount(it) }, { -it })).takeIf { compareValues(amount(it), amount(totalPage)) > 0 }
     val unread = all.firstOrNull { lastTotal != null && it > lastTotal && pages[it] == ParsedReceipt(null, null, null, null) }
     val totalDoubt = larger?.let { "page ${it + 1} shows a larger amount" }

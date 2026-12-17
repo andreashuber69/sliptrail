@@ -78,6 +78,10 @@ class PagesTest {
         val tip = merge(bill, page(total = total("530.00", MEDIUM, "labelled “betrag”")))
         assertEquals(BigDecimal("530.00"), tip.total?.value)
         assertEquals(MEDIUM, tip.total?.confidence)
+        // A bill that prints whole euros ("12,-"), and its card slip with the cents.
+        val whole = merge(page(total = total("12")), page(total = total("12.00", MEDIUM, "labelled “importo”")))
+        assertEquals(HIGH, whole.total?.confidence)
+        assertEquals("read (page 1)", whole.total?.evidence?.reason)
     }
 
     @Test
