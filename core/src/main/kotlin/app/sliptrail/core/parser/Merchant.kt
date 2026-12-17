@@ -7,21 +7,28 @@ import kotlin.math.abs
 /** How many rows at the top of the receipt may hold the shop's name. */
 private const val HEAD_ROWS = 8
 
-/** Print at least this many times as tall as the receipt's usual text is large. */
+/**
+ * Print at least this many times as tall as the receipt's usual text is large. Solved text heights are rough: in the
+ * photos of the OCR fixtures, rows at the top other than logos reach up to 1.85 times the median, the logos 3.2 to
+ * 4.4; drawn double-size print is 1.8 to 2.
+ */
 private const val LARGE = 1.7
 
-/** Large print stands out if it is this many times as tall as every other row at the top. */
+/**
+ * Large print stands out if it is this many times as tall as every other row at the top: in the fixtures, every
+ * MEDIUM name stands out by 1.77 or more, and no row read LOW by more than 1.14.
+ */
 private const val STANDS_OUT = 1.5
 
 /** On a photo tilted more than this many degrees, text heights are too rough to tell print sizes apart. */
 private const val STEEP = 30.0
 
 /**
- * Finds the shop's name in the first rows of the receipt, above the first price. A row in large print that stands out
- * from every other row there is MEDIUM; otherwise the first row that may be a name (see [mayBeName]) in large print,
- * or else the first one at all, is a guess. None is HIGH, as nothing else on a receipt confirms a name. A logo or
- * slogan printed larger than the name, a name over two rows, and one with a number in it or on its row are read
- * wrong or not at all.
+ * Finds the shop's name in the first rows of the receipt, above the first price. The first row that may be a name
+ * (see [mayBeName]) is MEDIUM if it is in large print that stands out from every other row there, on a photo tilted
+ * by at most [STEEP] degrees; otherwise the first row that may be a name in large print, or else the first one at
+ * all, is a guess. None is HIGH, as nothing else on a receipt confirms a name. A logo or slogan printed larger than
+ * the name, a name over two rows, and one with a number in it or on its row are read wrong or not at all.
  */
 internal fun findMerchant(rows: List<Row>, layout: Layout): Field<String>? {
     val head = rows.take(HEAD_ROWS).takeWhile { row -> row.tokens.amounts.none { it.hasCents } }
@@ -52,9 +59,10 @@ internal fun findMerchant(rows: List<Row>, layout: Layout): Field<String>? {
 
 /**
  * Whether the row may be a name: letters, with no number, as an address, a phone, VAT or slip number, a date or a
- * time has, no comma, as "Street, Town" has, no web or mail address, no currency, and none of the words that label
- * a total, tax, card payment or opening hours, or name the kind of receipt, a greeting, the staff or take-away. One
- * digit glued to letters is OCR's 0 for O, as in "0STERIA"; a `*` or `#` is a digit masked in a misread report.
+ * time has, no quantity in front, as an item has, no comma, as "Street, Town" has, no web or mail address, no
+ * currency, and none of the words that label a total, tax, card payment or opening hours, or name the kind of
+ * receipt, a greeting, the staff or take-away. One digit glued to letters is OCR's 0 for O, as in "0STERIA"; a `*`
+ * or `#` is a digit masked in a misread report.
  */
 private fun Row.mayBeName(): Boolean {
     val letters = text.count { it.isLetter() }
@@ -71,7 +79,8 @@ private val number = Regex("[*#]|(?<!\\p{L})\\d(?!\\p{L})")
 // An item's quantity, as in "1x Currywurst", whose price may stand on the next row.
 private val quantity = Regex("^\\s*\\d+ ?[x×](?!\\p{L})")
 
-// "www.beispiel.ch", "beispiel.de", "info@beispiel.ch".
+// "www.beispiel.ch", "beispiel.de", "info@beispiel.ch". "GmbH & Co.KG" without a space after the dot matches too,
+// which loses a name rather than reading a wrong one.
 private val web = Regex("www|https?:|@|\\p{L}\\.(?:com|net|org|[a-z]{2})(?!\\p{L})")
 
 // German words for a receipt or its copy, alone or in compounds: "Rechnung", "Zwischenrechnung", "Kundenkopie".
