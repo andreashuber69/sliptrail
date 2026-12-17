@@ -1,0 +1,23 @@
+# Switzerland, supermarket: ML Kit read the footer date 09.12.26 as "09 12. 26", a space for the first dot, right
+# before the time. The date is read all the same. Invented, after a misread of this kind.
+today: 2026-12-17
+date: 2026-12-09 HIGH
+time: 18:41 HIGH
+total: 18.40 HIGH
+currency: CHF HIGH
+skew: 1
+---
+            BEISPIEL MARKT
+       CHE-***.***.*** MWST
+
+Brot                       3.20
+Milch                      1.65
+Käse                       6.95
+Äpfel                      4.40
+Joghurt                    2.20
+Total CHF                 18.40
+Bar                       20.00
+Rückgeld                   1.60
+MWST  2.6%  von 18.40      0.47
+
+09 12. 26 18:41  0815  ********  02
