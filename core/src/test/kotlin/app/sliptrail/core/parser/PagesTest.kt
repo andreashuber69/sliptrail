@@ -61,6 +61,23 @@ class PagesTest {
     }
 
     @Test
+    fun theTotalIsReadOnThePageThatIsSurestOfIt() {
+        // A bill whose items add up to its total, and the card slip that only labels it.
+        val bill = page(total = total("512.40", HIGH, "labelled “summe”; matches sum of 4 items"), currency = field("EUR"))
+        val slip = page(total = total("512.40", MEDIUM, "labelled “betrag”"), currency = field("EUR", MEDIUM))
+        val merged = merge(bill, slip)
+        assertEquals(HIGH, merged.total?.confidence)
+        assertEquals("labelled “summe”; matches sum of 4 items (page 1)", merged.total?.evidence?.reason)
+        assertEquals(HIGH, merged.currency?.confidence)
+        assertEquals("read (page 1)", merged.currency?.evidence?.reason)
+        // Of pages as sure, the last; and a surer page of another amount doesn't count.
+        assertEquals("read (page 2)", merge(page(total = total("512.40")), page(total = total("512.40"))).total?.evidence?.reason)
+        val tip = merge(bill, page(total = total("530.00", MEDIUM, "labelled “betrag”")))
+        assertEquals(BigDecimal("530.00"), tip.total?.value)
+        assertEquals(MEDIUM, tip.total?.confidence)
+    }
+
+    @Test
     fun theMerchantComesFromTheFirstPageOnly() {
         val name = field("HOTEL BEISPIEL", MEDIUM, "the largest print at the top")
         val merged = merge(page(merchant = name), page(merchant = field("Minibar", LOW)))
@@ -166,10 +183,15 @@ class PagesTest {
         assertEquals(HIGH, onTotal.currency?.confidence)
         assertEquals("read (page 2)", onTotal.currency?.evidence?.reason)
 
-        val elsewhere = merge(empty, page(currency = field("CHF", MEDIUM)), page(currency = field("CHF")), page(total = total))
+        val elsewhere = merge(empty, page(currency = field("CHF", LOW)), page(currency = field("CHF", MEDIUM)), page(total = total))
         assertEquals("CHF", elsewhere.currency?.value)
         assertEquals(MEDIUM, elsewhere.currency?.confidence)
-        assertEquals("read (page 2)", elsewhere.currency?.evidence?.reason)
+        assertEquals("read (page 3)", elsewhere.currency?.evidence?.reason)
+
+        // A sign printed on the first page is surer than a guess from the tax words beside the total.
+        val guessed = merge(page(currency = field("CHF", MEDIUM)), page(total = total, currency = field("CHF", LOW)))
+        assertEquals(MEDIUM, guessed.currency?.confidence)
+        assertEquals("read (page 1)", guessed.currency?.evidence?.reason)
     }
 
     @Test

@@ -7,11 +7,12 @@ import java.time.LocalDate
  * Merges the readings of a receipt's [pages], in their order, each read on its own by [parseReceipt]. One page is
  * returned as it is. Of several, each field comes from one page, whose number its reason names:
  * - the total from the last page that shows one, since a bill ends with its total and carries a subtotal forward
- *   from page to page;
+ *   from page to page, read on the page that is surest of that amount, as a bill may be surer than its card slip;
  * - the merchant from the first page only, as the top of a later page is the middle of the bill;
  * - the date and the time together from the page that shows the latest of them, as a payment slip comes after its
  *   bill, leaving out a date after [today] plus a day, as [parseReceipt] does, unless every page's date is;
- * - the currency from the total's page, so that it is the total's, or else from the first page that shows one.
+ * - the currency from the total's page, so that it is the total's, or else from the first page that shows one,
+ *   again read on the page that is surest of it.
  *
  * Pages that show different dates, or different times on the date, make them LOW, as several different dates on one
  * page do, and the other pages' dates become the date's alternatives; pages that show different currencies make the
@@ -37,8 +38,13 @@ fun mergePages(pages: List<ParsedReceipt>, today: LocalDate = LocalDate.now()): 
     fun doubt(values: List<*>, what: String) = "latest of ${values.size} different $what on the pages".takeIf { values.size > 1 }
     // The other pages' dates, after the page's own others, for the user to pick instead.
     val otherDates = dated.flatMap { listOfNotNull(pages[it].date?.value) + pages[it].date?.alternatives.orEmpty() }
-    val totalPage = all.lastOrNull { pages[it].total != null }
-    val currencyPage = totalPage?.takeIf { pages[it].currency != null } ?: all.firstOrNull { pages[it].currency != null }
+    // Of the pages that show the value of page [chosen]'s field, the one that read it surest, else [chosen].
+    fun <T> surest(chosen: Int?, field: (ParsedReceipt) -> Field<T>?): Int? {
+        val value = chosen?.let { field(pages[it]) }?.value ?: return chosen
+        return all.filter { field(pages[it])?.value == value }.maxWith(compareBy({ field(pages[it])?.confidence }, { it == chosen }))
+    }
+    val totalPage = surest(all.lastOrNull { pages[it].total != null }) { it.total }
+    val currencyPage = surest(totalPage?.takeIf { pages[it].currency != null } ?: all.firstOrNull { pages[it].currency != null }) { it.currency }
     val codes = pages.mapNotNull { it.currency?.value }.distinct()
     fun several(code: String) = "the pages show several currencies: ${(listOf(code) + (codes - code)).joinToString(", ")}"
     return ParsedReceipt(
