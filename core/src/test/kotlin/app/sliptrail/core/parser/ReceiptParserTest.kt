@@ -139,6 +139,10 @@ class ReceiptParserTest {
         for (text in listOf("Tisch 12 2.25 19:30", "Tisch 12 8.00 19:30", "Tisch 12 4.80 19:30")) {
             assertNull(parse("$text\nSumme 5,00", today).date, text)
         }
+        // A printed date in the future, such as a misread year, keeps it out too.
+        val future = parse("08.12.2028 19:30\nTisch 12 2.26 19:30\nSumme 5,00", today).date
+        assertEquals(LocalDate.of(2028, 12, 8), future?.value)
+        assertEquals(Confidence.LOW, future?.confidence)
         // Known limit: on a receipt without another date, a price within the last year still reads as a date.
         assertEquals(LocalDate.of(2026, 2, 12), parse("Tisch 12 2.26 19:30\nSumme 5,00", today).date?.value)
     }

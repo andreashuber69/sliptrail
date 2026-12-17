@@ -21,7 +21,7 @@ internal class Located<T>(val field: Field<T>, val row: Row)
  * last digit stands for the latest year that isn't in the future, but counts only if that is within the
  * last twelve months, and is only a guess, too. Of dates placed alike a plain one beats it, since a printed
  * year is evidence and a cut-off's is a guess. A fallback date, read from numbers that may be something
- * else, stands in only for a receipt without another date up to today. The other dates found are the
+ * else, stands in only for a receipt without any other date. The other dates found are the
  * field's alternatives, best first.
  */
 internal fun findDate(rows: List<Row>, today: LocalDate): Located<LocalDate>? {
@@ -30,7 +30,7 @@ internal fun findDate(rows: List<Row>, today: LocalDate): Located<LocalDate>? {
         val score = (if (row.tokens.times.isNotEmpty()) 2 else 0) + (if (row.normalized in dateLabel) 1 else 0)
         row.tokens.dates.mapNotNull { found -> found.on(limit)?.let { Scored(it, row, score, found.doubt, found.fallback) } }
     }
-    val all = read.filterNot { it.fallback }.takeIf { plain -> plain.any { it.value <= limit } } ?: read
+    val all = read.filterNot { it.fallback }.ifEmpty { read }
     val (past, future) = all.partition { it.value <= limit }
     val order = compareByDescending<Scored<LocalDate>> { it.score }.thenBy { it.doubt == CUT_OFF }.thenByDescending { it.value }
     val found = pick(past.ifEmpty { all }, order, "date", "latest") ?: return null
