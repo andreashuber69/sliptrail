@@ -65,6 +65,7 @@ import app.sliptrail.data.ExpenseEdit
 import app.sliptrail.data.ExpenseRepository
 import app.sliptrail.data.NewPage
 import app.sliptrail.data.ScanRecord
+import app.sliptrail.data.TagRepository
 import app.sliptrail.scan.Draft
 import app.sliptrail.scan.Part
 import java.io.File
@@ -91,6 +92,7 @@ fun ExpenseEditScreen(
     accounts: AccountRepository,
     expenses: ExpenseRepository,
     categories: CategoryRepository,
+    tags: TagRepository,
     accountId: Long,
     expenseId: Long?,
     onBack: () -> Unit,
@@ -105,9 +107,9 @@ fun ExpenseEditScreen(
     val siblings = loaded?.expenses
     when {
         list == null || siblings == null -> Unit
-        expenseId == null -> ExpenseForm(list, null, accountId, expenses, categories, onBack)
+        expenseId == null -> ExpenseForm(list, null, accountId, expenses, categories, tags, onBack)
         siblings.none { it.expense.id == expenseId } -> LaunchedEffect(Unit) { onBack() }
-        else -> ExpensePager(list, siblings, siblings.indexOfFirst { it.expense.id == expenseId }, accountId, expenses, categories, onBack, onCopied)
+        else -> ExpensePager(list, siblings, siblings.indexOfFirst { it.expense.id == expenseId }, accountId, expenses, categories, tags, onBack, onCopied)
     }
 }
 
@@ -120,6 +122,7 @@ private fun ExpensePager(
     accountId: Long,
     repository: ExpenseRepository,
     categories: CategoryRepository,
+    tags: TagRepository,
     onBack: () -> Unit,
     onCopied: (String) -> Unit,
 ) {
@@ -140,7 +143,7 @@ private fun ExpensePager(
         }
         HorizontalPager(pager, blocked, userScrollEnabled = !unsaved, key = { siblings[it].expense.id }) { page ->
             ExpenseForm(
-                accounts, siblings[page], accountId, repository, categories, onBack,
+                accounts, siblings[page], accountId, repository, categories, tags, onBack,
                 place = page + 1 to siblings.size, onUnsaved = { unsaved = it }, onCopied = onCopied,
             )
         }
@@ -167,6 +170,7 @@ internal fun ExpenseForm(
     accountId: Long,
     repository: ExpenseRepository,
     categories: CategoryRepository,
+    tags: TagRepository,
     onBack: () -> Unit,
     review: Review? = null,
     place: Pair<Int, Int>? = null,
@@ -197,6 +201,8 @@ internal fun ExpenseForm(
     var categoryPicked by rememberSaveable { mutableStateOf(original != null) }
     var typedMerchant by remember { mutableStateOf(false) }
     var addingCategory by rememberSaveable { mutableStateOf(false) }
+    var tagIds by rememberSaveable { mutableStateOf(saved?.tags?.mapTo(LinkedHashSet()) { it.id }.orEmpty()) }
+    var addingTag by rememberSaveable { mutableStateOf(false) }
     var rateField by rememberSaveable { mutableStateOf(original?.takeIf { it.rateManual }?.rate?.let(::rateText).orEmpty()) }
     // A part the user has edited no longer needs the draft's check.
     var edited by rememberSaveable { mutableStateOf(emptySet<Part>()) }
@@ -213,6 +219,10 @@ internal fun ExpenseForm(
     var busy by remember { mutableStateOf(false) }
 
     val categoryList by categories.categories.collectAsState(emptyList())
+    val tagList by tags.tags.collectAsState(null)
+    // A tag that was deleted while the form is open is no longer one of the expense's.
+    val chosenTags = existingTagIds(tagIds, tagList)
+    val savedTagIds = existingTagIds(saved?.tags?.mapTo(LinkedHashSet()) { it.id }.orEmpty(), tagList)
 
     // The default category follows the merchant once it is settled: at once for a scanned one, a moment after typing.
     LaunchedEffect(merchant) {
@@ -242,9 +252,9 @@ internal fun ExpenseForm(
     val converts = currency != account.currency
     val typedRate = if (converts) parseRate(rateField) else null
     val rateInvalid = converts && rateField.isNotBlank() && typedRate == null
-    val unsaved = original != null && hasChanges(original, date, time, amount, currency, share, comment, rateField, merchant, categoryId)
+    val unsaved = original != null && hasChanges(original, date, time, amount, currency, share, comment, rateField, merchant, categoryId, chosenTags, savedTagIds)
     // A form for a new expense has something to lose once anything differs from the empty form; a scan always has its photo.
-    val hasEntries = review != null || amount.isNotBlank() || merchant.isNotBlank() || categoryPicked || comment.isNotBlank() || time != null || date != LocalDate.now() ||
+    val hasEntries = review != null || amount.isNotBlank() || merchant.isNotBlank() || categoryPicked || chosenTags.isNotEmpty() || comment.isNotBlank() || time != null || date != LocalDate.now() ||
         currency != account.currency || shareText != Share.ALL.toString() || rateField.isNotBlank()
     // Leaving asks first when something would be lost: a new expense with something entered, a scan, a saved expense with edits.
     val askBeforeLeaving = if (original == null) hasEntries else unsaved
@@ -257,7 +267,7 @@ internal fun ExpenseForm(
         try {
             if (original != null) {
                 val edit = ExpenseEdit(original.id, account.id, date, time, minor!!, currency, share!!, text, name, categoryId)
-                repository.updateWithRate(edit, typedRate, saved?.tags.orEmpty().map { it.id })
+                repository.updateWithRate(edit, typedRate, chosenTags)
             } else {
                 val expense = Expense(
                     accountId = account.id, date = date, time = time, amountMinor = minor!!, currency = currency, share = share!!,
@@ -265,7 +275,11 @@ internal fun ExpenseForm(
                     // Looked up again, in case the user saves before the settled merchant's default was found.
                     categoryId = categoryAfterLookup(categoryPicked, categoryId, repository.latestCategoryOf(name)),
                 )
-                if (review != null) repository.addWithPhotos(expense, listOf(NewPage(review.photo, review.ocrText))) else repository.add(expense)
+                if (review != null) {
+                    repository.addWithPhotos(expense, listOf(NewPage(review.photo, review.ocrText)), chosenTags)
+                } else {
+                    repository.add(expense, chosenTags)
+                }
             }
             onBack()
         } catch (e: IOException) {
@@ -336,6 +350,7 @@ internal fun ExpenseForm(
             )
             checks[Part.MERCHANT]?.let { Check("Merchant: $it") }
             CategoryField(categoryList, categoryId, onSelect = { categoryId = it; categoryPicked = true }, onAdd = { addingCategory = true }, Modifier.fillMaxWidth())
+            TagField(tagList.orEmpty(), chosenTags, onToggle = { tagIds = if (it in chosenTags) chosenTags - it else chosenTags + it }, onAdd = { addingTag = true })
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedButton(onClick = { pickingDate = true }, modifier = Modifier.weight(1f)) { Text(formatDate(date)) }
                 OutlinedButton(onClick = { pickingTime = true }, modifier = Modifier.weight(1f)) {
@@ -429,6 +444,10 @@ internal fun ExpenseForm(
             categories.create(name)?.also { categoryId = it; categoryPicked = true } != null
         }
     }
+    if (addingTag) {
+        // A name that is taken picks the tag that has it.
+        LabelDialog("New tag", "tag", null, onDismiss = { addingTag = false }) { name -> tags.idOf(name).let { tagIds = chosenTags + it }; true }
+    }
     if (pickingDate) {
         DatePickerDialogFor(date, onPick = { date = it; edited += Part.DATE; pickingDate = false }, onDismiss = { pickingDate = false })
     }
@@ -517,6 +536,8 @@ internal fun hasChanges(
     rateField: String,
     merchant: String,
     categoryId: Long?,
+    tagIds: Set<Long>,
+    savedTagIds: Set<Long>,
 ): Boolean {
     val typedRate = parseRate(rateField)
     val savedRate = expense.rate.takeIf { expense.rateManual }
@@ -524,7 +545,7 @@ internal fun hasChanges(
     val rateChanged = if (rateField.isBlank()) savedRate != null else typedRate == null || savedRate == null || typedRate.compareTo(savedRate) != 0
     return date != expense.date || time != expense.time || currency != expense.currency ||
         parseMinor(amount, currency) != expense.amountMinor || share != expense.share || comment.trim() != expense.comment || rateChanged ||
-        merchant.trim() != expense.merchant || categoryId != expense.categoryId
+        merchant.trim() != expense.merchant || categoryId != expense.categoryId || tagIds != savedTagIds
 }
 
 /**
