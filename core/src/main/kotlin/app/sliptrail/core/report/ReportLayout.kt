@@ -341,7 +341,7 @@ private fun MutableList<MutableList<Photo>>.add(photo: Photo) {
 private fun photoCell(grid: Grid, pager: Pager, photo: Photo, left: Float, cellWidth: Float, locale: Locale) {
     val expense = photo.row.expense
     // A receipt of several pages names the page; one of a single page keeps the caption it always had.
-    val number = if (expense.pages.size == 1) "#${photo.row.number}" else "No. ${photo.row.number}, page ${photo.index + 1} of ${expense.pages.size}"
+    val number = if (expense.pages.size == 1) "#${photo.row.number}" else "#${photo.row.number}, page ${photo.index + 1} of ${expense.pages.size}"
     val caption = "$number · ${expense.date} · ${formatMoney(expense.amountMinor, expense.currency, locale)}" +
         (if (expense.share.isAll) "" else " · share ${expense.share}")
     pager.text(pager.fit(caption, cellWidth, TextStyle.Small), left, grid.top + 8f, TextStyle.Small)
