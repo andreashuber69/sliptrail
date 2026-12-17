@@ -78,7 +78,7 @@ class PagesTest {
         val paid = merge(bill, page(date("2026-12-10")))
         assertEquals(LocalDate.of(2026, 12, 10), paid.date?.value)
         assertNull(paid.time, "the time of another page")
-        assertEquals("read (page 2)", paid.date?.evidence?.reason)
+        assertEquals("latest of 2 different dates on the pages (page 2)", paid.date?.evidence?.reason)
 
         // On the same day, the page with a time is the later one, whichever comes first.
         for (pages in listOf(listOf(bill, page(date("2026-12-09", MEDIUM))), listOf(page(date("2026-12-09", MEDIUM)), bill))) {
@@ -88,6 +88,44 @@ class PagesTest {
             assertEquals("read (page ${pages.indexOf(bill) + 1})", merged.date?.evidence?.reason)
             assertEquals("read (page ${pages.indexOf(bill) + 1})", merged.time?.evidence?.reason)
         }
+    }
+
+    @Test
+    fun pagesWithDifferentDatesMakeTheDateLowAndOfferTheOthers() {
+        // The invoice's date on the first page, the days of the stay on the items of the second.
+        val merged = merge(
+            page(date("2026-12-09", MEDIUM, "best placed of 2 different dates", "2026-12-07")),
+            page(date("2026-12-08", LOW, "latest of 2 different dates", "2026-12-07")),
+            page(total = total("712.10")),
+        )
+        assertEquals(LocalDate.of(2026, 12, 9), merged.date?.value)
+        assertEquals(LOW, merged.date?.confidence)
+        assertEquals("latest of 2 different dates on the pages (page 1)", merged.date?.evidence?.reason)
+        assertEquals(listOf("2026-12-07", "2026-12-08").map(LocalDate::parse), merged.date?.alternatives)
+    }
+
+    @Test
+    fun aDateThatItsPageReadLowKeepsItsReason() {
+        val cutOff = date("2026-11-28", LOW, "the year may be cut off")
+        val merged = merge(page(date("2026-11-20")), page(cutOff))
+        assertEquals(LOW, merged.date?.confidence)
+        assertEquals("the year may be cut off (page 2)", merged.date?.evidence?.reason)
+        assertEquals(listOf(LocalDate.of(2026, 11, 20)), merged.date?.alternatives)
+    }
+
+    @Test
+    fun differentTimesOnTheDateMakeTheTimeLow() {
+        // The bill printed before the card slip, on the same day; the time of another day doesn't count.
+        val merged = merge(page(date("2026-12-08"), time("23:10")), page(date("2026-12-09"), time("10:58")), page(date("2026-12-09"), time("11:02")))
+        assertEquals(LocalTime.of(11, 2), merged.time?.value)
+        assertEquals(LOW, merged.time?.confidence)
+        assertEquals("latest of 2 different times on the pages (page 3)", merged.time?.evidence?.reason)
+        assertEquals(listOf(LocalDate.of(2026, 12, 8)), merged.date?.alternatives)
+
+        val sameTime = merge(page(date("2026-12-09"), time("11:02")), page(date("2026-12-09"), time("11:02")))
+        assertEquals(HIGH, sameTime.date?.confidence)
+        assertEquals(HIGH, sameTime.time?.confidence)
+        assertEquals(emptyList(), sameTime.date?.alternatives)
     }
 
     @Test
@@ -102,7 +140,8 @@ class PagesTest {
         val merged = merge(page(time = time("10:58")), page(time = time("11:02")), empty)
         assertNull(merged.date)
         assertEquals(LocalTime.of(11, 2), merged.time?.value)
-        assertEquals("read (page 2)", merged.time?.evidence?.reason)
+        assertEquals(LOW, merged.time?.confidence)
+        assertEquals("latest of 2 different times on the pages (page 2)", merged.time?.evidence?.reason)
     }
 
     @Test
@@ -110,6 +149,8 @@ class PagesTest {
         // testToday is 2030-01-01: a misread year, or a deadline without its word, on the second page.
         val merged = merge(page(date("2029-12-30"), time("09:12")), page(date("2031-03-15"), time("10:00")))
         assertEquals(LocalDate.of(2029, 12, 30), merged.date?.value)
+        assertEquals(HIGH, merged.date?.confidence)
+        assertEquals(emptyList(), merged.date?.alternatives)
         assertEquals(LocalTime.of(9, 12), merged.time?.value)
 
         val future = merge(page(date("2031-03-15", LOW, "every date on the receipt is in the future")), page(time = time("10:00")))

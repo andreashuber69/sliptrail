@@ -1,5 +1,6 @@
 package app.sliptrail.core.parser
 
+import app.sliptrail.core.parser.Confidence.LOW
 import java.time.LocalDate
 
 /**
@@ -12,7 +13,8 @@ import java.time.LocalDate
  *   bill, leaving out a date after [today] plus a day, as [parseReceipt] does, unless every page's date is;
  * - the currency from the total's page, so that it is the total's, or else from the first page that shows one.
  *
- * No field is surer than its page read it.
+ * Pages that show different dates, or different times on the date, make it LOW, as several different dates on one
+ * page do, and the other pages' dates become the date's alternatives. No field is surer than its page read it.
  */
 fun mergePages(pages: List<ParsedReceipt>, today: LocalDate = LocalDate.now()): ParsedReceipt {
     require(pages.isNotEmpty()) { "A receipt has at least one page" }
@@ -28,16 +30,28 @@ fun mergePages(pages: List<ParsedReceipt>, today: LocalDate = LocalDate.now()): 
             { pages[it].time?.confidence }, { -it },
         ),
     )
+    val date = pages[latest].date
+    val dates = dated.mapNotNull { pages[it].date?.value }.distinct()
+    val times = dated.filter { pages[it].date?.value == date?.value }.mapNotNull { pages[it].time?.value }.distinct()
+    fun doubt(values: List<*>, what: String) = "latest of ${values.size} different $what on the pages".takeIf { values.size > 1 }
+    // The other pages' dates, after the page's own others, for the user to pick instead.
+    val otherDates = dated.flatMap { listOfNotNull(pages[it].date?.value) + pages[it].date?.alternatives.orEmpty() }
     val totalPage = all.lastOrNull { pages[it].total != null }
     val currencyPage = totalPage?.takeIf { pages[it].currency != null } ?: all.firstOrNull { pages[it].currency != null }
     return ParsedReceipt(
-        date = pages[latest].date?.on(latest),
-        time = pages[latest].time?.on(latest),
+        date = date?.on(latest, doubt(dates, "dates"))?.let { it.copy(alternatives = (it.alternatives + otherDates).distinct() - it.value) },
+        time = pages[latest].time?.on(latest, doubt(times, "times")),
         total = totalPage?.let { pages[it].total?.on(it) },
         currency = currencyPage?.let { pages[it].currency?.on(it) },
         merchant = pages.first().merchant?.on(0),
     )
 }
 
-/** The field as read on page [index], counted from 0, which its reason names. */
-private fun <T> Field<T>.on(index: Int) = copy(evidence = evidence.copy(reason = "${evidence.reason} (page ${index + 1})"))
+/**
+ * The field as read on page [index], counted from 0, which its reason names; LOW for a [doubt], unless the page
+ * already read it LOW, whose reason is about the value itself.
+ */
+private fun <T> Field<T>.on(index: Int, doubt: String? = null): Field<T> {
+    val (confidence, reason) = if (doubt != null && confidence != LOW) LOW to doubt else confidence to evidence.reason
+    return copy(confidence = confidence, evidence = evidence.copy(reason = "$reason (page ${index + 1})"))
+}
