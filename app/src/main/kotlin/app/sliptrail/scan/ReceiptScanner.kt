@@ -32,6 +32,8 @@ import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 
 /** A line break in a recognized line would break [OcrLine.format]'s one-line-per-line form. */
@@ -46,6 +48,9 @@ class Scan(val parsed: ParsedReceipt, val lines: String, val record: ScanRecord)
 /** What one photo reads as. */
 private class Reading(val parsed: ParsedReceipt, val lines: String)
 
+/** What [ReceiptScanner.importPages] made of the pictures it was given: the ids of the pages in their order, and how many could not be read. */
+class PageImport(val ids: List<String>, val failed: Int)
+
 /** A photo from the in-app camera, and the receipt's outline that the camera showed as it was taken (null if none). */
 class Shot(val image: Uri, val outline: Quad? = null)
 
@@ -54,7 +59,8 @@ class Shot(val image: Uri, val outline: Quad? = null)
  * the system camera, the photo picker and the in-app camera all end up here.
  * A scan is an upright JPEG of at most [MAX_EDGE] pixels in the cache, named by a UUID, until the user
  * either saves the expense (which copies it to the photo store) or [discard]s it.
- * The in-app camera may take several photos of one receipt: [read] reads them all and keeps the one that reads best.
+ * The in-app camera may take several photos of one page: [read] reads them all and keeps the one that reads best.
+ * A receipt of several pages is one such scan for each page, which the caller keeps the ids of in their order.
  */
 class ReceiptScanner(private val context: Context, val multiShot: MultiShot) {
     private val dir = File(context.cacheDir, "scans")
@@ -62,6 +68,9 @@ class ReceiptScanner(private val context: Context, val multiShot: MultiShot) {
     private val authority = "${context.packageName}.captures"
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val reads = ConcurrentHashMap<String, Deferred<Scan>>()
+
+    // A page is read as soon as it is taken, which may be while another is still being read: one at a time keeps the helper's memory in check.
+    private val reading = Mutex()
     private val version by lazy { context.packageManager.getPackageInfo(context.packageName, PackageInfoFlags.of(0)) }
 
     /** A Uri for the camera app or the in-app camera to write a photo to, which [import] deletes once it has read it. */
@@ -111,6 +120,26 @@ class ReceiptScanner(private val context: Context, val multiShot: MultiShot) {
         id
     }
 
+    /**
+     * [import]s each of the [pages], the shots of one page each, as a scan of its own and starts reading it at once. A page
+     * that can't be imported is left out and counted; the pages that were imported are in the order given.
+     */
+    suspend fun importPages(pages: List<List<Shot>>): PageImport {
+        val ids = mutableListOf<String>()
+        var failed = 0
+        for (shots in pages) {
+            try {
+                ids += import(shots).also { read(it) }
+            } catch (e: CancellationException) {
+                ids.forEach(::discard)
+                throw e
+            } catch (e: Exception) {
+                failed++
+            }
+        }
+        return PageImport(ids, failed)
+    }
+
     private fun importShot(shot: Shot, target: File) {
         val decoded = ImageDecoder.decodeBitmap(ImageDecoder.createSource(context.contentResolver, shot.image)) { decoder, info, _ ->
             decoder.allocator = ImageDecoder.ALLOCATOR_SOFTWARE
@@ -157,8 +186,9 @@ class ReceiptScanner(private val context: Context, val multiShot: MultiShot) {
      * A photo whose text is sideways or upside down is turned in place first, so that it reads top to bottom.
      * If the camera took several photos, the one that reads best becomes the scan's image and the others are deleted.
      */
-    fun read(id: String): Deferred<Scan> = reads.computeIfAbsent(id) { scope.async { recognizeShots(id) } }
+    fun read(id: String): Deferred<Scan> = reads.computeIfAbsent(id) { scope.async { reading.withLock { recognizeShots(id) } } }
 
+    /** Forgets the scan [id]: its reading is cancelled and its images are deleted from the cache. */
     fun discard(id: String) {
         reads.remove(id)?.cancel()
         deleteFiles(id)
