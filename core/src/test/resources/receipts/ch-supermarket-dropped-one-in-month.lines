@@ -1,11 +1,13 @@
 # Switzerland, supermarket: ML Kit read the footer date 16.11.26 as "16.1.26", a lost 1. Tills pad the month, so
 # with a two-digit day the date is a guess: November, the latest reading up to the day of the scan, with January
 # as the alternative. From misread report #60, with the VAT number masked.
+# The shop's logo word, in large print at the top, is the merchant.
 today: 2026-12-11
 date: 2026-11-16 LOW
 time: 12:10 HIGH
 total: 66.30 MEDIUM
 currency: CHF HIGH
+merchant: xXxx MEDIUM
 ---
 169 732 914 805 0.0|Xxx xxxx xxx xxxx.
 163 1064 309 1124 1.2446754|Xxxxxxx

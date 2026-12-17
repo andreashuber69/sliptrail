@@ -1,10 +1,12 @@
 # Switzerland, cash: ML Kit returned no date or time, and misread both the VAT number ("CHE-..." as
 # "CHH...") and the "%" of the rate ("2.6Z"), so the Swiss rate beside "MWST" is the only hint of CHF.
 # From misread report #18, with the VAT number masked.
+# The name at the top starts with a 0, as ML Kit may read an O; one digit glued to letters still counts as a name.
 date: -
 time: -
 total: 43.00 LOW
 currency: CHF LOW
+merchant: 0XXXXXX DA XXXX LOW
 ---
 827 494 2058 691 3.2077742|0XXXXXX DA XXXX
 743 632 2235 822 2.6698487|XXXXXxXXX:XX.35

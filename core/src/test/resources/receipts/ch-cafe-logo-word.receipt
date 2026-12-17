@@ -1,0 +1,19 @@
+# Switzerland, café: the brand word in double size at the top stands out from the branch name and
+# address below it.
+date: 2026-12-08 HIGH
+time: 08:14 HIGH
+total: 7.50 HIGH
+currency: CHF HIGH
+merchant: BEISPIEL MEDIUM
+skew: 1.3
+---
+^         BEISPIEL
+      Kaffeebar am Bahnhof
+   Bahnhofplatz 1, 8001 Zürich
+      CHE-***.***.*** MWST
+
+1 Cappuccino                5.20
+1 Gipfeli                   2.30
+Total CHF                   7.50
+TWINT                       7.50
+08.12.2026 08:14

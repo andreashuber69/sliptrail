@@ -5,8 +5,8 @@ import java.time.LocalDate
 
 /**
  * A receipt in `src/test/resources/receipts`: a header of `field: value [CONFIDENCE]` lines (`-` for
- * a field the parser must leave empty), then `---`, then the receipt, drawn in text (`*.receipt`,
- * see [drawReceipt]) or as OCR lines (`*.lines`, see [OcrLine.format]).
+ * a field the parser must leave empty; `merchant:` may be left out), then `---`, then the receipt,
+ * drawn in text (`*.receipt`, see [drawReceipt]) or as OCR lines (`*.lines`, see [OcrLine.format]).
  */
 /** The day that tests parse on, so that no result depends on the clock. */
 internal val testToday: LocalDate = LocalDate.of(2030, 1, 1)

@@ -1,6 +1,9 @@
 package app.sliptrail.core.parser
 
-/** How well one shot of a receipt read: the fields (date, time, total, currency) read with HIGH confidence, and those not found. */
+/**
+ * How well one shot of a receipt read: the fields (date, time, total, currency) read with HIGH confidence, and those not
+ * found. The merchant is left out, as it is never HIGH and many receipts show none.
+ */
 data class ShotScore(val high: Int, val missing: Int)
 
 fun scoreOf(parsed: ParsedReceipt): ShotScore {

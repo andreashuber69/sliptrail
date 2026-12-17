@@ -26,6 +26,12 @@ class ShotsTest {
     }
 
     @Test
+    fun scoreLeavesTheMerchantOut() {
+        assertEquals(ShotScore(4, 0), scoreOf(receipt().copy(merchant = field("Beispiel"))))
+        assertEquals(ShotScore(0, 4), scoreOf(ParsedReceipt(null, null, null, null, field("Beispiel"))))
+    }
+
+    @Test
     fun theMostHighFieldsWinEvenWithMoreMissing() {
         val scores = listOf(ShotScore(2, 0), ShotScore(3, 1), ShotScore(1, 0))
         assertEquals(1, bestShot(scores))

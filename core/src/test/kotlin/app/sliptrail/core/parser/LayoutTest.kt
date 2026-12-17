@@ -4,7 +4,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 
 class LayoutTest {
-    private fun rows(lines: List<OcrLine>) = layoutRows(lines).map { row -> row.joinToString(" / ") { it.text } }
+    private fun rows(lines: List<OcrLine>) = layoutRows(lines).rows.map { row -> row.joinToString(" / ") { it.text } }
 
     @Test
     fun pairsLabelsWithAmountsOnATiltedPhoto() {
