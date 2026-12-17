@@ -3,6 +3,7 @@ package app.sliptrail.ui
 import android.content.ClipData
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -11,10 +12,12 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
@@ -68,6 +71,8 @@ import app.sliptrail.data.ScanRecord
 import app.sliptrail.data.TagRepository
 import app.sliptrail.scan.Draft
 import app.sliptrail.scan.Part
+import app.sliptrail.scan.photosDeletedNote
+import app.sliptrail.scan.scanDiscardNote
 import java.io.File
 import java.io.IOException
 import java.math.BigDecimal
@@ -152,10 +157,11 @@ private fun ExpensePager(
 }
 
 /**
- * A scanned receipt to review as a new expense: the scan's image, what was read from it as a [draft], the recognized
- * lines and the [scan] record to keep with the expense, and why nothing was read, if that is so.
+ * A scanned receipt to review as a new expense: the photo of each of its [pages] with the lines recognized on it, what
+ * was read from all of them as a [draft], the [scan] record to keep with the expense, which describes the first page,
+ * and why something was not read, if that is so.
  */
-class Review(val photo: File, val draft: Draft, val ocrText: String?, val scan: ScanRecord?, val problem: String?)
+class Review(val pages: List<NewPage>, val draft: Draft, val scan: ScanRecord?, val problem: String?)
 
 /**
  * The form for a new expense, an edit of the expense of [saved], or a new expense read from a photo for [review], all in
@@ -214,8 +220,11 @@ internal fun ExpenseForm(
     var confirmingDiscard by rememberSaveable { mutableStateOf(false) }
     var menu by remember { mutableStateOf(false) }
     var transferring by rememberSaveable { mutableStateOf<Transfer?>(null) }
-    var reporting by rememberSaveable { mutableStateOf(false) }
-    var zooming by rememberSaveable { mutableStateOf(false) }
+    // The page whose misread report is shown, or that is being chosen for it.
+    var reporting by rememberSaveable { mutableStateOf<Int?>(null) }
+    var choosingReport by rememberSaveable { mutableStateOf(false) }
+    // The page that the full-screen viewer was opened at.
+    var viewing by rememberSaveable { mutableStateOf<Int?>(null) }
     var busy by remember { mutableStateOf(false) }
 
     val categoryList by categories.categories.collectAsState(emptyList())
@@ -242,10 +251,9 @@ internal fun ExpenseForm(
     }
     val context = LocalContext.current
     val clipboard = LocalClipboard.current
-    // The first page of a saved receipt, as before there were several.
-    val firstPage = saved?.photos?.firstOrNull()
-    val ocrText = review?.ocrText ?: firstPage?.ocrText
-    val photo = review?.photo ?: firstPage?.path?.let { File(context.filesDir, it) }
+    // The pages of the receipt, which a saved expense cannot add to.
+    val pages = review?.pages ?: saved?.photos?.map { NewPage(File(context.filesDir, it.path), it.ocrText) }.orEmpty()
+    val readPages = pages.indices.filter { pages[it].ocrText != null }
     val minor = parseMinor(amount, currency)
     val amountInvalid = amount.isNotBlank() && minor == null
     val share = Share.parse(shareText)
@@ -276,14 +284,14 @@ internal fun ExpenseForm(
                     categoryId = categoryAfterLookup(categoryPicked, categoryId, repository.latestCategoryOf(name)),
                 )
                 if (review != null) {
-                    repository.addWithPhotos(expense, listOf(NewPage(review.photo, review.ocrText)), chosenTags)
+                    repository.addWithPhotos(expense, review.pages, chosenTags)
                 } else {
                     repository.add(expense, chosenTags)
                 }
             }
             onBack()
         } catch (e: IOException) {
-            failure = "Cannot save the photo: ${e.message}"
+            failure = "Cannot save the ${if (pages.size > 1) "photos" else "photo"}: ${e.message}"
             busy = false
         }
     }
@@ -299,7 +307,7 @@ internal fun ExpenseForm(
                 Transfer.COPY -> if (repository.copy(id, target.id) != null) onCopied("Copied to ${target.name}") else onBack()
             }
         } catch (e: IOException) {
-            failure = "Cannot copy the photo: ${e.message}"
+            failure = "Cannot copy the ${if (pages.size > 1) "photos" else "photo"}: ${e.message}"
             busy = false
         }
     }
@@ -339,7 +347,15 @@ internal fun ExpenseForm(
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             review?.problem?.let { Check(it) }
-            if (photo != null) Photo(photo, onClick = { zooming = true })
+            when (pages.size) {
+                0 -> Unit
+                1 -> Photo(pages.single().photo, onClick = { viewing = 0 })
+                else -> Row(Modifier.horizontalScroll(rememberScrollState()), Arrangement.spacedBy(8.dp)) {
+                    pages.forEachIndexed { index, page ->
+                        Thumbnail(page.photo, "Page ${index + 1} of ${pages.size}", onClick = { viewing = index }, Modifier.height(160.dp).widthIn(max = 120.dp))
+                    }
+                }
+            }
             AccountLabel(account)
             OutlinedTextField(
                 value = merchant,
@@ -431,14 +447,19 @@ internal fun ExpenseForm(
                 )
                 Text(rateNote(original, account, currency, date, minor, typedRate, share ?: Share.ALL), style = MaterialTheme.typography.bodyMedium)
             }
-            if (ocrText != null) OutlinedButton(onClick = { reporting = true }, modifier = Modifier.fillMaxWidth()) { Text("Report misread") }
+            if (readPages.isNotEmpty()) {
+                OutlinedButton(
+                    onClick = { if (readPages.size == 1) reporting = readPages.single() else choosingReport = true },
+                    modifier = Modifier.fillMaxWidth(),
+                ) { Text("Report misread") }
+            }
             failure?.let { Check(it) }
         }
     }
 
     // The system Back does what the arrow does.
     BackHandler(enabled = askBeforeLeaving) { confirmingDiscard = true }
-    if (zooming && photo != null) PhotoViewer(photo, onClose = { zooming = false })
+    viewing?.let { start -> if (pages.isNotEmpty()) PhotoViewer(pages.map { it.photo }, start, onClose = { viewing = null }) }
     if (addingCategory) {
         LabelDialog("New category", "category", null, onDismiss = { addingCategory = false }) { name ->
             categories.create(name)?.also { categoryId = it; categoryPicked = true } != null
@@ -454,21 +475,41 @@ internal fun ExpenseForm(
     if (pickingTime) {
         TimePickerDialogFor(time, onPick = { time = it; edited += Part.TIME; pickingTime = false }, onDismiss = { pickingTime = false })
     }
-    if (reporting && ocrText != null) {
-        val report = remember(ocrText, date, time, minor, currency) {
+    if (choosingReport) {
+        AlertDialog(
+            onDismissRequest = { choosingReport = false },
+            title = { Text("Report misread") },
+            text = {
+                Column {
+                    Text("Which page was misread?")
+                    for (index in readPages) {
+                        TextButton(onClick = { choosingReport = false; reporting = index }, Modifier.fillMaxWidth()) {
+                            Text("Page ${index + 1} of ${pages.size}", Modifier.fillMaxWidth())
+                        }
+                    }
+                }
+            },
+            confirmButton = {},
+            dismissButton = { TextButton(onClick = { choosingReport = false }) { Text("Cancel") } },
+        )
+    }
+    val reported = reporting
+    val reportedText = reported?.let { pages.getOrNull(it)?.ocrText }
+    if (reported != null && reportedText != null) {
+        val report = remember(reported, reportedText, date, time, minor, currency) {
             misreadReport(
-                OcrLine.parse(ocrText),
+                OcrLine.parse(reportedText),
                 Entered(date, time, minor?.let { amountText(it, currency) }, currency),
-                scanSentence(review?.scan ?: original?.scan, appVersion(context)),
+                scanSentence(review?.scan ?: original?.scan, appVersion(context), reported + 1, pages.size),
             )
         }
         MisreadReportDialog(
             report,
             onCopy = {
-                reporting = false
+                reporting = null
                 scope.launch { clipboard.setClipEntry(ClipEntry(ClipData.newPlainText("Misread report", report))) }
             },
-            onDismiss = { reporting = false },
+            onDismiss = { reporting = null },
         )
     }
     val kind = transferring
@@ -496,7 +537,7 @@ internal fun ExpenseForm(
             text = {
                 Text(
                     when {
-                        review != null -> "The photo and what was read from it are thrown away."
+                        review != null -> scanDiscardNote(pages.size)
                         original != null -> "Your changes to this expense are thrown away."
                         else -> "What you entered is thrown away."
                     },
@@ -510,7 +551,7 @@ internal fun ExpenseForm(
         AlertDialog(
             onDismissRequest = { confirmingDelete = false },
             title = { Text("Delete this expense?") },
-            text = { Text("Its photo is deleted too.") },
+            text = { Text(photosDeletedNote(pages.size)) },
             confirmButton = {
                 TextButton(onClick = { confirmingDelete = false; scope.launch { repository.delete(original.id); onBack() } }) {
                     Text("Delete")
