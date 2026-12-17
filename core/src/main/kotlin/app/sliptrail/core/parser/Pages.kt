@@ -13,8 +13,9 @@ import java.time.LocalDate
  *   bill, leaving out a date after [today] plus a day, as [parseReceipt] does, unless every page's date is;
  * - the currency from the total's page, so that it is the total's, or else from the first page that shows one.
  *
- * Pages that show different dates, or different times on the date, make it LOW, as several different dates on one
- * page do, and the other pages' dates become the date's alternatives. No field is surer than its page read it.
+ * Pages that show different dates, or different times on the date, make them LOW, as several different dates on one
+ * page do, and the other pages' dates become the date's alternatives; pages that show different currencies make the
+ * currency LOW. No field is surer than its page read it.
  */
 fun mergePages(pages: List<ParsedReceipt>, today: LocalDate = LocalDate.now()): ParsedReceipt {
     require(pages.isNotEmpty()) { "A receipt has at least one page" }
@@ -38,11 +39,13 @@ fun mergePages(pages: List<ParsedReceipt>, today: LocalDate = LocalDate.now()): 
     val otherDates = dated.flatMap { listOfNotNull(pages[it].date?.value) + pages[it].date?.alternatives.orEmpty() }
     val totalPage = all.lastOrNull { pages[it].total != null }
     val currencyPage = totalPage?.takeIf { pages[it].currency != null } ?: all.firstOrNull { pages[it].currency != null }
+    val codes = pages.mapNotNull { it.currency?.value }.distinct()
+    fun several(code: String) = "the pages show several currencies: ${(listOf(code) + (codes - code)).joinToString(", ")}"
     return ParsedReceipt(
         date = date?.on(latest, doubt(dates, "dates"))?.let { it.copy(alternatives = (it.alternatives + otherDates).distinct() - it.value) },
         time = pages[latest].time?.on(latest, doubt(times, "times")),
         total = totalPage?.let { pages[it].total?.on(it) },
-        currency = currencyPage?.let { pages[it].currency?.on(it) },
+        currency = currencyPage?.let { page -> pages[page].currency?.let { it.on(page, several(it.value).takeIf { codes.size > 1 }) } },
         merchant = pages.first().merchant?.on(0),
     )
 }

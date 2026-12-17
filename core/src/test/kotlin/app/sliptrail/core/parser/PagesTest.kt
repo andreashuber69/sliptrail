@@ -173,6 +173,16 @@ class PagesTest {
     }
 
     @Test
+    fun pagesWithDifferentCurrenciesMakeTheCurrencyLow() {
+        // A bill in euros and a card slip that charged it in francs.
+        val merged = merge(page(total = total("412.00"), currency = field("EUR")), page(total = total("389.15"), currency = field("CHF")))
+        assertEquals(BigDecimal("389.15"), merged.total?.value)
+        assertEquals("CHF", merged.currency?.value)
+        assertEquals(LOW, merged.currency?.confidence)
+        assertEquals("the pages show several currencies: CHF, EUR (page 2)", merged.currency?.evidence?.reason)
+    }
+
+    @Test
     fun pagesWithoutAReadingLeaveTheFieldsEmpty() {
         val merged = merge(empty, empty)
         assertEquals(page(), merged)
