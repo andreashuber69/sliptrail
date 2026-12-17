@@ -8,7 +8,7 @@ SlipTrail is an Android app for keeping receipts. Photograph a paper receipt and
 - Text recognition (Google's ML Kit, with the model bundled) runs in a second app, the OCR helper, which has no INTERNET permission. Android gives it no way to open a network connection, so what it reads cannot leave the phone. Android's app info lists the permissions of both apps.
 - No analytics, crash reporting, ads or other SDKs.
 - Photos, expenses and backups live on the phone. A backup is a ZIP file that you save wherever you choose.
-- SlipTrail asks for the camera only when you open its built-in scanner; the camera app and the photo picker need no permission. Besides the network and the camera, its only other permission lets Settings offer to uninstall the OCR helper.
+- SlipTrail asks for the camera when you open its built-in scanner or the camera app, which Android requires as well; once you have refused it for good, it offers to open its page in Android's settings. The photo picker needs no permission. Besides the network and the camera, its only other permission lets Settings offer to uninstall the OCR helper.
 
 ## Install
 

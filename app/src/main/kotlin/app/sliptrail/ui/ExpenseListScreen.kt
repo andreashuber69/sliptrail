@@ -106,7 +106,7 @@ fun ExpenseListScreen(
         scanner,
         MAX_PAGES,
         onImages = { source, uris -> startImport(uris.map { listOf(Shot(it)) }, source) },
-        onFailed = { scope.launch { snackbar.showSnackbar(it) } },
+        onFailed = { message, settings -> scope.launch { snackbar.showFailure(message, settings) } },
     )
 
     if (scanning) {
@@ -117,10 +117,6 @@ fun ExpenseListScreen(
             onShots = { shots ->
                 scanning = false
                 startImport(listOf(shots), PageSource.IN_APP)
-            },
-            onAppCamera = {
-                scanning = false
-                capture.takePhoto()
             },
             onBack = { scanning = false },
             multiPage = multiPage,
