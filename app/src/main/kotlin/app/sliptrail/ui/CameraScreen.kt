@@ -35,6 +35,7 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -82,9 +83,18 @@ private const val OUTLINE_EDGE = 160
  * back to back, and [onShots] gets them, each written to a Uri from [newCapture] with the
  * outline that was showing as it was taken (null if none), which says where the receipt is to be cropped.
  * Without the camera permission, or if the user prefers it, [onAppCamera] hands over to the camera app.
+ * The Multi-page switch, [multiPage] and [onMultiPage], says whether the photos are one page of several; there is none if [onMultiPage] is null.
  */
 @Composable
-fun CameraScreen(multiShot: MultiShot, newCapture: () -> Uri, onShots: (List<Shot>) -> Unit, onAppCamera: () -> Unit, onBack: () -> Unit) {
+fun CameraScreen(
+    multiShot: MultiShot,
+    newCapture: () -> Uri,
+    onShots: (List<Shot>) -> Unit,
+    onAppCamera: () -> Unit,
+    onBack: () -> Unit,
+    multiPage: Boolean = false,
+    onMultiPage: ((Boolean) -> Unit)? = null,
+) {
     val context = LocalContext.current
     var granted by remember { mutableStateOf(ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) }
     var asked by rememberSaveable { mutableStateOf(false) }
@@ -96,7 +106,7 @@ fun CameraScreen(multiShot: MultiShot, newCapture: () -> Uri, onShots: (List<Sho
         }
     }
     if (granted) {
-        LiveCamera(multiShot, newCapture, onShots, onAppCamera, onBack)
+        LiveCamera(multiShot, newCapture, onShots, onAppCamera, onBack, multiPage, onMultiPage)
     } else {
         Column(Modifier.fillMaxSize().safeDrawingPadding().padding(16.dp), Arrangement.Center) {
             Text("The camera needs the camera permission. You can also use the camera app, which needs none.")
@@ -110,7 +120,15 @@ fun CameraScreen(multiShot: MultiShot, newCapture: () -> Uri, onShots: (List<Sho
 }
 
 @Composable
-private fun LiveCamera(multiShot: MultiShot, newCapture: () -> Uri, onShots: (List<Shot>) -> Unit, onAppCamera: () -> Unit, onBack: () -> Unit) {
+private fun LiveCamera(
+    multiShot: MultiShot,
+    newCapture: () -> Uri,
+    onShots: (List<Shot>) -> Unit,
+    onAppCamera: () -> Unit,
+    onBack: () -> Unit,
+    multiPage: Boolean,
+    onMultiPage: ((Boolean) -> Unit)?,
+) {
     val context = LocalContext.current
     val lifecycleOwner = LocalActivity.current as LifecycleOwner
     val scope = rememberCoroutineScope()
@@ -215,11 +233,18 @@ private fun LiveCamera(multiShot: MultiShot, newCapture: () -> Uri, onShots: (Li
                 }
             }
         }
-        Text(
-            status ?: if (outlined) "The photo will be cropped to the outline" else "No outline: the whole photo is kept. A receipt on a darker surface works best.",
-            Modifier.align(Alignment.TopCenter).padding(16.dp),
-            color = Color.White,
-        )
+        Column(Modifier.align(Alignment.TopCenter).padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+            Text(
+                status ?: if (outlined) "The photo will be cropped to the outline" else "No outline: the whole photo is kept. A receipt on a darker surface works best.",
+                color = Color.White,
+            )
+            if (onMultiPage != null) {
+                Row(Modifier.padding(top = 8.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
+                    Text("Multi-page", color = Color.White)
+                    Switch(multiPage, onMultiPage, enabled = !working)
+                }
+            }
+        }
         Row(Modifier.align(Alignment.BottomCenter).padding(16.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
             val white = ButtonDefaults.textButtonColors(contentColor = Color.White)
             BackButton(onBack, tint = Color.White)

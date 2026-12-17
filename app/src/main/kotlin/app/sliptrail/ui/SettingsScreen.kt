@@ -43,7 +43,7 @@ fun SettingsScreen(multiShot: MultiShot, onCategories: () -> Unit, onTags: () ->
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text(
                     "Scanning takes this many photos, reads each one and keeps the one that reads best. " +
-                        "1 takes a single photo. The camera app and the photo picker always give one.",
+                        "1 takes a single photo. The camera app and the photo picker give one photo for each page.",
                 )
                 DropdownField("Photos per scan", count, MultiShot.COUNTS.toList(), { it.toString() }, { count = it; multiShot.count = it })
             }

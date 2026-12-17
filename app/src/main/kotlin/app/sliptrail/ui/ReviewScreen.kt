@@ -18,15 +18,21 @@ import androidx.compose.ui.unit.dp
 import app.sliptrail.data.AccountRepository
 import app.sliptrail.data.CategoryRepository
 import app.sliptrail.data.ExpenseRepository
+import app.sliptrail.data.NewPage
 import app.sliptrail.data.TagRepository
 import app.sliptrail.scan.ReceiptScanner
 import app.sliptrail.scan.Scan
 import app.sliptrail.scan.draftOf
+import app.sliptrail.scan.gonePages
+import app.sliptrail.scan.gonePhotosNote
+import app.sliptrail.scan.mergedReading
+import app.sliptrail.scan.readingProblem
+import app.sliptrail.scan.recordOf
 import kotlin.coroutines.cancellation.CancellationException
 
 /**
- * Reads scan [scanId], then shows what it found in the expense form for the user to correct and save.
- * A receipt that can't be read still gets the form, with its photo, to fill in by hand.
+ * Reads the scans of [pages], one for each page, then shows the one reading that they make together in the expense form
+ * for the user to correct and save. A receipt that can't be read still gets the form, with its photos, to fill in by hand.
  */
 @Composable
 fun ReviewScreen(
@@ -36,17 +42,22 @@ fun ReviewScreen(
     tags: TagRepository,
     scanner: ReceiptScanner,
     accountId: Long,
-    scanId: String,
+    scanned: List<String>,
     onBack: () -> Unit,
 ) {
+    // Scans whose files the cache lost (process death, the sweep) are left out.
+    val gone = remember(scanned) { gonePages(scanned) { !scanner.file(it).exists() } }
+    val pages = remember(scanned) { scanned - gone.toSet() }
     val accountList by accounts.accounts.collectAsState(null)
-    val result by produceState<Result<Scan>?>(null, scanId) {
-        value = try {
-            Result.success(scanner.read(scanId).await())
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            Result.failure(e)
+    val result by produceState<List<Result<Scan>>?>(null, pages) {
+        value = pages.map { id ->
+            try {
+                Result.success(scanner.read(id).await())
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Result.failure(e)
+            }
         }
     }
     val list = accountList
@@ -56,9 +67,12 @@ fun ReviewScreen(
     } else {
         val currency = list.first { it.id == accountId }.currency
         val review = remember(read, currency) {
-            val scan = read.getOrNull()
-            val problem = read.exceptionOrNull()?.let { "The receipt could not be read: ${reason(it)}. Fill in the fields yourself." }
-            Review(scanner.file(scanId), draftOf(scan?.parsed, currency), scan?.lines, scan?.record, problem)
+            val scans = read.map { it.getOrNull() }
+            val problem = listOfNotNull(gonePhotosNote(gone.size), readingProblem(read.map { page -> page.exceptionOrNull()?.let(::reason) }))
+                .joinToString(" ").ifEmpty { null }
+            val newPages = pages.zip(scans) { id, scan -> NewPage(scanner.file(id), scan?.lines) }
+            val record = recordOf(scans.map { it?.record })
+            Review(newPages, draftOf(mergedReading(scans.map { it?.parsed }), currency), record?.first, record?.second ?: 1, problem)
         }
         ExpenseForm(list, null, accountId, expenses, categories, tags, onBack, review)
     }

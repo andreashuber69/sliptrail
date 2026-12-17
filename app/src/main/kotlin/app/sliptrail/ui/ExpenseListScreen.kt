@@ -38,16 +38,19 @@ import app.sliptrail.data.Account
 import app.sliptrail.data.AccountRepository
 import app.sliptrail.data.ExpenseDetails
 import app.sliptrail.data.ExpenseRepository
+import app.sliptrail.data.MAX_PAGES
+import app.sliptrail.scan.PageSource
 import app.sliptrail.scan.ReceiptScanner
 import app.sliptrail.scan.Shot
+import app.sliptrail.scan.endsOnPages
 import java.time.YearMonth
 import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.launch
 
 /**
  * The expenses of one account, newest first, under a heading for each month. Adding one starts from a
- * photo (scanned in the app, taken in the camera app or chosen, then [onReview] with the new scan's id)
- * or from nothing ([onAdd]).
+ * photo (scanned in the app, taken in the camera app or chosen, then [onReview] with the new scan's id, or [onPages]
+ * with the ids of its pages and the number of images that could not be read, when that is where the source ends) or from nothing ([onAdd]).
  */
 @Composable
 fun ExpenseListScreen(
@@ -58,7 +61,8 @@ fun ExpenseListScreen(
     onBack: () -> Unit,
     onOpen: (Long) -> Unit,
     onAdd: () -> Unit,
-    onReview: (String) -> Unit,
+    onReview: (List<String>) -> Unit,
+    onPages: (List<String>, PageSource, Int) -> Unit,
     onReport: () -> Unit,
     notice: String? = null,
     onNoticeShown: () -> Unit = {},
@@ -77,15 +81,22 @@ fun ExpenseListScreen(
     var importing by remember { mutableStateOf(false) }
     var adding by remember { mutableStateOf(false) }
     var scanning by rememberSaveable { mutableStateOf(false) }
-    val startImport = { shots: List<Shot> ->
+    // The in-app camera's Multi-page switch, off for every new scan.
+    var multiPage by rememberSaveable { mutableStateOf(false) }
+    // [pages] are the shots of each page; the Pages screen follows when [source] ends there.
+    val startImport = { pages: List<List<Shot>>, source: PageSource ->
         scope.launch {
             importing = true
             try {
-                onReview(scanner.import(shots))
+                val imported = scanner.importPages(pages)
+                val ids = imported.ids
+                when {
+                    ids.isEmpty() -> snackbar.showSnackbar("Cannot read this image")
+                    endsOnPages(source, pages.size, multiPage) -> onPages(ids, source, imported.failed)
+                    else -> onReview(ids)
+                }
             } catch (e: CancellationException) {
                 throw e
-            } catch (e: Exception) {
-                snackbar.showSnackbar("Cannot read this image")
             } finally {
                 importing = false
             }
@@ -93,7 +104,8 @@ fun ExpenseListScreen(
     }
     val capture = rememberCapture(
         scanner,
-        onImage = { startImport(listOf(Shot(it))) },
+        MAX_PAGES,
+        onImages = { source, uris -> startImport(uris.map { listOf(Shot(it)) }, source) },
         onFailed = { scope.launch { snackbar.showSnackbar(it) } },
     )
 
@@ -104,13 +116,15 @@ fun ExpenseListScreen(
             newCapture = scanner::newCapture,
             onShots = { shots ->
                 scanning = false
-                startImport(shots)
+                startImport(listOf(shots), PageSource.IN_APP)
             },
             onAppCamera = {
                 scanning = false
                 capture.takePhoto()
             },
             onBack = { scanning = false },
+            multiPage = multiPage,
+            onMultiPage = { multiPage = it },
         )
         return
     }
@@ -130,9 +144,9 @@ fun ExpenseListScreen(
             Box {
                 ExtendedFloatingActionButton(onClick = { if (!importing) adding = true }) { Text("Add expense") }
                 DropdownMenu(expanded = adding, onDismissRequest = { adding = false }) {
-                    DropdownMenuItem(text = { Text("Scan a receipt") }, onClick = { adding = false; scanning = true })
+                    DropdownMenuItem(text = { Text("Scan a receipt") }, onClick = { adding = false; multiPage = false; scanning = true })
                     DropdownMenuItem(text = { Text("Use the camera app") }, onClick = { adding = false; capture.takePhoto() })
-                    DropdownMenuItem(text = { Text("Choose a photo") }, onClick = { adding = false; capture.pickPhoto() })
+                    DropdownMenuItem(text = { Text("Choose a photo") }, onClick = { adding = false; capture.pickPhotos() })
                     DropdownMenuItem(text = { Text("Enter by hand") }, onClick = { adding = false; onAdd() })
                 }
             }
