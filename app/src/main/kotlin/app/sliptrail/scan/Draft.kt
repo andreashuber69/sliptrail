@@ -8,18 +8,19 @@ import java.time.LocalDate
 import java.time.LocalTime
 
 /** The parts of the expense form that a scan fills in. */
-enum class Part { DATE, TIME, AMOUNT, CURRENCY }
+enum class Part { DATE, TIME, AMOUNT, CURRENCY, MERCHANT }
 
 /**
  * What a scan makes of the expense form: starting values, and for each part that the user should check, why.
- * A null [date] or [amountMinor] means the receipt showed none. [currency] is the account's when none was found.
- * [otherDates] are the other dates that the receipt showed, best first, for the user to pick instead.
+ * A null [date], [amountMinor] or [merchant] means the receipt showed none. [currency] is the account's when none was
+ * found. [otherDates] are the other dates that the receipt showed, best first, for the user to pick instead.
  */
 class Draft(
     val date: LocalDate?,
     val time: LocalTime?,
     val amountMinor: Long?,
     val currency: String,
+    val merchant: String?,
     val checks: Map<Part, String>,
     val otherDates: List<LocalDate> = emptyList(),
 )
@@ -45,5 +46,6 @@ fun draftOf(parsed: ParsedReceipt?, accountCurrency: String): Draft {
     if (total != null && amountMinor == null) {
         checks[Part.AMOUNT] = "Read ${total.toPlainString()}, which does not fit $currency."
     }
-    return Draft(date, time, amountMinor, currency, checks, parsed?.date?.alternatives.orEmpty())
+    val merchant = value(Part.MERCHANT, parsed?.merchant, null)
+    return Draft(date, time, amountMinor, currency, merchant, checks, parsed?.date?.alternatives.orEmpty())
 }
