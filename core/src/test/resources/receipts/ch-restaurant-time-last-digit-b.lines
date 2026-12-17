@@ -1,11 +1,13 @@
 # Switzerland, restaurant slip: ML Kit read the time "20:26-R" as "20:2b", the 6 as a b, on the same line
 # as a garbled date. The date is hidden by a crease in the photo, so there is none. The last digit of the
 # time is a look-alike guess. Cash paid minus change gives the total. From misread report #55.
+# The name at the top starts with a 0, as ML Kit may read an O; one digit glued to letters still counts as a name.
 today: 2026-12-10
 date: -
 time: 20:26 LOW
 total: 43.00 LOW
 currency: -
+merchant: 0XXXXX DA XX LOW
 ---
 619 671 1818 781 0.0|0XXXXX DA XX
 448 791 1702 920 0.0|XXx XXX XXXX

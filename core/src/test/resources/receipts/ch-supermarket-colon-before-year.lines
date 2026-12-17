@@ -1,10 +1,12 @@
 # Switzerland, supermarket: ML Kit read the footer date 14.11.26 as "14.11:26", a colon for the second dot, right
 # before the time. The date is read all the same. From misread report #61, with the VAT number masked.
+# The shop's logo word, in large print at the top, is the merchant.
 today: 2026-12-11
 date: 2026-11-14 HIGH
 time: 19:53 HIGH
 total: 75.15 HIGH
 currency: CHF HIGH
+merchant: xXxx MEDIUM
 ---
 177 647 859 748 1.622385|Xxx xxxx xxx xxxx.
 319 797 1077 894 0.0|Xxxxxxxxxx Xxxxxxxxx

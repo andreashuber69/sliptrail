@@ -1,10 +1,12 @@
 # Switzerland, grocery: the photo is turned by about 33°, steeper than the 30° that the row grouping
 # could handle. Below the CHF total there is a "Total ... EUR" row that is no total. From misread
 # report #16, with the phone and VAT numbers masked.
+# At this tilt no text height stands out, so the logo word at the top is a guess.
 date: 2026-11-16 HIGH
 time: 17:39 HIGH
 total: 29.50 HIGH
 currency: CHF HIGH
+merchant: XXXXXX LOW
 ---
 243 665 1181 1247 -26.072813|XXXXXX
 711 1086 1003 1274 -26.995735|M Xxxxxxxxxx
