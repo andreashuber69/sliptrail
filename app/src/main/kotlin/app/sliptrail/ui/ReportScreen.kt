@@ -235,10 +235,10 @@ private fun MarginField(label: String, paper: PaperSize, margin: Float, modifier
     DropdownField(label, margin, options, { paper.marginText(it, Locale.getDefault()) }, onSelect, modifier)
 }
 
-/** The report shows the first page of a receipt, with its merchant, category and tags. */
+/** The report shows every page of a receipt, with its merchant, category and tags. */
 private fun ExpenseDetails.toReportExpense() = with(expense) {
     ReportExpense(
-        id, date, time, amountMinor, currency, rate, rateManual, comment, photos.take(1).map { PhotoPage(it.path, it.ocrText) }, share, merchant, category?.name,
+        id, date, time, amountMinor, currency, rate, rateManual, comment, photos.map { PhotoPage(it.path, it.ocrText) }, share, merchant, category?.name,
         tags.map { it.name },
     )
 }
