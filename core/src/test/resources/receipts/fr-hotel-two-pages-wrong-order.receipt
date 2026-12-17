@@ -1,0 +1,34 @@
+# France, hotel bill on two pages, photographed in the wrong order: first the page with the total and the card
+# payment, last the page with the name, the date and the subtotal carried forward ("Total à reporter"). The total
+# comes from the last page, but the first page shows a larger amount, so it is a guess. The merchant is read on the
+# first page only, which has none.
+date: 2026-12-09 HIGH (page 2)
+time: -
+total: 304.00 LOW (page 2)
+currency: EUR HIGH (page 1)
+merchant: -
+---
+Facture n° ******          Page 2
+
+Report                      304.00
+Dîner                        58.40
+Taxe de séjour                4.60
+Total TTC EUR               367.00
+dont TVA 10%                 33.36
+Carte bancaire              367.00
+
+Merci de votre visite
+--- page 2 ---
+^AUBERGE EXEMPLE
+1 rue Exemple, 00000 Exempleville
+Tél. 01 23 ** ** **
+
+Facture n° ******
+Date : 09/12/2026
+Chambre 3
+
+Nuitée chambre double       128.00
+Petit déjeuner 2 pers.       24.00
+Nuitée chambre double       128.00
+Petit déjeuner 2 pers.       24.00
+Total à reporter            304.00

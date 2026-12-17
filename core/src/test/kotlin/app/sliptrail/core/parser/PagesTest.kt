@@ -80,6 +80,25 @@ class PagesTest {
     }
 
     @Test
+    fun aLargerAmountOnAnotherPageMakesTheTotalLow() {
+        // A card slip with a tip, then the restaurant bill it paid.
+        val tip = merge(page(total = total("46.00")), page(total = total("42.00", HIGH, "labelled “totale”")))
+        assertEquals(BigDecimal("42.00"), tip.total?.value)
+        assertEquals(LOW, tip.total?.confidence)
+        assertEquals("page 1 shows a larger amount (page 2)", tip.total?.evidence?.reason)
+
+        // A terms page whose card fee is read as a card payment; the page with the largest amount is named.
+        val fee = merge(
+            page(total = total("304.00", LOW, "no total row; largest amount")),
+            page(total = total("367.00")),
+            page(total = total("2.50", MEDIUM, "no total row; card payment")),
+        )
+        assertEquals(BigDecimal("2.50"), fee.total?.value)
+        assertEquals(LOW, fee.total?.confidence)
+        assertEquals("page 2 shows a larger amount (page 3)", fee.total?.evidence?.reason)
+    }
+
+    @Test
     fun aTotalThatTheLastPageOnlyGuessedStaysLow() {
         // The subtotal carried forward on the first page, and the last page, where OCR missed the total row but read
         // the line that brings the subtotal forward.
