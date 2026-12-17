@@ -218,7 +218,7 @@ internal fun ExpenseForm(
     val converts = currency != account.currency
     val typedRate = if (converts) parseRate(rateField) else null
     val rateInvalid = converts && rateField.isNotBlank() && typedRate == null
-    val unsaved = original != null && hasChanges(original, date, time, amount, currency, share, comment, rateField)
+    val unsaved = original != null && hasChanges(original, date, time, amount, currency, share, comment, rateField, original.merchant, original.categoryId)
     // A form for a new expense has something to lose once anything differs from the empty form; a scan always has its photo.
     val hasEntries = review != null || amount.isNotBlank() || comment.isNotBlank() || time != null || date != LocalDate.now() ||
         currency != account.currency || shareText != Share.ALL.toString() || rateField.isNotBlank()
@@ -474,14 +474,23 @@ internal fun hasChanges(
     share: Share?,
     comment: String,
     rateField: String,
+    merchant: String,
+    categoryId: Long?,
 ): Boolean {
     val typedRate = parseRate(rateField)
     val savedRate = expense.rate.takeIf { expense.rateManual }
     // Text that is no rate is a change, as it is no rate that could be saved.
     val rateChanged = if (rateField.isBlank()) savedRate != null else typedRate == null || savedRate == null || typedRate.compareTo(savedRate) != 0
     return date != expense.date || time != expense.time || currency != expense.currency ||
-        parseMinor(amount, currency) != expense.amountMinor || share != expense.share || comment.trim() != expense.comment || rateChanged
+        parseMinor(amount, currency) != expense.amountMinor || share != expense.share || comment.trim() != expense.comment || rateChanged ||
+        merchant.trim() != expense.merchant || categoryId != expense.categoryId
 }
+
+/**
+ * The category that the form shows after the default for its merchant was looked up: the user's own [current] pick
+ * stays, otherwise it is the [default], which is null when the merchant's latest expense has none or it is unknown.
+ */
+internal fun categoryAfterLookup(picked: Boolean, current: Long?, default: Long?): Long? = if (picked) current else default
 
 /** A note about a part of the form that needs the user's attention. */
 @Composable
