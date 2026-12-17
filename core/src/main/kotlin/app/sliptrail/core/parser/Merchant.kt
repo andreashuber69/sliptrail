@@ -39,7 +39,7 @@ internal fun findMerchant(rows: List<Row>, layout: Layout): Field<String>? {
 
     fun height(row: Row) = row.lines.maxOf(layout::textHeight)
     fun field(row: Row, confidence: Confidence, reason: String) =
-        Field(row.lines.joinToString(" ") { it.text.trim() }, confidence, Evidence(row.lines, reason))
+        Field(cleaned(row.lines.joinToString(" ") { it.text.trim() }), confidence, Evidence(row.lines, reason))
 
     val large = LARGE * median(rows.flatMap { it.lines }.map(layout::textHeight))
     val tallest = names.maxBy(::height)
@@ -72,6 +72,18 @@ private fun Row.largestPrint(layout: Layout): Row {
     val large = lines.filter { STANDS_OUT * layout.textHeight(it) >= tallest }
     return if (tallest <= 0 || large.size == lines.size) this else Row(index, large, colonDecimals)
 }
+
+/**
+ * The name as printed: OCR's 0 for O, which [mayBeName] lets through, is an O in the case of the letter after it, or
+ * else of the one before it.
+ */
+private fun cleaned(name: String) = zero.replace(name) { match ->
+    val beside = name.getOrNull(match.range.last + 1)?.takeIf { it.isLetter() } ?: name[match.range.first - 1]
+    if (beside.isLowerCase()) "o" else "O"
+}
+
+// A 0 beside a letter, with no digit beside it.
+private val zero = Regex("(?<=\\p{L})0(?!\\d)|(?<!\\d)0(?=\\p{L})")
 
 /**
  * Whether the row may be a name: letters, with no number, as an address, a phone, VAT or slip number, a date or a

@@ -139,8 +139,15 @@ class MerchantTest {
     }
 
     @Test
-    fun aDigitGluedToLettersMayBeAnOReadAsZero() {
-        assertEquals("0STERIA ESEMPIO", merchant("0STERIA ESEMPIO", *items)?.value)
+    fun aZeroBesideLettersIsAnO() {
+        for ((read, name) in listOf(
+            "0STERIA ESEMPIO" to "OSTERIA ESEMPIO", "Trattoria R0ma" to "Trattoria Roma", "BISTR0 BEISPIEL" to "BISTRO BEISPIEL",
+            "Bistr0 Beispiel" to "Bistro Beispiel",
+        )) {
+            val merchant = merchant(read, *items)
+            assertEquals(name, merchant?.value, read)
+            assertEquals(listOf(read), merchant?.evidence?.lines?.map { it.text }, read)
+        }
     }
 
     @Test
