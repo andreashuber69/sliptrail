@@ -93,7 +93,7 @@ class MerchantTest {
             "www.beispiel.ch", "beispiel.de", "info@beispiel.ch", "Datum 08.12.2026 14:37", "Kasse 3 Bon 1234", "EUR",
             "Rechnung", "RECEIPT", "*** KOPIE ***", "Öffnungszeiten", "Es bediente Sie: Kim", "Artikel Betrag", "Welcome",
             "Beispiel 24", "B", "Zwischenrechnung", "KASSENQUITTUNG", "Kundenkopie", "BARVERKAUF", "Bestellung", "Grüezi",
-            "Hallo", "Bonjour", "Hello", "di vendita o prestazione",
+            "Hallo", "Bonjour", "Hello", "di vendita o prestazione", "1x Currywurst Pommes",
         )) {
             assertNull(merchant(row, *items), row)
         }

@@ -60,12 +60,16 @@ private fun Row.mayBeName(): Boolean {
     val letters = text.count { it.isLetter() }
     return letters >= 2 && 2 * letters >= text.count { !it.isWhitespace() } &&
         text.count { it.isDigit() } <= 1 && !number.containsMatchIn(text) && ',' !in text &&
-        !web.containsMatchIn(normalized) && !receiptWord.containsMatchIn(normalized) && !hasCurrencySign() &&
+        !quantity.containsMatchIn(normalized) && !web.containsMatchIn(normalized) &&
+        !receiptWord.containsMatchIn(normalized) && !hasCurrencySign() &&
         listOf(strongTotal, total, subtotal, tax, card, openingHours, notName).none { normalized in it }
 }
 
 // A digit masked as a star or hash, or one with letters on neither side.
 private val number = Regex("[*#]|(?<!\\p{L})\\d(?!\\p{L})")
+
+// An item's quantity, as in "1x Currywurst", whose price may stand on the next row.
+private val quantity = Regex("^\\s*\\d+ ?[x×](?!\\p{L})")
 
 // "www.beispiel.ch", "beispiel.de", "info@beispiel.ch".
 private val web = Regex("www|https?:|@|\\p{L}\\.(?:com|net|org|[a-z]{2})(?!\\p{L})")
