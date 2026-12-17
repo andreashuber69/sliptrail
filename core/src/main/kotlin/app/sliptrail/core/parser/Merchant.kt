@@ -9,8 +9,8 @@ private const val HEAD_ROWS = 8
 
 /**
  * Print at least this many times as tall as the receipt's usual text is large. Solved text heights are rough: in the
- * photos of the OCR fixtures, rows at the top other than logos reach up to 1.85 times the median, the logos 3.2 to
- * 4.4; drawn double-size print is 1.8 to 2.
+ * photos of the OCR fixtures, rows at the top other than logos mostly stay below 1.85 times the median, though one
+ * reaches 2.25, the logos 3.2 to 4.4; drawn double-size print is 1.8 to 2.
  */
 private const val LARGE = 1.7
 
@@ -25,10 +25,11 @@ private const val STEEP = 30.0
 
 /**
  * Finds the shop's name in the first rows of the receipt, above the first price. The first row that may be a name
- * (see [mayBeName]) is MEDIUM if it is in large print that stands out from every other row there, on a photo tilted
- * by at most [STEEP] degrees; otherwise the first row that may be a name in large print, or else the first one at
- * all, is a guess. None is HIGH, as nothing else on a receipt confirms a name. A logo or slogan printed larger than
- * the name, a name over two rows, and one with a number in it or on its row are read wrong or not at all.
+ * (see [mayBeName]) is MEDIUM if it is in large print that stands out from every other row there, with no number in
+ * a row above it, on a photo tilted by at most [STEEP] degrees; otherwise the first row that may be a name in large
+ * print, or else the first one at all, is a guess. None is HIGH, as nothing else on a receipt confirms a name. A logo
+ * or slogan printed larger than the name, a name over two rows, and one with a number in it or on its row are read
+ * wrong or not at all.
  */
 internal fun findMerchant(rows: List<Row>, layout: Layout): Field<String>? {
     val head = rows.take(HEAD_ROWS).takeWhile { row -> row.tokens.amounts.none { it.hasCents } }
