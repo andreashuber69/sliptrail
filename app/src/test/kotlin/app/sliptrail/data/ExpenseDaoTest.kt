@@ -484,31 +484,61 @@ class ExpenseDaoTest {
     }
 
     @Test
-    fun aFailedTagLeavesTheTagsAsTheyWere() = runTest {
+    fun aTagDeletedWhileAFormWasOpenIsLeftOut() = runTest {
+        val account = db.newAccount()
+        val saved = save(expense(account))
+        val (a, b, gone) = listOf("a", "b", "gone").map { db.tags().insert(Tag(name = it)) }
+        db.tags().delete(gone)
+
+        dao.setTags(saved.id, listOf(a, gone))
+        assertEquals(listOf(a), dao.tagIds(saved.id))
+        val added = dao.insertWithPhotos(expense(account), pages("photos/a.jpg"), listOf(b, gone, b))
+        assertEquals(listOf(b), dao.tagIds(added))
+        assertEquals(listOf("photos/a.jpg"), dao.photoPaths())
+        dao.updateWithRate(saved.edit().copy(comment = "edited"), null, listOf(gone, b))
+        assertEquals(listOf(b), dao.tagIds(saved.id))
+        assertEquals("edited", dao.get(saved.id)!!.comment)
+    }
+
+    @Test
+    fun anEditAndItsTagsLandTogether() = runTest {
+        val account = db.newAccount()
+        val saved = save(expense(account))
+        val (a, b) = listOf("a", "b").map { db.tags().insert(Tag(name = it)) }
+        dao.setTags(saved.id, listOf(a))
+
+        dao.updateWithRate(saved.edit().copy(comment = "edited"), rate, listOf(b))
+
+        assertEquals(listOf(b), dao.tagIds(saved.id))
+        assertEquals(saved.copy(comment = "edited", rate = rate, rateManual = true), dao.get(saved.id))
+    }
+
+    @Test
+    fun aFailedEditLeavesTheTagsAsTheyWere() = runTest {
         val saved = save(expense(db.newAccount()))
         val (a, b) = listOf("a", "b").map { db.tags().insert(Tag(name = it)) }
         dao.setTags(saved.id, listOf(a))
 
-        assertFailsWith<Exception> { dao.setTags(saved.id, listOf(b, b + 100)) }
+        // The account does not exist, so that the edit fails after the tags were set.
+        assertFailsWith<Exception> { dao.updateWithRate(saved.edit().copy(accountId = 999, comment = "edited"), null, listOf(b)) }
 
         assertEquals(listOf(a), dao.tagIds(saved.id))
-        // Positive control: the same without the unknown tag works.
-        dao.setTags(saved.id, listOf(b))
+        assertEquals(saved, dao.get(saved.id))
+        // Positive control: the same edit in a real account works.
+        dao.updateWithRate(saved.edit().copy(comment = "edited"), null, listOf(b))
         assertEquals(listOf(b), dao.tagIds(saved.id))
     }
 
     @Test
-    fun aFailedTagAddsNoExpenseAndNoPages() = runTest {
-        val account = db.newAccount()
-        val tag = db.tags().insert(Tag(name = "t"))
+    fun editingAMissingExpenseSetsNoTags() = runTest {
+        val saved = save(expense(db.newAccount()))
+        val tag = db.tags().insert(Tag(name = "a"))
+        dao.delete(saved.id)
 
-        assertFailsWith<Exception> { dao.insertWithPhotos(expense(account), pages("photos/a.jpg"), listOf(tag, tag + 100)) }
+        dao.updateWithRate(saved.edit(), null, listOf(tag))
 
-        assertEquals(emptyList<Expense>(), dao.expensesOf(account.id))
-        assertEquals(emptyList<String>(), dao.photoPaths())
-        // Positive control.
-        dao.insertWithPhotos(expense(account), pages("photos/a.jpg"), listOf(tag))
-        assertEquals(listOf("photos/a.jpg"), dao.photoPaths())
+        assertEquals(emptyList<Long>(), dao.tagIds(saved.id))
+        assertEquals(0, dao.count())
     }
 
     @Test
@@ -596,6 +626,19 @@ class ExpenseDaoTest {
     }
 
     @Test
+    fun moveKeepsTheTags() = runTest {
+        val first = db.newAccount("First", "EUR")
+        val second = db.newAccount("Second", "CHF")
+        val full = fullExpense(first)
+        val before = dao.tagIds(full.id).toSet()
+
+        dao.move(full.id, second.id)
+
+        assertEquals(before, dao.tagIds(full.id).toSet())
+        assertEquals(listOf("A", "b"), dao.observeByAccount(second.id).first().single().tags.map { it.name })
+    }
+
+    @Test
     fun deletingATagTakesItFromEveryExpense() = runTest {
         val account = db.newAccount()
         val full = fullExpense(account)
@@ -616,7 +659,6 @@ class ExpenseDaoTest {
         dao.insertWithPhotos(expense(db.newAccount("Other")), pages("photos/x.jpg"), listOf(tag))
 
         assertFailsWith<Exception> { save(expense(db.newAccount("Third")).copy(categoryId = 999)) }
-        assertFailsWith<Exception> { dao.setTags(saved.id, listOf(tag + 1)) }
         assertFailsWith<Exception> { dao.setTags(saved.id + 100, listOf(tag)) }
         assertEquals(1, dao.photoPaths().size)
     }

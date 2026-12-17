@@ -32,7 +32,7 @@ import app.sliptrail.scan.MultiShot
 
 /** Everything that is set or run once rather than per receipt, and what the app is made of. */
 @Composable
-fun SettingsScreen(multiShot: MultiShot, onCategories: () -> Unit, onBackup: () -> Unit, onSelfTest: () -> Unit, onBack: () -> Unit) {
+fun SettingsScreen(multiShot: MultiShot, onCategories: () -> Unit, onTags: () -> Unit, onBackup: () -> Unit, onSelfTest: () -> Unit, onBack: () -> Unit) {
     val context = LocalContext.current
     val helperVersion = rememberHelperVersion()
     var count by rememberSaveable { mutableStateOf(multiShot.count) }
@@ -49,6 +49,9 @@ fun SettingsScreen(multiShot: MultiShot, onCategories: () -> Unit, onBackup: () 
             }
             ListItem(onClick = onCategories, supportingContent = { Text("Add, rename or delete the categories of your expenses") }) {
                 Text("Categories")
+            }
+            ListItem(onClick = onTags, supportingContent = { Text("Add, rename or delete the tags of your expenses") }) {
+                Text("Tags")
             }
             ListItem(onClick = onBackup, supportingContent = { Text("Save everything to a file, or bring it back from one") }) {
                 Text("Backup and restore")

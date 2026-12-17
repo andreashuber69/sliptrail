@@ -50,12 +50,12 @@ fun CategoryField(categories: List<Category>, selected: Long?, onSelect: (Long?)
 }
 
 /**
- * Asks for the name of [category], or of a new category when it is null. [save] returns false when another category
- * has the name, which the dialog then says.
+ * Asks for the name of a [kind] (category or tag): the current [name], or a new one when it is null. [save] returns
+ * false when another one has the name, which the dialog then says.
  */
 @Composable
-fun CategoryDialog(title: String, category: Category?, onDismiss: () -> Unit, save: suspend (String) -> Boolean) {
-    var name by rememberSaveable { mutableStateOf(category?.name.orEmpty()) }
+fun LabelDialog(title: String, kind: String, name: String?, onDismiss: () -> Unit, save: suspend (String) -> Boolean) {
+    var text by rememberSaveable { mutableStateOf(name.orEmpty()) }
     var taken by rememberSaveable { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
     AlertDialog(
@@ -63,16 +63,16 @@ fun CategoryDialog(title: String, category: Category?, onDismiss: () -> Unit, sa
         title = { Text(title) },
         text = {
             OutlinedTextField(
-                value = name,
-                onValueChange = { name = it; taken = false },
+                value = text,
+                onValueChange = { text = it; taken = false },
                 label = { Text("Name") },
                 singleLine = true,
                 isError = taken,
-                supportingText = { if (taken) Text("Another category has this name") },
+                supportingText = { if (taken) Text("Another $kind has this name") },
             )
         },
         confirmButton = {
-            TextButton(enabled = name.isNotBlank(), onClick = { scope.launch { if (save(name)) onDismiss() else taken = true } }) { Text("Save") }
+            TextButton(enabled = text.isNotBlank(), onClick = { scope.launch { if (save(text)) onDismiss() else taken = true } }) { Text("Save") }
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
     )

@@ -50,6 +50,14 @@ class LabelRepositoriesTest {
     }
 
     @Test
+    fun aTypedTagNameFindsTheTagAlsoWhenOnlyANonAsciiLetterDiffersInCase() = runTest {
+        val bar = tags.idOf("Bäckerei")
+
+        assertEquals(bar, tags.idOf("BÄCKEREI"))
+        assertEquals(1, tags.tags.first().size)
+    }
+
+    @Test
     fun countsTheExpensesOfACategoryAndATag() = runTest {
         val account = db.newAccount()
         val gifts = categories.create("Gifts")!!
