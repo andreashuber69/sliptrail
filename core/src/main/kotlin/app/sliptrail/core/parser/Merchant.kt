@@ -49,12 +49,15 @@ internal fun findMerchant(rows: List<Row>, layout: Layout): Field<String>? {
     // A row above with a number in it may be the name, as in "Beispiel 24", and the large print below a heading; so
     // may small print that [largestPrint] left out, which can be such a row joined to the large print's own.
     val numberAbove = top.take(head.indexOf(tallest) + 1).any { number.containsMatchIn(it.text) }
+    // A row that [largestPrint] kept whole, as its large print alone is no name, such as a logo of one letter.
+    val smallBeside = tallest.lines.any { STANDS_OUT * layout.textHeight(it) < height(tallest) }
     return when {
         large <= 0 || height(tallest) < large ->
             field(first, LOW, "the first line at the top that looks like a name; none is printed larger")
         standsOut && abs(layout.tilt) > STEEP ->
             field(tallest, LOW, "the largest print at the top, but the photo is too tilted to compare print sizes")
         standsOut && numberAbove -> field(tallest, LOW, "a line in large print, but a line above it may be the name")
+        standsOut && smallBeside -> field(tallest, LOW, "large print at the top, but with smaller print beside it")
         standsOut -> field(tallest, MEDIUM, "the largest print at the top")
         else -> {
             val pick = names.first { height(it) >= large }

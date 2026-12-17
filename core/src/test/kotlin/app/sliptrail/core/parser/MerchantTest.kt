@@ -144,6 +144,19 @@ class MerchantTest {
     }
 
     @Test
+    fun aRowKeptWholeBesideLargePrintIsAGuess() {
+        // A logo of one letter, whose box reaches down into the slogan's line, and the name in plain print below.
+        val lines = listOf(
+            OcrLine("B", Box(300, 0, 500, 200)),
+            OcrLine("frisch jeden Tag", Box(0, 140, 400, 200)),
+            OcrLine("Bäckerei Beispiel", Box(0, 230, 400, 290)),
+        ) + items.mapIndexed { i, item -> OcrLine(item, Box(0, 320 + 90 * i, 600, 380 + 90 * i)) }
+        val merchant = parseReceipt(lines, testToday).merchant
+        assertEquals(Confidence.LOW, merchant?.confidence, merchant?.value)
+        assertEquals("large print at the top, but with smaller print beside it", merchant?.evidence?.reason)
+    }
+
+    @Test
     fun smallPrintBesidePlainPrintStays() {
         // Words of one size can differ by more than STANDS_OUT where only some have descenders.
         val lines = listOf(
