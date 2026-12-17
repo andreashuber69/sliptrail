@@ -144,6 +144,7 @@ Schema 4 (package 6.1) adds `Expense.merchant` (text, empty by default) and `Exp
 | 6.9 | PDF with several photos: every page of an expense is printed in order and captioned with its number and page ("No. 7, page 2 of 3"), each judged by its own OCR lines for a page of its own, the comment under the first page, the pages of one expense kept together where the layout allows | Sonnet, Extra | The three-page sample bill prints its pages in order and as large as their small print needs; a report of single photos is unchanged; sample PDFs are attached to the PR |
 | 6.10 | README and NOTES.md: the README's feature list and a note that updating from 1.0.x empties the app's data and that v1.0 backups no longer restore (it can go once nobody is expected to be on 1.0.x), NOTES.md for schema 4 and its exception, backup format 3, the merchant heuristic and its limits, pages and categories, and the status list of this plan | Sonnet, Extra | The README names every new feature; NOTES.md states nothing that schema 4 made false, such as "Schema version 3", and says that the next schema change, to version 5, needs a `Migration(4, 5)` again |
 | 6.11 | G6 fix (owner, 2026-12-17): the pages of a receipt with several are captioned "#7, page 2 of 3", as a single photo is "#7", instead of "No. 7, page 2 of 3" | Sonnet, Extra | The three-page sample bill reads "#3, page 1 of 3" to "#3, page 3 of 3"; single photos are captioned as before |
+| 6.12 | G6 fix (owner, 2026-12-17): every scan said "A photo was no longer there and was left out." and lost its photo, because the callers of `gonePages` passed "is missing" where it expected "exists"; `gonePages` now takes the file of a page and checks it itself | Opus (escalation) | A scan from the in-app camera or the camera app keeps its photo and reads it; the test checks real files |
 
 Order: 6.1 goes first and alone, because every other package builds on its tables and the schema files would conflict. Then 6.2, 6.3 and 6.4: 6.2 touches only the backup code and may run beside 6.3, but 6.3 and 6.4 both change `ParsedReceipt`, so 6.4 follows 6.3. The screens 6.5, 6.6 and 6.7 share the review and expense screens and run one after another (6.5 after 6.3, 6.7 after 6.4). 6.8 touches the report instead and may run beside them; 6.9 follows 6.7 and 6.8, because both change the layout; 6.10 comes last, so that the README and NOTES.md describe the final app. Every package opens its PR into `phase-6`.
 
@@ -317,6 +318,7 @@ Not in 1.0: the receipt currency picker for receipts in several currencies (defe
 - [x] 6.9 PDF with several photos
 - [x] 6.10 README and NOTES.md
 - [x] 6.11 Pages of a receipt are captioned "#7, page 2 of 3", as single photos are (G6)
+- [x] 6.12 Scans keep their photos: the check for photos the cache lost dropped every one (G6)
 - [ ] G6 passed
 
 ### Phase 7: the other must-haves (planned 2026-12-16)

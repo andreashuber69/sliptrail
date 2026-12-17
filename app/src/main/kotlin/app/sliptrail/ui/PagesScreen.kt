@@ -86,7 +86,7 @@ fun PagesScreen(scanner: ReceiptScanner, first: List<String>, source: PageSource
     // As the screen opens: the pages whose files the cache lost meanwhile (process death, the sweep) leave, and the images
     // that could not be imported are not on it.
     LaunchedEffect(Unit) {
-        val gone = gonePages(pages.ids) { !scanner.file(it).exists() }
+        val gone = gonePages(pages.ids, scanner::file)
         if (gone.isNotEmpty()) {
             pages = pages.removeAll(gone)
             gone.forEach(scanner::discard)
