@@ -5,6 +5,7 @@ import java.io.File
 import java.io.IOException
 import java.math.BigDecimal
 import java.nio.file.Files
+import java.time.LocalDate
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
@@ -12,6 +13,7 @@ import kotlinx.coroutines.test.runTest
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -243,6 +245,40 @@ class ExpenseRepositoryTest {
             assertEquals(File(filesDir, theirs.path).readText(), File(filesDir, mine.path).readText())
         }
         assertEquals(original, repository.observeByAccount(first.id).first().single())
+    }
+
+    @Test
+    fun aSecondReceiptOfTheSameMerchantGetsTheEarlierCategory() = runTest {
+        val account = db.newAccount()
+        val categories = CategoryRepository(db.categories())
+        val travel = categories.create("Travel")!!
+        repository.add(expense(account, LocalDate.of(2026, 12, 1)).copy(merchant = "Bahnhof Kiosk", categoryId = categories.create("Snacks")))
+        assertNull(repository.latestCategoryOf("Other kiosk"))
+
+        repository.add(expense(account, LocalDate.of(2026, 12, 2)).copy(merchant = "BAHNHOF KIOSK ", categoryId = travel))
+
+        assertEquals(travel, repository.latestCategoryOf("bahnhof kiosk"))
+        // Renaming the category changes nothing about which one it is; deleting it leaves the merchant without a default.
+        categories.rename(travel, "Trains")
+        assertEquals(travel, repository.latestCategoryOf("Bahnhof Kiosk"))
+        categories.delete(travel)
+        assertNull(repository.latestCategoryOf("Bahnhof Kiosk"))
+    }
+
+    @Test
+    fun savingWithADeletedCategorySavesWithoutOne() = runTest {
+        val account = db.newAccount()
+        val categories = CategoryRepository(db.categories())
+        val gone = categories.create("Gone")!!
+        val id = repository.add(expense(account))
+        categories.delete(gone)
+
+        val added = repository.add(expense(account).copy(categoryId = gone))
+        repository.update(repository.get(id)!!.let { ExpenseEdit(id, it.accountId, it.date, null, 500, "EUR", Share.ALL, "", "Shop", gone) })
+
+        assertNull(repository.get(added)!!.categoryId)
+        assertEquals("Shop", repository.get(id)!!.merchant)
+        assertNull(repository.get(id)!!.categoryId)
     }
 
     @Test
