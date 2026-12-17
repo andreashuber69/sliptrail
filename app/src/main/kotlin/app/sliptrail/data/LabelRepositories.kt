@@ -5,10 +5,10 @@ class CategoryRepository(private val dao: CategoryDao) {
     val categories = dao.observeAll()
 
     /** Returns the new category's id, or null when another category already has the name. */
-    suspend fun create(name: String): Long? = dao.insert(Category(name = requireName(name))).takeIf { it > 0 }
+    suspend fun create(name: String): Long? = dao.createUnique(requireName(name))
 
     /** Returns false, and renames nothing, when another category already has the name. */
-    suspend fun rename(id: Long, name: String): Boolean = dao.rename(id, requireName(name)) > 0
+    suspend fun rename(id: Long, name: String): Boolean = dao.renameUnique(id, requireName(name))
 
     suspend fun expenseCount(id: Long) = dao.expenseCount(id)
 
@@ -21,18 +21,17 @@ class TagRepository(private val dao: TagDao) {
     val tags = dao.observeAll()
 
     /** Returns the new tag's id, or null when another tag already has the name. */
-    suspend fun create(name: String): Long? = dao.insert(Tag(name = requireName(name))).takeIf { it > 0 }
+    suspend fun create(name: String): Long? = dao.createUnique(requireName(name))
 
     /**
-     * The id of the tag named [name], which is created when there is none. Case is ignored here, not by the database,
-     * whose NOCASE folds only the letters A to Z.
+     * The id of the tag named [name], which is created when there is none. Case is ignored for every letter.
      */
     suspend fun idOf(name: String): Long = requireName(name).let { n ->
         dao.all().firstOrNull { it.name.equals(n, ignoreCase = true) }?.id ?: create(n) ?: checkNotNull(dao.idOf(n))
     }
 
     /** Returns false, and renames nothing, when another tag already has the name. */
-    suspend fun rename(id: Long, name: String): Boolean = dao.rename(id, requireName(name)) > 0
+    suspend fun rename(id: Long, name: String): Boolean = dao.renameUnique(id, requireName(name))
 
     suspend fun expenseCount(id: Long) = dao.expenseCount(id)
 

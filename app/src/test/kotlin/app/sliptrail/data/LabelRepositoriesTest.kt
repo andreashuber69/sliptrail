@@ -40,6 +40,30 @@ class LabelRepositoriesTest {
     }
 
     @Test
+    fun categoryNamesDifferingOnlyInCaseOfANonAsciiLetterAreOneName() = runTest {
+        val arzte = categories.create("Ärzte")!!
+        val gifts = categories.create("Gifts")!!
+
+        assertNull(categories.create("ärzte"))
+        assertNull(categories.create(" ÄRZTE "))
+        assertFalse(categories.rename(gifts, "ärzte"))
+        assertTrue(categories.rename(arzte, "ärzte"))
+        assertEquals(listOf("Gifts", "Lodging", "Meals", "Other", "Transport", "ärzte"), categories.categories.first().map { it.name })
+    }
+
+    @Test
+    fun tagNamesDifferingOnlyInCaseOfANonAsciiLetterAreOneName() = runTest {
+        val arzte = tags.create("Ärzte")!!
+        val trip = tags.create("Trip")!!
+
+        assertNull(tags.create("ärzte"))
+        assertNull(tags.create(" ÄRZTE "))
+        assertFalse(tags.rename(trip, "ärzte"))
+        assertTrue(tags.rename(arzte, "ärzte"))
+        assertEquals(listOf("Trip", "ärzte"), tags.tags.first().map { it.name })
+    }
+
+    @Test
     fun aTagIsFoundByNameAndCreatedOnlyOnce() = runTest {
         val trip = tags.create("Trip")!!
 
