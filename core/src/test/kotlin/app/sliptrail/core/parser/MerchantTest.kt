@@ -151,6 +151,16 @@ class MerchantTest {
     }
 
     @Test
+    fun noSpaceBeforeTheApostropheOfAPossessive() {
+        for ((read, name) in listOf(
+            "Mario 's Pizza" to "Mario's Pizza", "Mario ’s Pizza" to "Mario’s Pizza", "MARIO 'S PIZZA" to "MARIO'S PIZZA",
+            "Fish 'n' Chips Beispiel" to "Fish 'n' Chips Beispiel", "Mario 'sche Pizza" to "Mario 'sche Pizza",
+        )) {
+            assertEquals(name, merchant(read, *items)?.value, read)
+        }
+    }
+
+    @Test
     fun onlyTheRowsAboveTheFirstPriceCount() {
         assertNull(merchant("Brot 3,20", "Beispiel Markt", "Summe 3,20"))
     }

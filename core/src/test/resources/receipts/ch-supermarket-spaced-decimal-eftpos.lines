@@ -2,12 +2,13 @@
 # space after the decimal point, on the subtotal row and on the card row. No row is labelled as the total,
 # so the card payment (labelled "EFT-POS", restored here, the report masked it) gives the total. The
 # currency is guessed from VAT numbers and tax words. From misread report #52.
+# The space that ML Kit read before the apostrophe of the name at the top is dropped.
 today: 2026-12-10
 date: 2026-11-01 HIGH
 time: 10:50 HIGH
 total: 8.40 MEDIUM
 currency: CHF LOW
-merchant: Xxxxxx 's Xxxxxxxxx LOW
+merchant: Xxxxxx's Xxxxxxxxx LOW
 ---
 713 404 1777 509 -0.66841614|Xxxxxx 's Xxxxxxxxx
 766 522 1719 635 -0.5710029|Xxxxxxx Xxxxxxxx

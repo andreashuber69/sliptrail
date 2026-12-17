@@ -75,15 +75,18 @@ private fun Row.largestPrint(layout: Layout): Row {
 
 /**
  * The name as printed: OCR's 0 for O, which [mayBeName] lets through, is an O in the case of the letter after it, or
- * else of the one before it.
+ * else of the one before it, and the space that OCR puts before the apostrophe of "Beispiel's" is gone.
  */
 private fun cleaned(name: String) = zero.replace(name) { match ->
     val beside = name.getOrNull(match.range.last + 1)?.takeIf { it.isLetter() } ?: name[match.range.first - 1]
     if (beside.isLowerCase()) "o" else "O"
-}
+}.replace(spacedApostrophe, "$1")
 
 // A 0 beside a letter, with no digit beside it.
 private val zero = Regex("(?<=\\p{L})0(?!\\d)|(?<!\\d)0(?=\\p{L})")
+
+// "Beispiel 's", but not "Fish 'n' Chips".
+private val spacedApostrophe = Regex("(?<=\\p{L})\\s+(['’][sS])(?!\\p{L})")
 
 /**
  * Whether the row may be a name: letters, with no number, as an address, a phone, VAT or slip number, a date or a
