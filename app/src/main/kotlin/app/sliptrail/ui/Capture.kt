@@ -33,10 +33,12 @@ suspend fun SnackbarHostState.showFailure(message: String, openSettings: (() -> 
 }
 
 /**
- * The system camera and the photo picker: the camera app takes the photo, once SlipTrail has the camera permission,
- * which Android requires of an app that declares it, and the picker, which needs no permission, hands over only the images that the user chooses, up to [maxImages] of them. [onFailed] gets what went wrong, and a way to open SlipTrail's page in Android's settings if allowing the permission there is the way on. Both pass what they got to
- * [onImages] as Uris, with the source they came from, the only thing that the rest of the scan flow knows about capture, so that an in-app camera
- * can also be one more caller of it. The camera app gives one image, and the picker at most [maxImages].
+ * The system camera and the photo picker. The camera app takes the photo once SlipTrail holds the camera permission,
+ * which Android requires of an app that declares it; the picker needs no permission and hands over only the images
+ * that the user chooses, up to [maxImages] of them. Both pass what they got to [onImages] as Uris, with the source they
+ * came from, the only thing that the rest of the scan flow knows about capture, so that an in-app camera can also be one
+ * more caller of it. The camera app gives one image, and the picker at most [maxImages]. [onFailed] gets what went
+ * wrong, and a way to open SlipTrail's page in Android's settings when allowing the permission there is the only way on.
  */
 @Composable
 fun rememberCapture(scanner: ReceiptScanner, maxImages: Int, onImages: (PageSource, List<Uri>) -> Unit, onFailed: (String, (() -> Unit)?) -> Unit): Capture {
