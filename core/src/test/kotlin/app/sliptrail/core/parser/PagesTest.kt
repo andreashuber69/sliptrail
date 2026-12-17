@@ -6,11 +6,13 @@ import app.sliptrail.core.parser.Confidence.MEDIUM
 import java.math.BigDecimal
 import java.time.LocalDate
 import java.time.LocalTime
+import kotlin.random.Random
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertNull
 import kotlin.test.assertSame
+import kotlin.test.assertTrue
 
 class PagesTest {
     private fun <T> field(value: T, confidence: Confidence = HIGH, reason: String = "read", alternatives: List<T> = emptyList()) =
@@ -202,6 +204,28 @@ class PagesTest {
         assertEquals("CHF", merged.currency?.value)
         assertEquals(LOW, merged.currency?.confidence)
         assertEquals("the pages show several currencies: CHF, EUR (page 2)", merged.currency?.evidence?.reason)
+    }
+
+    @Test
+    fun everyFieldIsItsPagesReadingAtMostAsSure() {
+        val random = Random(4)
+        repeat(1000) {
+            val pages = List(random.nextInt(2, 5)) {
+                fun <T> maybe(value: T) = if (random.nextBoolean()) field(value, Confidence.entries.random(random)) else null
+                page(
+                    maybe(LocalDate.of(2026, 12, random.nextInt(7, 10))), maybe(LocalTime.of(random.nextInt(9, 12), 0)),
+                    maybe(BigDecimal(random.nextInt(1, 4))), maybe(listOf("EUR", "CHF").random(random)), maybe("Beispiel"),
+                )
+            }
+            val merged = mergePages(pages, testToday)
+            val fields = listOf<(ParsedReceipt) -> Field<*>?>({ it.date }, { it.time }, { it.total }, { it.currency }, { it.merchant })
+            for (field in fields) {
+                val read = field(merged) ?: continue
+                val page = pages[Regex("\\(page (\\d+)\\)$").find(read.evidence.reason)!!.groupValues[1].toInt() - 1]
+                assertEquals(field(page)?.value, read.value, "$pages")
+                assertTrue(read.confidence <= field(page)!!.confidence, "$pages")
+            }
+        }
     }
 
     @Test
