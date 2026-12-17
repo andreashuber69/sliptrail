@@ -425,7 +425,7 @@ internal fun ExpenseForm(
     BackHandler(enabled = askBeforeLeaving) { confirmingDiscard = true }
     if (zooming && photo != null) PhotoViewer(photo, onClose = { zooming = false })
     if (addingCategory) {
-        CategoryDialog("New category", null, onDismiss = { addingCategory = false }) { name ->
+        LabelDialog("New category", "category", null, onDismiss = { addingCategory = false }) { name ->
             categories.create(name)?.also { categoryId = it; categoryPicked = true } != null
         }
     }
