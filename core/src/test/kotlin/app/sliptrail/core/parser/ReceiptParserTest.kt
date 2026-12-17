@@ -63,6 +63,15 @@ class ReceiptParserTest {
     }
 
     @Test
+    fun aPlainCopyOfTheOneDigitDayDoesNotClearTheDoubt() {
+        // As for a month of 1: the footer's reading with a 1 in front stays the default, LOW, the plain date one tap away.
+        val date = parse("Datum 04.11.26\nSumme 5,00\n4.11:26 19:53", today = LocalDate.of(2026, 12, 17)).date
+        assertEquals(LocalDate.of(2026, 11, 14), date?.value)
+        assertEquals(Confidence.LOW, date?.confidence)
+        assertEquals(listOf(LocalDate.of(2026, 11, 4)), date?.alternatives)
+    }
+
+    @Test
     fun aOneDigitDayThatCannotBeInTheTeensYetIsItself() {
         val date = parse("Summe 5,00\n4.11.26 19:53", today = LocalDate.of(2026, 11, 10)).date
         assertEquals(LocalDate.of(2026, 11, 4), date?.value)

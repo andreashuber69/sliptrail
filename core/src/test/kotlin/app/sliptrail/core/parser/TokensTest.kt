@@ -177,6 +177,9 @@ class TokensTest {
     @Test
     fun rejectsImpossibleDates() {
         assertEquals(emptyList(), dates("31.02.2026"))
+        // A day of 0 is no day that lost a 1: "0.11.26" is not the 10th.
+        assertEquals(emptyList(), dates("0.11.26 19:53"))
+        assertEquals(emptyList(), dates("O.11:26 19:53"))
         assertEquals(emptyList(), dates("08.12.1987"))
         assertEquals(emptyList(), dates("Karte gültig bis 12/28"))
     }
