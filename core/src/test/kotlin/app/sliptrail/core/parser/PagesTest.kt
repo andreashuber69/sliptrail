@@ -163,7 +163,8 @@ class PagesTest {
         assertEquals(LocalDate.of(2026, 12, 9), merged.date?.value)
         assertEquals(LOW, merged.date?.confidence)
         assertEquals("latest of 2 different dates on the pages (page 1)", merged.date?.evidence?.reason)
-        assertEquals(listOf("2026-12-07", "2026-12-08").map(LocalDate::parse), merged.date?.alternatives)
+        // Best first: the other pages' dates, then the ones that the pages read as less likely.
+        assertEquals(listOf("2026-12-08", "2026-12-07").map(LocalDate::parse), merged.date?.alternatives)
     }
 
     @Test

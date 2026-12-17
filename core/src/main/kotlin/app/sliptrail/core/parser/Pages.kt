@@ -26,18 +26,19 @@ fun mergePages(pages: List<ParsedReceipt>, today: LocalDate = LocalDate.now()): 
     val all = pages.indices.toList()
     val past = all.filter { page -> pages[page].date.let { it == null || it.value <= limit } }
     val dated = past.takeIf { kept -> kept.any { pages[it].date != null } } ?: all
-    val latest = dated.maxWith(
-        compareBy(
+    val ranked = dated.sortedWith(
+        compareBy<Int>(
             { pages[it].date?.value }, { pages[it].time?.value }, { pages[it].date?.confidence },
             { pages[it].time?.confidence }, { -it },
-        ),
+        ).reversed(),
     )
+    val latest = ranked.first()
     val date = pages[latest].date
     val dates = dated.mapNotNull { pages[it].date?.value }.distinct()
     val times = dated.filter { pages[it].date?.value == date?.value }.mapNotNull { pages[it].time?.value }.distinct()
     fun doubt(values: List<*>, what: String) = "latest of ${values.size} different $what on the pages".takeIf { values.size > 1 }
     // The other pages' dates, after the page's own others, for the user to pick instead.
-    val otherDates = dated.flatMap { listOfNotNull(pages[it].date?.value) + pages[it].date?.alternatives.orEmpty() }
+    val otherDates = ranked.mapNotNull { pages[it].date?.value } + ranked.flatMap { pages[it].date?.alternatives.orEmpty() }
     fun amount(page: Int?) = page?.let { pages[it].total?.value }
     val lastTotal = all.lastOrNull { amount(it) != null }
     val totalPage = lastTotal?.takeIf { pages[it].total?.confidence != LOW }?.let { last ->
@@ -53,7 +54,7 @@ fun mergePages(pages: List<ParsedReceipt>, today: LocalDate = LocalDate.now()): 
     fun several(code: String) = "the pages show several currencies: ${(listOf(code) + (codes - code)).joinToString(", ")}"
     return ParsedReceipt(
         date = date?.on(latest, doubt(dates, "dates"))
-            ?.let { it.copy(alternatives = (it.alternatives + otherDates).distinct() - it.value) },
+            ?.let { it.copy(alternatives = otherDates.distinct() - it.value) },
         time = pages[latest].time?.on(latest, doubt(times, "times")),
         total = totalPage?.let { pages[it].total?.on(it, totalDoubt) },
         currency = currencyPage?.let { page ->
