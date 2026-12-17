@@ -1,6 +1,6 @@
 # SlipTrail
 
-SlipTrail is an Android app for keeping receipts. Photograph a paper receipt and the app reads its date, time, total and currency on your phone, converts foreign amounts into the currency of the account, and turns a month, a year or any period into a PDF report with the receipt photos attached. Everything stays on the phone.
+SlipTrail is an Android app for keeping receipts. Photograph a paper receipt and the app reads its date, time, total, currency and merchant on your phone, converts foreign amounts into the currency of the account, and turns a month, a year or any period into a PDF report with the receipt photos attached. Everything stays on the phone.
 
 ## Privacy
 
@@ -25,14 +25,20 @@ Both APKs are signed with the same key, which is how the two apps recognise each
 
 To update, install both APKs of the newer release over the old ones. Your data stays.
 
+**Updating from 1.0.x to the first release with merchants, categories, tags and pages empties the app's data** (accounts, expenses and photos), and v1.0 backups no longer restore there. Before you update, export PDF reports of what is worth keeping and keep your v1.0 backup ZIP: only v1.0.0 can restore it. This note can go once nobody is expected to be on 1.0.x.
+
 ## What it does
 
 - **Scan.** The built-in scanner outlines the receipt as you hold the phone over it and takes two photos by default, keeping the one that reads better (Settings, Photos per scan). You can also use the camera app, pick a photo, or enter an expense by hand.
 - **Read.** The parser finds date, time, total and currency. A field it is unsure of is marked "Not sure" with the reason, and when a receipt shows several dates, the others are offered as chips. It reads Latin-script receipts in any ISO currency; the app is in English only.
 - **Accounts.** Each account has its own currency. A foreign amount is converted with the ECB reference rate for the receipt's date; you can type a rate instead, and must for a currency the ECB publishes none for. Expenses can be moved or copied between accounts, and an account can be deleted together with its expenses.
+- **Pages.** A receipt can have up to 10 photos, for a bill that runs over several slips or sheets. The camera app always ends on a Pages screen, the photo picker when you pick several images, and the built-in scanner when its Multi-page switch is on. There you add, remove and reorder the photos before the review, which reads one result from all pages. Pages are added while scanning, not to a saved expense.
+- **Merchant.** The parser reads the shop's name from the top of the receipt and marks it "Not sure" unless it is printed large and clearly stands out; you can always edit it. Many names read as a guess. A saved merchant is shown as the title of the expense in the list.
+- **Categories.** One list for the whole app (it starts with Meals, Lodging, Transport and Other) that you edit in Settings. An expense has one category or none; a new expense of a merchant you have used offers that merchant's latest category.
+- **Tags.** Any number of tags per expense, from one list that you edit in Settings; they stay with an expense when you move or copy it.
 - **Per expense.** An optional comment, and a share of the receipt (a half, a third, or your own fraction) when you pay only part of it. The report counts the share and prints the full total.
-- **PDF report.** One account for a month, a year or a custom period: a table with totals, then the receipt photos if you want them, on A4 or Letter with margins you can change. A receipt with small print gets a page of its own.
-- **Backup.** Settings has backup and restore to a ZIP with the database and the photos.
+- **PDF report.** One account for a month, a year or a custom period: a table with totals (merchant, comment and tags in the note column), a "By category" block after the total, then the receipt photos if you want them, every page of a receipt in order, on A4 or Letter with margins you can change. You can limit the report to one tag. A receipt with small print gets a page of its own.
+- **Backup.** Settings has backup and restore to a ZIP with the database and the photos of every page.
 - **Misreads.** "Report misread" on an expense copies a text-only report in which long digit runs and IBANs are masked. Paste it into a GitHub issue; each one becomes a test fixture.
 
 ## Build
