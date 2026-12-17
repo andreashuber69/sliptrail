@@ -48,7 +48,7 @@ fun drawReceipt(rows: List<String>, angle: Double, seed: Int): List<OcrLine> {
 
     return blocks.flatMap { it.third }.map { chunk ->
         val size = if (double[chunk.row]) 2 else 1
-        val left = 40 + chunk.column * CHAR_WIDTH
+        val left = 40 + chunk.column * CHAR_WIDTH * size
         val top = 40 + tops[chunk.row] * ROW_PITCH
         val right = left + chunk.text.length * CHAR_WIDTH * size
         val bottom = top + TEXT_HEIGHT * size
