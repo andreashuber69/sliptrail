@@ -17,10 +17,11 @@ import java.time.LocalDate
  *   total's, else from the first.
  *
  * The total is LOW when another page shows a larger amount, as the subtotals of a bill in order grow up to its total,
- * while a tip slip, a deposit slip or pages in the wrong order do not, or when a page after it is empty, which may
- * have held the total. The date is LOW when the pages show different dates, as it is when one page does, and the other
- * pages' dates become its alternatives, best first; the time is LOW when they show different times on that date, and
- * the currency when they show different currencies. No field is surer than its page read it.
+ * while a tip slip, a deposit slip or pages in the wrong order do not, when another page is surer of another amount,
+ * or when a page is empty, which may have held the total. The date is LOW when the pages show different dates, as it
+ * is when one page does, and the other pages' dates become its alternatives, best first; the time is LOW when they
+ * show different times on that date, and the currency when they show different currencies. No field is surer than
+ * its page read it.
  */
 fun mergePages(pages: List<ParsedReceipt>, today: LocalDate = LocalDate.now()): ParsedReceipt {
     require(pages.isNotEmpty()) { "A receipt has at least one page" }
