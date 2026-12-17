@@ -19,6 +19,6 @@ fun parseReceipt(lines: List<OcrLine>, today: LocalDate = LocalDate.now()): Pars
         time = findTime(rows, date),
         total = findTotal(rows, currency?.value),
         currency = currency,
-        merchant = findMerchant(rows, layout::textHeight),
+        merchant = findMerchant(rows, layout),
     )
 }

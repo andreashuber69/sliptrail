@@ -56,6 +56,17 @@ class MerchantTest {
     }
 
     @Test
+    fun onAPhotoTiltedOver30DegreesLargePrintIsAGuess() {
+        // The two rows in large print merge into one that seems to stand out, as text heights then come from the boxes.
+        val receipt = listOf("^      BEISPIEL", "^   FRISCH JEDEN TAG", "  Musterweg 2, 8000 Zürich", "", *items)
+        for (angle in listOf(-40.0, 40.0)) {
+            val merchant = parseReceipt(drawReceipt(receipt, angle, 1), testToday).merchant
+            assertEquals(Confidence.LOW, merchant?.confidence, "$angle°")
+            assertEquals("the largest print at the top, but the photo is too tilted to compare print sizes", merchant?.evidence?.reason)
+        }
+    }
+
+    @Test
     fun aHeadingInLargePrintIsNoName() {
         val merchant = printed("^QUITTUNG", "Gasthof Beispiel", *items)
         assertEquals("Gasthof Beispiel", merchant?.value)

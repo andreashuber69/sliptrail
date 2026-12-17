@@ -2,6 +2,7 @@ package app.sliptrail.core.parser
 
 import app.sliptrail.core.parser.Confidence.LOW
 import app.sliptrail.core.parser.Confidence.MEDIUM
+import kotlin.math.abs
 
 /** How many rows at the top of the receipt may hold the shop's name. */
 private const val HEAD_ROWS = 8
@@ -12,6 +13,9 @@ private const val LARGE = 1.5
 /** Large print stands out if it is this many times as tall as every other row at the top. */
 private const val STANDS_OUT = 1.3
 
+/** On a photo tilted more than this many degrees, text heights are too rough to tell print sizes apart. */
+private const val STEEP = 30.0
+
 /**
  * Finds the shop's name in the first rows of the receipt, above the first price. A row in large print that stands out
  * from every other row there is MEDIUM; otherwise the first row that may be a name (see [mayBeName]) in large print,
@@ -19,23 +23,25 @@ private const val STANDS_OUT = 1.3
  * slogan printed larger than the name, a name over two rows, and one with a number in it or on its row are read
  * wrong or not at all.
  */
-internal fun findMerchant(rows: List<Row>, textHeight: (OcrLine) -> Double): Field<String>? {
+internal fun findMerchant(rows: List<Row>, layout: Layout): Field<String>? {
     val head = rows.take(HEAD_ROWS).takeWhile { row -> row.tokens.amounts.none { it.hasCents } }
     val names = head.filter { it.mayBeName() }
     if (names.isEmpty()) return null
 
-    fun height(row: Row) = row.lines.maxOf(textHeight)
+    fun height(row: Row) = row.lines.maxOf(layout::textHeight)
     fun field(row: Row, confidence: Confidence, reason: String) =
         Field(row.lines.joinToString(" ") { it.text.trim() }, confidence, Evidence(row.lines, reason))
 
-    val large = LARGE * median(rows.flatMap { it.lines }.map(textHeight))
+    val large = LARGE * median(rows.flatMap { it.lines }.map(layout::textHeight))
     val tallest = names.maxBy(::height)
     val first = names.first()
+    val standsOut = tallest == first && head.all { it == tallest || height(tallest) >= STANDS_OUT * height(it) }
     return when {
         height(tallest) < large ->
             field(first, LOW, "the first line at the top that looks like a name; none is printed larger")
-        tallest == first && head.all { it == tallest || height(tallest) >= STANDS_OUT * height(it) } ->
-            field(tallest, MEDIUM, "the largest print at the top")
+        standsOut && abs(layout.tilt) > STEEP ->
+            field(tallest, LOW, "the largest print at the top, but the photo is too tilted to compare print sizes")
+        standsOut -> field(tallest, MEDIUM, "the largest print at the top")
         else -> {
             val pick = names.first { height(it) >= large }
             val doubt = if (pick == first) "others at the top are about as large" else "a line above it may be the name"
