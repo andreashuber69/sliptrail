@@ -191,7 +191,7 @@ fun layoutReport(
     for (row in report.rows) {
         val expense = row.expense
         // The table is the overview: a comment whose photo is in the report is cut to one line here and has its lines there.
-        val onPhotoPage = photoSize != null && expense.photoPath != null
+        val onPhotoPage = photoSize != null && expense.pages.isNotEmpty()
         // The merchant stands above the comment and the tags below it, each on one line; the comment keeps the lines that are left.
         val noteWidth = grid.noteRight - grid.noteX
         val merchant = expense.merchant.oneLine().takeIf { it.isNotBlank() }?.let { pager.fit(it, noteWidth, TextStyle.Bold) to TextStyle.Bold }
@@ -258,10 +258,10 @@ fun layoutReport(
     }
 
     if (photoSize != null) {
-        val photos = report.rows.filter { it.expense.photoPath != null }.map { row ->
+        val photos = report.rows.filter { it.expense.pages.isNotEmpty() }.map { row ->
             val comment = row.expense.comment.oneLine()
             fun wrapped(width: Float) = pager.wrap(comment, width, TextStyle.Small, MAX_PHOTO_COMMENT_LINES)
-            Photo(row, photoSize(row.expense.photoPath!!), wrapped(grid.cellWidth), wrapped(grid.fullWidth), grid)
+            Photo(row, photoSize(row.expense.pages.first().path), wrapped(grid.cellWidth), wrapped(grid.fullWidth), grid)
         }
         for (page in photoPages(photos)) {
             pager.newPage()
@@ -287,7 +287,7 @@ fun layoutReport(
 private class Photo(val row: ReportRow, read: PhotoSize?, halfComment: List<String>, fullComment: List<String>, grid: Grid) {
     val size = read?.takeIf { it.width > 0 && it.height > 0 }
     val fullPage = size != null && needsFullPage(
-        row.expense.ocrText,
+        row.expense.pages.first().ocrText,
         grid.pointsPerPixel(size, grid.cellWidth, grid.commentHeight(halfComment.size)),
         grid.pointsPerPixel(size, grid.fullWidth, grid.commentHeight(fullComment.size)),
     )
@@ -319,7 +319,7 @@ private fun photoCell(grid: Grid, pager: Pager, photo: Photo, left: Float, cellW
     } else {
         val width = grid.fitWidth(cellWidth, size.aspect, grid.commentHeight(photo.comment.size))
         val height = width / size.aspect
-        pager.draw(DrawPhoto(expense.photoPath!!, left, grid.photoTop, width, height, photo.fullPage))
+        pager.draw(DrawPhoto(expense.pages.first().path, left, grid.photoTop, width, height, photo.fullPage))
         bottom = grid.photoTop + height
     }
     photo.comment.forEachIndexed { i, line -> pager.text(line, left, bottom + COMMENT_GAP + 8f + i * COMMENT_LINE, TextStyle.Small) }

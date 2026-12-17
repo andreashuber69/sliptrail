@@ -24,12 +24,13 @@ internal fun expense(
     comment: String = "",
     photo: String? = null,
     ocr: String? = null,
+    pages: List<PhotoPage> = listOfNotNull(photo?.let { PhotoPage(it, ocr) }),
     share: Share = Share.ALL,
     merchant: String = "",
     category: String? = null,
     tags: List<String> = emptyList(),
 ) = ReportExpense(
-    id, LocalDate.parse(date), time?.let(LocalTime::parse), minor, currency, rate?.let(::BigDecimal), typed, comment, photo, ocr, share,
+    id, LocalDate.parse(date), time?.let(LocalTime::parse), minor, currency, rate?.let(::BigDecimal), typed, comment, pages, share,
     merchant, category, tags,
 )
 
