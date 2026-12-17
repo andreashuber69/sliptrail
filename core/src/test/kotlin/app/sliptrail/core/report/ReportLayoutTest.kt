@@ -43,8 +43,9 @@ class ReportLayoutTest {
         locale: Locale = Locale.US,
         paper: PaperSize = PaperSize.A4,
         margins: Margins = MARGINS,
+        tag: String? = null,
         photoSize: ((String) -> PhotoSize?)? = null,
-    ): List<ReportPage> = layoutReport(buildReport("Travel", "EUR", november, expenses), locale, paper, margins, created, MEASURER, photoSize)
+    ): List<ReportPage> = layoutReport(buildReport("Travel", "EUR", november, expenses, tag), locale, paper, margins, created, MEASURER, photoSize)
 
     private fun List<ReportPage>.texts() = flatMap { page -> page.draws.filterIsInstance<DrawText>() }
 
@@ -687,5 +688,79 @@ class ReportLayoutTest {
         assertEquals("25.4 mm", PaperSize.A4.marginText(72f, Locale.US))
         assertEquals("0.98 in", PaperSize.Letter.marginText(PaperSize.A4.defaultMargin, Locale.US))
         assertEquals("0,75 in", PaperSize.Letter.marginText(54f, Locale.GERMANY))
+    }
+
+    @Test
+    fun aReportWithoutMerchantCategoryOrTagHasNoneOfTheNewLines() {
+        val texts = layout(listOf(expense(1, "2026-11-02", 1250, comment = "Lunch"), expense(2, "2026-11-03", 2000))).texts()
+        assertEquals(listOf("Lunch"), texts.filter { it.x == 138f && it.text != "Note" }.map { it.text })
+        assertEquals(
+            listOf("Account: Travel (EUR)", "Period: November 2026", "Created: 2026-12-01"),
+            texts.filter { it.x == 40f && it.style == TextStyle.Body && it.text.contains(": ") }.map { it.text },
+        )
+        assertTrue(texts.none { it.text == "By category" || it.text == "No category" || it.text.startsWith("Tag") })
+    }
+
+    @Test
+    fun putsTheMerchantAboveTheCommentAndTheTagsBelowItInTheNoteColumn() {
+        val pages = layout(listOf(expense(1, "2026-11-02", 1250, comment = "Lunch", merchant = "Chez Test", tags = listOf("trip", "work"))))
+        val note = pages.texts().filter { it.x == 138f && it.text != "Note" }
+        assertEquals(listOf("Chez Test", "Lunch", "trip, work"), note.map { it.text })
+        assertEquals(listOf(TextStyle.Bold, TextStyle.Body, TextStyle.Italic), note.map { it.style })
+        assertEquals(listOf(11.5f, 11.5f), note.zipWithNext { a, b -> b.baseline - a.baseline })
+        assertEquals(note[0].baseline, pages.texts().first { it.text == "12.50 EUR" }.baseline)
+    }
+
+    @Test
+    fun theLabelsLeaveTheCommentTheLinesThatAreLeftAndCutLongOnesShort() {
+        val comment = "word ".repeat(200)
+        val all = layout(listOf(expense(1, "2026-11-02", 100, comment = comment, merchant = "m ".repeat(100), tags = listOf("t".repeat(300))))).texts()
+        assertEquals(listOf(TextStyle.Bold, TextStyle.Body, TextStyle.Body, TextStyle.Body, TextStyle.Body, TextStyle.Italic), all.filter { it.x == 138f && it.text != "Note" }.map { it.style })
+        assertTrue(all.first { it.style == TextStyle.Bold && it.text.startsWith("m ") }.text.endsWith("…"))
+        assertTrue(all.first { it.style == TextStyle.Italic }.text.endsWith("…"))
+    }
+
+    @Test
+    fun withAPhotoTheTableShowsTheMerchantOneLineOfTheCommentAndTheTags() {
+        val expenses = listOf(expense(1, "2026-11-02", 100, comment = "a\nb ".repeat(50), photo = "slip1", merchant = "Chez Test", tags = listOf("trip")))
+        val note = layout(expenses, photoSize = ::size).texts().filter { it.x == 138f && it.text != "Note" }
+        assertEquals(3, note.size)
+        assertEquals(listOf("Chez Test", "trip"), note.filter { it.style != TextStyle.Body }.map { it.text })
+    }
+
+    @Test
+    fun printsTheCategoryTotalsAfterTheTotalWhichAddUpToIt() {
+        val pages = layout(
+            listOf(
+                expense(1, "2026-11-02", 1250, "CHF", "1.0696", category = "Meals"),
+                expense(2, "2026-11-03", 2000, category = "Lodging"),
+                expense(3, "2026-11-04", 500),
+            ),
+        )
+        val texts = pages.texts()
+        val total = texts.first { it.text == "Total (3 expenses)" }
+        val block = texts.dropWhile { it.text != "By category" }.dropLast(2)
+        assertEquals(listOf("By category", "Lodging", "20.00 EUR", "Meals", "13.37 EUR", "No category", "5.00 EUR"), block.map { it.text })
+        assertTrue(block.all { it.baseline > total.baseline })
+        assertTrue(block.first { it.text == "By category" }.style == TextStyle.Bold)
+        assertEquals("38.37 EUR", texts.first { it.baseline == total.baseline && it.rightAligned }.text)
+    }
+
+    @Test
+    fun theCategoryBlockSplitsAcrossPagesWithoutLeavingThePageOrItsHeadingAlone() {
+        val categories = (1..80).map { expense(it.toLong(), "2026-11-02", 100, category = "Category %02d".format(it)) }
+        val pages = layout(categories + expense(200, "2026-11-03", 100), paper = PaperSize.Letter)
+        val names = pages.texts().filter { it.text.startsWith("Category") || it.text == "No category" }
+        assertEquals(81, names.size)
+        for (draw in pages.flatMap { it.draws }) assertTrue(draw !is DrawText || draw.baseline <= PaperSize.Letter.height - 25f)
+    }
+
+    @Test
+    fun namesTheTagInTheHeader() {
+        val expenses = listOf(expense(1, "2026-11-02", 1000, tags = listOf("trip")), expense(2, "2026-11-03", 2000))
+        val texts = layout(expenses, tag = "trip").texts().map { it.text }
+        assertTrue("Tag: trip" in texts)
+        assertTrue("Total (1 expense)" in texts && "10.00 EUR" in texts && "20.00 EUR" !in texts)
+        assertEquals(texts.indexOf("Period: November 2026") + 1, texts.indexOf("Tag: trip"))
     }
 }
