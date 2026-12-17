@@ -2,6 +2,7 @@ package app.sliptrail.core.report
 
 import app.sliptrail.core.parser.OcrLine
 import app.sliptrail.core.parser.loadFixtures
+import app.sliptrail.core.parser.mergePages
 import app.sliptrail.core.parser.parseReceipt
 import app.sliptrail.core.parser.testToday
 import kotlin.test.Test
@@ -115,15 +116,15 @@ class MaskingTest {
     @Test
     fun maskedFixturesParseAsBefore() {
         val differences = loadFixtures().mapNotNull { fixture ->
-            val before = summary(fixture.lines)
-            val after = summary(maskLines(fixture.lines))
+            val before = summary(fixture.pages)
+            val after = summary(fixture.pages.map(::maskLines))
             if (before == after) null else "${fixture.name}: $before, masked $after"
         }
         assertEquals(emptyList(), differences)
     }
 
     // The merchant is left out: masking turns a shop's name into x letters, which is also why no real name can become a fixture.
-    private fun summary(lines: List<OcrLine>) = parseReceipt(lines, testToday).let { r ->
+    private fun summary(pages: List<List<OcrLine>>) = mergePages(pages.map { parseReceipt(it, testToday) }, testToday).let { r ->
         listOf(r.date, r.time, r.total, r.currency).joinToString { "${it?.value} ${it?.confidence} ${it?.evidence?.reason}" }
     }
 }

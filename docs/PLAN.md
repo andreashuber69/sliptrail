@@ -308,7 +308,7 @@ Not in 1.0: the receipt currency picker for receipts in several currencies (defe
 - [x] 6.1 Schema 4 without a migration
 - [x] 6.2 Backup format 3
 - [x] 6.3 Merchant in the parser
-- [ ] 6.4 Pages in the parser
+- [x] 6.4 Pages in the parser
 - [x] 6.5 Merchant and category on the screens
 - [x] 6.6 Tags on the screens
 - [ ] 6.7 Several photos on the screens
