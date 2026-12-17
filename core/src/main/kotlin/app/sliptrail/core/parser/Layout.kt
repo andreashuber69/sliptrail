@@ -7,6 +7,12 @@ import kotlin.math.min
 import kotlin.math.sin
 import kotlin.math.tan
 
+/** The receipt's printed rows, top to bottom, each row's lines left to right, and how tall each line's text is. */
+internal class Layout(val rows: List<List<OcrLine>>, private val heights: Map<OcrLine, Double>) {
+    /** The height of [line]'s text in image pixels, solved from its box and the tilt of the photo. */
+    fun textHeight(line: OcrLine) = heights.getValue(line)
+}
+
 /**
  * Groups lines into the receipt's printed rows, top to bottom, each row's lines left to right.
  *
@@ -14,9 +20,9 @@ import kotlin.math.tan
  * photo is rarely straight: positions are first rotated back by the lines' median angle, so that a
  * label and its amount at the far right still share a row.
  */
-internal fun layoutRows(lines: List<OcrLine>): List<List<OcrLine>> {
+internal fun layoutRows(lines: List<OcrLine>): Layout {
     val visible = lines.filter { it.text.isNotBlank() }
-    if (visible.isEmpty()) return emptyList()
+    if (visible.isEmpty()) return Layout(emptyList(), emptyMap())
 
     val radians = Math.toRadians(median(visible.map { it.angle.toDouble() }))
     val slope = tan(radians)
@@ -52,7 +58,7 @@ internal fun layoutRows(lines: List<OcrLine>): List<List<OcrLine>> {
             rows += mutableListOf(line)
         }
     }
-    return rows.map { row -> row.sortedBy { it.x }.map { it.line } }
+    return Layout(rows.map { row -> row.sortedBy { it.x }.map { it.line } }, placed.associate { it.line to it.height })
 }
 
 /** Two vertical spans share a row if they overlap by at least half the smaller one's height. */
