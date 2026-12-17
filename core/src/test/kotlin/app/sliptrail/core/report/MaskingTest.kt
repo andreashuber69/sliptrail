@@ -122,6 +122,7 @@ class MaskingTest {
         assertEquals(emptyList(), differences)
     }
 
+    // The merchant is left out: masking turns a shop's name into x letters, which is also why no real name can become a fixture.
     private fun summary(lines: List<OcrLine>) = parseReceipt(lines, testToday).let { r ->
         listOf(r.date, r.time, r.total, r.currency).joinToString { "${it?.value} ${it?.confidence} ${it?.evidence?.reason}" }
     }
