@@ -32,8 +32,8 @@ private const val STEEP = 30.0
  * and one with a number in it or on its row are read wrong or not at all.
  */
 internal fun findMerchant(rows: List<Row>, layout: Layout): Field<String>? {
-    val head = rows.take(HEAD_ROWS).takeWhile { row -> row.tokens.amounts.none { it.hasCents } }
-        .map { it.largestPrint(layout) }
+    val top = rows.take(HEAD_ROWS).takeWhile { row -> row.tokens.amounts.none { it.hasCents } }
+    val head = top.map { it.largestPrint(layout) }
     val names = head.filter { it.mayBeName() }
     if (names.isEmpty()) return null
 
@@ -45,8 +45,9 @@ internal fun findMerchant(rows: List<Row>, layout: Layout): Field<String>? {
     val tallest = names.maxBy(::height)
     val first = names.first()
     val standsOut = tallest == first && head.all { it == tallest || height(tallest) >= STANDS_OUT * height(it) }
-    // A row above with a number in it may be the name, as in "Beispiel 24", and the large print below a heading.
-    val numberAbove = head.takeWhile { it != tallest }.any { number.containsMatchIn(it.text) }
+    // A row above with a number in it may be the name, as in "Beispiel 24", and the large print below a heading; so
+    // may small print that [largestPrint] left out, which can be such a row joined to the large print's own.
+    val numberAbove = top.take(head.indexOf(tallest) + 1).any { number.containsMatchIn(it.text) }
     return when {
         large <= 0 || height(tallest) < large ->
             field(first, LOW, "the first line at the top that looks like a name; none is printed larger")

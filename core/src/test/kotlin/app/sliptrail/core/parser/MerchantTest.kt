@@ -119,6 +119,18 @@ class MerchantTest {
     }
 
     @Test
+    fun aNumberInSmallPrintLeftOutOfALargeRowMakesItAGuess() {
+        // The box of a large slogan reaches up into the line above it, which may be the name, and joins its row.
+        val lines = listOf(
+            OcrLine("Beispiel 24", Box(0, 100, 400, 140)),
+            OcrLine("FRISCH JEDEN TAG", Box(0, 120, 900, 320)),
+            OcrLine("Filiale Musterstadt", Box(0, 350, 400, 390)),
+        ) + items.mapIndexed { i, item -> OcrLine(item, Box(0, 420 + 70 * i, 600, 460 + 70 * i)) }
+        val merchant = parseReceipt(lines, testToday).merchant
+        assertEquals(Confidence.LOW, merchant?.confidence, merchant?.value)
+    }
+
+    @Test
     fun aHeadingInLargePrintIsNoName() {
         val merchant = printed("^QUITTUNG", "Gasthof Beispiel", *items)
         assertEquals("Gasthof Beispiel", merchant?.value)
