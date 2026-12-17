@@ -306,13 +306,13 @@ Not in 1.0: the receipt currency picker for receipts in several currencies (defe
 ### Phase 6: merchant, categories, tags and several photos (planned 2026-12-16, started 2026-12-17)
 
 - [x] 6.1 Schema 4 without a migration
-- [ ] 6.2 Backup format 3
+- [x] 6.2 Backup format 3
 - [x] 6.3 Merchant in the parser
 - [ ] 6.4 Pages in the parser
 - [ ] 6.5 Merchant and category on the screens
 - [ ] 6.6 Tags on the screens
 - [ ] 6.7 Several photos on the screens
-- [ ] 6.8 PDF with merchant, categories and tags
+- [x] 6.8 PDF with merchant, categories and tags
 - [ ] 6.9 PDF with several photos
 - [ ] 6.10 README and NOTES.md
 - [ ] G6 passed

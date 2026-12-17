@@ -139,8 +139,8 @@ private class Grid(width: Float, height: Float, margins: Margins, shareColumn: B
 private val TIME = DateTimeFormatter.ofPattern("HH:mm")
 
 /**
- * Lays [report] out on pages of [paper] inside [margins]: a table with a repeated header row, the total, and, if [photoSize] is given, two
- * receipt photos to a page after it, in the report's order. A photo whose text would be too small to read at that size
+ * Lays [report] out on pages of [paper] inside [margins]: a table with a repeated header row, the total, the totals by
+ * category if there are any, and, if [photoSize] is given, two receipt photos to a page after it, in the report's order. A photo whose text would be too small to read at that size
  * gets a page of its own, if the page makes it larger. The expense's comment goes below its photo, which is scaled
  * down if there is no room left for it; the table then shows one line of it. [photoSize] returns a photo's size, or
  * null if it can't be read.
@@ -176,7 +176,8 @@ fun layoutReport(
 
     pager.text("Expense report", grid.left, pager.y + 16f, TextStyle.Title)
     pager.y += 36f
-    for (line in listOf("Account: ${report.accountName} ($currency)", "Period: ${report.period.label(locale)}", "Created: $created")) {
+    val header = listOfNotNull("Account: ${report.accountName} ($currency)", "Period: ${report.period.label(locale)}", report.tag?.let { "Tag: $it" }, "Created: $created")
+    for (line in header) {
         pager.text(pager.fit(line, grid.right - grid.left, TextStyle.Body), grid.left, pager.y + 9f, TextStyle.Body)
         pager.y += LINE + 2f
     }
@@ -191,17 +192,19 @@ fun layoutReport(
         val expense = row.expense
         // The table is the overview: a comment whose photo is in the report is cut to one line here and has its lines there.
         val onPhotoPage = photoSize != null && expense.photoPath != null
-        val note = if (onPhotoPage) {
-            pager.wrap(expense.comment.oneLine(), grid.noteRight - grid.noteX, TextStyle.Body, 1)
-        } else {
-            pager.wrap(expense.comment, grid.noteRight - grid.noteX, TextStyle.Body, MAX_NOTE_LINES)
-        }
+        // The merchant stands above the comment and the tags below it, each on one line; the comment keeps the lines that are left.
+        val noteWidth = grid.noteRight - grid.noteX
+        val merchant = expense.merchant.oneLine().takeIf { it.isNotBlank() }?.let { pager.fit(it, noteWidth, TextStyle.Bold) to TextStyle.Bold }
+        val tags = expense.tags.takeIf { it.isNotEmpty() }?.let { pager.fit(it.joinToString(", "), noteWidth, TextStyle.Italic) to TextStyle.Italic }
+        val commentLines = if (onPhotoPage) 1 else MAX_NOTE_LINES - listOfNotNull(merchant, tags).size
+        val comment = if (onPhotoPage) expense.comment.oneLine() else expense.comment
+        val note = listOfNotNull(merchant) + pager.wrap(comment, noteWidth, TextStyle.Body, commentLines).map { it to TextStyle.Body } + listOfNotNull(tags)
         val height = max(note.size, 1) * LINE + 5f
         if (pager.ensure(height)) tableHeader()
         val base = pager.y + 10f
         pager.text(row.number.toString(), grid.left, base, TextStyle.Body)
         pager.text(dateAndTime(expense), grid.dateX, base, TextStyle.Body)
-        note.forEachIndexed { i, line -> pager.text(line, grid.noteX, base + i * LINE, TextStyle.Body) }
+        note.forEachIndexed { i, (line, style) -> pager.text(line, grid.noteX, base + i * LINE, style) }
         val amount = formatMoney(expense.amountMinor, expense.currency, locale)
         pager.text(pager.fit(amount, AMOUNT_WIDTH, TextStyle.Body), grid.amountRight, base, TextStyle.Body, rightAligned = true)
         if (!expense.share.isAll) pager.text(expense.share.toString(), grid.shareRight, base, TextStyle.Body, rightAligned = true)
@@ -239,6 +242,19 @@ fun layoutReport(
     for (line in notes) {
         pager.text(line, grid.left, pager.y + 8f, TextStyle.Small)
         pager.y += LINE - 1f
+    }
+
+    if (report.byCategory.isNotEmpty()) {
+        pager.ensure(2 * LINE + 6f)
+        pager.y += 6f
+        pager.text("By category", grid.dateX, pager.y + 10f, TextStyle.Bold)
+        pager.y += LINE + 2f
+        for (total in report.byCategory) {
+            pager.ensure(LINE)
+            pager.text(pager.fit(total.category ?: "No category", grid.right - grid.dateX - 90f, TextStyle.Body), grid.dateX, pager.y + 9f, TextStyle.Body)
+            pager.text(formatMoney(total.totalMinor, currency, locale), grid.right, pager.y + 9f, TextStyle.Body, rightAligned = true)
+            pager.y += LINE
+        }
     }
 
     if (photoSize != null) {

@@ -95,6 +95,7 @@ private fun ReportForm(account: Account, repository: ExpenseRepository, onBack: 
     var from by rememberSaveable { mutableStateOf<LocalDate?>(null) }
     var to by rememberSaveable { mutableStateOf<LocalDate?>(null) }
     var picking by rememberSaveable { mutableStateOf<Edge?>(null) }
+    var tag by rememberSaveable { mutableStateOf<String?>(null) }
     val preferences = remember { context.getSharedPreferences(PREFERENCES, Context.MODE_PRIVATE) }
     var paper by rememberSaveable { mutableStateOf(preferences.paper()) }
     // Null while the paper's usual margin applies, so that it follows a change of paper; only another margin is kept.
@@ -115,13 +116,15 @@ private fun ReportForm(account: Account, repository: ExpenseRepository, onBack: 
     val end = to ?: newest
     val shownMonth = month?.takeIf { it in months } ?: months.firstOrNull()
     val shownYear = year?.takeIf { it in years } ?: years.firstOrNull()
+    val tags = remember(list) { newestFirst.flatMap { details -> details.tags.map { it.name } }.distinct().sortedWith(String.CASE_INSENSITIVE_ORDER) }
+    val shownTag = tag?.takeIf { it in tags }
     val period = when (kind) {
         PeriodKind.MONTH -> shownMonth?.let { ReportPeriod.Month(it) }
         PeriodKind.YEAR -> shownYear?.let { ReportPeriod.Year(it) }
         PeriodKind.CUSTOM -> if (end.isBefore(start)) null else ReportPeriod.Custom(start, end)
     }
-    val report = remember(account, list, period) {
-        if (list == null || period == null) null else buildReport(account.name, account.currency, period, list.map { it.toReportExpense() })
+    val report = remember(account, list, period, shownTag) {
+        if (list == null || period == null) null else buildReport(account.name, account.currency, period, list.map { it.toReportExpense() }, shownTag)
     }
 
     fun export(uri: Uri, report: ExpenseReport) {
@@ -184,6 +187,7 @@ private fun ReportForm(account: Account, repository: ExpenseRepository, onBack: 
                     if (period == null) Text("The end is before the start.", color = MaterialTheme.colorScheme.error)
                 }
             }
+            if (tags.isNotEmpty()) DropdownField("Tag", shownTag, listOf(null) + tags, { it ?: "All expenses" }, { tag = it })
             DropdownField("Paper", paper, PaperSize.entries, { it.name }, {
                 paper = it
                 preferences.edit().putString(PAPER, it.name).apply()
@@ -230,10 +234,12 @@ private fun MarginField(label: String, paper: PaperSize, margin: Float, modifier
     DropdownField(label, margin, options, { paper.marginText(it, Locale.getDefault()) }, onSelect, modifier)
 }
 
-/** The report shows the first page of a receipt. */
+/** The report shows the first page of a receipt, with its merchant, category and tags. */
 private fun ExpenseDetails.toReportExpense() = with(expense) {
     val first = photos.firstOrNull()
-    ReportExpense(id, date, time, amountMinor, currency, rate, rateManual, comment, first?.path, first?.ocrText, share)
+    ReportExpense(
+        id, date, time, amountMinor, currency, rate, rateManual, comment, first?.path, first?.ocrText, share, merchant, category?.name, tags.map { it.name },
+    )
 }
 
 private fun summary(report: ExpenseReport, withPhotos: Boolean): String {
