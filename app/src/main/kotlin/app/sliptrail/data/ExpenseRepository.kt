@@ -101,8 +101,11 @@ class ExpenseRepository(private val dao: ExpenseDao, private val filesDir: File)
         }
     }
 
-    /** Deletes the photo files once the expense is gone, so that a failed delete never leaves an expense without photos. */
-    suspend fun delete(id: Long) {
+    /**
+     * Deletes the photo files once the expense is gone, so that a failed delete never leaves an expense without photos.
+     * Not cancellable: a caller that leaves meanwhile would otherwise leave the files behind.
+     */
+    suspend fun delete(id: Long) = withContext(Dispatchers.IO + NonCancellable) {
         val photos = dao.photos(id)
         dao.delete(id)
         photos.forEach { deletePhoto(filesDir, it.path) }

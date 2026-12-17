@@ -152,6 +152,21 @@ class ExpenseRepositoryTest {
     }
 
     @Test
+    fun deletesThePhotosWhenTheCallerLeavesMidway() = runTest {
+        val account = db.newAccount()
+        val scan = File(filesDir, "scan.jpg").apply { writeText("jpeg") }
+        val id = repository.addWithPhotos(expense(account), listOf(NewPage(scan, null)))
+        val photo = File(filesDir, repository.photos(id).single().path)
+
+        val caller = launch(start = CoroutineStart.UNDISPATCHED) { repository.delete(id) }
+        caller.cancel()
+        caller.join()
+
+        assertEquals(emptyList<Expense>(), repository.expensesOf(account.id))
+        assertFalse(photo.exists())
+    }
+
+    @Test
     fun keepsTheExpenseAndItsPhotoWhenTheCallerLeavesMidway() = runTest {
         val account = db.newAccount()
         val scan = File(filesDir, "scan.jpg").apply { writeText("jpeg") }
