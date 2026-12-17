@@ -22,7 +22,7 @@ class LedgerApplication : Application() {
         Room.databaseBuilder<LedgerDatabase>(this, getDatabasePath("ledger.db").path)
             .setDriver(AndroidSQLiteDriver())
             .withStarterCategories()
-            .allowDroppingOldVersions()
+            .allowDroppingOldVersions(filesDir.resolve("photos"))
             .build()
     }
 
