@@ -52,6 +52,34 @@ class ReceiptParserTest {
     }
 
     @Test
+    fun aOneDigitDayBeforeATwoDigitMonthMayHaveLostAOne() {
+        // ML Kit read "14.11.26 19:53" as "4.11:26 19:53"; most tills pad the day, so it more likely lost a 1 than stands for the 4th.
+        for (text in listOf("4.11:26 19:53", "4.11.26 19:53", "4/11/26 19:53")) {
+            val date = parse("Summe 5,00\n$text", today = LocalDate.of(2026, 12, 17)).date
+            assertEquals(LocalDate.of(2026, 11, 14), date?.value, text)
+            assertEquals(Confidence.LOW, date?.confidence, text)
+            assertEquals(listOf(LocalDate.of(2026, 11, 4)), date?.alternatives, text)
+        }
+    }
+
+    @Test
+    fun aOneDigitDayThatCannotBeInTheTeensYetIsItself() {
+        val date = parse("Summe 5,00\n4.11.26 19:53", today = LocalDate.of(2026, 11, 10)).date
+        assertEquals(LocalDate.of(2026, 11, 4), date?.value)
+        assertEquals(emptyList(), date?.alternatives)
+        // Known limit, as for the month: the warning is not needed here, since the 14th is still to come.
+        assertEquals(Confidence.LOW, date?.confidence)
+    }
+
+    @Test
+    fun aOneDigitDayIsNotDoubtedWithAFourDigitYearOrAOneDigitMonth() {
+        for (text in listOf("4.11.2026", "8.12.2026", "4.3.26")) {
+            val date = parse("Summe 5,00\n$text 17:39", today = LocalDate.of(2026, 12, 17)).date
+            assertEquals(Confidence.HIGH, date?.confidence, text)
+        }
+    }
+
+    @Test
     fun datesWithoutLeadingZerosAreNotDoubted() {
         val date = parse("Summe 5,00\n7.1.2026 17:39").date
         assertEquals(LocalDate.of(2026, 1, 7), date?.value)

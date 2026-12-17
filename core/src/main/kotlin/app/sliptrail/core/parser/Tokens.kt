@@ -133,6 +133,7 @@ private val monthName = Regex("$NO_NUMBER_BEFORE($D{1,2})\\.? ?(\\p{L}{3,9})\\.?
 private val monthFirst = Regex("$NO_NUMBER_BEFORE(\\p{L}{3,9})\\.? ?($D{1,2})(?:st|nd|rd|th)?,? ?($D{4})(?![\\p{N}])")
 
 private const val LOST_ONE = "the month may be 11: a digit may be missing"
+private const val LOST_DAY_ONE = "the day may have lost a leading 1"
 internal const val CUT_OFF = "the year may be cut off"
 private const val LOOKALIKE_DIGIT = "the last digit of the time may be misread"
 
@@ -144,8 +145,13 @@ private fun findDates(text: String): List<Found<LocalDate>> {
         if (y.length == 3) return@flatMap listOfNotNull(cutOffYear(number(d), monthNumber, number(y), it.range))
         // "16.1.26" is probably "16.11.26", with a 1 lost: most tills pad the month, so next to a two-digit day it more likely lost a 1.
         val months = if (d.length == 2 && m.length == 1 && monthNumber == 1) listOf(1, 11) else listOf(monthNumber)
-        val dates = months.mapNotNull { month -> date(number(d), month, number(y)) }
-        dates.map { date -> Found(date, it.range, LOST_ONE.takeIf { dates.size > 1 }, pastOnly = pastOnly) }
+        // "4.11.26" is probably "14.11.26", with a 1 lost: most tills pad the day too, so before a two-digit month a one-digit
+        // day more likely lost a 1. Not with a four-digit year, since many receipts write "8.12.2026".
+        val lostDay = d.length == 1 && number(d) > 0 && m.length == 2 && y.length == 2
+        val days = if (lostDay) listOf(number(d), 10 + number(d)) else listOf(number(d))
+        val dates = months.flatMap { month -> days.mapNotNull { day -> date(day, month, number(y)) } }
+        val doubt = if (lostDay) LOST_DAY_ONE else LOST_ONE
+        dates.map { date -> Found(date, it.range, doubt.takeIf { dates.size > 1 }, pastOnly = pastOnly) }
     }
 
     return listOf(
