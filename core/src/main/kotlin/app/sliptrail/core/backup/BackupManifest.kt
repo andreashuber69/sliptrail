@@ -6,14 +6,15 @@ import java.time.Instant
 class BackupException(message: String, cause: Throwable? = null) : Exception(message, cause)
 
 /** The layout of the ZIP that [writeBackup] makes. Raise it when the layout changes in a way that older apps can't read. */
-const val BACKUP_FORMAT = 2
+const val BACKUP_FORMAT = 3
 
 /**
- * The oldest format that restores. Format 1 backups (before the receipt share) are refused because there is no migration.
- * The floor is fixed, not [BACKUP_FORMAT]: what the database holds is the schema check's business, so a bump of the
- * format must not refuse the backups that a later migration could restore.
+ * The oldest format that restores. Formats 1 and 2 are refused because there is no migration: schema 4 dropped the data
+ * of v1.0.x, and the owner chose on 2026-12-16 that its backups no longer restore.
+ * The floor is pinned at 3 for that one-time exception. It is fixed, not [BACKUP_FORMAT]: what the database holds is the
+ * schema check's business, so later bumps must not raise it unless the data cannot be migrated.
  */
-private const val OLDEST_FORMAT = 2
+private const val OLDEST_FORMAT = 3
 
 /**
  * The first entry of a backup, as `key=value` lines. [schema] is the version of the database inside, which has to match the
