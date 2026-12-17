@@ -24,15 +24,16 @@ private const val STANDS_OUT = 1.5
 private const val STEEP = 30.0
 
 /**
- * Finds the shop's name in the first rows of the receipt, above the first price. The first row that may be a name
- * (see [mayBeName]) is MEDIUM if it is in large print that stands out from every other row there, with no number in
- * a row above it, on a photo tilted by at most [STEEP] degrees; otherwise the first row that may be a name in large
- * print, or else the first one at all, is a guess. None is HIGH, as nothing else on a receipt confirms a name. A logo
- * or slogan printed larger than the name, a name over two rows, and one with a number in it or on its row are read
- * wrong or not at all.
+ * Finds the shop's name in the first rows of the receipt, above the first price, each in its largest print only (see
+ * [largestPrint]). The first row that may be a name (see [mayBeName]) is MEDIUM if it is in large print that stands
+ * out from every other row there, with no number in a row above it, on a photo tilted by at most [STEEP] degrees;
+ * otherwise the first row that may be a name in large print, or else the first one at all, is a guess. None is HIGH,
+ * as nothing else on a receipt confirms a name. A logo or slogan printed larger than the name, a name over two rows,
+ * and one with a number in it or on its row are read wrong or not at all.
  */
 internal fun findMerchant(rows: List<Row>, layout: Layout): Field<String>? {
     val head = rows.take(HEAD_ROWS).takeWhile { row -> row.tokens.amounts.none { it.hasCents } }
+        .map { it.largestPrint(layout) }
     val names = head.filter { it.mayBeName() }
     if (names.isEmpty()) return null
 
@@ -59,6 +60,17 @@ internal fun findMerchant(rows: List<Row>, layout: Layout): Field<String>? {
             field(pick, LOW, "a line in large print, but $doubt")
         }
     }
+}
+
+/**
+ * The row without its lines in smaller print, which are [STANDS_OUT] times smaller than its largest. A logo's box can
+ * reach down into the line below it, such as the first line of a slogan, which then joins the logo's row but is no
+ * part of the name.
+ */
+private fun Row.largestPrint(layout: Layout): Row {
+    val tallest = lines.maxOf(layout::textHeight)
+    val large = lines.filter { STANDS_OUT * layout.textHeight(it) >= tallest }
+    return if (tallest <= 0 || large.size == lines.size) this else Row(index, large, colonDecimals)
 }
 
 /**

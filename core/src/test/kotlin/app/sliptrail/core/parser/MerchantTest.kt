@@ -105,6 +105,20 @@ class MerchantTest {
     }
 
     @Test
+    fun smallPrintInTheRowOfALogoIsNoPartOfTheName() {
+        // The logo's box reaches down into the slogan's line, which joins its row.
+        val lines = listOf(
+            OcrLine("BEISPIEL", Box(300, 0, 900, 200)),
+            OcrLine("Frisch jeden Tag.", Box(0, 140, 400, 200)),
+            OcrLine("Filiale Musterstadt", Box(0, 230, 400, 290)),
+        ) + items.mapIndexed { i, item -> OcrLine(item, Box(0, 320 + 90 * i, 600, 380 + 90 * i)) }
+        val merchant = parseReceipt(lines, testToday).merchant
+        assertEquals("BEISPIEL", merchant?.value)
+        assertEquals(Confidence.MEDIUM, merchant?.confidence)
+        assertEquals(listOf("BEISPIEL"), merchant?.evidence?.lines?.map { it.text })
+    }
+
+    @Test
     fun aHeadingInLargePrintIsNoName() {
         val merchant = printed("^QUITTUNG", "Gasthof Beispiel", *items)
         assertEquals("Gasthof Beispiel", merchant?.value)
