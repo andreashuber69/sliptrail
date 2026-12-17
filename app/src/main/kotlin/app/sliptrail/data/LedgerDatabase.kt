@@ -27,21 +27,31 @@ private object StarterCategories : RoomDatabase.Callback() {
 }
 
 private class DroppedVersion(private val photosDir: File) : RoomDatabase.Callback() {
-    private var dropped = false
-
-    // Room calls this after dropping the old tables and before creating the new ones, so the rest waits for onOpen,
-    // which also comes after the commit: no photo is deleted while the old data could still come back.
-    override suspend fun onDestructiveMigration(connection: SQLiteConnection) {
-        dropped = true
-    }
+    // Room calls this after dropping the old tables and before creating the new ones, inside the transaction that
+    // drops them. The marker commits with the drop, and the rest waits for onOpen, which comes after the commit: no
+    // photo is deleted while the old data could still come back, and work that a crash cut short is done on the next
+    // open.
+    override suspend fun onDestructiveMigration(connection: SQLiteConnection) = connection.execSQL("CREATE TABLE $DROPPED (x)")
 
     override suspend fun onOpen(connection: SQLiteConnection) {
-        if (!dropped) return
-        dropped = false
-        connection.insertStarterCategories()
+        val marked = connection.prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = '$DROPPED'").use { it.step() }
+        if (!marked) return
+        // Deleting again after a crash does no harm.
         photosDir.listFiles()?.filter { it.isFile }?.forEach { it.delete() }
+        connection.execSQL("BEGIN IMMEDIATE TRANSACTION")
+        try {
+            connection.insertStarterCategories()
+            connection.execSQL("DROP TABLE $DROPPED")
+            connection.execSQL("END TRANSACTION")
+        } catch (e: Throwable) {
+            connection.execSQL("ROLLBACK TRANSACTION")
+            throw e
+        }
     }
 }
+
+/** A table that exists from the drop of an old version until the photos are deleted and the starter categories added. */
+private const val DROPPED = "dropped_old_version"
 
 private fun SQLiteConnection.insertStarterCategories() =
     execSQL("INSERT INTO Category (name) VALUES ${STARTER_CATEGORIES.joinToString { "('$it')" }}")

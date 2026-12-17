@@ -1,6 +1,8 @@
 package app.sliptrail.data
 
 import androidx.room3.Room
+import androidx.room3.RoomDatabase
+import androidx.sqlite.SQLiteConnection
 import androidx.sqlite.driver.bundled.BundledSQLiteDriver
 import androidx.sqlite.execSQL
 import app.sliptrail.core.Share
@@ -124,6 +126,35 @@ class OldDatabaseTest {
         val again = open(file, photos)
         assertEquals(listOf("photos/b.jpg"), again.expenses().photoPaths())
         assertEquals(listOf("b.jpg"), photos.list()!!.toList())
+        assertEquals(STARTER_CATEGORIES.size, again.categories().observeAll().first().size)
+        again.close()
+    }
+
+    @Test
+    fun aCleanupThatACrashCutShortIsDoneOnTheNextOpen() = runTest {
+        val photos = folder.root.resolve("files/photos")
+        val file = version3File(photos)
+        // The process ends after the drop is committed, before the photos are deleted and the categories added.
+        val crash = object : RoomDatabase.Callback() {
+            override suspend fun onOpen(connection: SQLiteConnection) = throw IllegalStateException("crash")
+        }
+        val crashed = Room.databaseBuilder<LedgerDatabase>(file.path).setDriver(driver).addCallback(crash).withStarterCategories()
+            .allowDroppingOldVersions(photos).build()
+        assertFailsWith<Exception> { crashed.accounts().observeAll().first() }
+        crashed.close()
+        driver.open(file.path).use { connection ->
+            assertEquals(4L, connection.prepare("PRAGMA user_version").use { it.step(); it.getLong(0) })
+            assertEquals(0L, connection.prepare("SELECT COUNT(*) FROM Category").use { it.step(); it.getLong(0) })
+        }
+        assertEquals(listOf("a.jpg"), photos.list()!!.toList())
+
+        val db = open(file, photos)
+
+        assertEquals(STARTER_CATEGORIES.sorted(), db.categories().observeAll().first().map { it.name })
+        assertEquals(emptyList<String>(), photos.list()!!.toList())
+        db.close()
+        // The marker is gone with the work, so the next open adds nothing.
+        val again = open(file, photos)
         assertEquals(STARTER_CATEGORIES.size, again.categories().observeAll().first().size)
         again.close()
     }
