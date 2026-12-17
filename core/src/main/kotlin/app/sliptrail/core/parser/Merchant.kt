@@ -90,8 +90,8 @@ private fun cleaned(name: String) = zero.replace(name) { match ->
 // A 0 beside a letter, with no digit beside it.
 private val zero = Regex("(?<=\\p{L})0(?!\\d)|(?<!\\d)0(?=\\p{L})")
 
-// "Beispiel 's", but not "Fish 'n' Chips".
-private val spacedApostrophe = Regex("(?<=\\p{L})\\s+(['’][sS])(?!\\p{L})")
+// "Beispiel 's", but not "Fish 'n' Chips" or "Hotel 's-Hertogenbosch".
+private val spacedApostrophe = Regex("(?<=\\p{L})\\s+(['’][sS])(?![\\p{L}-])")
 
 /**
  * Whether the row may be a name: letters, with no number, as an address, a phone, VAT or slip number, a date or a

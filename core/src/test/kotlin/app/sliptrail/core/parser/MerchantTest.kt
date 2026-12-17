@@ -190,6 +190,7 @@ class MerchantTest {
         for ((read, name) in listOf(
             "Mario 's Pizza" to "Mario's Pizza", "Mario ’s Pizza" to "Mario’s Pizza", "MARIO 'S PIZZA" to "MARIO'S PIZZA",
             "Fish 'n' Chips Beispiel" to "Fish 'n' Chips Beispiel", "Mario 'sche Pizza" to "Mario 'sche Pizza",
+            "Hotel 's-Hertogenbosch" to "Hotel 's-Hertogenbosch",
         )) {
             assertEquals(name, merchant(read, *items)?.value, read)
         }
