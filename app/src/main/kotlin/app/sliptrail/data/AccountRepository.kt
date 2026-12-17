@@ -31,6 +31,4 @@ class AccountRepository(private val dao: AccountDao, private val filesDir: File)
     suspend fun delete(id: Long) = withContext(Dispatchers.IO + NonCancellable) {
         dao.deleteWithExpenses(id).forEach { deletePhoto(filesDir, it) }
     }
-
-    private fun requireName(name: String) = name.trim().also { require(it.isNotEmpty()) { "Name is blank" } }
 }
