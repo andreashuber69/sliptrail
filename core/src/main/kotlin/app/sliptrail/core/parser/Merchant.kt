@@ -33,7 +33,9 @@ private const val STEEP = 30.0
  */
 internal fun findMerchant(rows: List<Row>, layout: Layout): Field<String>? {
     val top = rows.take(HEAD_ROWS).takeWhile { row -> row.tokens.amounts.none { it.hasCents } }
-    val head = top.map { it.largestPrint(layout) }
+    if (top.isEmpty()) return null
+    val large = LARGE * median(rows.flatMap { it.lines }.map(layout::textHeight))
+    val head = top.map { it.largestPrint(layout, large) }
     val names = head.filter { it.mayBeName() }
     if (names.isEmpty()) return null
 
@@ -41,7 +43,6 @@ internal fun findMerchant(rows: List<Row>, layout: Layout): Field<String>? {
     fun field(row: Row, confidence: Confidence, reason: String) =
         Field(cleaned(row.lines.joinToString(" ") { it.text.trim() }), confidence, Evidence(row.lines, reason))
 
-    val large = LARGE * median(rows.flatMap { it.lines }.map(layout::textHeight))
     val tallest = names.maxBy(::height)
     val first = names.first()
     val standsOut = tallest == first && head.all { it == tallest || height(tallest) >= STANDS_OUT * height(it) }
@@ -64,14 +65,15 @@ internal fun findMerchant(rows: List<Row>, layout: Layout): Field<String>? {
 }
 
 /**
- * The row without its lines in smaller print, which are [STANDS_OUT] times smaller than its largest. A logo's box can
- * reach down into the line below it, such as the first line of a slogan, which then joins the logo's row but is no
- * part of the name.
+ * The row without its lines that are more than [STANDS_OUT] times smaller than its tallest, if that is at least
+ * [large] and what is left may be a name; otherwise the row as it is. A logo's box can reach down into the line below
+ * it, such as the first line of a slogan, which then joins the logo's row but is no part of the name.
  */
-private fun Row.largestPrint(layout: Layout): Row {
+private fun Row.largestPrint(layout: Layout, large: Double): Row {
     val tallest = lines.maxOf(layout::textHeight)
-    val large = lines.filter { STANDS_OUT * layout.textHeight(it) >= tallest }
-    return if (tallest <= 0 || large.size == lines.size) this else Row(index, large, colonDecimals)
+    val kept = lines.filter { STANDS_OUT * layout.textHeight(it) >= tallest }
+    if (large <= 0 || tallest < large || kept.size == lines.size) return this
+    return Row(index, kept, colonDecimals).takeIf { it.mayBeName() } ?: this
 }
 
 /**

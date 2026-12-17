@@ -131,6 +131,29 @@ class MerchantTest {
     }
 
     @Test
+    fun aRowWhoseLargestPrintIsNoNameStaysWhole() {
+        // A sign taller than the name beside it, and a heading in large print below.
+        val lines = listOf(
+            OcrLine("Gasthof Beispiel", Box(0, 15, 400, 55)),
+            OcrLine("&", Box(420, 0, 460, 70)),
+            OcrLine("SPEISEN", Box(0, 90, 700, 250)),
+        ) + items.mapIndexed { i, item -> OcrLine(item, Box(0, 280 + 70 * i, 600, 320 + 70 * i)) }
+        val merchant = parseReceipt(lines, testToday).merchant
+        assertEquals("Gasthof Beispiel &", merchant?.value)
+        assertEquals(Confidence.LOW, merchant?.confidence)
+    }
+
+    @Test
+    fun smallPrintBesidePlainPrintStays() {
+        // Words of one size can differ by more than STANDS_OUT where only some have descenders.
+        val lines = listOf(
+            OcrLine("Gasthof", Box(0, 0, 300, 40)),
+            OcrLine("Beispiel", Box(320, 0, 700, 64)),
+        ) + items.mapIndexed { i, item -> OcrLine(item, Box(0, 90 + 70 * i, 600, 130 + 70 * i)) }
+        assertEquals("Gasthof Beispiel", parseReceipt(lines, testToday).merchant?.value)
+    }
+
+    @Test
     fun aHeadingInLargePrintIsNoName() {
         val merchant = printed("^QUITTUNG", "Gasthof Beispiel", *items)
         assertEquals("Gasthof Beispiel", merchant?.value)
