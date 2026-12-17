@@ -1,12 +1,9 @@
 package app.sliptrail.ui
 
-import android.Manifest
 import android.content.Context
 import android.net.Uri
 import android.util.Size
 import androidx.activity.compose.LocalActivity
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.camera.compose.CameraXViewfinder
 import androidx.camera.core.CameraSelector
 import androidx.camera.core.ImageAnalysis
@@ -27,7 +24,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.material3.CircularProgressIndicator
@@ -44,7 +40,6 @@ import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -57,8 +52,6 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.LifecycleOwner
 import app.sliptrail.core.outline.Luma
 import app.sliptrail.core.outline.OutlineTracker
@@ -82,6 +75,7 @@ private const val OUTLINE_EDGE = 160
  * back to back, and [onShots] gets them, each written to a Uri from [newCapture] with the
  * outline that was showing as it was taken (null if none), which says where the receipt is to be cropped.
  * The Multi-page switch, [multiPage] and [onMultiPage], says whether the photos are one page of several; there is none if [onMultiPage] is null.
+ * The caller opens this only with the camera permission, by way of [Capture.withCamera]; without it, this calls [onBack].
  */
 @Composable
 fun CameraScreen(
@@ -93,43 +87,11 @@ fun CameraScreen(
     onMultiPage: ((Boolean) -> Unit)? = null,
 ) {
     val context = LocalContext.current
-    val activity = LocalActivity.current
-    var granted by remember { mutableStateOf(hasCameraPermission(context)) }
-    var asked by rememberSaveable { mutableStateOf(false) }
-    // Once Android no longer asks, the permission can only be allowed in its settings.
-    var refusedForGood by rememberSaveable { mutableStateOf(false) }
-    val ask = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {
-        granted = it
-        refusedForGood = !it && cameraRefusedForGood(activity)
-    }
-    // Back from Android's settings, the permission may have been allowed.
-    val owner = activity as LifecycleOwner
-    DisposableEffect(owner) {
-        val observer = LifecycleEventObserver { _, event -> if (event == Lifecycle.Event.ON_RESUME) granted = hasCameraPermission(context) }
-        owner.lifecycle.addObserver(observer)
-        onDispose { owner.lifecycle.removeObserver(observer) }
-    }
-    LaunchedEffect(Unit) {
-        if (!granted && !asked) {
-            asked = true
-            ask.launch(Manifest.permission.CAMERA)
-        }
-    }
-    if (granted) {
+    // Restored without the permission, e.g. after it was revoked: the caller asks for it before it opens this.
+    if (hasCameraPermission(context)) {
         LiveCamera(multiShot, newCapture, onShots, onBack, multiPage, onMultiPage)
     } else {
-        Column(Modifier.fillMaxSize().safeDrawingPadding().padding(16.dp), Arrangement.Center) {
-            Text(
-                if (refusedForGood) "The camera needs the camera permission. Android no longer asks for it: allow it on SlipTrail's page in Android's settings."
-                else "The camera needs the camera permission.",
-            )
-            Row(Modifier.fillMaxWidth().padding(top = 16.dp), Arrangement.spacedBy(8.dp)) {
-                BrandButton(onClick = { if (refusedForGood) openAppSettings(context) else ask.launch(Manifest.permission.CAMERA) }) {
-                    Text(if (refusedForGood) "Open settings" else "Allow camera")
-                }
-                BackButton(onBack)
-            }
-        }
+        LaunchedEffect(Unit) { onBack() }
     }
 }
 
