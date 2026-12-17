@@ -246,7 +246,8 @@ private fun LiveCamera(
                 }
             }
         }
-        Column(Modifier.align(Alignment.TopCenter).padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        BackButton(onBack, Modifier.align(Alignment.TopStart).padding(4.dp), tint = Color.White)
+        Column(Modifier.align(Alignment.TopCenter).padding(start = 56.dp, top = 16.dp, end = 56.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             Text(
                 status ?: if (outlined) "The photo will be cropped to the outline" else "No outline: the whole photo is kept. A receipt on a darker surface works best.",
                 color = Color.White,
@@ -258,10 +259,7 @@ private fun LiveCamera(
                 }
             }
         }
-        Row(Modifier.align(Alignment.BottomCenter).padding(16.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
-            BackButton(onBack, tint = Color.White)
-            BrandButton(onClick = ::shoot, enabled = !working && request != null) { Text("Take photo") }
-        }
+        BrandButton(onClick = ::shoot, Modifier.align(Alignment.BottomCenter).padding(16.dp), enabled = !working && request != null) { Text("Take photo") }
         if (working) CircularProgressIndicator(Modifier.align(Alignment.Center))
         SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter).padding(bottom = 72.dp))
     }
