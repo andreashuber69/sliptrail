@@ -105,6 +105,68 @@ class MerchantTest {
     }
 
     @Test
+    fun smallPrintInTheRowOfALogoIsNoPartOfTheName() {
+        // The logo's box reaches down into the slogan's line, which joins its row.
+        val lines = listOf(
+            OcrLine("BEISPIEL", Box(300, 0, 900, 200)),
+            OcrLine("Frisch jeden Tag.", Box(0, 140, 400, 200)),
+            OcrLine("Filiale Musterstadt", Box(0, 230, 400, 290)),
+        ) + items.mapIndexed { i, item -> OcrLine(item, Box(0, 320 + 90 * i, 600, 380 + 90 * i)) }
+        val merchant = parseReceipt(lines, testToday).merchant
+        assertEquals("BEISPIEL", merchant?.value)
+        assertEquals(Confidence.MEDIUM, merchant?.confidence)
+        assertEquals(listOf("BEISPIEL"), merchant?.evidence?.lines?.map { it.text })
+    }
+
+    @Test
+    fun aNumberInSmallPrintLeftOutOfALargeRowMakesItAGuess() {
+        // The box of a large slogan reaches up into the line above it, which may be the name, and joins its row.
+        val lines = listOf(
+            OcrLine("Beispiel 24", Box(0, 100, 400, 140)),
+            OcrLine("FRISCH JEDEN TAG", Box(0, 120, 900, 320)),
+            OcrLine("Filiale Musterstadt", Box(0, 350, 400, 390)),
+        ) + items.mapIndexed { i, item -> OcrLine(item, Box(0, 420 + 70 * i, 600, 460 + 70 * i)) }
+        val merchant = parseReceipt(lines, testToday).merchant
+        assertEquals(Confidence.LOW, merchant?.confidence, merchant?.value)
+    }
+
+    @Test
+    fun aRowWhoseLargestPrintIsNoNameStaysWhole() {
+        // A sign taller than the name beside it, and a heading in large print below.
+        val lines = listOf(
+            OcrLine("Gasthof Beispiel", Box(0, 15, 400, 55)),
+            OcrLine("&", Box(420, 0, 460, 70)),
+            OcrLine("SPEISEN", Box(0, 90, 700, 250)),
+        ) + items.mapIndexed { i, item -> OcrLine(item, Box(0, 280 + 70 * i, 600, 320 + 70 * i)) }
+        val merchant = parseReceipt(lines, testToday).merchant
+        assertEquals("Gasthof Beispiel &", merchant?.value)
+        assertEquals(Confidence.LOW, merchant?.confidence)
+    }
+
+    @Test
+    fun aRowKeptWholeBesideLargePrintIsAGuess() {
+        // A logo of one letter, whose box reaches down into the slogan's line, and the name in plain print below.
+        val lines = listOf(
+            OcrLine("B", Box(300, 0, 500, 200)),
+            OcrLine("frisch jeden Tag", Box(0, 140, 400, 200)),
+            OcrLine("Bäckerei Beispiel", Box(0, 230, 400, 290)),
+        ) + items.mapIndexed { i, item -> OcrLine(item, Box(0, 320 + 90 * i, 600, 380 + 90 * i)) }
+        val merchant = parseReceipt(lines, testToday).merchant
+        assertEquals(Confidence.LOW, merchant?.confidence, merchant?.value)
+        assertEquals("large print at the top, but with smaller print beside it", merchant?.evidence?.reason)
+    }
+
+    @Test
+    fun smallPrintBesidePlainPrintStays() {
+        // Words of one size can differ by more than STANDS_OUT where only some have descenders.
+        val lines = listOf(
+            OcrLine("Gasthof", Box(0, 0, 300, 40)),
+            OcrLine("Beispiel", Box(320, 0, 700, 64)),
+        ) + items.mapIndexed { i, item -> OcrLine(item, Box(0, 90 + 70 * i, 600, 130 + 70 * i)) }
+        assertEquals("Gasthof Beispiel", parseReceipt(lines, testToday).merchant?.value)
+    }
+
+    @Test
     fun aHeadingInLargePrintIsNoName() {
         val merchant = printed("^QUITTUNG", "Gasthof Beispiel", *items)
         assertEquals("Gasthof Beispiel", merchant?.value)
@@ -125,8 +187,26 @@ class MerchantTest {
     }
 
     @Test
-    fun aDigitGluedToLettersMayBeAnOReadAsZero() {
-        assertEquals("0STERIA ESEMPIO", merchant("0STERIA ESEMPIO", *items)?.value)
+    fun aZeroBesideLettersIsAnO() {
+        for ((read, name) in listOf(
+            "0STERIA ESEMPIO" to "OSTERIA ESEMPIO", "Trattoria R0ma" to "Trattoria Roma", "BISTR0 BEISPIEL" to "BISTRO BEISPIEL",
+            "Bistr0 Beispiel" to "Bistro Beispiel", "Pizzeria 0lympia" to "Pizzeria Olympia",
+        )) {
+            val merchant = merchant(read, *items)
+            assertEquals(name, merchant?.value, read)
+            assertEquals(listOf(read), merchant?.evidence?.lines?.map { it.text }, read)
+        }
+    }
+
+    @Test
+    fun noSpaceBeforeTheApostropheOfAPossessive() {
+        for ((read, name) in listOf(
+            "Mario 's Pizza" to "Mario's Pizza", "Mario ’s Pizza" to "Mario’s Pizza", "MARIO 'S PIZZA" to "MARIO'S PIZZA",
+            "Fish 'n' Chips Beispiel" to "Fish 'n' Chips Beispiel", "Mario 'sche Pizza" to "Mario 'sche Pizza",
+            "Hotel 's-Hertogenbosch" to "Hotel 's-Hertogenbosch",
+        )) {
+            assertEquals(name, merchant(read, *items)?.value, read)
+        }
     }
 
     @Test
