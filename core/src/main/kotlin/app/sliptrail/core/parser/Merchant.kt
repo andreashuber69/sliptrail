@@ -30,13 +30,17 @@ internal fun findMerchant(rows: List<Row>, textHeight: (OcrLine) -> Double): Fie
 
     val large = LARGE * median(rows.flatMap { it.lines }.map(textHeight))
     val tallest = names.maxBy(::height)
+    val first = names.first()
     return when {
         height(tallest) < large ->
-            field(names.first(), LOW, "the first line at the top that looks like a name; none is printed larger")
-        head.all { it == tallest || height(tallest) >= STANDS_OUT * height(it) } ->
+            field(first, LOW, "the first line at the top that looks like a name; none is printed larger")
+        tallest == first && head.all { it == tallest || height(tallest) >= STANDS_OUT * height(it) } ->
             field(tallest, MEDIUM, "the largest print at the top")
-        else ->
-            field(names.first { height(it) >= large }, LOW, "a line in large print, but others at the top are about as large")
+        else -> {
+            val pick = names.first { height(it) >= large }
+            val doubt = if (pick == first) "others at the top are about as large" else "a line above it may be the name"
+            field(pick, LOW, "a line in large print, but $doubt")
+        }
     }
 }
 

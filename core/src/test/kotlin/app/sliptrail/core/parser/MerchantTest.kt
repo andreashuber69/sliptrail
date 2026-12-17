@@ -47,6 +47,15 @@ class MerchantTest {
     }
 
     @Test
+    fun largePrintBelowALineThatMayBeTheNameIsAGuess() {
+        // A section heading in double size above a restaurant bill's items, below the shop's name in plain print.
+        val merchant = printed("Gasthof Beispiel", "Dorfplatz 3, 6020 Innsbruck", "Tisch 4   08.12.2026 19:42", "^SPEISEN", *items)
+        assertEquals("SPEISEN", merchant?.value)
+        assertEquals(Confidence.LOW, merchant?.confidence)
+        assertEquals("a line in large print, but a line above it may be the name", merchant?.evidence?.reason)
+    }
+
+    @Test
     fun aHeadingInLargePrintIsNoName() {
         val merchant = printed("^QUITTUNG", "Gasthof Beispiel", *items)
         assertEquals("Gasthof Beispiel", merchant?.value)
