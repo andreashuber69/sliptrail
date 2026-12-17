@@ -11,6 +11,9 @@ abstract class TagDao {
     @Query("SELECT * FROM Tag ORDER BY name")
     abstract fun observeAll(): Flow<List<Tag>>
 
+    @Query("SELECT * FROM Tag")
+    abstract suspend fun all(): List<Tag>
+
     /** Returns the new id, or -1 when another tag has the name (names ignore case). */
     @Insert(onConflict = OnConflictStrategy.IGNORE)
     abstract suspend fun insert(tag: Tag): Long

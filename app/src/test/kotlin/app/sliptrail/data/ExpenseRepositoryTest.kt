@@ -71,11 +71,11 @@ class ExpenseRepositoryTest {
         val edit = ExpenseEdit(saved.id, account.id, saved.date, null, 500, "CHF", Share.ALL, "", "", null)
 
         for (bad in listOf(BigDecimal.ZERO, BigDecimal("-1.1"))) {
-            assertFailsWith<IllegalArgumentException> { repository.updateWithRate(edit, bad) }
+            assertFailsWith<IllegalArgumentException> { repository.updateWithRate(edit, bad, emptyList()) }
         }
         assertEquals(saved, repository.get(saved.id))
 
-        repository.updateWithRate(edit, BigDecimal("1.1"))
+        repository.updateWithRate(edit, BigDecimal("1.1"), emptyList())
         assertEquals(saved.copy(amountMinor = 500, rate = BigDecimal("1.1"), rateManual = true), repository.get(saved.id))
     }
 
@@ -154,12 +154,12 @@ class ExpenseRepositoryTest {
     }
 
     @Test
-    fun removesTheCopiesWhenATagIsUnknown() = runTest {
+    fun removesTheCopiesWhenTheInsertFails() = runTest {
         val account = db.newAccount()
         val scan = File(filesDir, "scan.jpg").apply { writeText("jpeg") }
         val tag = db.tags().insert(Tag(name = "t"))
 
-        assertFailsWith<Exception> { repository.addWithPhotos(expense(account), listOf(NewPage(scan, null)), listOf(tag, tag + 100)) }
+        assertFailsWith<Exception> { repository.addWithPhotos(expense(account).copy(accountId = 999), listOf(NewPage(scan, null)), listOf(tag)) }
 
         assertEquals(emptyList<String>(), File(filesDir, "photos").list()!!.toList())
         assertEquals(emptyList<Expense>(), repository.expensesOf(account.id))

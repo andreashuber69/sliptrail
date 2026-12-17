@@ -23,8 +23,13 @@ class TagRepository(private val dao: TagDao) {
     /** Returns the new tag's id, or null when another tag already has the name. */
     suspend fun create(name: String): Long? = dao.insert(Tag(name = requireName(name))).takeIf { it > 0 }
 
-    /** The id of the tag named [name], ignoring case, which is created when there is none. */
-    suspend fun idOf(name: String): Long = requireName(name).let { dao.idOf(it) ?: create(it) ?: checkNotNull(dao.idOf(it)) }
+    /**
+     * The id of the tag named [name], which is created when there is none. Case is ignored here, not by the database,
+     * whose NOCASE folds only the letters A to Z.
+     */
+    suspend fun idOf(name: String): Long = requireName(name).let { n ->
+        dao.all().firstOrNull { it.name.equals(n, ignoreCase = true) }?.id ?: create(n) ?: checkNotNull(dao.idOf(n))
+    }
 
     /** Returns false, and renames nothing, when another tag already has the name. */
     suspend fun rename(id: Long, name: String): Boolean = dao.rename(id, requireName(name)) > 0

@@ -97,14 +97,14 @@ abstract class ExpenseDao {
 
     /**
      * Adds the expense with the photos of its pages and its tags, and returns its id. The photos' expense and position
-     * are set here, in the order of [photos]. A category that no longer exists, because it was deleted while the form
-     * was open, counts as none.
+     * are set here, in the order of [photos]. A category or tag that no longer exists, because it was deleted while the
+     * form was open, counts as none.
      */
     @Transaction
     open suspend fun insertWithPhotos(expense: Expense, photos: List<ExpensePhoto>, tagIds: Collection<Long> = emptyList()): Long {
         val id = insert(expense.copy(categoryId = existing(expense.categoryId)))
         insertPhotos(photos.mapIndexed { position, photo -> photo.copy(expenseId = id, position = position) })
-        insertTags(tagIds.distinct().map { ExpenseTag(id, it) })
+        insertTags(existingTags(tagIds).map { ExpenseTag(id, it) })
         return id
     }
 
@@ -114,12 +114,19 @@ abstract class ExpenseDao {
     @Insert
     protected abstract suspend fun insertTags(tags: List<ExpenseTag>)
 
-    /** Gives the expense exactly the tags [tagIds]. */
+    /** Gives the expense exactly the tags [tagIds]; one that no longer exists is left out. */
     @Transaction
     open suspend fun setTags(id: Long, tagIds: Collection<Long>) {
         deleteTags(id)
-        insertTags(tagIds.distinct().map { ExpenseTag(id, it) })
+        insertTags(existingTags(tagIds).map { ExpenseTag(id, it) })
     }
+
+    /** The ids of [tagIds] that are tags, each once. */
+    private suspend fun existingTags(tagIds: Collection<Long>): List<Long> =
+        tagIds.distinct().let { ids -> if (ids.isEmpty()) ids else tagsAmong(ids).toSet().let { found -> ids.filter { it in found } } }
+
+    @Query("SELECT id FROM Tag WHERE id IN (:ids)")
+    protected abstract suspend fun tagsAmong(ids: List<Long>): List<Long>
 
     @Query("DELETE FROM ExpenseTag WHERE expenseId = :id")
     protected abstract suspend fun deleteTags(id: Long)
@@ -160,6 +167,14 @@ abstract class ExpenseDao {
         } else if (get(edit.id)?.rateManual == true) {
             clearRate(edit.id)
         }
+    }
+
+    /** [updateWithRate] and [setTags] in one transaction, so that a failure leaves the fields and the tags as they were. */
+    @Transaction
+    open suspend fun updateWithRate(edit: ExpenseEdit, typedRate: BigDecimal?, tagIds: Collection<Long>) {
+        if (get(edit.id) == null) return
+        setTags(edit.id, tagIds)
+        updateWithRate(edit, typedRate)
     }
 
     /** Moves the expense to the account [accountId]; its rate follows the rule of [update]. */

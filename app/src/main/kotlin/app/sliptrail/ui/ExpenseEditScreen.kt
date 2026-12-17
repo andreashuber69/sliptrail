@@ -257,7 +257,7 @@ internal fun ExpenseForm(
         try {
             if (original != null) {
                 val edit = ExpenseEdit(original.id, account.id, date, time, minor!!, currency, share!!, text, name, categoryId)
-                repository.updateWithRate(edit, typedRate)
+                repository.updateWithRate(edit, typedRate, saved?.tags.orEmpty().map { it.id })
             } else {
                 val expense = Expense(
                     accountId = account.id, date = date, time = time, amountMinor = minor!!, currency = currency, share = share!!,
