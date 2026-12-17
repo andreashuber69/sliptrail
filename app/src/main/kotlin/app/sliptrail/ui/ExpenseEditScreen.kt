@@ -59,8 +59,10 @@ import app.sliptrail.core.report.misreadReport
 import app.sliptrail.data.Account
 import app.sliptrail.data.AccountRepository
 import app.sliptrail.data.Expense
+import app.sliptrail.data.ExpenseDetails
 import app.sliptrail.data.ExpenseEdit
 import app.sliptrail.data.ExpenseRepository
+import app.sliptrail.data.NewPage
 import app.sliptrail.data.ScanRecord
 import app.sliptrail.scan.Draft
 import app.sliptrail.scan.Part
@@ -72,7 +74,7 @@ import java.time.LocalTime
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
-private class Loaded(val expenses: List<Expense>)
+private class Loaded(val expenses: List<ExpenseDetails>)
 
 /**
  * Shows the expense [expenseId] for editing, or an empty form for a new one when it is null. A saved expense is one
@@ -98,8 +100,8 @@ fun ExpenseEditScreen(
     when {
         list == null || siblings == null -> Unit
         expenseId == null -> ExpenseForm(list, null, accountId, expenses, onBack)
-        siblings.none { it.id == expenseId } -> LaunchedEffect(Unit) { onBack() }
-        else -> ExpensePager(list, siblings, siblings.indexOfFirst { it.id == expenseId }, accountId, expenses, onBack, onCopied)
+        siblings.none { it.expense.id == expenseId } -> LaunchedEffect(Unit) { onBack() }
+        else -> ExpensePager(list, siblings, siblings.indexOfFirst { it.expense.id == expenseId }, accountId, expenses, onBack, onCopied)
     }
 }
 
@@ -107,7 +109,7 @@ fun ExpenseEditScreen(
 @Composable
 private fun ExpensePager(
     accounts: List<Account>,
-    siblings: List<Expense>,
+    siblings: List<ExpenseDetails>,
     start: Int,
     accountId: Long,
     repository: ExpenseRepository,
@@ -129,7 +131,7 @@ private fun ExpensePager(
                 )
             }
         }
-        HorizontalPager(pager, blocked, userScrollEnabled = !unsaved, key = { siblings[it].id }) { page ->
+        HorizontalPager(pager, blocked, userScrollEnabled = !unsaved, key = { siblings[it].expense.id }) { page ->
             ExpenseForm(
                 accounts, siblings[page], accountId, repository, onBack,
                 place = page + 1 to siblings.size, onUnsaved = { unsaved = it }, onCopied = onCopied,
@@ -146,15 +148,15 @@ private fun ExpensePager(
 class Review(val photo: File, val draft: Draft, val ocrText: String?, val scan: ScanRecord?, val problem: String?)
 
 /**
- * The form for a new expense, an edit of [original], or a new expense read from a photo for [review], all in the
- * account [accountId]. [place] is the number of [original] among the expenses that can be swiped through, and their
- * count; [onUnsaved] hears whether the form has changes that are not saved. [onCopied] is told what to say about the
- * copy of [original] that was made in another account, and leaves the form.
+ * The form for a new expense, an edit of the expense of [saved], or a new expense read from a photo for [review], all in
+ * the account [accountId]. [place] is the number of the saved expense among the expenses that can be swiped through,
+ * and their count; [onUnsaved] hears whether the form has changes that are not saved. [onCopied] is told what to say
+ * about the copy of the saved expense that was made in another account, and leaves the form.
  */
 @Composable
 internal fun ExpenseForm(
     accounts: List<Account>,
-    original: Expense?,
+    saved: ExpenseDetails?,
     accountId: Long,
     repository: ExpenseRepository,
     onBack: () -> Unit,
@@ -163,6 +165,7 @@ internal fun ExpenseForm(
     onUnsaved: (Boolean) -> Unit = {},
     onCopied: (String) -> Unit = {},
 ) {
+    val original = saved?.expense
     val scope = rememberCoroutineScope()
     val draft = review?.draft
     var date by rememberSaveable { mutableStateOf(original?.date ?: draft?.date ?: LocalDate.now()) }
@@ -205,8 +208,10 @@ internal fun ExpenseForm(
     }
     val context = LocalContext.current
     val clipboard = LocalClipboard.current
-    val ocrText = review?.ocrText ?: original?.ocrText
-    val photo = review?.photo ?: original?.photoPath?.let { File(context.filesDir, it) }
+    // The first page of a saved receipt, as before there were several.
+    val firstPage = saved?.photos?.firstOrNull()
+    val ocrText = review?.ocrText ?: firstPage?.ocrText
+    val photo = review?.photo ?: firstPage?.path?.let { File(context.filesDir, it) }
     val minor = parseMinor(amount, currency)
     val amountInvalid = amount.isNotBlank() && minor == null
     val share = Share.parse(shareText)
@@ -226,13 +231,14 @@ internal fun ExpenseForm(
         val text = comment.trim()
         try {
             if (original != null) {
-                repository.updateWithRate(ExpenseEdit(original.id, account.id, date, time, minor!!, currency, share!!, text), typedRate)
+                val edit = ExpenseEdit(original.id, account.id, date, time, minor!!, currency, share!!, text, original.merchant, original.categoryId)
+                repository.updateWithRate(edit, typedRate)
             } else {
                 val expense = Expense(
                     accountId = account.id, date = date, time = time, amountMinor = minor!!, currency = currency, share = share!!,
-                    rate = typedRate, rateManual = typedRate != null, comment = text, ocrText = review?.ocrText, scan = review?.scan,
+                    rate = typedRate, rateManual = typedRate != null, comment = text, scan = review?.scan,
                 )
-                if (review != null) repository.addWithPhoto(expense, review.photo) else repository.add(expense)
+                if (review != null) repository.addWithPhotos(expense, listOf(NewPage(review.photo, review.ocrText))) else repository.add(expense)
             }
             onBack()
         } catch (e: IOException) {

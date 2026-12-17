@@ -21,7 +21,7 @@ class ExpenseDaoTest {
 
     private fun third(parts: Int) = Share.of(parts, 3)!!
 
-    private fun Expense.edit() = ExpenseEdit(id, accountId, date, time, amountMinor, currency, share, comment)
+    private fun Expense.edit() = ExpenseEdit(id, accountId, date, time, amountMinor, currency, share, comment, merchant, categoryId)
 
     @Test
     fun storesEveryField() = runTest {
@@ -35,8 +35,8 @@ class ExpenseDaoTest {
             rate = BigDecimal("0.90"),
             rateManual = true,
             comment = "Lunch with Ä",
-            photoPath = "photos/1.jpg",
-            ocrText = "TOTAL CHF 19.99\n29.03.2026 09:05",
+            merchant = "Café Ö",
+            categoryId = db.categories().insert(Category(name = "Gifts")),
             scan = sampleScan,
         )
         val minimal = expense(account)
@@ -90,7 +90,7 @@ class ExpenseDaoTest {
         val sameAgain = save(expense(cash, LocalDate.of(2026, 12, 1)).copy(time = LocalTime.of(18, 0)))
         save(expense(card))
 
-        assertEquals(listOf(sameAgain, evening, morning, noTime, oldest), dao.observeByAccount(cash.id).first())
+        assertEquals(listOf(sameAgain, evening, morning, noTime, oldest), dao.expensesOf(cash.id))
     }
 
     @Test
@@ -175,7 +175,7 @@ class ExpenseDaoTest {
 
     @Test
     fun editKeepsTheRateWhenOnlyAmountTimeOrCommentChange() = runTest {
-        val saved = save(expense(db.newAccount(), currency = "CHF").copy(photoPath = "p.jpg", ocrText = "text"))
+        val saved = save(expense(db.newAccount(), currency = "CHF").copy(merchant = "Shop"))
         dao.setFetchedRate(saved.id, saved.date, "CHF", "EUR", rate)
 
         val edit = saved.edit().copy(amountMinor = 99, time = LocalTime.NOON, comment = "fixed")
@@ -278,19 +278,28 @@ class ExpenseDaoTest {
     fun movesAnExpenseWithEveryFieldAndKeepsTheRateInAnAccountOfTheSameCurrency() = runTest {
         val first = db.newAccount("First", "EUR")
         val second = db.newAccount("Second", "EUR")
-        val full = save(
-            expense(first, currency = "CHF").copy(
-                time = LocalTime.of(9, 5), share = third(2), rate = rate, comment = "Lunch", photoPath = "photos/1.jpg", ocrText = "TOTAL", scan = sampleScan,
-            ),
-        )
+        val full = fullExpense(first)
         val typed = save(expense(first, currency = "CHF").copy(rate = rate, rateManual = true))
+        val details = dao.observeByAccount(first.id).first().single { it.expense.id == full.id }
 
         dao.move(full.id, second.id)
         dao.move(typed.id, second.id)
 
         assertEquals(full.copy(accountId = second.id), dao.get(full.id))
         assertEquals(typed.copy(accountId = second.id), dao.get(typed.id))
-        assertEquals(emptyList<Expense>(), dao.observeByAccount(first.id).first())
+        assertEquals(emptyList<Expense>(), dao.expensesOf(first.id))
+        // The pages and tags go along.
+        assertEquals(details.copy(expense = full.copy(accountId = second.id)), dao.observeByAccount(second.id).first().single { it.expense.id == full.id })
+    }
+
+    /** An expense in [account] with every field set, two tags and three pages. */
+    private suspend fun fullExpense(account: Account): Expense {
+        val category = db.categories().insert(Category(name = "Gifts"))
+        val tags = listOf(db.tags().insert(Tag(name = "b")), db.tags().insert(Tag(name = "A")))
+        val full = expense(account, currency = "CHF").copy(
+            time = LocalTime.of(9, 5), share = third(2), rate = rate, comment = "Lunch", merchant = "Shop", categoryId = category, scan = sampleScan,
+        )
+        return full.copy(id = dao.insertWithPhotos(full, pages("photos/1.jpg", "photos/2.jpg", "photos/3.jpg"), tags))
     }
 
     @Test
@@ -328,25 +337,34 @@ class ExpenseDaoTest {
 
         dao.move(saved.id + 1, second.id)
 
-        assertEquals(listOf(saved), dao.observeByAccount(first.id).first())
-        assertEquals(emptyList<Expense>(), dao.observeByAccount(second.id).first())
+        assertEquals(listOf(saved), dao.expensesOf(first.id))
+        assertEquals(emptyList<Expense>(), dao.expensesOf(second.id))
     }
 
     @Test
-    fun copiesAnExpenseWithEveryFieldButTheIdAndThePhoto() = runTest {
+    fun copiesAnExpenseWithEveryFieldAndItsTagsAndPagesButTheIdAndTheFiles() = runTest {
         val first = db.newAccount("First", "EUR")
         val second = db.newAccount("Second", "EUR")
-        val full = save(
-            expense(first, currency = "CHF").copy(
-                time = LocalTime.of(9, 5), share = third(2), rate = rate, comment = "Lunch", photoPath = "photos/1.jpg", ocrText = "TOTAL", scan = sampleScan,
-            ),
-        )
+        val full = fullExpense(first)
+        val original = dao.observeByAccount(first.id).first().single()
 
-        val id = dao.copy(full.id, second.id, "photos/2.jpg")!!
+        val id = dao.copy(full.id, second.id, listOf("photos/a.jpg", "photos/b.jpg", "photos/c.jpg"))!!
 
-        assertEquals(full.copy(id = id, accountId = second.id, photoPath = "photos/2.jpg"), dao.get(id))
-        assertEquals(full, dao.get(full.id))
-        assertEquals(listOf(full), dao.observeByAccount(first.id).first())
+        val copy = dao.observeByAccount(second.id).first().single()
+        val photos = pages("photos/a.jpg", "photos/b.jpg", "photos/c.jpg").mapIndexed { position, photo -> photo.copy(expenseId = id, position = position) }
+        assertEquals(original.copy(expense = full.copy(id = id, accountId = second.id), photos = photos), copy)
+        assertEquals(listOf("A", "b"), copy.tags.map { it.name })
+        assertEquals(listOf(original), dao.observeByAccount(first.id).first())
+    }
+
+    @Test
+    fun copyNeedsAFileForEveryPage() = runTest {
+        val first = db.newAccount("First", "EUR")
+        val full = fullExpense(first)
+
+        assertFailsWith<IllegalArgumentException> { dao.copy(full.id, first.id, listOf("photos/a.jpg")) }
+
+        assertEquals(listOf(full), dao.expensesOf(first.id))
     }
 
     @Test
@@ -356,8 +374,8 @@ class ExpenseDaoTest {
         val fetched = save(expense(first, currency = "CHF").copy(rate = rate))
         val typed = save(expense(first, currency = "CHF").copy(rate = rate, rateManual = true))
 
-        val fetchedCopy = dao.copy(fetched.id, second.id, null)!!
-        val typedCopy = dao.copy(typed.id, first.id, null)!!
+        val fetchedCopy = dao.copy(fetched.id, second.id, emptyList())!!
+        val typedCopy = dao.copy(typed.id, first.id, emptyList())!!
 
         assertEquals(fetched.copy(id = fetchedCopy, accountId = second.id), dao.get(fetchedCopy))
         assertEquals(typed.copy(id = typedCopy), dao.get(typedCopy))
@@ -371,8 +389,8 @@ class ExpenseDaoTest {
         val fetched = save(expense(euro, currency = "CHF").copy(rate = rate))
         val typed = save(expense(euro, currency = "CHF").copy(rate = rate, rateManual = true))
 
-        val fetchedCopy = dao.copy(fetched.id, pound.id, null)!!
-        val typedCopy = dao.copy(typed.id, pound.id, null)!!
+        val fetchedCopy = dao.copy(fetched.id, pound.id, emptyList())!!
+        val typedCopy = dao.copy(typed.id, pound.id, emptyList())!!
 
         assertEquals(fetched.copy(id = fetchedCopy, accountId = pound.id, rate = null), dao.get(fetchedCopy))
         assertEquals(typed.copy(id = typedCopy, accountId = pound.id, rate = null, rateManual = false), dao.get(typedCopy))
@@ -387,7 +405,7 @@ class ExpenseDaoTest {
         val franc = db.newAccount("Franc", "CHF")
         val saved = save(expense(euro, currency = "CHF").copy(rate = rate))
 
-        val id = dao.copy(saved.id, franc.id, null)!!
+        val id = dao.copy(saved.id, franc.id, emptyList())!!
 
         assertEquals(saved.copy(id = id, accountId = franc.id, rate = null), dao.get(id))
         assertEquals(emptyList<PendingRate>(), dao.pendingRate())
@@ -398,16 +416,16 @@ class ExpenseDaoTest {
         val account = db.newAccount()
         val saved = save(expense(account))
 
-        assertNull(dao.copy(saved.id + 1, account.id, null))
+        assertNull(dao.copy(saved.id + 1, account.id, emptyList()))
 
-        assertEquals(listOf(saved), dao.observeByAccount(account.id).first())
+        assertEquals(listOf(saved), dao.expensesOf(account.id))
     }
 
     @Test
     fun editOfAMissingExpenseChangesNothing() = runTest {
         val saved = save(expense(db.newAccount()))
         dao.update(saved.edit().copy(id = saved.id + 1, comment = "ghost"))
-        assertEquals(listOf(saved), dao.observeByAccount(saved.accountId).first())
+        assertEquals(listOf(saved), dao.expensesOf(saved.accountId))
     }
 
     @Test
@@ -415,6 +433,160 @@ class ExpenseDaoTest {
         val account = db.newAccount()
         val keep = save(expense(account))
         dao.delete(save(expense(account)).id)
-        assertEquals(listOf(keep), dao.observeByAccount(account.id).first())
+        assertEquals(listOf(keep), dao.expensesOf(account.id))
+    }
+
+    @Test
+    fun deletingAnExpenseTakesItsPagesAndTagsButLeavesTheTagsAndTheCategory() = runTest {
+        val account = db.newAccount()
+        val doomed = fullExpense(account)
+        val kept = dao.insertWithPhotos(expense(account), pages("photos/k.jpg"), dao.tagIds(doomed.id))
+
+        dao.delete(doomed.id)
+
+        assertEquals(listOf("photos/k.jpg"), dao.photoPaths())
+        assertEquals(emptyList<ExpensePhoto>(), dao.photos(doomed.id))
+        assertEquals(emptyList<Long>(), dao.tagIds(doomed.id))
+        assertEquals(2, dao.tagIds(kept).size)
+        assertEquals(listOf("A", "b"), db.tags().observeAll().first().map { it.name })
+        assertTrue(db.categories().observeAll().first().any { it.id == doomed.categoryId })
+    }
+
+    @Test
+    fun listsTheDetailsInOrder() = runTest {
+        val account = db.newAccount()
+        val full = fullExpense(account)
+        val plain = save(expense(account, date = full.date.minusDays(1)))
+
+        val (first, second) = dao.observeByAccount(account.id).first()
+
+        assertEquals(full, first.expense)
+        assertEquals("Gifts", first.category?.name)
+        assertEquals(listOf("A", "b"), first.tags.map { it.name })
+        assertEquals(listOf("photos/1.jpg", "photos/2.jpg", "photos/3.jpg"), first.photos.map { it.path })
+        assertEquals(listOf(0, 1, 2), first.photos.map { it.position })
+        assertEquals("Page 2", first.photos[1].ocrText!!.lines().last())
+        assertEquals(ExpenseDetails(plain, null, emptyList(), emptyList()), second)
+        assertEquals(first.photos, dao.photos(full.id))
+    }
+
+    @Test
+    fun setsTheTagsOfAnExpense() = runTest {
+        val saved = save(expense(db.newAccount()))
+        val (a, b, c) = listOf("a", "b", "c").map { db.tags().insert(Tag(name = it)) }
+
+        dao.setTags(saved.id, listOf(a, b, a))
+        assertEquals(setOf(a, b), dao.tagIds(saved.id).toSet())
+        dao.setTags(saved.id, listOf(c))
+        assertEquals(listOf(c), dao.tagIds(saved.id))
+        dao.setTags(saved.id, emptyList())
+        assertEquals(emptyList<Long>(), dao.tagIds(saved.id))
+    }
+
+    @Test
+    fun aFailedTagLeavesTheTagsAsTheyWere() = runTest {
+        val saved = save(expense(db.newAccount()))
+        val (a, b) = listOf("a", "b").map { db.tags().insert(Tag(name = it)) }
+        dao.setTags(saved.id, listOf(a))
+
+        assertFailsWith<Exception> { dao.setTags(saved.id, listOf(b, b + 100)) }
+
+        assertEquals(listOf(a), dao.tagIds(saved.id))
+        // Positive control: the same without the unknown tag works.
+        dao.setTags(saved.id, listOf(b))
+        assertEquals(listOf(b), dao.tagIds(saved.id))
+    }
+
+    @Test
+    fun aFailedTagAddsNoExpenseAndNoPages() = runTest {
+        val account = db.newAccount()
+        val tag = db.tags().insert(Tag(name = "t"))
+
+        assertFailsWith<Exception> { dao.insertWithPhotos(expense(account), pages("photos/a.jpg"), listOf(tag, tag + 100)) }
+
+        assertEquals(emptyList<Expense>(), dao.expensesOf(account.id))
+        assertEquals(emptyList<String>(), dao.photoPaths())
+        // Positive control.
+        dao.insertWithPhotos(expense(account), pages("photos/a.jpg"), listOf(tag))
+        assertEquals(listOf("photos/a.jpg"), dao.photoPaths())
+    }
+
+    @Test
+    fun anEditKeepsThePagesAndTagsAndChangesMerchantAndCategory() = runTest {
+        val account = db.newAccount()
+        val full = fullExpense(account)
+        val before = dao.observeByAccount(account.id).first().single()
+        val meals = db.categories().observeAll().first().first { it.name == "Meals" }
+
+        dao.update(full.edit().copy(merchant = "Other shop", categoryId = meals.id))
+        dao.update(full.edit().copy(merchant = "Other shop", categoryId = meals.id, comment = "x"))
+
+        val after = dao.observeByAccount(account.id).first().single()
+        assertEquals(full.copy(merchant = "Other shop", categoryId = meals.id, comment = "x"), after.expense)
+        assertEquals(meals, after.category)
+        assertEquals(before.tags, after.tags)
+        assertEquals(before.photos, after.photos)
+        dao.update(full.edit().copy(categoryId = null))
+        assertNull(dao.get(full.id)!!.categoryId)
+    }
+
+    @Test
+    fun findsTheCategoryOfTheLatestExpenseOfAMerchant() = runTest {
+        val account = db.newAccount()
+        val (meals, lodging) = db.categories().observeAll().first().let { all -> listOf("Meals", "Lodging").map { name -> all.first { it.name == name }.id } }
+        val day = LocalDate.of(2026, 12, 1)
+        save(expense(account, day).copy(merchant = "Hotel Alpenblick", categoryId = lodging))
+        save(expense(account, day.minusDays(3)).copy(merchant = "Hotel Alpenblick", categoryId = meals))
+        save(expense(account, day.plusDays(1)).copy(merchant = "Café", categoryId = meals))
+        save(expense(account, day.plusDays(2)).copy(merchant = "Café"))
+        save(expense(account, day.plusDays(2)).copy(categoryId = lodging))
+
+        save(expense(account, day).copy(merchant = "BÄCKEREI MÜLLER ", categoryId = meals))
+        assertEquals(lodging, dao.latestCategoryOf("hotel alpenblick"))
+        // Letters beyond A to Z and spaces around the name count as the same name.
+        assertEquals(meals, dao.latestCategoryOf(" Bäckerei Müller"))
+        // The latest expense of the merchant has none.
+        assertNull(dao.latestCategoryOf("Café"))
+        assertNull(dao.latestCategoryOf("Bakery"))
+        // An empty merchant is no merchant.
+        assertNull(dao.latestCategoryOf(""))
+        assertNull(dao.latestCategoryOf("  "))
+    }
+
+    @Test
+    fun deletingACategoryLeavesItsExpensesWithoutOne() = runTest {
+        val account = db.newAccount()
+        val full = fullExpense(account)
+        val other = save(expense(account).copy(categoryId = full.categoryId))
+
+        db.categories().delete(full.categoryId!!)
+
+        assertEquals(listOf(full.copy(categoryId = null), other.copy(categoryId = null)).toSet(), dao.expensesOf(account.id).toSet())
+    }
+
+    @Test
+    fun deletingATagTakesItFromEveryExpense() = runTest {
+        val account = db.newAccount()
+        val full = fullExpense(account)
+        val other = dao.insertWithPhotos(expense(account), emptyList(), dao.tagIds(full.id))
+        val doomed = db.tags().observeAll().first().first { it.name == "A" }
+
+        db.tags().delete(doomed.id)
+
+        assertEquals(listOf("b"), dao.observeByAccount(account.id).first().map { details -> details.tags.single().name }.distinct())
+        assertEquals(1, dao.tagIds(other).size)
+    }
+
+    @Test
+    fun enforcesTheForeignKeysOfPagesTagsAndCategories() = runTest {
+        val saved = save(expense(db.newAccount()))
+        val tag = db.tags().insert(Tag(name = "t"))
+        // Positive control: these work.
+        dao.insertWithPhotos(expense(db.newAccount("Other")), pages("photos/x.jpg"), listOf(tag))
+
+        assertFailsWith<Exception> { save(expense(db.newAccount("Third")).copy(categoryId = 999)) }
+        assertFailsWith<Exception> { dao.setTags(saved.id, listOf(tag + 1)) }
+        assertFailsWith<Exception> { dao.setTags(saved.id + 100, listOf(tag)) }
+        assertEquals(1, dao.photoPaths().size)
     }
 }

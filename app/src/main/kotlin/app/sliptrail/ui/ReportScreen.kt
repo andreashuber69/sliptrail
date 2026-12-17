@@ -45,7 +45,7 @@ import app.sliptrail.core.report.ReportPeriod
 import app.sliptrail.core.report.buildReport
 import app.sliptrail.data.Account
 import app.sliptrail.data.AccountRepository
-import app.sliptrail.data.Expense
+import app.sliptrail.data.ExpenseDetails
 import app.sliptrail.data.ExpenseRepository
 import app.sliptrail.report.PdfReport
 import java.io.BufferedOutputStream
@@ -108,9 +108,9 @@ private fun ReportForm(account: Account, repository: ExpenseRepository, onBack: 
 
     val list = expenses
     val newestFirst = list.orEmpty()
-    val months = remember(list) { newestFirst.map { YearMonth.from(it.date) }.distinct() }
+    val months = remember(list) { newestFirst.map { YearMonth.from(it.expense.date) }.distinct() }
     val years = remember(months) { months.map { it.year }.distinct() }
-    val newest = newestFirst.firstOrNull()?.date ?: LocalDate.now()
+    val newest = newestFirst.firstOrNull()?.expense?.date ?: LocalDate.now()
     val start = from ?: newest.withDayOfMonth(1)
     val end = to ?: newest
     val shownMonth = month?.takeIf { it in months } ?: months.firstOrNull()
@@ -230,7 +230,11 @@ private fun MarginField(label: String, paper: PaperSize, margin: Float, modifier
     DropdownField(label, margin, options, { paper.marginText(it, Locale.getDefault()) }, onSelect, modifier)
 }
 
-private fun Expense.toReportExpense() = ReportExpense(id, date, time, amountMinor, currency, rate, rateManual, comment, photoPath, ocrText, share)
+/** The report shows the first page of a receipt. */
+private fun ExpenseDetails.toReportExpense() = with(expense) {
+    val first = photos.firstOrNull()
+    ReportExpense(id, date, time, amountMinor, currency, rate, rateManual, comment, first?.path, first?.ocrText, share)
+}
 
 private fun summary(report: ExpenseReport, withPhotos: Boolean): String {
     val rows = report.rows

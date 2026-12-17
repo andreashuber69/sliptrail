@@ -61,17 +61,20 @@ class AccountDaoTest {
         val doomed = db.newAccount("Doomed")
         val kept = db.newAccount("Kept")
         val expenses = db.expenses()
-        expenses.insert(expense(doomed).copy(photoPath = "photos/a.jpg"))
+        val tag = db.tags().insert(Tag(name = "t"))
+        expenses.insertWithPhotos(expense(doomed), pages("photos/a.jpg", "photos/a2.jpg"), listOf(tag))
         expenses.insert(expense(doomed))
-        expenses.insert(expense(doomed).copy(photoPath = "photos/b.jpg"))
-        val keptId = expenses.insert(expense(kept).copy(photoPath = "photos/c.jpg"))
+        expenses.insertWithPhotos(expense(doomed), pages("photos/b.jpg"))
+        val keptId = expenses.insertWithPhotos(expense(kept), pages("photos/c.jpg"), listOf(tag))
 
-        assertEquals(listOf("photos/a.jpg", "photos/b.jpg"), dao.deleteWithExpenses(doomed.id).sorted())
+        assertEquals(listOf("photos/a.jpg", "photos/a2.jpg", "photos/b.jpg"), dao.deleteWithExpenses(doomed.id).sorted())
+        assertEquals(listOf("photos/c.jpg"), expenses.photoPaths())
+        assertEquals(listOf(tag), expenses.tagIds(keptId))
 
         assertNull(dao.get(doomed.id))
         assertEquals(0, dao.expenseCount(doomed.id))
         assertEquals(listOf(kept), dao.observeAll().first())
-        assertEquals(listOf(keptId), expenses.observeByAccount(kept.id).first().map { it.id })
+        assertEquals(listOf(keptId), expenses.expensesOf(kept.id).map { it.id })
     }
 
     @Test
