@@ -40,6 +40,7 @@ import androidx.compose.ui.unit.dp
 import app.sliptrail.core.report.ExpenseReport
 import app.sliptrail.core.report.Margins
 import app.sliptrail.core.report.PaperSize
+import app.sliptrail.core.report.PhotoPage
 import app.sliptrail.core.report.ReportExpense
 import app.sliptrail.core.report.ReportPeriod
 import app.sliptrail.core.report.buildReport
@@ -234,11 +235,11 @@ private fun MarginField(label: String, paper: PaperSize, margin: Float, modifier
     DropdownField(label, margin, options, { paper.marginText(it, Locale.getDefault()) }, onSelect, modifier)
 }
 
-/** The report shows the first page of a receipt, with its merchant, category and tags. */
+/** The report shows every page of a receipt, with its merchant, category and tags. */
 private fun ExpenseDetails.toReportExpense() = with(expense) {
-    val first = photos.firstOrNull()
     ReportExpense(
-        id, date, time, amountMinor, currency, rate, rateManual, comment, first?.path, first?.ocrText, share, merchant, category?.name, tags.map { it.name },
+        id, date, time, amountMinor, currency, rate, rateManual, comment, photos.map { PhotoPage(it.path, it.ocrText) }, share, merchant, category?.name,
+        tags.map { it.name },
     )
 }
 
@@ -247,7 +248,7 @@ private fun summary(report: ExpenseReport, withPhotos: Boolean): String {
     val parts = buildList {
         add(if (rows.size == 1) "1 expense" else "${rows.size} expenses")
         if (report.pendingCount > 0) add("${report.pendingCount} without a rate yet, left out of the total")
-        if (withPhotos) rows.count { it.expense.photoPath != null }.let { add(if (it == 1) "1 photo" else "$it photos") }
+        if (withPhotos) rows.sumOf { it.expense.pages.size }.let { add(if (it == 1) "1 photo" else "$it photos") }
     }
     return parts.joinToString(", ")
 }

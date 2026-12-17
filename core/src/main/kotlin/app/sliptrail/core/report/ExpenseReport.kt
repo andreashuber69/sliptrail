@@ -49,10 +49,15 @@ sealed interface ReportPeriod {
 operator fun ReportPeriod.contains(date: LocalDate) = date >= from && date <= to
 
 /**
+ * A page of a receipt: its photo, whose [path] is relative to the app's files directory, and what was read from it, as
+ * `OcrLine.format` writes it, or null if nothing was.
+ */
+class PhotoPage(val path: String, val ocrText: String? = null)
+
+/**
  * An expense as the report needs it. [rate] is the account's currency per unit of [currency], and null while it is
- * pending or when [currency] is the account's; [photoPath] is relative to the app's files directory. [ocrText] is what
- * was read from the photo, as `OcrLine.format` writes it, and null for an expense that was typed in. [amountMinor] is
- * the whole receipt; only its [share] counts in the report. [merchant] and [category] (a name) are empty or null when
+ * pending or when [currency] is the account's; [pages] are the photos of the receipt in order, none for an expense that
+ * was typed in. [amountMinor] is the whole receipt; only its [share] counts in the report. [merchant] and [category] (a name) are empty or null when
  * unset; [tags] are names.
  */
 class ReportExpense(
@@ -64,8 +69,7 @@ class ReportExpense(
     val rate: BigDecimal?,
     val rateTyped: Boolean,
     val comment: String,
-    val photoPath: String?,
-    val ocrText: String? = null,
+    val pages: List<PhotoPage> = emptyList(),
     val share: Share = Share.ALL,
     val merchant: String = "",
     val category: String? = null,

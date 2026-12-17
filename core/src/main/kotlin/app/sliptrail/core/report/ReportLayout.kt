@@ -140,7 +140,8 @@ private val TIME = DateTimeFormatter.ofPattern("HH:mm")
 
 /**
  * Lays [report] out on pages of [paper] inside [margins]: a table with a repeated header row, the total, the totals by
- * category if there are any, and, if [photoSize] is given, two receipt photos to a page after it, in the report's order. A photo whose text would be too small to read at that size
+ * category if there are any, and, if [photoSize] is given, two receipt photos to a page after it, in the report's order,
+ * every page of a receipt with its number and page. A photo whose text would be too small to read at that size
  * gets a page of its own, if the page makes it larger. The expense's comment goes below its photo, which is scaled
  * down if there is no room left for it; the table then shows one line of it. [photoSize] returns a photo's size, or
  * null if it can't be read.
@@ -191,7 +192,7 @@ fun layoutReport(
     for (row in report.rows) {
         val expense = row.expense
         // The table is the overview: a comment whose photo is in the report is cut to one line here and has its lines there.
-        val onPhotoPage = photoSize != null && expense.photoPath != null
+        val onPhotoPage = photoSize != null && expense.pages.isNotEmpty()
         // The merchant stands above the comment and the tags below it, each on one line; the comment keeps the lines that are left.
         val noteWidth = grid.noteRight - grid.noteX
         val merchant = expense.merchant.oneLine().takeIf { it.isNotBlank() }?.let { pager.fit(it, noteWidth, TextStyle.Bold) to TextStyle.Bold }
@@ -258,12 +259,18 @@ fun layoutReport(
     }
 
     if (photoSize != null) {
-        val photos = report.rows.filter { it.expense.photoPath != null }.map { row ->
+        // The photos are measured one expense at a time, so that its pages can be kept together.
+        val groups = report.rows.filter { it.expense.pages.isNotEmpty() }.map { row ->
             val comment = row.expense.comment.oneLine()
             fun wrapped(width: Float) = pager.wrap(comment, width, TextStyle.Small, MAX_PHOTO_COMMENT_LINES)
-            Photo(row, photoSize(row.expense.photoPath!!), wrapped(grid.cellWidth), wrapped(grid.fullWidth), grid)
+            row.expense.pages.mapIndexed { index, page ->
+                // The comment goes under the first page only.
+                val half = if (index == 0) wrapped(grid.cellWidth) else emptyList()
+                val full = if (index == 0) wrapped(grid.fullWidth) else emptyList()
+                Photo(row, index, page, photoSize(page.path), half, full, grid)
+            }
         }
-        for (page in photoPages(photos)) {
+        for (page in photoPages(groups)) {
             pager.newPage()
             page.forEachIndexed { i, photo ->
                 photoCell(grid, pager, photo, grid.left + i * (grid.cellWidth + GUTTER), if (photo.fullPage) grid.fullWidth else grid.cellWidth, locale)
@@ -281,13 +288,22 @@ fun layoutReport(
 }
 
 /**
- * A receipt photo, with its [size] if it can be read, and whether it gets a page of its own. [halfComment] and
- * [fullComment] are the lines of its comment as they wrap in half of a page and on a whole one.
+ * Page number [index] (from 0) of a receipt, with its [size] if it can be read, and whether it gets a page of its own,
+ * judged by its own text. [halfComment] and [fullComment] are the lines of its comment as they wrap in half of a page
+ * and on a whole one; only the first page has any.
  */
-private class Photo(val row: ReportRow, read: PhotoSize?, halfComment: List<String>, fullComment: List<String>, grid: Grid) {
+private class Photo(
+    val row: ReportRow,
+    val index: Int,
+    val page: PhotoPage,
+    read: PhotoSize?,
+    halfComment: List<String>,
+    fullComment: List<String>,
+    grid: Grid,
+) {
     val size = read?.takeIf { it.width > 0 && it.height > 0 }
     val fullPage = size != null && needsFullPage(
-        row.expense.ocrText,
+        page.ocrText,
         grid.pointsPerPixel(size, grid.cellWidth, grid.commentHeight(halfComment.size)),
         grid.pointsPerPixel(size, grid.fullWidth, grid.commentHeight(fullComment.size)),
     )
@@ -296,19 +312,37 @@ private class Photo(val row: ReportRow, read: PhotoSize?, halfComment: List<Stri
     val comment = if (fullPage) fullComment else halfComment
 }
 
-/** The photos in order, two to a page, but alone on a page if either is a full page. */
-private fun photoPages(photos: List<Photo>): List<List<Photo>> {
+/**
+ * The photos in order, two to a page, but alone on a page if either is a full page. The pages of one expense stay on
+ * as few sheets as they can: if they take fewer sheets starting on a new one than after the photo that is waiting for
+ * a partner, they start on a new one.
+ */
+private fun photoPages(groups: List<List<Photo>>): List<List<Photo>> {
     val pages = mutableListOf<MutableList<Photo>>()
-    for (photo in photos) {
-        val open = pages.lastOrNull()
-        if (open == null || open.size == 2 || open[0].fullPage || photo.fullPage) pages += mutableListOf(photo) else open += photo
+    for (group in groups) {
+        val fresh = mutableListOf<MutableList<Photo>>().also { group.forEach(it::add) }
+        val joined = listOfNotNull(pages.lastOrNull()?.toMutableList()).toMutableList().also { group.forEach(it::add) }
+        if (fresh.size < joined.size) {
+            pages += fresh
+        } else {
+            if (pages.isNotEmpty()) pages.removeLast()
+            pages += joined
+        }
     }
     return pages
 }
 
+/** Puts [photo] on the last of the pages if it fits there next to what is on it, else on a new one. */
+private fun MutableList<MutableList<Photo>>.add(photo: Photo) {
+    val open = lastOrNull()
+    if (open == null || open.size == 2 || open[0].fullPage || photo.fullPage) add(mutableListOf(photo)) else open += photo
+}
+
 private fun photoCell(grid: Grid, pager: Pager, photo: Photo, left: Float, cellWidth: Float, locale: Locale) {
     val expense = photo.row.expense
-    val caption = "#${photo.row.number} · ${expense.date} · ${formatMoney(expense.amountMinor, expense.currency, locale)}" +
+    // A receipt of several pages names the page; one of a single page keeps the caption it always had.
+    val number = if (expense.pages.size == 1) "#${photo.row.number}" else "No. ${photo.row.number}, page ${photo.index + 1} of ${expense.pages.size}"
+    val caption = "$number · ${expense.date} · ${formatMoney(expense.amountMinor, expense.currency, locale)}" +
         (if (expense.share.isAll) "" else " · share ${expense.share}")
     pager.text(pager.fit(caption, cellWidth, TextStyle.Small), left, grid.top + 8f, TextStyle.Small)
     val size = photo.size
@@ -319,7 +353,7 @@ private fun photoCell(grid: Grid, pager: Pager, photo: Photo, left: Float, cellW
     } else {
         val width = grid.fitWidth(cellWidth, size.aspect, grid.commentHeight(photo.comment.size))
         val height = width / size.aspect
-        pager.draw(DrawPhoto(expense.photoPath!!, left, grid.photoTop, width, height, photo.fullPage))
+        pager.draw(DrawPhoto(photo.page.path, left, grid.photoTop, width, height, photo.fullPage))
         bottom = grid.photoTop + height
     }
     photo.comment.forEachIndexed { i, line -> pager.text(line, left, bottom + COMMENT_GAP + 8f + i * COMMENT_LINE, TextStyle.Small) }
