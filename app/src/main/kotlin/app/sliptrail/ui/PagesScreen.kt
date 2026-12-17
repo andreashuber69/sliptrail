@@ -42,6 +42,7 @@ import app.sliptrail.scan.gonePhotosNote
 import app.sliptrail.scan.scanDiscardNote
 import app.sliptrail.scan.skippedImagesNote
 import kotlin.coroutines.cancellation.CancellationException
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 
 /**
@@ -65,6 +66,11 @@ fun PagesScreen(scanner: ReceiptScanner, first: List<String>, source: PageSource
             try {
                 val result = scanner.importPages(imports.take(pages.room))
                 val added = result.ids
+                // The screen was left while the batch finished: nobody will use its scans.
+                if (!isActive) {
+                    added.forEach(scanner::discard)
+                    return@launch
+                }
                 pages = pages.add(added)
                 added.filter { it !in pages.ids }.forEach(scanner::discard)
                 if (added.isEmpty()) snackbar.showSnackbar("Cannot read this image")
