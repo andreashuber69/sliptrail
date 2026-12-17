@@ -60,7 +60,7 @@ private fun Row.mayBeName(): Boolean {
     val letters = text.count { it.isLetter() }
     return letters >= 2 && 2 * letters >= text.count { !it.isWhitespace() } &&
         text.count { it.isDigit() } <= 1 && !number.containsMatchIn(text) && ',' !in text &&
-        !web.containsMatchIn(normalized) && !hasCurrencySign() &&
+        !web.containsMatchIn(normalized) && !receiptWord.containsMatchIn(normalized) && !hasCurrencySign() &&
         listOf(strongTotal, total, subtotal, tax, card, openingHours, notName).none { normalized in it }
 }
 
@@ -70,17 +70,19 @@ private val number = Regex("[*#]|(?<!\\p{L})\\d(?!\\p{L})")
 // "www.beispiel.ch", "beispiel.de", "info@beispiel.ch".
 private val web = Regex("www|https?:|@|\\p{L}\\.(?:com|net|org|[a-z]{2})(?!\\p{L})")
 
+// German words for a receipt or its copy, alone or in compounds: "Rechnung", "Zwischenrechnung", "Kundenkopie".
+private val receiptWord = Regex("(?:rechnung|quittung|beleg|kopie)(?!\\p{L})")
+
 // Left out of [keywordWords], so that the misread report masks as before; it hides the shop's name anyway.
 private val notName = Keywords(
     // The kind of receipt.
-    "rechnung", "quittung", "kassenbon", "kassenzettel", "kassabon", "beleg", "kassenbeleg", "kundenbeleg",
-    "handlerbeleg", "zahlungsbeleg", "bewirtungsbeleg", "receipt", "invoice", "facture", "ticket", "recu", "scontrino",
+    "kassenbon", "kassenzettel", "kassabon", "receipt", "invoice", "facture", "ticket", "recu", "scontrino",
     "ricevuta", "fattura", "documento commerciale", "factura", "recibo", "fatura", "talao", "factuur", "kwitantie",
     "bonnetje", "paragon fiskalny", "faktura", "rachunek", "uctenka", "pokladni doklad", "danovy doklad",
     "pokladnicny doklad", "nyugta", "szamla", "bon fiscal", "chitanta", "kvitto", "kvittering", "kvittun", "kuitti",
     "lasku", "tsekk", "kviitung", "arve", "ceks", "kvits", "rekins", "kvitas", "saskaita", "cekis", "racun",
     // Copies and cancellations.
-    "kopie", "duplikat", "copy", "duplicate", "reprint", "copie", "duplicata", "copia", "duplicado", "kopia", "storno",
+    "duplikat", "copy", "duplicate", "reprint", "copie", "duplicata", "copia", "duplicado", "kopia", "storno",
     "void",
     // Greetings.
     "willkommen", "welcome", "bienvenue", "benvenuti", "benvenuto", "bienvenido", "bienvenidos", "bem vindo", "welkom",
