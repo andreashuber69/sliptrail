@@ -1,0 +1,37 @@
+# Germany, hotel bill on two pages: the name and the invoice date on the first, which ends with the subtotal
+# carried forward ("Übertrag"); the second takes it up and ends with the total and the card payment. No time.
+date: 2026-12-09 MEDIUM (page 1)
+time: -
+total: 607.30 HIGH (page 2)
+currency: EUR HIGH (page 2)
+merchant: HOTEL SEEBLICK MEDIUM (page 1)
+---
+^HOTEL SEEBLICK
+   Uferweg 12, 78462 Konstanz
+      Tel. 07531 / ******
+
+Rechnung Nr. ******
+Datum 09.12.2026
+Zimmer 214, 2 Personen
+Anreise 07.12.2026
+Abreise 09.12.2026
+
+Übernachtung Doppelzimmer   190.00
+Frühstück 2 Personen         38.00
+Übernachtung Doppelzimmer   190.00
+Frühstück 2 Personen         38.00
+Parkplatz                    14.00
+Übertrag                    470.00
+--- page 2 ---
+Rechnung Nr. ******        Seite 2
+
+Übertrag                    470.00
+Restaurant                  112.40
+Minibar                      18.90
+Kurtaxe                       6.00
+Gesamtbetrag EUR            607.30
+darin MwSt 7%                30.77
+darin MwSt 19%               21.21
+Visa                        607.30
+
+Vielen Dank für Ihren Besuch!

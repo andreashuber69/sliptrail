@@ -1,0 +1,42 @@
+# Switzerland, hotel bill on three pages: the name, the currency and the only date on the first, a subtotal carried
+# forward at the end of the first and of the middle page ("Zwischensumme"), the total, without a currency, and the
+# card payment on the last.
+date: 2026-12-09 HIGH (page 1)
+time: -
+total: 1327.50 HIGH (page 3)
+currency: CHF MEDIUM (page 1)
+merchant: Hotel Alpenrose LOW (page 1)
+---
+Hotel Alpenrose
+Dorfstrasse 8, 3920 Zermatt
+Tel. 027 *** ** **
+
+Rechnung Nr. ******
+Zermatt, 09.12.2026
+Alle Beträge in CHF
+
+Logis Doppelzimmer          240.00
+Halbpension 2 Personen       96.00
+Logis Doppelzimmer          240.00
+Halbpension 2 Personen       96.00
+Übertrag                    672.00
+--- page 2 ---
+Rechnung Nr. ******        Seite 2
+
+Übertrag                    672.00
+Logis Doppelzimmer          240.00
+Halbpension 2 Personen       96.00
+Logis Doppelzimmer          240.00
+Bar                          37.50
+Zwischensumme             1'285.50
+--- page 3 ---
+Rechnung Nr. ******        Seite 3
+
+Übertrag                  1'285.50
+Kurtaxe                      28.00
+Minibar                      14.00
+Total                     1'327.50
+MWST 3.8% von 1'327.50       48.55
+Mastercard                1'327.50
+
+Besten Dank für Ihren Aufenthalt

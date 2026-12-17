@@ -1,0 +1,33 @@
+# France, hotel bill whose second page holds only the hotel's terms, with the times of arrival and departure: the
+# total comes from the first page, the last that shows one, and the terms' times don't count, as the date is on the
+# first page.
+date: 2026-12-09 HIGH (page 1)
+time: -
+total: 318.60 HIGH (page 1)
+currency: EUR HIGH (page 1)
+merchant: HÔTEL DU PORT LOW (page 1)
+---
+HÔTEL DU PORT
+3 quai de la Marine, 29900 Concarneau
+Tél. 02 98 ** ** **
+
+Facture n° ******
+Date : 09/12/2026
+Chambre 5
+
+Nuitée chambre double       128.00
+Petit déjeuner 2 pers.       24.00
+Nuitée chambre double       128.00
+Petit déjeuner 2 pers.       24.00
+Taxe de séjour                4.60
+Parking                      10.00
+Total TTC EUR               318.60
+dont TVA 10%                 27.58
+Carte bancaire              318.60
+--- page 2 ---
+CONDITIONS DE SÉJOUR
+Les chambres sont disponibles à partir de 15:00
+et doivent être libérées avant 11:00.
+Animaux acceptés sur demande.
+
+Merci de votre visite
