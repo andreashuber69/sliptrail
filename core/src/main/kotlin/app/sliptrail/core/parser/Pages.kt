@@ -14,9 +14,9 @@ import java.time.LocalDate
  * - the currency from the total's page, so that it is the total's, or else from the first page that shows one,
  *   again read on the page that is surest of it.
  *
- * Pages that show different dates, or different times on the date, make them LOW, as several different dates on one
- * page do, and the other pages' dates become the date's alternatives; pages that show different currencies make the
- * currency LOW. No field is surer than its page read it.
+ * The date is LOW when the pages show different dates, as it is when one page does, and the other pages' dates become
+ * its alternatives; the time is LOW when they show different times on that date, and the currency when they show
+ * different currencies. No field is surer than its page read it.
  */
 fun mergePages(pages: List<ParsedReceipt>, today: LocalDate = LocalDate.now()): ParsedReceipt {
     require(pages.isNotEmpty()) { "A receipt has at least one page" }
