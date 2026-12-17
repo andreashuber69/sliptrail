@@ -149,7 +149,7 @@ fun PagesScreen(scanner: ReceiptScanner, first: List<String>, source: PageSource
                     when (source) {
                         PageSource.CAMERA_APP -> capture.takePhoto()
                         PageSource.PICKER -> capture.pickPhotos()
-                        PageSource.IN_APP -> scanning = true
+                        PageSource.IN_APP -> capture.withCamera { scanning = true }
                     }
                 }
                 OutlinedButton(onClick = addPhoto, Modifier.weight(1f), enabled = pages.room > 0 && !importing) { Text("Add photo") }

@@ -14,17 +14,18 @@ import androidx.compose.material3.SnackbarResult
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import app.sliptrail.scan.PageSource
 import app.sliptrail.scan.ReceiptScanner
 
-private const val NEEDS_PERMISSION = "The camera app needs the camera permission too."
-private const val REFUSED_FOR_GOOD = "The camera app needs the camera permission too, and Android no longer asks for it."
+private const val NEEDS_PERMISSION = "Taking photos needs the camera permission."
+private const val REFUSED_FOR_GOOD = "Taking photos needs the camera permission, and Android no longer asks for it."
 
 /** The ways to get a receipt image. */
-class Capture(val takePhoto: () -> Unit, val pickPhotos: () -> Unit)
+class Capture(val takePhoto: () -> Unit, val pickPhotos: () -> Unit, val withCamera: (() -> Unit) -> Unit)
 
 /** Shows [message] in a snackbar, with a Settings button that calls [openSettings] if there is one. */
 suspend fun SnackbarHostState.showFailure(message: String, openSettings: (() -> Unit)?) {
@@ -65,9 +66,13 @@ fun rememberCapture(scanner: ReceiptScanner, maxImages: Int, onImages: (PageSour
         }
     }
     // Android refuses the camera app to an app that declares the CAMERA permission and does not hold it.
+    // The action waits here while Android's prompt shows; it is lost if this process ends meanwhile.
+    val pending = remember { arrayOfNulls<() -> Unit>(1) }
     val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        val action = pending[0]
+        pending[0] = null
         if (granted) {
-            launchCamera()
+            action?.invoke()
         } else if (cameraRefusedForGood(activity)) {
             onFailed(REFUSED_FOR_GOOD) { openAppSettings(context) }
         } else {
@@ -81,17 +86,20 @@ fun rememberCapture(scanner: ReceiptScanner, maxImages: Int, onImages: (PageSour
     val severalPicker = rememberLauncherForActivityResult(
         ActivityResultContracts.PickMultipleVisualMedia(maxImages.coerceIn(2, MediaStore.getPickImagesMaxLimit())),
     ) { uris -> if (uris.isNotEmpty()) onImages(PageSource.PICKER, uris.take(maxImages)) }
+    val withCamera: (() -> Unit) -> Unit = { action ->
+        if (hasCameraPermission(context)) {
+            action()
+        } else {
+            pending[0] = action
+            permission.launch(Manifest.permission.CAMERA)
+        }
+    }
     return Capture(
-        takePhoto = {
-            if (hasCameraPermission(context)) {
-                launchCamera()
-            } else {
-                permission.launch(Manifest.permission.CAMERA)
-            }
-        },
+        takePhoto = { withCamera(::launchCamera) },
         pickPhotos = {
             val request = PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
             if (maxImages > 1) severalPicker.launch(request) else picker.launch(request)
         },
+        withCamera = withCamera,
     )
 }
