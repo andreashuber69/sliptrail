@@ -1,6 +1,8 @@
 package app.sliptrail.scan
 
 import app.sliptrail.data.MAX_PAGES
+import java.io.File
+import kotlin.io.path.createTempDirectory
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -88,9 +90,16 @@ class PageListTest {
 
     @Test
     fun pagesWhoseFileIsGoneLeave() {
-        val gone = gonePages(ids(4)) { it == "p1" || it == "p3" }.also { assertEquals(listOf("p2", "p4"), it) }
-        assertEquals(listOf("p1", "p3"), PageList(ids(4)).removeAll(gone).ids)
-        assertEquals(emptyList<String>(), gonePages(ids(2)) { true })
+        val dir = createTempDirectory().toFile()
+        try {
+            fun file(id: String) = File(dir, "$id.jpg")
+            listOf("p1", "p3").forEach { file(it).writeText("photo") }
+            val gone = gonePages(ids(4), ::file).also { assertEquals(listOf("p2", "p4"), it) }
+            assertEquals(listOf("p1", "p3"), PageList(ids(4)).removeAll(gone).ids)
+            assertEquals(emptyList<String>(), gonePages(listOf("p1", "p3"), ::file))
+        } finally {
+            dir.deleteRecursively()
+        }
     }
 
     @Test

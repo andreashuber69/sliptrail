@@ -1,6 +1,7 @@
 package app.sliptrail.scan
 
 import app.sliptrail.data.MAX_PAGES
+import java.io.File
 import java.io.Serializable
 
 /** Where the first photo of a scan came from, which decides what "Add photo" on the Pages screen does. */
@@ -74,8 +75,8 @@ fun scanDiscardNote(pages: Int): String =
 /** What is said when [skipped] of the images could not be read, or null if all could. */
 fun skippedImagesNote(skipped: Int): String? = if (skipped > 0) "$skipped of the images could not be read" else null
 
-/** The ids among [ids] whose scan file no longer [exists], as after the cache was cleaned. */
-fun gonePages(ids: List<String>, exists: (String) -> Boolean): List<String> = ids.filter { !exists(it) }
+/** The ids among [ids] whose scan [file] no longer exists, as after the cache was cleaned. */
+fun gonePages(ids: List<String>, file: (String) -> File): List<String> = ids.filter { !file(it).exists() }
 
 /** What is said when [gone] photos left the scan cache before they were used, or null if none did. */
 fun gonePhotosNote(gone: Int): String? = when (gone) {

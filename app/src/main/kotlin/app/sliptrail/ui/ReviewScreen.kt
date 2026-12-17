@@ -46,7 +46,7 @@ fun ReviewScreen(
     onBack: () -> Unit,
 ) {
     // Scans whose files the cache lost (process death, the sweep) are left out.
-    val gone = remember(scanned) { gonePages(scanned) { !scanner.file(it).exists() } }
+    val gone = remember(scanned) { gonePages(scanned, scanner::file) }
     val pages = remember(scanned) { scanned - gone.toSet() }
     val accountList by accounts.accounts.collectAsState(null)
     val result by produceState<List<Result<Scan>>?>(null, pages) {
