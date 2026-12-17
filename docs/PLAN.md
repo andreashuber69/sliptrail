@@ -303,7 +303,7 @@ Order: 5.1 goes first and alone, because it renames every package and any branch
 
 Not in 1.0: the receipt currency picker for receipts in several currencies (deferred by the owner; the "Later" line under Phase 4), and the language support of #76 (not on the owner's list for 1.0), which the report language of #75 waits for. Deferred earlier and still open: the rate checks for a Sunday receipt and for a receipt before and after 17:00 Berlin time. The table header repeated on page 2 of the PDF is checked at G5.
 
-### Phase 6: merchant, categories, tags and several photos (planned 2026-12-16)
+### Phase 6: merchant, categories, tags and several photos (planned 2026-12-16, started 2026-12-17)
 
 - [ ] 6.1 Schema 4 without a migration
 - [ ] 6.2 Backup format 3
