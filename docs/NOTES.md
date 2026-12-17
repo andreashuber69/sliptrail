@@ -151,8 +151,10 @@ Dates
 - A three-digit year ("28-11-202", #34) reads as the latest year that fits, up to today plus one day, and only within the last twelve months: LOW, "the year may be cut off". A plain date of the same score beats it.
 - A month of 1 beside a two-digit day ("16.1.26", #60) is November or January, whichever is later up to today: LOW, the other one as a chip.
 - For that lost 1, a plain copy of the same date on another row does not clear the doubt (a test pins this on purpose). Impossible readings such as 31 November drop out without a doubt. "14-11:26" and "10/11:2026" stay unread, and "07.3.26" is not doubted.
+- A one-digit day before a two-digit month and a two-digit year ("4.11:26" for 14.11.26, G6) is that day or the day with a 1 in front, whichever is later up to today plus one day: LOW, the other one as a chip. As for the month, a plain copy on another row ("Datum 04.11.26") does not clear the doubt, and a test pins it. A day of 0 gains no 1, and with a four-digit year ("8.12.2026") the day is not doubted, since many receipts write it so.
 - A colon as the second separator counts only after a dot ("14.11:26", #61); after a dash or slash it turned opening hours "Sa 8-12:00" into a date.
 - A 1 glued to a four-digit year counts only when a time follows ("07.12.20261 18:05", #65).
+- A space for the first dot ("09 12. 26 18:41", G6) counts only with a two-digit day, a dot second and a time right after, on a row without another date. Such a date is a fallback, since a number and a price before a time look the same ("Tisch 12 2.25 19:30"): it counts only within the twelve months up to today plus one day, and only on a receipt with no other date, also none in the future.
 
 Times
 - Rounded to the nearest minute, except that 23:59 never rounds up to midnight. A time on the date row or beside a time label wins; among equals the latest.
@@ -182,12 +184,14 @@ Each of these was weighed in a review and left as it is:
 - 14:37:29 and 14:37:31 round to different minutes; a later time printed on its own row (a reprint) becomes the default, LOW.
 - A year cut to two digits ("28-11-20") still reads 2020, HIGH; cut-off years with month names or year first are not covered.
 - A real "16.1.26" scanned before November reads as January, LOW, with the reason meant for a lost 1.
+- A real "4.11.26" (day not padded, month padded, two-digit year) scanned from the 13th on reads as the 14th, LOW, with the 4th one tap away; scanned before, the 4th, LOW. A stay bill that writes its dates so reads its days 1 to 9 as 11 to 19, LOW, once the scan is that late.
+- A space for the second dot ("07.12 26"), or one with a dash or slash, is not read: no misread showed it. On a receipt without another date, a number and a price within the last year right before a time ("Tisch 12 2.26 19:30") read as a date, HIGH. The price of such a row is no amount, also when its date is dropped.
 - Amount columns aligned right under their labels are not paired; a currency code on the row below a Total label is missed; "USD23.45" without a space is not an amount.
 - Under a heading row labelled Total, an item row's code such as KGS can be read as a currency.
 - The largest-amount fallback reads the rightmost amount of a row, so a two-column row can give the wrong one when no total is labelled. Column pairing needs the amount's left edge within one text height of the label's line.
 - A false HIGH for cash minus change equal to a subtotal needs a coincidence: one row that is both subtotal and cash, or a paid amount equal to a pre-discount subtotal with the change row lost.
 
-OCR losses that no rule can see in the text, closed as not planned: #54 (a leading 1 lost in date and time), #62 ("11:99:99"), #64 (19:42 read as 19:12), #66 ("12:0") and #72 (a crease through the date row in every photo).
+OCR losses that no rule can see in the text, closed as not planned: #54 (a leading 1 lost in the time; the day's is doubted since G6), #62 ("11:99:99"), #64 (19:42 read as 19:12), #66 ("12:0") and #72 (a crease through the date row in every photo).
 
 ### Merchant
 
@@ -207,7 +211,7 @@ Added in 6.4. `mergePages` (`parser/Pages.kt`) combines the readings of a receip
 
 - Total: from the last page that shows one (a bill ends with its total and carries a subtotal forward), taken from the page that is surest of that amount unless the last page read it LOW. LOW when another page shows a larger amount, another page is surer of another amount, or any page has no reading (it may have held the total).
 - Merchant: from page 1 only. Date and time together from the page with the latest of them; LOW when the pages disagree, with the other dates as alternatives. Currency: by confidence, then the total's page, then the first page. The evidence names the page.
-- Limits: a deposit or pre-authorisation slip after the bill and larger than it reads as the payment (HIGH). A partly read last page with only a heading keeps the previous page's subtotal's confidence. A bill and its card slip of the same day make the time LOW; later pages that list stay dates make the date LOW; a time on a page without a date is unused. An amount that is legitimately larger than the total on another page (a room-rate list, a discount, a deducted prepayment, a DCC slip) makes the total LOW. "Nothing could be read on page N" also shows for a page with only a thank-you line.
+- Limits: a deposit or pre-authorisation slip after the bill and larger than it reads as the payment (HIGH). A partly read last page with only a heading keeps the previous page's subtotal's confidence. A bill and its card slip of the same day make the time LOW; later pages that list stay dates make the date LOW; a time on a page without a date is unused. An amount that is legitimately larger than the total on another page (a room-rate list, a discount, a deducted prepayment, a DCC slip) makes the total LOW. "Nothing could be read on page N" also shows for a page with only a thank-you line. A later page without a date that has a number and a price before a time ("Tisch 12 12.26 19:30") reads them as its date, so a later one wins over page 1's date, LOW.
 
 ### Trying the parser without Gradle
 
