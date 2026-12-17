@@ -24,34 +24,41 @@ private const val STANDS_OUT = 1.5
 private const val STEEP = 30.0
 
 /**
- * Finds the shop's name in the first rows of the receipt, above the first price. The first row that may be a name
- * (see [mayBeName]) is MEDIUM if it is in large print that stands out from every other row there, with no number in
- * a row above it, on a photo tilted by at most [STEEP] degrees; otherwise the first row that may be a name in large
- * print, or else the first one at all, is a guess. None is HIGH, as nothing else on a receipt confirms a name. A logo
- * or slogan printed larger than the name, a name over two rows, and one with a number in it or on its row are read
- * wrong or not at all.
+ * Finds the shop's name in the first rows of the receipt, above the first price, each in its largest print only (see
+ * [largestPrint]). The first row that may be a name (see [mayBeName]) is MEDIUM if it is in large print that stands
+ * out from every other row there, with no number in a row above it or in its own small print, no smaller print kept
+ * beside it, on a photo tilted by at most [STEEP] degrees; otherwise the first row that may be a name in large print,
+ * or else the first one at all, is a guess. None is HIGH, as nothing else on a receipt confirms a name. A logo or
+ * slogan printed larger than the name, a name over two rows, and one with a number in it or on its row are read wrong
+ * or not at all.
  */
 internal fun findMerchant(rows: List<Row>, layout: Layout): Field<String>? {
-    val head = rows.take(HEAD_ROWS).takeWhile { row -> row.tokens.amounts.none { it.hasCents } }
+    val top = rows.take(HEAD_ROWS).takeWhile { row -> row.tokens.amounts.none { it.hasCents } }
+    if (top.isEmpty()) return null
+    val large = LARGE * median(rows.flatMap { it.lines }.map(layout::textHeight))
+    val head = top.map { it.largestPrint(layout, large) }
     val names = head.filter { it.mayBeName() }
     if (names.isEmpty()) return null
 
     fun height(row: Row) = row.lines.maxOf(layout::textHeight)
     fun field(row: Row, confidence: Confidence, reason: String) =
-        Field(row.lines.joinToString(" ") { it.text.trim() }, confidence, Evidence(row.lines, reason))
+        Field(cleaned(row.lines.joinToString(" ") { it.text.trim() }), confidence, Evidence(row.lines, reason))
 
-    val large = LARGE * median(rows.flatMap { it.lines }.map(layout::textHeight))
     val tallest = names.maxBy(::height)
     val first = names.first()
     val standsOut = tallest == first && head.all { it == tallest || height(tallest) >= STANDS_OUT * height(it) }
-    // A row above with a number in it may be the name, as in "Beispiel 24", and the large print below a heading.
-    val numberAbove = head.takeWhile { it != tallest }.any { number.containsMatchIn(it.text) }
+    // A row above with a number in it may be the name, as in "Beispiel 24", and the large print below a heading; so
+    // may small print that [largestPrint] left out, which can be such a row joined to the large print's own.
+    val numberAbove = top.take(head.indexOf(tallest) + 1).any { number.containsMatchIn(it.text) }
+    // A row that [largestPrint] kept whole, as its large print alone is no name, such as a logo of one letter.
+    val smallBeside = tallest.lines.any { STANDS_OUT * layout.textHeight(it) < height(tallest) }
     return when {
         large <= 0 || height(tallest) < large ->
             field(first, LOW, "the first line at the top that looks like a name; none is printed larger")
         standsOut && abs(layout.tilt) > STEEP ->
             field(tallest, LOW, "the largest print at the top, but the photo is too tilted to compare print sizes")
         standsOut && numberAbove -> field(tallest, LOW, "a line in large print, but a line above it may be the name")
+        standsOut && smallBeside -> field(tallest, LOW, "large print at the top, but with smaller print beside it")
         standsOut -> field(tallest, MEDIUM, "the largest print at the top")
         else -> {
             val pick = names.first { height(it) >= large }
@@ -60,6 +67,35 @@ internal fun findMerchant(rows: List<Row>, layout: Layout): Field<String>? {
         }
     }
 }
+
+/**
+ * The row without its lines that are more than [STANDS_OUT] times smaller than its tallest, if that is at least
+ * [large] and what is left may be a name; otherwise the row as it is. A logo's box can reach down into the line below
+ * it, such as the first line of a slogan, which then joins the logo's row but is no part of the name.
+ */
+private fun Row.largestPrint(layout: Layout, large: Double): Row {
+    val tallest = lines.maxOf(layout::textHeight)
+    val kept = lines.filter { STANDS_OUT * layout.textHeight(it) >= tallest }
+    if (large <= 0 || tallest < large || kept.size == lines.size) return this
+    return Row(index, kept, colonDecimals).takeIf { it.mayBeName() } ?: this
+}
+
+/**
+ * The name as printed: OCR's 0 for O, which [mayBeName] lets through, is a capital O at the start of a word, as a 0 is
+ * as tall as a capital, and otherwise an O in the case of the letter after it, or else of the one before it; and the
+ * space that OCR puts before the apostrophe of "Beispiel's" is gone.
+ */
+private fun cleaned(name: String) = zero.replace(name) { match ->
+    val before = name.getOrNull(match.range.first - 1)?.takeIf { it.isLetter() }
+    val after = name.getOrNull(match.range.last + 1)?.takeIf { it.isLetter() }
+    if (before == null || (after ?: before).isUpperCase()) "O" else "o"
+}.replace(spacedApostrophe, "$1")
+
+// A 0 beside a letter, with no digit beside it.
+private val zero = Regex("(?<=\\p{L})0(?!\\d)|(?<!\\d)0(?=\\p{L})")
+
+// "Beispiel 's", but not "Fish 'n' Chips" or "Hotel 's-Hertogenbosch".
+private val spacedApostrophe = Regex("(?<=\\p{L})\\s+(['’][sS])(?![\\p{L}-])")
 
 /**
  * Whether the row may be a name: letters, with no number, as an address, a phone, VAT or slip number, a date or a

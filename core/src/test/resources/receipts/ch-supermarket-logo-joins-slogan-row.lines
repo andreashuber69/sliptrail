@@ -1,0 +1,31 @@
+# Switzerland, supermarket: the box of the logo word at the top, tilted by 6.5°, reaches down into the first line of
+# the slogan below it, so that the two lines form one row. Only the logo, the row's largest print, is the merchant.
+# The positions are those of a scan; the text is invented.
+date: 2026-11-14 HIGH
+time: 19:53 HIGH
+total: 23.45 HIGH
+currency: CHF HIGH
+merchant: beispiel MEDIUM
+---
+447 363 1174 676 6.508546|beispiel
+164 584 812 695 3.455936|Frisch für alle.
+314 729 1006 872 3.3124745|Musterstadt Zentrum
+150 897 273 945 2.533916|Artikel
+544 902 919 975 3.631281|Menge Preis Aktion
+995 938 1075 983 0.0|Total
+149 1033 485 1093 1.5482663|Brot dunkel
+634 1040 776 1095 0.0|1 3.40
+1008 1073 1110 1118 0.0|3.40 0
+149 1102 292 1152 1.757124|Käse
+633 1101 773 1167 -0.6757712|1 4.55
+1007 1139 1109 1185 0.0|4.55 0
+149 1167 488 1227 1.8299115|Eier vom Hof
+633 1177 776 1235 0.77214086|1 15.50
+992 1204 1109 1251 2.1450863|15.50 0
+151 1914 465 2013 1.5086054|TOTAL CHF
+920 1934 1091 2025 0.0|23.45
+145 2082 199 2129 0.0|BAR
+977 2098 1078 2145 0.0|30.00
+146 2150 324 2198 0.0|Zurück CHF
+991 2165 1076 2213 0.0|6.55
+239 3481 1059 3544 0.0|14.11.26 19:53 ***** ******** ** *******
