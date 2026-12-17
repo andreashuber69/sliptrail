@@ -47,7 +47,8 @@ fun mergePages(pages: List<ParsedReceipt>, today: LocalDate = LocalDate.now()): 
     val lastTotal = all.lastOrNull { amount(it) != null }
     // The page surest of the last page's total, unless the last page only guessed it.
     val totalPage = lastTotal?.takeIf { pages[it].total?.confidence != LOW }?.let { last ->
-        all.filter { compareValues(amount(it), amount(last)) == 0 }.maxWith(compareBy({ pages[it].total?.confidence }, { it == last }))
+        all.filter { compareValues(amount(it), amount(last)) == 0 }
+            .maxWith(compareBy({ pages[it].total?.confidence }, { it == last }))
     } ?: lastTotal
     val larger = all.maxWith(compareBy({ amount(it) }, { -it })).takeIf { compareValues(amount(it), amount(totalPage)) > 0 }
     val unread = all.firstOrNull { lastTotal != null && it > lastTotal && pages[it] == ParsedReceipt(null, null, null, null) }
@@ -75,5 +76,6 @@ fun mergePages(pages: List<ParsedReceipt>, today: LocalDate = LocalDate.now()): 
  */
 private fun <T> Field<T>.on(index: Int, doubt: String? = null): Field<T> {
     val reason = listOfNotNull(evidence.reason.takeIf { doubt == null || confidence == LOW }, doubt).joinToString("; ")
-    return copy(confidence = if (doubt == null) confidence else LOW, evidence = evidence.copy(reason = "$reason (page ${index + 1})"))
+    val confidence = if (doubt == null) confidence else LOW
+    return copy(confidence = confidence, evidence = evidence.copy(reason = "$reason (page ${index + 1})"))
 }
