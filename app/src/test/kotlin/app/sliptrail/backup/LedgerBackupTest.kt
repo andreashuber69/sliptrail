@@ -47,12 +47,12 @@ class LedgerBackupTest {
     @Test
     fun aRoundTripRestoresIdenticalData() = runTest {
         val source = Phone("source").apply {
-            db.addSampleData(photoPath = "photos/a.jpg")
+            db.addSampleData("photos/a.jpg")
             photo("photos/a.jpg", "photo a")
             photo("photos/orphan.jpg", "nobody refers to it")
         }
         val target = Phone("target").apply {
-            db.addSampleData(photoPath = "photos/old.jpg")
+            db.addSampleData("photos/old.jpg")
             photo("photos/old.jpg", "an old photo")
         }
         val out = ByteArrayOutputStream()
@@ -71,7 +71,7 @@ class LedgerBackupTest {
     @Test
     fun aFreshPhoneTakesABackup() = runTest {
         val source = Phone("source").apply {
-            db.addSampleData(photoPath = "photos/a.jpg")
+            db.addSampleData("photos/a.jpg")
             photo("photos/a.jpg", "photo a")
         }
         val fresh = Phone("fresh")
@@ -83,7 +83,7 @@ class LedgerBackupTest {
     @Test
     fun restoringOnTheSamePhoneKeepsItsPhotos() = runTest {
         val phone = Phone("phone").apply {
-            db.addSampleData(photoPath = "photos/a.jpg")
+            db.addSampleData("photos/a.jpg")
             photo("photos/a.jpg", "photo a")
         }
         val bytes = phone.backedUp()
@@ -95,7 +95,7 @@ class LedgerBackupTest {
 
     @Test
     fun aPhotoThatIsGoneIsCountedAndTheExpenseStays() = runTest {
-        val source = Phone("source").apply { db.addSampleData(photoPath = "photos/gone.jpg") }
+        val source = Phone("source").apply { db.addSampleData("photos/gone.jpg") }
         val bytes = ByteArrayOutputStream()
         assertEquals(BackupSummary(expenses = 4, photos = 0, missingPhotos = 1), source.backup.create(bytes))
 
@@ -106,7 +106,7 @@ class LedgerBackupTest {
 
     @Test
     fun somethingThatIsNoBackupChangesNothing() = runTest {
-        val target = Phone("target").apply { db.addSampleData(photoPath = "photos/old.jpg"); photo("photos/old.jpg", "old") }
+        val target = Phone("target").apply { db.addSampleData("photos/old.jpg"); photo("photos/old.jpg", "old") }
         val before = target.db.content()
         for (junk in listOf(ByteArray(0), "not a zip".toByteArray(), ByteArray(3000) { it.toByte() })) {
             assertFailsWith<BackupException> { target.restore(junk) }
@@ -164,7 +164,7 @@ class LedgerBackupTest {
 
     @Test
     fun aDamagedDatabaseInTheBackupChangesNothingAndLeavesNoPhotos() = runTest {
-        val target = Phone("target").apply { db.addSampleData(photoPath = "photos/old.jpg"); photo("photos/old.jpg", "old") }
+        val target = Phone("target").apply { db.addSampleData("photos/old.jpg"); photo("photos/old.jpg", "old") }
         val before = target.db.content()
         val source = Phone("source").apply { photo("photos/a.jpg", "photo a") }
         val damaged = folder.newFile("damaged.db").apply { writeText("this is not a database ".repeat(100)) }

@@ -305,7 +305,7 @@ Not in 1.0: the receipt currency picker for receipts in several currencies (defe
 
 ### Phase 6: merchant, categories, tags and several photos (planned 2026-12-16, started 2026-12-17)
 
-- [ ] 6.1 Schema 4 without a migration
+- [x] 6.1 Schema 4 without a migration
 - [ ] 6.2 Backup format 3
 - [x] 6.3 Merchant in the parser
 - [ ] 6.4 Pages in the parser

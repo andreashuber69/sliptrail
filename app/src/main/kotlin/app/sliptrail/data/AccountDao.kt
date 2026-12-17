@@ -27,8 +27,9 @@ abstract class AccountDao {
     abstract suspend fun expenseCount(id: Long): Int
 
     /**
-     * Deletes the account and its expenses in one transaction, so that a failure leaves everything as it was.
-     * Returns the photo files of the deleted expenses, relative to the app's files directory, for the caller to delete.
+     * Deletes the account and its expenses, with their photo and tag rows, in one transaction, so that a failure leaves
+     * everything as it was. Returns the photo files of the deleted expenses' pages, relative to the app's files
+     * directory, for the caller to delete.
      */
     @Transaction
     open suspend fun deleteWithExpenses(id: Long): List<String> {
@@ -38,7 +39,7 @@ abstract class AccountDao {
         return photos
     }
 
-    @Query("SELECT photoPath FROM Expense WHERE accountId = :id AND photoPath IS NOT NULL")
+    @Query("SELECT path FROM ExpensePhoto JOIN Expense ON Expense.id = expenseId WHERE accountId = :id")
     protected abstract suspend fun photoPaths(id: Long): List<String>
 
     @Query("DELETE FROM Expense WHERE accountId = :id")

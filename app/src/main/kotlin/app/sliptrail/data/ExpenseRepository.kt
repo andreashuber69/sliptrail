@@ -9,7 +9,10 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.withContext
 
-/** [filesDir] is what [Expense.photoPath] is relative to. */
+/** A page of a new expense's receipt: the photo that the expense gets a copy of, and the lines read from it, if any. */
+data class NewPage(val photo: File, val ocrText: String?)
+
+/** [filesDir] is what the paths of [ExpensePhoto] are relative to. */
 class ExpenseRepository(private val dao: ExpenseDao, private val filesDir: File) {
     fun observeByAccount(accountId: Long) = dao.observeByAccount(accountId)
 
@@ -17,30 +20,43 @@ class ExpenseRepository(private val dao: ExpenseDao, private val filesDir: File)
 
     suspend fun get(id: Long) = dao.get(id)
 
+    /** The photos of the expense's pages, in order. */
+    suspend fun photos(id: Long) = dao.photos(id)
+
+    suspend fun tagIds(id: Long) = dao.tagIds(id)
+
+    /** The category of the latest expense of [merchant], ignoring case; null when there is none, or [merchant] is blank. */
+    suspend fun latestCategoryOf(merchant: String): Long? = dao.latestCategoryOf(merchant)
+
     suspend fun pendingRate() = dao.pendingRate()
 
     fun observePendingRate() = dao.observePendingRate()
 
-    suspend fun add(expense: Expense): Long {
+    suspend fun add(expense: Expense, tagIds: Collection<Long> = emptyList()): Long = dao.insertWithPhotos(checked(expense), emptyList(), tagIds)
+
+    private fun checked(expense: Expense): Expense {
         require(!expense.rateManual || expense.rate != null) { "A typed rate needs a value" }
-        return dao.insert(expense.copy(currency = requireCurrency(expense.currency)))
+        return expense.copy(currency = requireCurrency(expense.currency))
     }
 
     /**
-     * Adds the expense with a copy of [photo] under a new UUID name, so that no name shows what the photo
-     * is, and the copy stays out of the way of a failed insert: it is deleted again, and [photo] is left alone.
-     * Copy and insert run off the calling thread and are not cancellable: a caller that leaves meanwhile
-     * would otherwise delete the photo of an expense that is saved after all.
+     * Adds the expense with a copy of the photo of each of its [pages], each under a new UUID name, so that no name
+     * shows what the photo is. The copies stay out of the way of a failed insert: they are deleted again, and the
+     * pages' own files are left alone. Copies and insert run off the calling thread and are not cancellable: a caller
+     * that leaves meanwhile would otherwise delete the photos of an expense that is saved after all.
      */
-    suspend fun addWithPhoto(expense: Expense, photo: File): Long = withContext(Dispatchers.IO + NonCancellable) {
-        val path = copyPhoto(photo)
-        try {
-            add(expense.copy(photoPath = path))
-        } catch (e: Throwable) {
-            filesDir.resolve(path).delete()
-            throw e
+    suspend fun addWithPhotos(expense: Expense, pages: List<NewPage>, tagIds: Collection<Long> = emptyList()): Long =
+        withContext(Dispatchers.IO + NonCancellable) {
+            require(pages.size <= MAX_PAGES) { "${pages.size} pages, at most $MAX_PAGES" }
+            val paths = mutableListOf<String>()
+            try {
+                for (page in pages) paths += copyPhoto(page.photo)
+                dao.insertWithPhotos(checked(expense), pages.zip(paths) { page, path -> ExpensePhoto(path = path, ocrText = page.ocrText) }, tagIds)
+            } catch (e: Throwable) {
+                paths.forEach { filesDir.resolve(it).delete() }
+                throw e
+            }
         }
-    }
 
     /** Copies [photo] under a new UUID name and returns the name, relative to [filesDir]. */
     private fun copyPhoto(photo: File): String {
@@ -58,31 +74,41 @@ class ExpenseRepository(private val dao: ExpenseDao, private val filesDir: File)
         dao.updateWithRate(edit.copy(currency = requireCurrency(edit.currency)), typedRate)
     }
 
-    /** Moves the expense to the account [accountId]. The photo stays with it. */
+    /** Gives the expense exactly the tags [tagIds]. */
+    suspend fun setTags(id: Long, tagIds: Collection<Long>) = dao.setTags(id, tagIds)
+
+    /** Moves the expense to the account [accountId]. Its photos and tags stay with it. */
     suspend fun move(id: Long, accountId: Long) = dao.move(id, accountId)
 
     /**
-     * Adds a copy of the expense to the account [accountId] and returns its id, or null when the expense is gone. The
-     * copy gets a file of its own for the photo, because deleting an expense deletes its photo and a backup stores
-     * every expense's photo as it is; if the copy cannot be made, nothing is added and an [IOException] says why.
+     * Adds a copy of the expense with its tags to the account [accountId] and returns its id, or null when the expense
+     * is gone. The copy gets files of its own for the photos of its pages, because deleting an expense deletes its
+     * photos and a backup stores every expense's photos as they are; if the copy cannot be made, nothing is added and
+     * an [IOException] says why.
      */
     suspend fun copy(id: Long, accountId: Long): Long? = withContext(Dispatchers.IO + NonCancellable) {
-        val source = dao.get(id) ?: return@withContext null
-        val path = source.photoPath?.let { relative ->
-            val photo = filesDir.resolve(relative).normalize()
-            if (!photo.startsWith(filesDir.normalize())) throw IOException("The photo is not in the app's files")
-            copyPhoto(photo)
+        val copies = mutableListOf<String>()
+        try {
+            for (photo in dao.photos(id)) {
+                val file = filesDir.resolve(photo.path).normalize()
+                if (!file.startsWith(filesDir.normalize())) throw IOException("The photo is not in the app's files")
+                copies += copyPhoto(file)
+            }
+            dao.copy(id, accountId, copies).also { if (it == null) copies.forEach { path -> filesDir.resolve(path).delete() } }
+        } catch (e: Throwable) {
+            copies.forEach { filesDir.resolve(it).delete() }
+            throw e
         }
-        val copied = runCatching { dao.copy(id, accountId, path) }
-        if (copied.getOrNull() == null) path?.let { filesDir.resolve(it).delete() }
-        copied.getOrThrow()
     }
 
-    /** Deletes the photo file once the expense is gone, so that a failed delete never leaves a photoless expense. */
-    suspend fun delete(id: Long) {
-        val photo = dao.get(id)?.photoPath
+    /**
+     * Deletes the photo files once the expense is gone, so that a failed delete never leaves an expense without photos.
+     * Not cancellable: a caller that leaves meanwhile would otherwise leave the files behind.
+     */
+    suspend fun delete(id: Long) = withContext(Dispatchers.IO + NonCancellable) {
+        val photos = dao.photos(id)
         dao.delete(id)
-        if (photo != null) deletePhoto(filesDir, photo)
+        photos.forEach { deletePhoto(filesDir, it.path) }
     }
 
     /** Returns false when the expense, or its account's currency, changed, or it got a typed rate, since the lookup. */

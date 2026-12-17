@@ -6,9 +6,12 @@ import androidx.sqlite.driver.AndroidSQLiteDriver
 import app.sliptrail.backup.LedgerBackup
 import app.sliptrail.core.rates.FrankfurterClient
 import app.sliptrail.data.AccountRepository
+import app.sliptrail.data.CategoryRepository
 import app.sliptrail.data.ExpenseRepository
 import app.sliptrail.data.LedgerDatabase
+import app.sliptrail.data.TagRepository
 import app.sliptrail.data.allowDroppingOldVersions
+import app.sliptrail.data.withStarterCategories
 import app.sliptrail.rates.RateFetcher
 import app.sliptrail.scan.MultiShot
 import app.sliptrail.scan.ReceiptScanner
@@ -18,11 +21,14 @@ class LedgerApplication : Application() {
     private val database by lazy {
         Room.databaseBuilder<LedgerDatabase>(this, getDatabasePath("ledger.db").path)
             .setDriver(AndroidSQLiteDriver())
-            .allowDroppingOldVersions()
+            .withStarterCategories()
+            .allowDroppingOldVersions(filesDir.resolve("photos"))
             .build()
     }
 
     val accounts by lazy { AccountRepository(database.accounts(), filesDir) }
+    val categories by lazy { CategoryRepository(database.categories()) }
+    val tags by lazy { TagRepository(database.tags()) }
     val expenses by lazy { ExpenseRepository(database.expenses(), filesDir) }
     val exchangeRates by lazy { database.exchangeRates() }
     val rates by lazy { RateFetcher(expenses, exchangeRates, FrankfurterClient()) }

@@ -5,7 +5,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.withContext
 
-/** [filesDir] is what [Expense.photoPath] is relative to. */
+/** [filesDir] is what the paths of [ExpensePhoto] are relative to. */
 class AccountRepository(private val dao: AccountDao, private val filesDir: File) {
     val accounts = dao.observeAll()
 
@@ -31,6 +31,4 @@ class AccountRepository(private val dao: AccountDao, private val filesDir: File)
     suspend fun delete(id: Long) = withContext(Dispatchers.IO + NonCancellable) {
         dao.deleteWithExpenses(id).forEach { deletePhoto(filesDir, it) }
     }
-
-    private fun requireName(name: String) = name.trim().also { require(it.isNotEmpty()) { "Name is blank" } }
 }

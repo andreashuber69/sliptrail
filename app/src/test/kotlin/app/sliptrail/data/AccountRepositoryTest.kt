@@ -63,10 +63,11 @@ class AccountRepositoryTest {
         File(filesDir, "photos").mkdirs()
         val gone = File(filesDir, "photos/a.jpg").apply { writeText("jpeg") }
         val other = File(filesDir, "photos/b.jpg").apply { writeText("jpeg") }
-        db.expenses().insert(expense(doomed).copy(photoPath = "photos/a.jpg"))
-        db.expenses().insert(expense(doomed).copy(photoPath = "photos/missing.jpg"))
+        val third = File(filesDir, "photos/c.jpg").apply { writeText("jpeg") }
+        db.expenses().insertWithPhotos(expense(doomed), pages("photos/a.jpg", "photos/c.jpg"))
+        db.expenses().insertWithPhotos(expense(doomed), pages("photos/missing.jpg"))
         db.expenses().insert(expense(doomed))
-        db.expenses().insert(expense(kept).copy(photoPath = "photos/b.jpg"))
+        db.expenses().insertWithPhotos(expense(kept), pages("photos/b.jpg"))
 
         assertEquals(3, repository.expenseCount(doomed.id))
         repository.delete(doomed.id)
@@ -75,6 +76,7 @@ class AccountRepositoryTest {
         assertEquals(0, repository.expenseCount(doomed.id))
         assertEquals(1, repository.expenseCount(kept.id))
         assertFalse(gone.exists())
+        assertFalse(third.exists())
         assertTrue(other.exists())
     }
 
@@ -89,7 +91,7 @@ class AccountRepositoryTest {
     fun keepsAFileOutsideTheFilesDirectory() = runTest {
         val outside = File(filesDir.parentFile, "outside-${filesDir.name}.db").apply { writeText("db") }
         val account = db.newAccount()
-        db.expenses().insert(expense(account).copy(photoPath = "../${outside.name}"))
+        db.expenses().insertWithPhotos(expense(account), pages("../${outside.name}"))
 
         repository.delete(account.id)
 
