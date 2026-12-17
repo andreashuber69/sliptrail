@@ -39,7 +39,6 @@ class PageListTest {
         assertEquals(MAX_PAGES, full.size)
         assertEquals(0, full.room)
         assertEquals("a", full.ids.last())
-        assertEquals(listOf("b", "c"), PageList(ids(MAX_PAGES - 1)).overflow(listOf("a", "b", "c")))
         assertEquals(full, full.add(listOf("d")))
     }
 

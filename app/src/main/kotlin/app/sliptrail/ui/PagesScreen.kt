@@ -66,7 +66,7 @@ fun PagesScreen(scanner: ReceiptScanner, first: List<String>, source: PageSource
                 val result = scanner.importPages(imports.take(pages.room))
                 val added = result.ids
                 pages = pages.add(added)
-                pages.overflow(added).forEach(scanner::discard)
+                added.filter { it !in pages.ids }.forEach(scanner::discard)
                 if (added.isEmpty()) snackbar.showSnackbar("Cannot read this image")
                 else skippedImagesNote(result.failed)?.let { snackbar.showSnackbar(it) }
             } catch (e: CancellationException) {

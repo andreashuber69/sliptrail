@@ -34,11 +34,8 @@ class PageList(ids: List<String> = emptyList()) : Serializable {
     /** How many more pages fit. */
     val room get() = MAX_PAGES - ids.size
 
-    /** [added] after the pages, as many as fit; the rest, which the caller discards, are in [overflow]. */
+    /** [added] after the pages, as many as fit; the caller discards the rest. */
     fun add(added: List<String>): PageList = PageList(ids + added.filter { it !in ids }.take(room))
-
-    /** Those of [added] that [add] leaves out. */
-    fun overflow(added: List<String>): List<String> = added.filter { it !in add(added).ids }
 
     fun remove(id: String) = PageList(ids - id)
 
