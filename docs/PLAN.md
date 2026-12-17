@@ -314,7 +314,7 @@ Not in 1.0: the receipt currency picker for receipts in several currencies (defe
 - [x] 6.7 Several photos on the screens
 - [x] 6.8 PDF with merchant, categories and tags
 - [x] 6.9 PDF with several photos
-- [ ] 6.10 README and NOTES.md
+- [x] 6.10 README and NOTES.md
 - [ ] G6 passed
 
 ### Phase 7: the other must-haves (planned 2026-12-16)
