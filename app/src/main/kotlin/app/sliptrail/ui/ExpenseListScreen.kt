@@ -182,6 +182,7 @@ private fun ExpenseRow(details: ExpenseDetails, accountCurrency: String, onClick
         supportingContent = {
             Column {
                 Text(line.joinToString(" · "))
+                if (details.tags.isNotEmpty()) Text(details.tags.joinToString(", ") { it.name }, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 // The list is the overview: one line of the comment, all of it on the edit screen.
                 if (expense.comment.isNotBlank()) {
                     Text(expense.comment.lines().joinToString(" "), maxLines = 1, overflow = TextOverflow.Ellipsis)

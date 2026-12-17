@@ -24,7 +24,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import app.sliptrail.data.Category
 import app.sliptrail.data.CategoryRepository
 import kotlinx.coroutines.launch
 
@@ -47,14 +46,14 @@ fun CategoriesScreen(repository: CategoryRepository, onBack: () -> Unit) {
         }
         LazyColumn(Modifier.padding(padding), contentPadding = PaddingValues(bottom = 88.dp)) {
             items(list, key = { it.id }) { category ->
-                CategoryRow(category, onRename = { renaming = category.id }, onDelete = { deleting = category.id })
+                LabelRow(category.name, onRename = { renaming = category.id }, onDelete = { deleting = category.id })
             }
         }
     }
 
-    if (creating) CategoryDialog("New category", null, onDismiss = { creating = false }) { repository.create(it) != null }
+    if (creating) LabelDialog("New category", "category", null, onDismiss = { creating = false }) { repository.create(it) != null }
     list.firstOrNull { it.id == renaming }?.let { category ->
-        CategoryDialog("Rename category", category, onDismiss = { renaming = null }) { repository.rename(category.id, it) }
+        LabelDialog("Rename category", "category", category.name, onDismiss = { renaming = null }) { repository.rename(category.id, it) }
     }
     list.firstOrNull { it.id == deleting }?.let { category ->
         val count by produceState<Int?>(null, category.id) { value = repository.expenseCount(category.id) }
@@ -80,18 +79,19 @@ internal fun deleteCategoryPrompt(name: String, expenses: Int): Pair<String, Str
             "${if (expenses == 1) "It is" else "They are"} kept, without a category."
     }
 
+/** A row of a list of categories or tags, with the menu to rename and delete it. */
 @Composable
-private fun CategoryRow(category: Category, onRename: () -> Unit, onDelete: () -> Unit) {
+internal fun LabelRow(name: String, onRename: () -> Unit, onDelete: () -> Unit) {
     var menu by remember { mutableStateOf(false) }
     ListItem(
         trailingContent = {
             Box {
-                OverflowButton("Options for ${category.name}") { menu = true }
+                OverflowButton("Options for $name") { menu = true }
                 DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
                     DropdownMenuItem(text = { Text("Rename") }, onClick = { menu = false; onRename() })
                     DropdownMenuItem(text = { Text("Delete") }, onClick = { menu = false; onDelete() })
                 }
             }
         },
-    ) { Text(category.name) }
+    ) { Text(name) }
 }

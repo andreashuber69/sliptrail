@@ -2,6 +2,7 @@ package app.sliptrail.ui
 
 import app.sliptrail.core.Share
 import app.sliptrail.data.Expense
+import app.sliptrail.data.Tag
 import java.math.BigDecimal
 import java.time.LocalDate
 import java.time.LocalTime
@@ -28,7 +29,9 @@ class HasChangesTest {
         rateField: String = "",
         merchant: String = "Café Ö",
         categoryId: Long? = 3,
-    ) = hasChanges(expense, date, time, amount, currency, share, comment, rateField, merchant, categoryId)
+        tagIds: Set<Long> = setOf(1, 2),
+        savedTagIds: Set<Long> = setOf(1, 2),
+    ) = hasChanges(expense, date, time, amount, currency, share, comment, rateField, merchant, categoryId, tagIds, savedTagIds)
 
     @Test
     fun theFormAsItWasOpenedHasNoChanges() {
@@ -52,6 +55,27 @@ class HasChangesTest {
         assertTrue(changes(merchant = ""))
         assertTrue(changes(categoryId = 4))
         assertTrue(changes(categoryId = null))
+    }
+
+    @Test
+    fun theTagsAreComparedAsASet() {
+        assertFalse(changes(tagIds = setOf(2, 1)))
+        assertTrue(changes(tagIds = setOf(1)))
+        assertTrue(changes(tagIds = setOf(1, 2, 3)))
+        assertTrue(changes(tagIds = setOf(1, 3)))
+        assertTrue(changes(tagIds = emptySet()))
+        assertTrue(changes(tagIds = setOf(5), savedTagIds = emptySet()))
+        assertFalse(changes(tagIds = emptySet(), savedTagIds = emptySet()))
+    }
+
+    @Test
+    fun aDeletedTagIsNotAChange() {
+        val tags = listOf(Tag(1, "a"), Tag(2, "b"))
+        assertEquals(setOf(1L), existingTagIds(setOf(1, 3), tags))
+        assertEquals(setOf(1L, 3L), existingTagIds(setOf(1, 3), null))
+        assertEquals(emptySet<Long>(), existingTagIds(setOf(3), tags))
+        // Both sides lose the tag that is gone, so that the form is as unchanged as before.
+        assertFalse(changes(tagIds = existingTagIds(setOf(1, 2), tags.take(1)), savedTagIds = existingTagIds(setOf(1, 2), tags.take(1))))
     }
 
     @Test
