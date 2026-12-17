@@ -26,10 +26,11 @@ private const val STEEP = 30.0
 /**
  * Finds the shop's name in the first rows of the receipt, above the first price, each in its largest print only (see
  * [largestPrint]). The first row that may be a name (see [mayBeName]) is MEDIUM if it is in large print that stands
- * out from every other row there, with no number in a row above it, on a photo tilted by at most [STEEP] degrees;
- * otherwise the first row that may be a name in large print, or else the first one at all, is a guess. None is HIGH,
- * as nothing else on a receipt confirms a name. A logo or slogan printed larger than the name, a name over two rows,
- * and one with a number in it or on its row are read wrong or not at all.
+ * out from every other row there, with no number in a row above it or in its own small print, no smaller print kept
+ * beside it, on a photo tilted by at most [STEEP] degrees; otherwise the first row that may be a name in large print,
+ * or else the first one at all, is a guess. None is HIGH, as nothing else on a receipt confirms a name. A logo or
+ * slogan printed larger than the name, a name over two rows, and one with a number in it or on its row are read wrong
+ * or not at all.
  */
 internal fun findMerchant(rows: List<Row>, layout: Layout): Field<String>? {
     val top = rows.take(HEAD_ROWS).takeWhile { row -> row.tokens.amounts.none { it.hasCents } }
