@@ -22,6 +22,8 @@ fun readingProblem(failures: List<String?>): String? = when {
 }
 
 /**
- * The record of the scan that the expense keeps, which describes its first page: that of the first page that was read.
+ * The record of the scan that the expense keeps, that of the first page that was read, and the number of that page counted
+ * from 1; null if no page was read.
  */
-fun recordOf(records: List<ScanRecord?>): ScanRecord? = records.firstOrNull { it != null }
+fun recordOf(records: List<ScanRecord?>): Pair<ScanRecord, Int>? =
+    records.withIndex().firstOrNull { it.value != null }?.let { it.value!! to it.index + 1 }

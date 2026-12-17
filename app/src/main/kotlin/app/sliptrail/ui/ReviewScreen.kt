@@ -65,7 +65,8 @@ fun ReviewScreen(
             val scans = read.map { it.getOrNull() }
             val problem = readingProblem(read.map { page -> page.exceptionOrNull()?.let(::reason) })
             val newPages = pages.zip(scans) { id, scan -> NewPage(scanner.file(id), scan?.lines) }
-            Review(newPages, draftOf(mergedReading(scans.map { it?.parsed }), currency), recordOf(scans.map { it?.record }), problem)
+            val record = recordOf(scans.map { it?.record })
+            Review(newPages, draftOf(mergedReading(scans.map { it?.parsed }), currency), record?.first, record?.second ?: 1, problem)
         }
         ExpenseForm(list, null, accountId, expenses, categories, tags, onBack, review)
     }

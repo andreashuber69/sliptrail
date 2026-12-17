@@ -64,7 +64,7 @@ class PageReadingTest {
     @Test
     fun theRecordIsTheFirstReadPages() {
         val record = ScanRecord(Instant.parse("2026-12-13T08:30:12Z"), "1.0", 10, 2, 1)
-        assertEquals(record, recordOf(listOf(null, record, null)))
+        assertEquals(record to 2, recordOf(listOf(null, record, null)))
         assertNull(recordOf(listOf(null)))
     }
 }

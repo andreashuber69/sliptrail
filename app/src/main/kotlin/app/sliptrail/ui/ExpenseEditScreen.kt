@@ -158,10 +158,10 @@ private fun ExpensePager(
 
 /**
  * A scanned receipt to review as a new expense: the photo of each of its [pages] with the lines recognized on it, what
- * was read from all of them as a [draft], the [scan] record to keep with the expense, which describes the first page,
- * and why something was not read, if that is so.
+ * was read from all of them as a [draft], the [scan] record to keep with the expense, that of its page [scanPage]
+ * (counted from 1; the first unless that could not be read), and why something was not read, if that is so.
  */
-class Review(val pages: List<NewPage>, val draft: Draft, val scan: ScanRecord?, val problem: String?)
+class Review(val pages: List<NewPage>, val draft: Draft, val scan: ScanRecord?, val scanPage: Int, val problem: String?)
 
 /**
  * The form for a new expense, an edit of the expense of [saved], or a new expense read from a photo for [review], all in
@@ -500,7 +500,7 @@ internal fun ExpenseForm(
             misreadReport(
                 OcrLine.parse(reportedText),
                 Entered(date, time, minor?.let { amountText(it, currency) }, currency),
-                scanSentence(review?.scan ?: original?.scan, appVersion(context), reported + 1, pages.size),
+                scanSentence(review?.scan ?: original?.scan, appVersion(context), reported + 1, pages.size, review?.scanPage ?: 1),
             )
         }
         MisreadReportDialog(
