@@ -110,10 +110,6 @@ fun PagesScreen(scanner: ReceiptScanner, first: List<String>, source: PageSource
                 scanning = false
                 add(listOf(shots))
             },
-            onAppCamera = {
-                scanning = false
-                capture.takePhoto()
-            },
             onBack = { scanning = false },
         )
         return

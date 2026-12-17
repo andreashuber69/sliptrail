@@ -118,10 +118,6 @@ fun ExpenseListScreen(
                 scanning = false
                 startImport(listOf(shots), PageSource.IN_APP)
             },
-            onAppCamera = {
-                scanning = false
-                capture.takePhoto()
-            },
             onBack = { scanning = false },
             multiPage = multiPage,
             onMultiPage = { multiPage = it },

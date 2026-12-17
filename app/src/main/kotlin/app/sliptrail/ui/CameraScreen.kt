@@ -36,7 +36,6 @@ import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -81,7 +80,6 @@ private const val OUTLINE_EDGE = 160
  * The in-app camera: a live view with the receipt's outline drawn on it. The shutter takes [MultiShot.count] photos
  * back to back, and [onShots] gets them, each written to a Uri from [newCapture] with the
  * outline that was showing as it was taken (null if none), which says where the receipt is to be cropped.
- * Without the camera permission, [onAppCamera] hands over to the camera app.
  * The Multi-page switch, [multiPage] and [onMultiPage], says whether the photos are one page of several; there is none if [onMultiPage] is null.
  */
 @Composable
@@ -89,7 +87,6 @@ fun CameraScreen(
     multiShot: MultiShot,
     newCapture: () -> Uri,
     onShots: (List<Shot>) -> Unit,
-    onAppCamera: () -> Unit,
     onBack: () -> Unit,
     multiPage: Boolean = false,
     onMultiPage: ((Boolean) -> Unit)? = null,
@@ -108,10 +105,9 @@ fun CameraScreen(
         LiveCamera(multiShot, newCapture, onShots, onBack, multiPage, onMultiPage)
     } else {
         Column(Modifier.fillMaxSize().safeDrawingPadding().padding(16.dp), Arrangement.Center) {
-            Text("The camera needs the camera permission. You can also use the camera app, which needs none.")
+            Text("The camera needs the camera permission.")
             Row(Modifier.fillMaxWidth().padding(top = 16.dp), Arrangement.spacedBy(8.dp)) {
                 BrandButton(onClick = { ask.launch(Manifest.permission.CAMERA) }) { Text("Allow camera") }
-                TextButton(onClick = onAppCamera) { Text("Use the camera app") }
                 BackButton(onBack)
             }
         }

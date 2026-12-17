@@ -1,6 +1,8 @@
 package app.sliptrail.ui
 
+import android.Manifest
 import android.content.ActivityNotFoundException
+import android.content.pm.PackageManager
 import android.net.Uri
 import android.provider.MediaStore
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -11,8 +13,12 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.LocalContext
+import androidx.core.content.ContextCompat
 import app.sliptrail.scan.PageSource
 import app.sliptrail.scan.ReceiptScanner
+
+private const val NEEDS_PERMISSION = "The camera app needs the camera permission too. You can allow it in Android's settings for SlipTrail."
 
 /** The ways to get a receipt image. */
 class Capture(val takePhoto: () -> Unit, val pickPhotos: () -> Unit)
@@ -25,12 +31,30 @@ class Capture(val takePhoto: () -> Unit, val pickPhotos: () -> Unit)
  */
 @Composable
 fun rememberCapture(scanner: ReceiptScanner, maxImages: Int, onImages: (PageSource, List<Uri>) -> Unit, onFailed: (String) -> Unit): Capture {
+    val context = LocalContext.current
     // The camera app may need the memory and end this process, so the photo's Uri survives that.
     var photo by rememberSaveable { mutableStateOf<String?>(null) }
     val camera = rememberLauncherForActivityResult(ActivityResultContracts.TakePicture()) { taken ->
         val uri = photo?.let(Uri::parse)
         photo = null
         if (taken && uri != null) onImages(PageSource.CAMERA_APP, listOf(uri))
+    }
+    fun launchCamera() {
+        val uri = scanner.newCapture()
+        photo = uri.toString()
+        try {
+            camera.launch(uri)
+        } catch (e: ActivityNotFoundException) {
+            photo = null
+            onFailed("No camera app found")
+        } catch (e: SecurityException) {
+            photo = null
+            onFailed(NEEDS_PERMISSION)
+        }
+    }
+    // Android refuses the camera app to an app that declares the CAMERA permission and does not hold it.
+    val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        if (granted) launchCamera() else onFailed(NEEDS_PERMISSION)
     }
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
         if (uri != null) onImages(PageSource.PICKER, listOf(uri))
@@ -41,13 +65,10 @@ fun rememberCapture(scanner: ReceiptScanner, maxImages: Int, onImages: (PageSour
     ) { uris -> if (uris.isNotEmpty()) onImages(PageSource.PICKER, uris.take(maxImages)) }
     return Capture(
         takePhoto = {
-            val uri = scanner.newCapture()
-            photo = uri.toString()
-            try {
-                camera.launch(uri)
-            } catch (e: ActivityNotFoundException) {
-                photo = null
-                onFailed("No camera app found")
+            if (ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) {
+                launchCamera()
+            } else {
+                permission.launch(Manifest.permission.CAMERA)
             }
         },
         pickPhotos = {
