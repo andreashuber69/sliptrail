@@ -1,0 +1,85 @@
+package app.sliptrail.core.parser
+
+import app.sliptrail.core.parser.Confidence.LOW
+import app.sliptrail.core.parser.Confidence.MEDIUM
+
+/** How many rows at the top of the receipt may hold the shop's name. */
+private const val HEAD_ROWS = 8
+
+/** Print at least this many times as tall as the receipt's usual text is large. */
+private const val LARGE = 1.5
+
+/** Large print stands out if it is this many times as tall as every other row at the top. */
+private const val STANDS_OUT = 1.3
+
+/**
+ * Finds the shop's name in the first rows of the receipt, above the first price. A row in large print that stands out
+ * from every other row there is MEDIUM; otherwise the first row that may be a name (see [mayBeName]) in large print,
+ * or else the first one at all, is a guess. None is HIGH, as nothing else on a receipt confirms a name. A logo or
+ * slogan printed larger than the name, a name over two rows, and one with a number in it or on its row are read
+ * wrong or not at all.
+ */
+internal fun findMerchant(rows: List<Row>, textHeight: (OcrLine) -> Double): Field<String>? {
+    val head = rows.take(HEAD_ROWS).takeWhile { row -> row.tokens.amounts.none { it.hasCents } }
+    val names = head.filter { it.mayBeName() }
+    if (names.isEmpty()) return null
+
+    fun height(row: Row) = row.lines.maxOf(textHeight)
+    fun field(row: Row, confidence: Confidence, reason: String) =
+        Field(row.lines.joinToString(" ") { it.text.trim() }, confidence, Evidence(row.lines, reason))
+
+    val large = LARGE * median(rows.flatMap { it.lines }.map(textHeight))
+    val tallest = names.maxBy(::height)
+    return when {
+        height(tallest) < large ->
+            field(names.first(), LOW, "the first line at the top that looks like a name; none is printed larger")
+        head.all { it == tallest || height(tallest) >= STANDS_OUT * height(it) } ->
+            field(tallest, MEDIUM, "the largest print at the top")
+        else ->
+            field(names.first { height(it) >= large }, LOW, "a line in large print, but others at the top are about as large")
+    }
+}
+
+/**
+ * Whether the row may be a name: letters, with no number, as an address, a phone, VAT or slip number, a date or a
+ * time has, no comma, as "Street, Town" has, no web or mail address, no currency, and none of the words that label
+ * a total, tax, card payment or opening hours, or name the kind of receipt, a greeting, the staff or take-away. One
+ * digit glued to letters is OCR's 0 for O, as in "0STERIA"; a `*` or `#` is a digit masked in a misread report.
+ */
+private fun Row.mayBeName(): Boolean {
+    val letters = text.count { it.isLetter() }
+    return letters >= 2 && 2 * letters >= text.count { !it.isWhitespace() } &&
+        text.count { it.isDigit() } <= 1 && !number.containsMatchIn(text) && ',' !in text &&
+        !web.containsMatchIn(normalized) && !hasCurrencySign() &&
+        listOf(strongTotal, total, subtotal, tax, card, openingHours, notName).none { normalized in it }
+}
+
+// A digit masked as a star or hash, or one with letters on neither side.
+private val number = Regex("[*#]|(?<!\\p{L})\\d(?!\\p{L})")
+
+// "www.beispiel.ch", "beispiel.de", "info@beispiel.ch".
+private val web = Regex("www|https?:|@|\\p{L}\\.(?:com|net|org|[a-z]{2})(?!\\p{L})")
+
+// Left out of [keywordWords], so that the misread report masks as before; it hides the shop's name anyway.
+private val notName = Keywords(
+    // The kind of receipt.
+    "rechnung", "quittung", "kassenbon", "kassenzettel", "kassabon", "beleg", "kassenbeleg", "kundenbeleg",
+    "handlerbeleg", "zahlungsbeleg", "bewirtungsbeleg", "receipt", "invoice", "facture", "ticket", "recu", "scontrino",
+    "ricevuta", "fattura", "documento commerciale", "factura", "recibo", "fatura", "talao", "factuur", "kwitantie",
+    "bonnetje", "paragon fiskalny", "faktura", "rachunek", "uctenka", "pokladni doklad", "danovy doklad",
+    "pokladnicny doklad", "nyugta", "szamla", "bon fiscal", "chitanta", "kvitto", "kvittering", "kvittun", "kuitti",
+    "lasku", "tsekk", "kviitung", "arve", "ceks", "kvits", "rekins", "kvitas", "saskaita", "cekis", "racun",
+    // Copies and cancellations.
+    "kopie", "duplikat", "copy", "duplicate", "reprint", "copie", "duplicata", "copia", "duplicado", "kopia", "storno",
+    "void",
+    // Greetings.
+    "willkommen", "welcome", "bienvenue", "benvenuti", "benvenuto", "bienvenido", "bienvenidos", "bem vindo", "welkom",
+    "witamy", "vitejte", "vitajte", "udvozoljuk", "bine ati venit", "valkommen", "velkommen", "tervetuloa",
+    "tere tulemast", "dobrodosli", "velkomin", "danke", "vielen dank", "thank you", "thanks", "merci", "grazie",
+    "gracias", "obrigado", "bedankt", "dziekujemy", "dekujeme", "kiitos",
+    // The staff, whose names are no shop's.
+    "bediente", "bedient", "bedienung", "kassierer", "kassiererin", "cashier", "served by", "server", "serveur",
+    "caissier", "caissiere", "cassiere", "cameriere", "cajero", "camarero", "operator", "operatore",
+    // How the order is served, which fast food receipts print large.
+    "take away", "eat in", "dine in", "zum mitnehmen", "a emporter", "sur place", "da asporto", "para llevar",
+)

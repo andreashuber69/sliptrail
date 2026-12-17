@@ -1,0 +1,84 @@
+package app.sliptrail.core.parser
+
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertNull
+
+class MerchantTest {
+    private val items = arrayOf("Brot 3,20", "Milch 1,49", "Käse 4,58", "Summe 9,27")
+
+    private fun merchant(vararg rows: String) = parseReceipt(OcrLine.stack(rows.joinToString("\n")), testToday).merchant
+
+    /** The merchant of rows printed 10 pixels tall, or twice that for a row that starts with `^`, as a till prints a heading. */
+    private fun printed(vararg rows: String): Field<String>? {
+        var top = 0
+        val lines = rows.map { row ->
+            val height = if (row.startsWith('^')) 20 else 10
+            OcrLine(row.removePrefix("^"), Box(0, top, 600, top + height)).also { top += height + 10 }
+        }
+        return parseReceipt(lines, testToday).merchant
+    }
+
+    @Test
+    fun largePrintThatStandsOutAtTheTopIsTheMerchant() {
+        val merchant = printed("Herzlich willkommen", "^BEISPIEL", "Filiale Musterstadt", "Musterweg 2, 8000 Zürich", *items)
+        assertEquals("BEISPIEL", merchant?.value)
+        assertEquals(Confidence.MEDIUM, merchant?.confidence)
+        assertEquals(listOf("BEISPIEL"), merchant?.evidence?.lines?.map { it.text })
+    }
+
+    @Test
+    fun withoutLargePrintTheFirstRowThatMayBeANameIsAGuess() {
+        val merchant = merchant("Kassenbon", "Bäckerei Beispiel", "Filiale Musterstadt", *items)
+        assertEquals("Bäckerei Beispiel", merchant?.value)
+        assertEquals(Confidence.LOW, merchant?.confidence)
+        assertEquals("the first line at the top that looks like a name; none is printed larger", merchant?.evidence?.reason)
+    }
+
+    @Test
+    fun largePrintThatDoesNotStandOutIsAGuess() {
+        // A name and its slogan alike, and a till number as large as the name.
+        for (top in listOf(listOf("^BEISPIEL", "^Frisch jeden Tag"), listOf("^Kasse 3", "^BEISPIEL"))) {
+            val merchant = printed(*top.toTypedArray(), *items)
+            assertEquals("BEISPIEL", merchant?.value, top.toString())
+            assertEquals(Confidence.LOW, merchant?.confidence, top.toString())
+            assertEquals("a line in large print, but others at the top are about as large", merchant?.evidence?.reason)
+        }
+    }
+
+    @Test
+    fun aHeadingInLargePrintIsNoName() {
+        val merchant = printed("^QUITTUNG", "Gasthof Beispiel", *items)
+        assertEquals("Gasthof Beispiel", merchant?.value)
+        assertEquals(Confidence.LOW, merchant?.confidence)
+    }
+
+    @Test
+    fun rowsThatAreNoNameDontCount() {
+        for (row in listOf(
+            "Bahnhofstrasse 1", "8001 Zürich", "Hafenstrasse, Musterstadt", "Tel. 044 123 45 67", "CHE-***.***.*** MWST",
+            "www.beispiel.ch", "beispiel.de", "info@beispiel.ch", "Datum 08.12.2026 14:37", "Kasse 3 Bon 1234", "EUR",
+            "Rechnung", "RECEIPT", "*** KOPIE ***", "Öffnungszeiten", "Es bediente Sie: Kim", "Artikel Betrag", "Welcome",
+            "Beispiel 24", "B",
+        )) {
+            assertNull(merchant(row, *items), row)
+        }
+    }
+
+    @Test
+    fun aDigitGluedToLettersMayBeAnOReadAsZero() {
+        assertEquals("0STERIA ESEMPIO", merchant("0STERIA ESEMPIO", *items)?.value)
+    }
+
+    @Test
+    fun onlyTheRowsAboveTheFirstPriceCount() {
+        assertNull(merchant("Brot 3,20", "Beispiel Markt", "Summe 3,20"))
+    }
+
+    @Test
+    fun onlyTheFirstRowsCount() {
+        val address = List(8) { "Musterweg ${it + 1}" }
+        assertNull(merchant(*address.toTypedArray(), "Beispiel Markt", *items))
+        assertEquals("Beispiel Markt", merchant(*address.drop(1).toTypedArray(), "Beispiel Markt", *items)?.value)
+    }
+}
