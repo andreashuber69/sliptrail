@@ -97,11 +97,12 @@ abstract class ExpenseDao {
 
     /**
      * Adds the expense with the photos of its pages and its tags, and returns its id. The photos' expense and position
-     * are set here, in the order of [photos].
+     * are set here, in the order of [photos]. A category that no longer exists, because it was deleted while the form
+     * was open, counts as none.
      */
     @Transaction
     open suspend fun insertWithPhotos(expense: Expense, photos: List<ExpensePhoto>, tagIds: Collection<Long> = emptyList()): Long {
-        val id = insert(expense)
+        val id = insert(expense.copy(categoryId = existing(expense.categoryId)))
         insertPhotos(photos.mapIndexed { position, photo -> photo.copy(expenseId = id, position = position) })
         insertTags(tagIds.distinct().map { ExpenseTag(id, it) })
         return id
@@ -129,7 +130,8 @@ abstract class ExpenseDao {
 
     /**
      * Saves an edit and drops a rate that no longer fits: always when the receipt currency or the account's
-     * currency changed, and when the date changed unless the user typed the rate.
+     * currency changed, and when the date changed unless the user typed the rate. As in [insertWithPhotos], a category
+     * that no longer exists counts as none.
      */
     @Transaction
     open suspend fun update(edit: ExpenseEdit) {
@@ -137,8 +139,14 @@ abstract class ExpenseDao {
         val converts = old.currency != edit.currency ||
             accountCurrency(old.accountId) != accountCurrency(edit.accountId)
         if (converts || (old.date != edit.date && !old.rateManual)) clearRate(edit.id)
-        updateFields(edit)
+        updateFields(edit.copy(categoryId = existing(edit.categoryId)))
     }
+
+    /** [categoryId] if the category still exists, else null. */
+    private suspend fun existing(categoryId: Long?): Long? = categoryId?.takeIf { categoryExists(it) }
+
+    @Query("SELECT COUNT(*) > 0 FROM Category WHERE id = :id")
+    protected abstract suspend fun categoryExists(id: Long): Boolean
 
     /**
      * [update], then makes [typedRate] the rate. Null means that the user left the rate empty: a typed rate is
