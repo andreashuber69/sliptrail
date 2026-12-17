@@ -167,12 +167,15 @@ class PagesTest {
     }
 
     @Test
-    fun aDateThatItsPageReadLowKeepsItsReason() {
+    fun aFieldThatItsPageReadLowKeepsItsReasonBeforeTheDoubt() {
         val cutOff = date("2026-11-28", LOW, "the year may be cut off")
         val merged = merge(page(date("2026-11-20")), page(cutOff))
         assertEquals(LOW, merged.date?.confidence)
-        assertEquals("the year may be cut off (page 2)", merged.date?.evidence?.reason)
+        assertEquals("the year may be cut off; latest of 2 different dates on the pages (page 2)", merged.date?.evidence?.reason)
         assertEquals(listOf(LocalDate.of(2026, 11, 20)), merged.date?.alternatives)
+
+        val guess = merge(page(total = total("36.00"), currency = field("EUR", LOW, "guessed from tax words")), page(currency = field("CHF", LOW)))
+        assertEquals("guessed from tax words; the pages show several currencies: EUR, CHF (page 1)", guess.currency?.evidence?.reason)
     }
 
     @Test

@@ -68,6 +68,6 @@ fun mergePages(pages: List<ParsedReceipt>, today: LocalDate = LocalDate.now()): 
  * already read it LOW, whose reason is about the value itself.
  */
 private fun <T> Field<T>.on(index: Int, doubt: String? = null): Field<T> {
-    val (confidence, reason) = if (doubt != null && confidence != LOW) LOW to doubt else confidence to evidence.reason
-    return copy(confidence = confidence, evidence = evidence.copy(reason = "$reason (page ${index + 1})"))
+    val reason = listOfNotNull(evidence.reason.takeIf { doubt == null || confidence == LOW }, doubt).joinToString("; ")
+    return copy(confidence = if (doubt == null) confidence else LOW, evidence = evidence.copy(reason = "$reason (page ${index + 1})"))
 }
