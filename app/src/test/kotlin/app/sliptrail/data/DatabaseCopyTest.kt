@@ -48,7 +48,7 @@ class DatabaseCopyTest {
 
     @Test
     fun replacingTakesEveryRowAndKeepsTheIds() = runTest {
-        val source = testDatabase().apply { addSampleData(photoPath = "photos/a.jpg") }
+        val source = testDatabase().apply { addSampleData("photos/a.jpg") }
         val target = testDatabase().apply { newAccount("Old", "SEK").also { expenses().insert(expense(it)) } }
         assertNotEquals(source.content(), target.content())
 

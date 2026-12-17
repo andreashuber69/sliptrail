@@ -18,8 +18,14 @@ import java.time.LocalTime
             childColumns = ["accountId"],
             onDelete = ForeignKey.RESTRICT,
         ),
+        ForeignKey(
+            entity = Category::class,
+            parentColumns = ["id"],
+            childColumns = ["categoryId"],
+            onDelete = ForeignKey.SET_NULL,
+        ),
     ],
-    indices = [Index("accountId", "date")],
+    indices = [Index("accountId", "date"), Index("categoryId")],
 )
 data class Expense(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
@@ -41,11 +47,14 @@ data class Expense(
     /** True when the user typed [rate]: an edit of [date] keeps it, and fetched rates skip it. */
     val rateManual: Boolean = false,
     val comment: String = "",
-    /** Relative to the app's files directory, so that a restored backup finds it on any device. */
-    val photoPath: String? = null,
-    /** The recognized lines with their boxes and angles, in `OcrLine.format` form, for the misread export. */
-    val ocrText: String? = null,
-    /** How the receipt was scanned; null for an expense typed in by hand. Its columns are all null or all set. */
+    /** The shop or business the receipt is from, as read or typed; empty when unknown. */
+    val merchant: String = "",
+    /** Null for none; deleting the category leaves the expense without one. */
+    val categoryId: Long? = null,
+    /**
+     * How the receipt was scanned; null for an expense typed in by hand. Its columns are all null or all set. Its photo
+     * counts describe the first page.
+     */
     @Embedded(prefix = "scan_") val scan: ScanRecord? = null,
 ) {
     /** True while a conversion is needed but no rate is known; the same test as [ExpenseDao.pendingRate]. */

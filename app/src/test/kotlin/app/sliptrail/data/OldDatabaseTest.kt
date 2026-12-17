@@ -50,7 +50,7 @@ class OldDatabaseTest {
         }
     }
 
-    private fun open(file: File) = Room.databaseBuilder<LedgerDatabase>(file.path).setDriver(driver).allowDroppingOldVersions().build()
+    private fun open(file: File) = Room.databaseBuilder<LedgerDatabase>(file.path).setDriver(driver).withStarterCategories().allowDroppingOldVersions().build()
 
     @Test
     fun aVersion1Or2FileIsEmptiedAndThenTakesSharesAndScanRecords() = runTest {
@@ -65,15 +65,29 @@ class OldDatabaseTest {
             )
             val id = db.expenses().insert(scanned)
             assertEquals(scanned.copy(id = id), db.expenses().get(id))
-            assertEquals(3, db.schemaVersion())
+            assertEquals(4, db.schemaVersion())
             db.close()
         }
     }
 
     @Test
+    fun aNewDatabaseGetsTheStarterCategoriesOnce() = runTest {
+        val file = folder.root.resolve("new.db")
+        val db = open(file)
+        assertEquals(listOf("Lodging", "Meals", "Other", "Transport"), db.categories().observeAll().first().map { it.name })
+        // A category the user deletes stays gone.
+        db.categories().delete(db.categories().observeAll().first().first { it.name == "Other" }.id)
+        db.close()
+
+        val again = open(file)
+        assertEquals(listOf("Lodging", "Meals", "Transport"), again.categories().observeAll().first().map { it.name })
+        again.close()
+    }
+
+    @Test
     fun aFileOfAnotherVersionWithoutAMigrationStillFails() = runTest {
         // A newer file, as after installing an older build over a newer one.
-        val db = open(oldFile(version = 4))
+        val db = open(oldFile(version = 5))
 
         val failure = runCatching { db.accounts().observeAll().first() }.exceptionOrNull()
         assertTrue("$failure", failure is IllegalStateException || failure?.cause is IllegalStateException)

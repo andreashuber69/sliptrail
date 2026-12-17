@@ -145,7 +145,7 @@ fun ExpenseListScreen(
             current == null || shown == null -> Unit
             shown.isEmpty() -> Text("No expenses yet.", Modifier.padding(padding).padding(16.dp))
             else -> LazyColumn(Modifier.padding(padding), contentPadding = PaddingValues(bottom = 88.dp)) {
-                for ((month, group) in shown.groupBy { YearMonth.from(it.date) }) {
+                for ((month, group) in shown.groupBy { YearMonth.from(it.expense.date) }) {
                     item(key = month.toString()) {
                         Text(
                             formatMonth(month),
@@ -154,7 +154,7 @@ fun ExpenseListScreen(
                             style = MaterialTheme.typography.titleSmall,
                         )
                     }
-                    items(group, key = { it.id }) { ExpenseRow(it, current.currency) { onOpen(it.id) } }
+                    items(group, key = { it.expense.id }) { ExpenseRow(it.expense, current.currency) { onOpen(it.expense.id) } }
                 }
             }
         }

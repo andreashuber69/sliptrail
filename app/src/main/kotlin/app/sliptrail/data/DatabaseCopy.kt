@@ -16,7 +16,7 @@ import app.sliptrail.core.backup.checkSchema
 import java.io.File
 
 /** Every table that holds data, parents before children. A test checks that none is missing. */
-internal val TABLES = listOf("Account", "Expense", "ExchangeRate")
+internal val TABLES = listOf("Account", "Category", "Tag", "Expense", "ExpensePhoto", "ExpenseTag", "ExchangeRate")
 
 /** The schema version, which Room keeps in `PRAGMA user_version`. */
 suspend fun RoomDatabase.schemaVersion(): Int =

@@ -10,8 +10,12 @@ import java.math.BigDecimal
 import java.time.LocalDate
 import java.time.LocalTime
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.map
 
-/** The fields an edit may change; the rate fields follow from them, see [ExpenseDao.update]. */
+/**
+ * The fields an edit may change; the rate fields follow from them, see [ExpenseDao.update]. None has a default, so that
+ * an edit cannot reset one by accident.
+ */
 data class ExpenseEdit(
     val id: Long,
     val accountId: Long,
@@ -21,6 +25,8 @@ data class ExpenseEdit(
     val currency: String,
     val share: Share,
     val comment: String,
+    val merchant: String,
+    val categoryId: Long?,
 )
 
 private const val PENDING_RATE =
@@ -33,15 +39,36 @@ data class PendingRate(val id: Long, val date: LocalDate, val currency: String, 
 
 @Dao
 abstract class ExpenseDao {
-    /** Newest first. */
+    /** The account's expenses, newest first, each with its category, its tags by name and its photos in page order. */
+    fun observeByAccount(accountId: Long): Flow<List<ExpenseDetails>> = observeDetails(accountId).map { list -> list.map { it.inOrder() } }
+
+    @Transaction
     @Query("SELECT * FROM Expense WHERE accountId = :accountId ORDER BY date DESC, time DESC, id DESC")
-    abstract fun observeByAccount(accountId: Long): Flow<List<Expense>>
+    protected abstract fun observeDetails(accountId: Long): Flow<List<ExpenseDetails>>
 
     @Query("SELECT * FROM Expense WHERE id = :id")
     abstract fun observe(id: Long): Flow<Expense?>
 
     @Query("SELECT * FROM Expense WHERE id = :id")
     abstract suspend fun get(id: Long): Expense?
+
+    /** The photos of the expense's pages, in order. */
+    @Query("SELECT * FROM ExpensePhoto WHERE expenseId = :id ORDER BY position")
+    abstract suspend fun photos(id: Long): List<ExpensePhoto>
+
+    /** The ids of the expense's tags. */
+    @Query("SELECT tagId FROM ExpenseTag WHERE expenseId = :id")
+    abstract suspend fun tagIds(id: Long): List<Long>
+
+    /**
+     * The category of the latest expense of [merchant], ignoring case, or null when there is none or it has no category;
+     * the default for a new expense of that merchant.
+     */
+    @Query(
+        "SELECT categoryId FROM Expense WHERE merchant = :merchant COLLATE NOCASE AND merchant <> '' " +
+            "ORDER BY date DESC, time DESC, id DESC LIMIT 1",
+    )
+    abstract suspend fun latestCategoryOf(merchant: String): Long?
 
     /** Expenses in another currency than their account's that still wait for a rate, oldest first. */
     @Query(PENDING_RATE)
@@ -55,12 +82,41 @@ abstract class ExpenseDao {
     abstract suspend fun count(): Int
 
     /** The photo files that expenses refer to, relative to the app's files directory. */
-    @Query("SELECT photoPath FROM Expense WHERE photoPath IS NOT NULL")
+    @Query("SELECT path FROM ExpensePhoto")
     abstract suspend fun photoPaths(): List<String>
 
     @Insert
     abstract suspend fun insert(expense: Expense): Long
 
+    /**
+     * Adds the expense with the photos of its pages and its tags, and returns its id. The photos' expense and position
+     * are set here, in the order of [photos].
+     */
+    @Transaction
+    open suspend fun insertWithPhotos(expense: Expense, photos: List<ExpensePhoto>, tagIds: Collection<Long> = emptyList()): Long {
+        val id = insert(expense)
+        insertPhotos(photos.mapIndexed { position, photo -> photo.copy(expenseId = id, position = position) })
+        insertTags(tagIds.distinct().map { ExpenseTag(id, it) })
+        return id
+    }
+
+    @Insert
+    protected abstract suspend fun insertPhotos(photos: List<ExpensePhoto>)
+
+    @Insert
+    protected abstract suspend fun insertTags(tags: List<ExpenseTag>)
+
+    /** Gives the expense exactly the tags [tagIds]. */
+    @Transaction
+    open suspend fun setTags(id: Long, tagIds: Collection<Long>) {
+        deleteTags(id)
+        insertTags(tagIds.distinct().map { ExpenseTag(id, it) })
+    }
+
+    @Query("DELETE FROM ExpenseTag WHERE expenseId = :id")
+    protected abstract suspend fun deleteTags(id: Long)
+
+    /** Deletes the expense; the rows of its photos and tags go with it. */
     @Query("DELETE FROM Expense WHERE id = :id")
     abstract suspend fun delete(id: Long)
 
@@ -95,19 +151,24 @@ abstract class ExpenseDao {
     @Transaction
     open suspend fun move(id: Long, accountId: Long) {
         val old = get(id) ?: return
-        update(ExpenseEdit(id, accountId, old.date, old.time, old.amountMinor, old.currency, old.share, old.comment))
+        update(ExpenseEdit(id, accountId, old.date, old.time, old.amountMinor, old.currency, old.share, old.comment, old.merchant, old.categoryId))
     }
 
     /**
-     * Adds a copy of the expense to the account [accountId], with [photoPath] as its photo, and returns its id, or null
-     * when the expense is gone. As in [update], the rate stays only in an account of the same currency as the original's.
+     * Adds a copy of the expense with its tags to the account [accountId], and returns its id, or null when the expense
+     * is gone. [photoPaths] are the files of the copy's pages, in page order, one for each page of the original, whose
+     * lines they keep. As in [update], the rate stays only in an account of the same currency as the original's.
      */
     @Transaction
-    open suspend fun copy(id: Long, accountId: Long, photoPath: String?): Long? {
+    open suspend fun copy(id: Long, accountId: Long, photoPaths: List<String>): Long? {
         val old = get(id) ?: return null
+        val photos = photos(id)
+        require(photoPaths.size == photos.size) { "${photoPaths.size} files for ${photos.size} pages" }
         val keepsRate = accountCurrency(old.accountId) == accountCurrency(accountId)
-        return insert(
-            old.copy(id = 0, accountId = accountId, rate = old.rate.takeIf { keepsRate }, rateManual = old.rateManual && keepsRate, photoPath = photoPath),
+        return insertWithPhotos(
+            old.copy(id = 0, accountId = accountId, rate = old.rate.takeIf { keepsRate }, rateManual = old.rateManual && keepsRate),
+            photos.zip(photoPaths) { photo, path -> photo.copy(path = path) },
+            tagIds(id),
         )
     }
 
