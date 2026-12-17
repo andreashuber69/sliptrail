@@ -8,10 +8,10 @@ import kotlin.math.abs
 private const val HEAD_ROWS = 8
 
 /** Print at least this many times as tall as the receipt's usual text is large. */
-private const val LARGE = 1.5
+private const val LARGE = 1.7
 
 /** Large print stands out if it is this many times as tall as every other row at the top. */
-private const val STANDS_OUT = 1.3
+private const val STANDS_OUT = 1.5
 
 /** On a photo tilted more than this many degrees, text heights are too rough to tell print sizes apart. */
 private const val STEEP = 30.0

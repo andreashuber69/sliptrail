@@ -67,6 +67,19 @@ class MerchantTest {
     }
 
     @Test
+    fun printALittleLargerThanTheRestIsAGuess() {
+        // Text heights solved from photos of plain print spread about this far.
+        for (top in listOf(
+            listOf("Gasthof Beispiel" to 16, "Dorfplatz 3, 6020 Innsbruck" to 10),
+            listOf("Gasthof Beispiel" to 20, "Dorfplatz 3, 6020 Innsbruck" to 14),
+        )) {
+            val merchant = printed(top + items.map { it to 10 })
+            assertEquals("Gasthof Beispiel", merchant?.value, top.toString())
+            assertEquals(Confidence.LOW, merchant?.confidence, top.toString())
+        }
+    }
+
+    @Test
     fun aHeadingInLargePrintIsNoName() {
         val merchant = printed("^QUITTUNG", "Gasthof Beispiel", *items)
         assertEquals("Gasthof Beispiel", merchant?.value)
