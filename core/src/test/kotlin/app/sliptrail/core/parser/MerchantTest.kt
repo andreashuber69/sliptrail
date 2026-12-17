@@ -10,12 +10,12 @@ class MerchantTest {
     private fun merchant(vararg rows: String) = parseReceipt(OcrLine.stack(rows.joinToString("\n")), testToday).merchant
 
     /** The merchant of rows printed 10 pixels tall, or twice that for a row that starts with `^`, as a till prints a heading. */
-    private fun printed(vararg rows: String): Field<String>? {
+    private fun printed(vararg rows: String) = printed(rows.map { it.removePrefix("^") to if (it.startsWith('^')) 20 else 10 })
+
+    /** The merchant of rows printed as tall as given, in pixels. */
+    private fun printed(rows: List<Pair<String, Int>>): Field<String>? {
         var top = 0
-        val lines = rows.map { row ->
-            val height = if (row.startsWith('^')) 20 else 10
-            OcrLine(row.removePrefix("^"), Box(0, top, 600, top + height)).also { top += height + 10 }
-        }
+        val lines = rows.map { (text, height) -> OcrLine(text, Box(0, top, 600, top + height)).also { top += height + 10 } }
         return parseReceipt(lines, testToday).merchant
     }
 
