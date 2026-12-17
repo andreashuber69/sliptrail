@@ -21,15 +21,19 @@ internal fun appVersion(context: Context): String =
     context.packageManager.getPackageInfo(context.packageName, PackageInfoFlags.of(0)).let { "${it.versionName} (${it.longVersionCode})" }
 
 /**
- * The misread report's sentence on how the receipt was scanned, from its [record]. Without one, as for an expense
- * that was saved before scans were recorded, it names the [installed] version, which need not be the one that read it.
+ * The misread report's sentence on how the receipt was scanned, from its [record], which describes the first page. Without
+ * one, as for an expense that was saved before scans were recorded, it names the [installed] version, which need not be the
+ * one that read it. For one of [pageCount] pages it names [page], whose lines the report holds, and says that what was
+ * entered is the whole receipt's.
  */
-internal fun scanSentence(record: ScanRecord?, installed: String): String =
-    if (record == null) {
-        "Scan not recorded, app $installed installed now."
-    } else {
-        "Scanned ${record.time} by app ${record.versionName} (${record.versionCode}), kept photo ${record.kept} of ${record.shots}."
+internal fun scanSentence(record: ScanRecord?, installed: String, page: Int = 1, pageCount: Int = 1): String {
+    val scan = when {
+        record == null -> "Scan not recorded, app $installed installed now."
+        page == 1 -> "Scanned ${record.time} by app ${record.versionName} (${record.versionCode}), kept photo ${record.kept} of ${record.shots}."
+        else -> "The first page was scanned ${record.time} by app ${record.versionName} (${record.versionCode})."
     }
+    return if (pageCount > 1) "Page $page of $pageCount of one receipt; the entered values are those of the whole receipt. $scan" else scan
+}
 
 /** Shows the misread [report] as it will be copied, so that the user can see what leaves the app. */
 @Composable
