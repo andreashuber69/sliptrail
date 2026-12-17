@@ -1,0 +1,20 @@
+# United Kingdom, diner: a welcome line in plain print above the name, which is printed in double size
+# and stands out.
+date: 2026-12-08 HIGH
+time: 12:31 HIGH
+total: 13.40 HIGH
+currency: GBP HIGH
+merchant: EXAMPLE DINER MEDIUM
+skew: -0.7
+---
+          Welcome to
+^      EXAMPLE DINER
+    4 Station Road, Bristol
+     VAT No. GB *** **** **
+
+1 Breakfast               £9.50
+1 Tea                     £2.10
+1 Toast                   £1.80
+Total                    £13.40
+Card                     £13.40
+08/12/2026 12:31

@@ -1,0 +1,17 @@
+# Italy, bar: the date, time and till number come before the name, which is a guess in plain print.
+date: 2026-12-08 HIGH
+time: 10:22 HIGH
+total: 3.10 HIGH
+currency: EUR HIGH
+merchant: CAFFÈ ESEMPIO LOW
+skew: -1.6
+---
+08/12/2026 10:22    Cassa 1
+       CAFFÈ ESEMPIO
+  Piazza Duomo 2, 20121 Milano
+     P.IVA ***********
+
+CAFFÈ                       1,20
+BRIOCHE                     1,90
+TOTALE EURO                 3,10
+CONTANTI                    3,10

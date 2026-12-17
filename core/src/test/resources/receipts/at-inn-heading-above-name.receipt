@@ -1,0 +1,18 @@
+# Austria, inn: a "RECHNUNG" heading in double size above the name, which is in plain print like the rest,
+# so the name is a guess.
+date: 2026-12-08 HIGH
+time: 19:42 HIGH
+total: 35.60 HIGH
+currency: EUR HIGH
+merchant: Gasthof Beispiel LOW
+skew: -1.2
+---
+^       RECHNUNG
+      Gasthof Beispiel
+   Dorfplatz 3, 6020 Innsbruck
+       UID: ATU********
+Tisch 4          08.12.2026 19:42
+2 Tiroler Gröstl          25,80
+2 Bier                     9,80
+Summe EUR                 35,60
+Bankomat                  35,60
