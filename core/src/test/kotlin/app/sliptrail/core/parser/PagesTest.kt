@@ -243,6 +243,12 @@ class PagesTest {
         assertEquals("CHF", merged.currency?.value)
         assertEquals(LOW, merged.currency?.confidence)
         assertEquals("the pages show several currencies: CHF, EUR (page 2)", merged.currency?.evidence?.reason)
+
+        // A bill that names its currency on the first page, and whose tax words beside the total suggest another.
+        val guessed = merge(page(currency = field("CHF", MEDIUM)), page(total = total("362.00"), currency = field("EUR", LOW, "guessed")))
+        assertEquals("CHF", guessed.currency?.value)
+        assertEquals(LOW, guessed.currency?.confidence)
+        assertEquals("the pages show several currencies: CHF, EUR (page 1)", guessed.currency?.evidence?.reason)
     }
 
     @Test

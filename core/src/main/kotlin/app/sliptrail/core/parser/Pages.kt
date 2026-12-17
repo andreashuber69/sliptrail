@@ -50,8 +50,8 @@ fun mergePages(pages: List<ParsedReceipt>, today: LocalDate = LocalDate.now()): 
     val unread = all.firstOrNull { lastTotal != null && it > lastTotal && pages[it] == ParsedReceipt(null, null, null, null) }
     val totalDoubt = larger?.let { "page ${it + 1} shows a larger amount" }
         ?: unread?.let { "nothing could be read on page ${it + 1}" }
-    val firstCurrency = all.firstOrNull { pages[it].currency != null }
-    val currencyPage = surest(totalPage?.takeIf { pages[it].currency != null } ?: firstCurrency) { it.currency }
+    val currencyPage = all.filter { pages[it].currency != null }
+        .maxWithOrNull(compareBy({ pages[it].currency?.confidence }, { it == totalPage }, { -it }))
     val codes = pages.mapNotNull { it.currency?.value }.distinct()
     fun several(code: String) = "the pages show several currencies: ${(listOf(code) + (codes - code)).joinToString(", ")}"
     return ParsedReceipt(
