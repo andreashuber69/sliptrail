@@ -1,0 +1,29 @@
+# Austria, hotel bill printed on the evening before departure, and the card slip of the next morning as the second
+# page. Date and time come from the slip, the latest, and the two dates make the date a guess. The total is read on
+# the bill, whose items add up to it, as the slip only labels it.
+date: 2026-12-10 LOW (page 2)
+time: 08:15 HIGH (page 2)
+total: 512.40 HIGH (page 1)
+currency: EUR HIGH (page 1)
+merchant: GASTHOF BERGBLICK MEDIUM (page 1)
+---
+^GASTHOF BERGBLICK
+   Dorf 21, 6764 Lech
+   Tel. 05583 / ******
+
+Rechnung Nr. ******
+Datum 09.12.2026 21:40
+
+Übernachtung Doppelzimmer   210.00
+Halbpension 2 Personen       64.00
+Übernachtung Doppelzimmer   210.00
+Ortstaxe                     28.40
+Summe EUR                   512.40
+--- page 2 ---
+       KARTENZAHLUNG
+    Gasthof Bergblick, Lech
+Terminal ******
+10.12.2026            08:15
+Mastercard
+Betrag EUR                  512.40
+Genehmigt

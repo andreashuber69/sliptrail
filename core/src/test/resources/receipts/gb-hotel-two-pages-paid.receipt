@@ -1,0 +1,36 @@
+# United Kingdom, hotel bill on two pages: the name and the invoice date on the first, which carries its subtotal
+# forward; the second brings it forward and ends with the total and the card payment with its date and time. The
+# date and time come from the second page, as the latest.
+date: 2026-12-09 HIGH (page 2)
+time: 11:02 HIGH (page 2)
+total: 280.00 HIGH (page 2)
+currency: GBP HIGH (page 2)
+merchant: THE HARBOUR INN LOW (page 1)
+---
+THE HARBOUR INN
+12 Quay Street, Falmouth
+Tel. 01326 ******
+
+Invoice ******
+Date 09/12/2026
+Room 7
+Arrival 07/12/2026
+Departure 09/12/2026
+
+Accommodation                95.00
+Breakfast                    12.50
+Accommodation                95.00
+Breakfast                    12.50
+Carried forward             215.00
+--- page 2 ---
+Invoice ******              Page 2
+
+Brought forward             215.00
+Dinner                       48.60
+Bar                          16.40
+Total GBP                   280.00
+VAT included                 46.67
+Visa                        280.00
+09/12/2026 11:02
+
+Thank you for staying with us

@@ -1,0 +1,40 @@
+# Italy, hotel bill on three pages: the name and the invoice date on the first, the days of the stay on the items of
+# the first two, a subtotal carried forward ("Riporto"), the total on the last. The pages show different dates, so the
+# latest is a guess, with the others to pick.
+date: 2026-12-09 LOW (page 1)
+time: -
+total: 580.50 HIGH (page 3)
+currency: EUR HIGH (page 3)
+merchant: ALBERGO BELVEDERE MEDIUM (page 1)
+---
+^ALBERGO BELVEDERE
+Via Roma 5, 38086 Madonna di Campiglio
+P.IVA ***********
+
+Fattura n. ******
+Data 09/12/2026
+Camera 12
+Arrivo 06/12/2026
+Partenza 09/12/2026
+
+06/12/2026 Pernottamento    150,00
+06/12/2026 Cena              48,00
+Riporto                     198,00
+--- page 2 ---
+Fattura n. ******          Pagina 2
+
+Riporto                     198,00
+07/12/2026 Pernottamento    150,00
+07/12/2026 Cena              52,00
+08/12/2026 Pernottamento    150,00
+08/12/2026 Bar               18,50
+Subtotale                   568,50
+--- page 3 ---
+Fattura n. ******          Pagina 3
+
+Riporto                     568,50
+Tassa di soggiorno           12,00
+Totale EUR                  580,50
+Pagamento carta             580,50
+
+Grazie e arrivederci
