@@ -1,0 +1,139 @@
+package app.sliptrail.core.parser
+
+import app.sliptrail.core.parser.Confidence.HIGH
+import app.sliptrail.core.parser.Confidence.LOW
+import app.sliptrail.core.parser.Confidence.MEDIUM
+import java.math.BigDecimal
+import java.time.LocalDate
+import java.time.LocalTime
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
+import kotlin.test.assertNull
+import kotlin.test.assertSame
+
+class PagesTest {
+    private fun <T> field(value: T, confidence: Confidence = HIGH, reason: String = "read", alternatives: List<T> = emptyList()) =
+        Field(value, confidence, Evidence(emptyList(), reason), alternatives)
+
+    private fun page(
+        date: Field<LocalDate>? = null,
+        time: Field<LocalTime>? = null,
+        total: Field<BigDecimal>? = null,
+        currency: Field<String>? = null,
+        merchant: Field<String>? = null,
+    ) = ParsedReceipt(date, time, total, currency, merchant)
+
+    private fun date(text: String, confidence: Confidence = HIGH, reason: String = "read", vararg others: String) =
+        field(LocalDate.parse(text), confidence, reason, others.map(LocalDate::parse))
+
+    private fun time(text: String, confidence: Confidence = HIGH) = field(LocalTime.parse(text), confidence)
+
+    private fun total(text: String, confidence: Confidence = HIGH, reason: String = "read") = field(BigDecimal(text), confidence, reason)
+
+    private fun merge(vararg pages: ParsedReceipt) = mergePages(pages.toList(), testToday)
+
+    private val empty = page()
+
+    @Test
+    fun aSinglePageIsReadAsItIs() {
+        val page = page(date("2026-12-09", LOW), time("18:30"), total("12.60"), field("EUR"), field("BEISPIEL", MEDIUM))
+        assertSame(page, merge(page))
+    }
+
+    @Test
+    fun aReceiptHasPages() {
+        assertFailsWith<IllegalArgumentException> { merge() }
+    }
+
+    @Test
+    fun theTotalComesFromTheLastPageThatShowsOne() {
+        // A subtotal carried forward on the first and second page, the total on the third, and terms on the fourth.
+        val merged = merge(
+            page(total = total("570.00", LOW, "no total row; largest amount")),
+            page(total = total("655.40", LOW, "no total row; largest amount")),
+            page(total = total("712.10", HIGH, "labelled “total”; matches card payment")),
+            empty,
+        )
+        assertEquals(BigDecimal("712.10"), merged.total?.value)
+        assertEquals(HIGH, merged.total?.confidence)
+        assertEquals("labelled “total”; matches card payment (page 3)", merged.total?.evidence?.reason)
+    }
+
+    @Test
+    fun theMerchantComesFromTheFirstPageOnly() {
+        val name = field("HOTEL BEISPIEL", MEDIUM, "the largest print at the top")
+        val merged = merge(page(merchant = name), page(merchant = field("Minibar", LOW)))
+        assertEquals("HOTEL BEISPIEL", merged.merchant?.value)
+        assertEquals(MEDIUM, merged.merchant?.confidence)
+        assertEquals("the largest print at the top (page 1)", merged.merchant?.evidence?.reason)
+        // The top of a later page is the middle of the bill.
+        assertNull(merge(empty, page(merchant = field("Minibar", LOW))).merchant)
+    }
+
+    @Test
+    fun dateAndTimeComeFromThePageWithTheLatestOfThem() {
+        // The bill printed on the evening before, the card slip on the morning after.
+        val bill = page(date("2026-12-09"), time("21:40"))
+        val paid = merge(bill, page(date("2026-12-10")))
+        assertEquals(LocalDate.of(2026, 12, 10), paid.date?.value)
+        assertNull(paid.time, "the time of another page")
+        assertEquals("read (page 2)", paid.date?.evidence?.reason)
+
+        // On the same day, the page with a time is the later one, whichever comes first.
+        for (pages in listOf(listOf(bill, page(date("2026-12-09", MEDIUM))), listOf(page(date("2026-12-09", MEDIUM)), bill))) {
+            val merged = mergePages(pages, testToday)
+            assertEquals(LocalTime.of(21, 40), merged.time?.value)
+            assertEquals(HIGH, merged.date?.confidence)
+            assertEquals("read (page ${pages.indexOf(bill) + 1})", merged.date?.evidence?.reason)
+            assertEquals("read (page ${pages.indexOf(bill) + 1})", merged.time?.evidence?.reason)
+        }
+    }
+
+    @Test
+    fun ofPagesWithTheSameDateAndTimeTheSurerOneCountsThenTheFirst() {
+        val merged = merge(page(date("2026-12-09", LOW)), page(date("2026-12-09", MEDIUM)), page(date("2026-12-09", MEDIUM)))
+        assertEquals(MEDIUM, merged.date?.confidence)
+        assertEquals("read (page 2)", merged.date?.evidence?.reason)
+    }
+
+    @Test
+    fun withoutADateTheTimeComesFromThePageWithTheLatest() {
+        val merged = merge(page(time = time("10:58")), page(time = time("11:02")), empty)
+        assertNull(merged.date)
+        assertEquals(LocalTime.of(11, 2), merged.time?.value)
+        assertEquals("read (page 2)", merged.time?.evidence?.reason)
+    }
+
+    @Test
+    fun aDateAfterTomorrowCountsOnlyIfEveryPagesDateIs() {
+        // testToday is 2030-01-01: a misread year, or a deadline without its word, on the second page.
+        val merged = merge(page(date("2029-12-30"), time("09:12")), page(date("2031-03-15"), time("10:00")))
+        assertEquals(LocalDate.of(2029, 12, 30), merged.date?.value)
+        assertEquals(LocalTime.of(9, 12), merged.time?.value)
+
+        val future = merge(page(date("2031-03-15", LOW, "every date on the receipt is in the future")), page(time = time("10:00")))
+        assertEquals(LocalDate.of(2031, 3, 15), future.date?.value)
+        assertEquals("every date on the receipt is in the future (page 1)", future.date?.evidence?.reason)
+        assertNull(future.time)
+    }
+
+    @Test
+    fun theCurrencyComesFromTheTotalsPageOrElseTheFirstThatShowsOne() {
+        val total = total("712.10")
+        val onTotal = merge(page(currency = field("CHF", MEDIUM)), page(total = total, currency = field("CHF")))
+        assertEquals(HIGH, onTotal.currency?.confidence)
+        assertEquals("read (page 2)", onTotal.currency?.evidence?.reason)
+
+        val elsewhere = merge(empty, page(currency = field("CHF", MEDIUM)), page(currency = field("CHF")), page(total = total))
+        assertEquals("CHF", elsewhere.currency?.value)
+        assertEquals(MEDIUM, elsewhere.currency?.confidence)
+        assertEquals("read (page 2)", elsewhere.currency?.evidence?.reason)
+    }
+
+    @Test
+    fun pagesWithoutAReadingLeaveTheFieldsEmpty() {
+        val merged = merge(empty, empty)
+        assertEquals(page(), merged)
+    }
+}
