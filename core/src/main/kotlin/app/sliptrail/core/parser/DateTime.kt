@@ -42,10 +42,14 @@ internal fun findDate(rows: List<Row>, today: LocalDate): Located<LocalDate>? {
 
 /**
  * The date; for a cut-off year, the latest of its options up to [limit] if that is less than a year before it, since
- * another decade is more likely an ID or a price than a year that faded from print, and none otherwise.
+ * another decade is more likely an ID or a price than a year that faded from print, and none otherwise. A date that may
+ * be something else counts only up to [limit].
  */
-private fun Found<LocalDate>.on(limit: LocalDate) =
-    if (doubt != CUT_OFF) value else options.lastOrNull { it <= limit }?.takeIf { it >= limit.minusYears(1) }
+private fun Found<LocalDate>.on(limit: LocalDate) = when {
+    doubt == CUT_OFF -> options.lastOrNull { it <= limit }?.takeIf { it >= limit.minusYears(1) }
+    pastOnly && value > limit -> null
+    else -> value
+}
 
 private fun <T> Located<T>.reasoned(confidence: Confidence, reason: String) =
     Located(field.copy(confidence = confidence, evidence = Evidence(field.evidence.lines, reason)), row)

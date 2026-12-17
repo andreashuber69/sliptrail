@@ -76,6 +76,28 @@ class ReceiptParserTest {
     }
 
     @Test
+    fun aSpaceForTheFirstDotOfADateIsRead() {
+        // ML Kit read "09.12.26 18:41" as "09 12. 26 18:41", and "19.11.26 11:33" as "19 1.26 11:33", which also lost a 1.
+        val receipt = parse("Summe 5,00\n09 12. 26 18:41 0815", today = LocalDate.of(2026, 12, 17))
+        assertEquals(LocalDate.of(2026, 12, 9), receipt.date?.value)
+        assertEquals(Confidence.HIGH, receipt.date?.confidence)
+        assertEquals(LocalTime.of(18, 41), receipt.time?.value)
+        val date = parse("Summe 5,00\n19 1.26 11:33 0815", today = LocalDate.of(2026, 12, 17)).date
+        assertEquals(LocalDate.of(2026, 11, 19), date?.value)
+        assertEquals(Confidence.LOW, date?.confidence)
+        assertEquals(listOf(LocalDate.of(2026, 1, 19)), date?.alternatives)
+    }
+
+    @Test
+    fun aDateReadAcrossASpaceIsNoDateInTheFuture() {
+        // "12 4.80" before a time reads as 12 April 2080: it neither demotes the printed date nor stands in for a missing one.
+        val date = parse("Datum 08.12.2026\nTisch 12 4.80 19:30\nSumme 5,00", today = LocalDate.of(2026, 12, 17)).date
+        assertEquals(LocalDate.of(2026, 12, 8), date?.value)
+        assertEquals(Confidence.HIGH, date?.confidence)
+        assertNull(parse("Tisch 12 4.80 19:30\nSumme 5,00", today = LocalDate.of(2026, 12, 17)).date)
+    }
+
+    @Test
     fun openingHoursWithAColonAreNoDate() {
         val date = parse("Summe 5,00\nDatum 14.11.26\nMo-Fr 8-18:30 Sa 8-12:00", today = LocalDate.of(2026, 12, 11)).date
         assertEquals(LocalDate.of(2026, 11, 14), date?.value)
