@@ -50,12 +50,13 @@ class PagesTest {
 
     @Test
     fun theTotalComesFromTheLastPageThatShowsOne() {
-        // A subtotal carried forward on the first and second page, the total on the third, and terms on the fourth.
+        // A subtotal carried forward on the first and second page, the total on the third, and terms on the fourth,
+        // whose heading is taken for a name.
         val merged = merge(
             page(total = total("570.00", LOW, "no total row; largest amount")),
             page(total = total("655.40", LOW, "no total row; largest amount")),
             page(total = total("712.10", HIGH, "labelled “total”; matches card payment")),
-            empty,
+            page(merchant = field("CONDITIONS DE SÉJOUR", LOW)),
         )
         assertEquals(BigDecimal("712.10"), merged.total?.value)
         assertEquals(HIGH, merged.total?.confidence)
@@ -96,6 +97,16 @@ class PagesTest {
         assertEquals(BigDecimal("2.50"), fee.total?.value)
         assertEquals(LOW, fee.total?.confidence)
         assertEquals("page 2 shows a larger amount (page 3)", fee.total?.evidence?.reason)
+    }
+
+    @Test
+    fun aPageWithoutAReadingAfterTheTotalsPageMakesTheTotalLow() {
+        // A bill whose last page could not be read, so that its total is the subtotal carried forward.
+        val merged = merge(page(total = total("304.00")), empty)
+        assertEquals(LOW, merged.total?.confidence)
+        assertEquals("nothing could be read on page 2 (page 1)", merged.total?.evidence?.reason)
+        // A page without a reading before the total's page doesn't count.
+        assertEquals(HIGH, merge(empty, page(total = total("304.00"))).total?.confidence)
     }
 
     @Test

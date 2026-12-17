@@ -47,6 +47,9 @@ fun mergePages(pages: List<ParsedReceipt>, today: LocalDate = LocalDate.now()): 
     val totalPage = if (lastTotal?.let { pages[it].total?.confidence } == LOW) lastTotal else surest(lastTotal) { it.total }
     fun amount(page: Int?) = page?.let { pages[it].total?.value }
     val larger = all.maxWith(compareBy({ amount(it) }, { -it })).takeIf { compareValues(amount(it), amount(totalPage)) > 0 }
+    val unread = all.firstOrNull { lastTotal != null && it > lastTotal && pages[it] == ParsedReceipt(null, null, null, null) }
+    val totalDoubt = larger?.let { "page ${it + 1} shows a larger amount" }
+        ?: unread?.let { "nothing could be read on page ${it + 1}" }
     val firstCurrency = all.firstOrNull { pages[it].currency != null }
     val currencyPage = surest(totalPage?.takeIf { pages[it].currency != null } ?: firstCurrency) { it.currency }
     val codes = pages.mapNotNull { it.currency?.value }.distinct()
@@ -55,7 +58,7 @@ fun mergePages(pages: List<ParsedReceipt>, today: LocalDate = LocalDate.now()): 
         date = date?.on(latest, doubt(dates, "dates"))
             ?.let { it.copy(alternatives = (it.alternatives + otherDates).distinct() - it.value) },
         time = pages[latest].time?.on(latest, doubt(times, "times")),
-        total = totalPage?.let { page -> pages[page].total?.on(page, larger?.let { "page ${it + 1} shows a larger amount" }) },
+        total = totalPage?.let { pages[it].total?.on(it, totalDoubt) },
         currency = currencyPage?.let { page ->
             pages[page].currency?.let { it.on(page, several(it.value).takeIf { codes.size > 1 }) }
         },
