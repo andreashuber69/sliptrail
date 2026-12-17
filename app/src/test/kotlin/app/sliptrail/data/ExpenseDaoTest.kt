@@ -565,6 +565,37 @@ class ExpenseDaoTest {
     }
 
     @Test
+    fun aCategoryDeletedWhileAFormWasOpenCountsAsNone() = runTest {
+        val account = db.newAccount()
+        val meals = db.categories().observeAll().first().first { it.name == "Meals" }
+        val saved = save(expense(account).copy(merchant = "Shop", categoryId = meals.id))
+        db.categories().delete(meals.id)
+
+        val added = dao.insertWithPhotos(expense(account).copy(merchant = "Kiosk", categoryId = meals.id), emptyList())
+        dao.update(saved.edit().copy(comment = "edited", categoryId = meals.id))
+
+        assertNull(dao.get(added)!!.categoryId)
+        assertEquals(saved.copy(comment = "edited", categoryId = null), dao.get(saved.id))
+        // Positive control: a category that exists is kept.
+        val lodging = db.categories().observeAll().first().first { it.name == "Lodging" }.id
+        dao.update(saved.edit().copy(categoryId = lodging))
+        assertEquals(lodging, dao.get(saved.id)!!.categoryId)
+    }
+
+    @Test
+    fun moveKeepsMerchantAndCategory() = runTest {
+        val first = db.newAccount("First", "EUR")
+        val second = db.newAccount("Second", "EUR")
+        val full = fullExpense(first)
+
+        dao.move(full.id, second.id)
+
+        assertEquals(full.copy(accountId = second.id), dao.get(full.id))
+        assertEquals("Shop", dao.get(full.id)!!.merchant)
+        assertEquals(full.categoryId, dao.get(full.id)!!.categoryId)
+    }
+
+    @Test
     fun deletingATagTakesItFromEveryExpense() = runTest {
         val account = db.newAccount()
         val full = fullExpense(account)

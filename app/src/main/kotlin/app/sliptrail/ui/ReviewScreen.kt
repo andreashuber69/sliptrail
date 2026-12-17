@@ -16,6 +16,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import app.sliptrail.data.AccountRepository
+import app.sliptrail.data.CategoryRepository
 import app.sliptrail.data.ExpenseRepository
 import app.sliptrail.scan.ReceiptScanner
 import app.sliptrail.scan.Scan
@@ -30,6 +31,7 @@ import kotlin.coroutines.cancellation.CancellationException
 fun ReviewScreen(
     accounts: AccountRepository,
     expenses: ExpenseRepository,
+    categories: CategoryRepository,
     scanner: ReceiptScanner,
     accountId: Long,
     scanId: String,
@@ -56,7 +58,7 @@ fun ReviewScreen(
             val problem = read.exceptionOrNull()?.let { "The receipt could not be read: ${reason(it)}. Fill in the fields yourself." }
             Review(scanner.file(scanId), draftOf(scan?.parsed, currency), scan?.lines, scan?.record, problem)
         }
-        ExpenseForm(list, null, accountId, expenses, onBack, review)
+        ExpenseForm(list, null, accountId, expenses, categories, onBack, review)
     }
 }
 

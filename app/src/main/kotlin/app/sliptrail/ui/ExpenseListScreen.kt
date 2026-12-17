@@ -36,7 +36,7 @@ import app.sliptrail.core.convertMinor
 import app.sliptrail.core.formatMoney
 import app.sliptrail.data.Account
 import app.sliptrail.data.AccountRepository
-import app.sliptrail.data.Expense
+import app.sliptrail.data.ExpenseDetails
 import app.sliptrail.data.ExpenseRepository
 import app.sliptrail.scan.ReceiptScanner
 import app.sliptrail.scan.Shot
@@ -154,7 +154,7 @@ fun ExpenseListScreen(
                             style = MaterialTheme.typography.titleSmall,
                         )
                     }
-                    items(group, key = { it.expense.id }) { ExpenseRow(it.expense, current.currency) { onOpen(it.expense.id) } }
+                    items(group, key = { it.expense.id }) { ExpenseRow(it, current.currency) { onOpen(it.expense.id) } }
                 }
             }
         }
@@ -162,21 +162,26 @@ fun ExpenseListScreen(
 }
 
 @Composable
-private fun ExpenseRow(expense: Expense, accountCurrency: String, onClick: () -> Unit) {
+private fun ExpenseRow(details: ExpenseDetails, accountCurrency: String, onClick: () -> Unit) {
+    val expense = details.expense
     // What counts in the account's currency: the share of the receipt, which the headline amount shows whole.
     val counted = when {
         expense.currency == accountCurrency -> if (expense.share.isAll) null else expense.share.of(expense.amountMinor)
         else -> expense.rate?.let { convertMinor(expense.amountMinor, expense.currency, accountCurrency, it, expense.share) }
     }
-    val details = listOfNotNull(
+    // The merchant is the title where there is one, and the amount then leads the details.
+    val merchant = expense.merchant.takeIf { it.isNotBlank() }
+    val line = listOfNotNull(
+        merchant?.let { formatMoney(expense.amountMinor, expense.currency) },
         formatDate(expense.date) + expense.time?.let { " ${formatTime(it)}" }.orEmpty(),
         expense.share.takeIf { !it.isAll }?.let { "share $it" },
+        details.category?.name,
     )
     ListItem(
         onClick = onClick,
         supportingContent = {
             Column {
-                Text(details.joinToString(" · "))
+                Text(line.joinToString(" · "))
                 // The list is the overview: one line of the comment, all of it on the edit screen.
                 if (expense.comment.isNotBlank()) {
                     Text(expense.comment.lines().joinToString(" "), maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -190,5 +195,5 @@ private fun ExpenseRow(expense: Expense, accountCurrency: String, onClick: () ->
                 else -> Unit
             }
         },
-    ) { Text(formatMoney(expense.amountMinor, expense.currency)) }
+    ) { Text(merchant ?: formatMoney(expense.amountMinor, expense.currency), maxLines = 1, overflow = TextOverflow.Ellipsis) }
 }
