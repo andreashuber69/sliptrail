@@ -31,7 +31,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -82,7 +81,7 @@ private const val OUTLINE_EDGE = 160
  * The in-app camera: a live view with the receipt's outline drawn on it. The shutter takes [MultiShot.count] photos
  * back to back, and [onShots] gets them, each written to a Uri from [newCapture] with the
  * outline that was showing as it was taken (null if none), which says where the receipt is to be cropped.
- * Without the camera permission, or if the user prefers it, [onAppCamera] hands over to the camera app.
+ * Without the camera permission, [onAppCamera] hands over to the camera app.
  * The Multi-page switch, [multiPage] and [onMultiPage], says whether the photos are one page of several; there is none if [onMultiPage] is null.
  */
 @Composable
@@ -106,7 +105,7 @@ fun CameraScreen(
         }
     }
     if (granted) {
-        LiveCamera(multiShot, newCapture, onShots, onAppCamera, onBack, multiPage, onMultiPage)
+        LiveCamera(multiShot, newCapture, onShots, onBack, multiPage, onMultiPage)
     } else {
         Column(Modifier.fillMaxSize().safeDrawingPadding().padding(16.dp), Arrangement.Center) {
             Text("The camera needs the camera permission. You can also use the camera app, which needs none.")
@@ -124,7 +123,6 @@ private fun LiveCamera(
     multiShot: MultiShot,
     newCapture: () -> Uri,
     onShots: (List<Shot>) -> Unit,
-    onAppCamera: () -> Unit,
     onBack: () -> Unit,
     multiPage: Boolean,
     onMultiPage: ((Boolean) -> Unit)?,
@@ -246,10 +244,8 @@ private fun LiveCamera(
             }
         }
         Row(Modifier.align(Alignment.BottomCenter).padding(16.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
-            val white = ButtonDefaults.textButtonColors(contentColor = Color.White)
             BackButton(onBack, tint = Color.White)
             BrandButton(onClick = ::shoot, enabled = !working && request != null) { Text("Take photo") }
-            TextButton(onClick = onAppCamera, colors = white) { Text("Camera app") }
         }
         if (working) CircularProgressIndicator(Modifier.align(Alignment.Center))
         SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter).padding(bottom = 72.dp))
