@@ -70,3 +70,6 @@ fun photosDeletedNote(pages: Int): String = when (pages) {
 /** What Back on the review or the Pages screen says is thrown away with [pages] pages. */
 fun scanDiscardNote(pages: Int): String =
     if (pages > 1) "The $pages photos and what was read from them are thrown away." else "The photo and what was read from it are thrown away."
+
+/** What is said when [skipped] of the images could not be read, or null if all could. */
+fun skippedImagesNote(skipped: Int): String? = if (skipped > 0) "$skipped of the images could not be read" else null

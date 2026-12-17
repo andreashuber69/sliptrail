@@ -21,6 +21,7 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
@@ -37,16 +38,17 @@ import app.sliptrail.scan.PageSource
 import app.sliptrail.scan.ReceiptScanner
 import app.sliptrail.scan.Shot
 import app.sliptrail.scan.scanDiscardNote
+import app.sliptrail.scan.skippedImagesNote
 import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.launch
 
 /**
  * The pages of a new receipt so far, [first] of them to begin with, each read as soon as it was taken. The user can add
- * photos from the same [source] as the first, move and remove pages, and go on to the review with [onDone]. Leaving with
+ * photos from the same [source] as the first, after saying that [skipped] images could not be read, move and remove pages, and go on to the review with [onDone]. Leaving with
  * [onBack] asks first and throws the pages away.
  */
 @Composable
-fun PagesScreen(scanner: ReceiptScanner, first: List<String>, source: PageSource, onDone: (List<String>) -> Unit, onBack: () -> Unit) {
+fun PagesScreen(scanner: ReceiptScanner, first: List<String>, source: PageSource, skipped: Int, onDone: (List<String>) -> Unit, onBack: () -> Unit) {
     var pages by rememberSaveable { mutableStateOf(PageList(first)) }
     var viewing by rememberSaveable { mutableStateOf<Int?>(null) }
     var confirmingDiscard by rememberSaveable { mutableStateOf(false) }
@@ -64,7 +66,7 @@ fun PagesScreen(scanner: ReceiptScanner, first: List<String>, source: PageSource
                 pages = pages.add(added)
                 pages.overflow(added).forEach(scanner::discard)
                 if (added.isEmpty()) snackbar.showSnackbar("Cannot read this image")
-                else if (result.failed > 0) snackbar.showSnackbar("${result.failed} of the images could not be read")
+                else skippedImagesNote(result.failed)?.let { snackbar.showSnackbar(it) }
             } catch (e: CancellationException) {
                 throw e
             } finally {
@@ -72,6 +74,9 @@ fun PagesScreen(scanner: ReceiptScanner, first: List<String>, source: PageSource
             }
         }
     }
+
+    // Said once, as the screen opens; the pages that could not be imported are not on it.
+    LaunchedEffect(Unit) { skippedImagesNote(skipped)?.let { snackbar.showSnackbar(it) } }
 
     val capture = rememberCapture(
         scanner,

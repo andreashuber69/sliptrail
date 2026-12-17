@@ -23,8 +23,8 @@ sealed interface Route : Serializable {
     /** [expenseId] is null for a new expense in the account. */
     data class Edit(val accountId: Long, val expenseId: Long?) : Route
 
-    /** The pages of a new receipt, [first] of them so far, from [source]; the screen keeps the pages it adds. */
-    data class Pages(val accountId: Long, val first: ArrayList<String>, val source: PageSource) : Route
+    /** The pages of a new receipt, [first] of them so far, from [source]; the screen keeps the pages it adds. [skipped] images could not be read. */
+    data class Pages(val accountId: Long, val first: ArrayList<String>, val source: PageSource, val skipped: Int = 0) : Route
 
     /** A new expense in the account, read from the scans with these ids, one for each of its pages. */
     data class Review(val accountId: Long, val pages: ArrayList<String>) : Route
@@ -82,7 +82,7 @@ fun LedgerApp(app: LedgerApplication) {
                 onOpen = { open(Route.Edit(route.accountId, it)) },
                 onAdd = { open(Route.Edit(route.accountId, null)) },
                 onReview = { open(Route.Review(route.accountId, ArrayList(it))) },
-                onPages = { pages, source -> open(Route.Pages(route.accountId, ArrayList(pages), source)) },
+                onPages = { pages, source, skipped -> open(Route.Pages(route.accountId, ArrayList(pages), source, skipped)) },
                 onReport = { open(Route.Report(route.accountId)) },
                 notice = notice,
                 onNoticeShown = { notice = null },
@@ -101,6 +101,7 @@ fun LedgerApp(app: LedgerApplication) {
                 app.scanner,
                 route.first,
                 route.source,
+                route.skipped,
                 onDone = { replace(Route.Review(route.accountId, ArrayList(it))) },
                 onBack = back,
             )

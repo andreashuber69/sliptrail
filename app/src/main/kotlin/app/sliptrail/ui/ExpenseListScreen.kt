@@ -50,7 +50,7 @@ import kotlinx.coroutines.launch
 /**
  * The expenses of one account, newest first, under a heading for each month. Adding one starts from a
  * photo (scanned in the app, taken in the camera app or chosen, then [onReview] with the new scan's id, or [onPages]
- * with the ids of its pages when that is where the source ends) or from nothing ([onAdd]).
+ * with the ids of its pages and the number of images that could not be read, when that is where the source ends) or from nothing ([onAdd]).
  */
 @Composable
 fun ExpenseListScreen(
@@ -62,7 +62,7 @@ fun ExpenseListScreen(
     onOpen: (Long) -> Unit,
     onAdd: () -> Unit,
     onReview: (List<String>) -> Unit,
-    onPages: (List<String>, PageSource) -> Unit,
+    onPages: (List<String>, PageSource, Int) -> Unit,
     onReport: () -> Unit,
     notice: String? = null,
     onNoticeShown: () -> Unit = {},
@@ -88,10 +88,11 @@ fun ExpenseListScreen(
         scope.launch {
             importing = true
             try {
-                val ids = scanner.importPages(pages).ids
+                val imported = scanner.importPages(pages)
+                val ids = imported.ids
                 when {
                     ids.isEmpty() -> snackbar.showSnackbar("Cannot read this image")
-                    endsOnPages(source, pages.size, multiPage) -> onPages(ids, source)
+                    endsOnPages(source, pages.size, multiPage) -> onPages(ids, source, imported.failed)
                     else -> onReview(ids)
                 }
             } catch (e: CancellationException) {

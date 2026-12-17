@@ -3,6 +3,7 @@ package app.sliptrail.scan
 import app.sliptrail.data.MAX_PAGES
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -78,5 +79,11 @@ class PageListTest {
     fun theDiscardNoteFitsTheNumberOfPhotos() {
         assertEquals("The photo and what was read from it are thrown away.", scanDiscardNote(1))
         assertEquals("The 2 photos and what was read from them are thrown away.", scanDiscardNote(2))
+    }
+
+    @Test
+    fun skippedImagesAreSaidOnlyWhenThereAreSome() {
+        assertNull(skippedImagesNote(0))
+        assertEquals("2 of the images could not be read", skippedImagesNote(2))
     }
 }
