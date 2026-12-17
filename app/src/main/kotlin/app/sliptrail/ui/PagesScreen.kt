@@ -98,7 +98,7 @@ fun PagesScreen(scanner: ReceiptScanner, first: List<String>, source: PageSource
         scanner,
         pages.room,
         onImages = { _, uris -> add(uris.map { listOf(Shot(it)) }) },
-        onFailed = { scope.launch { snackbar.showSnackbar(it) } },
+        onFailed = { message, settings -> scope.launch { snackbar.showFailure(message, settings) } },
     )
 
     if (scanning) {

@@ -2,7 +2,6 @@ package app.sliptrail.ui
 
 import android.Manifest
 import android.content.Context
-import android.content.pm.PackageManager
 import android.net.Uri
 import android.util.Size
 import androidx.activity.compose.LocalActivity
@@ -58,6 +57,8 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.LifecycleOwner
 import app.sliptrail.core.outline.Luma
 import app.sliptrail.core.outline.OutlineTracker
@@ -92,9 +93,22 @@ fun CameraScreen(
     onMultiPage: ((Boolean) -> Unit)? = null,
 ) {
     val context = LocalContext.current
-    var granted by remember { mutableStateOf(ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) }
+    val activity = LocalActivity.current
+    var granted by remember { mutableStateOf(hasCameraPermission(context)) }
     var asked by rememberSaveable { mutableStateOf(false) }
-    val ask = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted = it }
+    // Once Android no longer asks, the permission can only be allowed in its settings.
+    var refusedForGood by rememberSaveable { mutableStateOf(false) }
+    val ask = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {
+        granted = it
+        refusedForGood = !it && cameraRefusedForGood(activity)
+    }
+    // Back from Android's settings, the permission may have been allowed.
+    val owner = activity as LifecycleOwner
+    DisposableEffect(owner) {
+        val observer = LifecycleEventObserver { _, event -> if (event == Lifecycle.Event.ON_RESUME) granted = hasCameraPermission(context) }
+        owner.lifecycle.addObserver(observer)
+        onDispose { owner.lifecycle.removeObserver(observer) }
+    }
     LaunchedEffect(Unit) {
         if (!granted && !asked) {
             asked = true
@@ -105,9 +119,14 @@ fun CameraScreen(
         LiveCamera(multiShot, newCapture, onShots, onBack, multiPage, onMultiPage)
     } else {
         Column(Modifier.fillMaxSize().safeDrawingPadding().padding(16.dp), Arrangement.Center) {
-            Text("The camera needs the camera permission.")
+            Text(
+                if (refusedForGood) "The camera needs the camera permission. Android no longer asks for it: allow it on SlipTrail's page in Android's settings."
+                else "The camera needs the camera permission.",
+            )
             Row(Modifier.fillMaxWidth().padding(top = 16.dp), Arrangement.spacedBy(8.dp)) {
-                BrandButton(onClick = { ask.launch(Manifest.permission.CAMERA) }) { Text("Allow camera") }
+                BrandButton(onClick = { if (refusedForGood) openAppSettings(context) else ask.launch(Manifest.permission.CAMERA) }) {
+                    Text(if (refusedForGood) "Open settings" else "Allow camera")
+                }
                 BackButton(onBack)
             }
         }
