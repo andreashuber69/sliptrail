@@ -44,14 +44,18 @@ fun mergePages(pages: List<ParsedReceipt>, today: LocalDate = LocalDate.now()): 
         return all.filter { field(pages[it])?.value == value }.maxWith(compareBy({ field(pages[it])?.confidence }, { it == chosen }))
     }
     val totalPage = surest(all.lastOrNull { pages[it].total != null }) { it.total }
-    val currencyPage = surest(totalPage?.takeIf { pages[it].currency != null } ?: all.firstOrNull { pages[it].currency != null }) { it.currency }
+    val firstCurrency = all.firstOrNull { pages[it].currency != null }
+    val currencyPage = surest(totalPage?.takeIf { pages[it].currency != null } ?: firstCurrency) { it.currency }
     val codes = pages.mapNotNull { it.currency?.value }.distinct()
     fun several(code: String) = "the pages show several currencies: ${(listOf(code) + (codes - code)).joinToString(", ")}"
     return ParsedReceipt(
-        date = date?.on(latest, doubt(dates, "dates"))?.let { it.copy(alternatives = (it.alternatives + otherDates).distinct() - it.value) },
+        date = date?.on(latest, doubt(dates, "dates"))
+            ?.let { it.copy(alternatives = (it.alternatives + otherDates).distinct() - it.value) },
         time = pages[latest].time?.on(latest, doubt(times, "times")),
         total = totalPage?.let { pages[it].total?.on(it) },
-        currency = currencyPage?.let { page -> pages[page].currency?.let { it.on(page, several(it.value).takeIf { codes.size > 1 }) } },
+        currency = currencyPage?.let { page ->
+            pages[page].currency?.let { it.on(page, several(it.value).takeIf { codes.size > 1 }) }
+        },
         merchant = pages.first().merchant?.on(0),
     )
 }
