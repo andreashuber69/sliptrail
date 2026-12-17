@@ -74,12 +74,13 @@ fun LedgerApp(app: LedgerApplication) {
             is Route.Edit -> ExpenseEditScreen(
                 app.accounts,
                 app.expenses,
+                app.categories,
                 route.accountId,
                 route.expenseId,
                 onBack = back,
                 onCopied = { message -> notice = message; back() },
             )
-            is Route.Review -> ReviewScreen(app.accounts, app.expenses, app.scanner, route.accountId, route.scanId, onBack = back)
+            is Route.Review -> ReviewScreen(app.accounts, app.expenses, app.categories, app.scanner, route.accountId, route.scanId, onBack = back)
             is Route.Report -> ReportScreen(app.accounts, app.expenses, route.accountId, onBack = back)
             is Route.Settings -> SettingsScreen(
                 app.multiShot,
