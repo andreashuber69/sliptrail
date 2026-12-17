@@ -81,6 +81,7 @@ private val notName = Keywords(
     "bonnetje", "paragon fiskalny", "faktura", "rachunek", "uctenka", "pokladni doklad", "danovy doklad",
     "pokladnicny doklad", "nyugta", "szamla", "bon fiscal", "chitanta", "kvitto", "kvittering", "kvittun", "kuitti",
     "lasku", "tsekk", "kviitung", "arve", "ceks", "kvits", "rekins", "kvitas", "saskaita", "cekis", "racun",
+    "bar verkauf", "bestellung",
     // Copies and cancellations.
     "duplikat", "copy", "duplicate", "reprint", "copie", "duplicata", "copia", "duplicado", "kopia", "storno",
     "void",
@@ -89,6 +90,7 @@ private val notName = Keywords(
     "witamy", "vitejte", "vitajte", "udvozoljuk", "bine ati venit", "valkommen", "velkommen", "tervetuloa",
     "tere tulemast", "dobrodosli", "velkomin", "danke", "vielen dank", "thank you", "thanks", "merci", "grazie",
     "gracias", "obrigado", "bedankt", "dziekujemy", "dekujeme", "kiitos",
+    "gruezi", "hallo", "hello", "bonjour",
     // The staff, whose names are no shop's.
     "bediente", "bedient", "bedienung", "kassierer", "kassiererin", "cashier", "served by", "server", "serveur",
     "caissier", "caissiere", "cassiere", "cameriere", "cajero", "camarero", "operator", "operatore",
