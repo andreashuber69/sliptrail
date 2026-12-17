@@ -37,7 +37,7 @@ internal fun findMerchant(rows: List<Row>, layout: Layout): Field<String>? {
     val first = names.first()
     val standsOut = tallest == first && head.all { it == tallest || height(tallest) >= STANDS_OUT * height(it) }
     return when {
-        height(tallest) < large ->
+        large <= 0 || height(tallest) < large ->
             field(first, LOW, "the first line at the top that looks like a name; none is printed larger")
         standsOut && abs(layout.tilt) > STEEP ->
             field(tallest, LOW, "the largest print at the top, but the photo is too tilted to compare print sizes")

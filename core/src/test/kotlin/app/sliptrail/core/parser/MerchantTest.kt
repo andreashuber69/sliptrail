@@ -80,6 +80,16 @@ class MerchantTest {
     }
 
     @Test
+    fun linesWithoutHeightAreAGuess() {
+        // Only made by hand: ML Kit's lines without a box are dropped.
+        for (height in listOf(0, -10)) {
+            val merchant = printed(listOf("BEISPIEL", "Filiale Musterstadt", *items).map { it to height })
+            assertEquals("BEISPIEL", merchant?.value, "$height")
+            assertEquals(Confidence.LOW, merchant?.confidence, "$height")
+        }
+    }
+
+    @Test
     fun aHeadingInLargePrintIsNoName() {
         val merchant = printed("^QUITTUNG", "Gasthof Beispiel", *items)
         assertEquals("Gasthof Beispiel", merchant?.value)
