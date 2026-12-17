@@ -5,14 +5,16 @@ import app.sliptrail.data.Expense
 import java.math.BigDecimal
 import java.time.LocalDate
 import java.time.LocalTime
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class HasChangesTest {
     private val saved = Expense(
         id = 7, accountId = 1, date = LocalDate.of(2026, 11, 28), time = LocalTime.of(14, 5), amountMinor = 1250, currency = "CHF",
-        share = Share.parse("1/2")!!, rate = BigDecimal("1.0710"), comment = "Lunch",
+        share = Share.parse("1/2")!!, rate = BigDecimal("1.0710"), comment = "Lunch", merchant = "Café Ö", categoryId = 3,
     )
 
     private fun changes(
@@ -24,7 +26,9 @@ class HasChangesTest {
         share: Share? = Share.parse("1/2"),
         comment: String = "Lunch",
         rateField: String = "",
-    ) = hasChanges(expense, date, time, amount, currency, share, comment, rateField)
+        merchant: String = "Café Ö",
+        categoryId: Long? = 3,
+    ) = hasChanges(expense, date, time, amount, currency, share, comment, rateField, merchant, categoryId)
 
     @Test
     fun theFormAsItWasOpenedHasNoChanges() {
@@ -44,6 +48,18 @@ class HasChangesTest {
         assertTrue(changes(share = null))
         assertTrue(changes(comment = "Dinner"))
         assertTrue(changes(comment = ""))
+        assertTrue(changes(merchant = "Café"))
+        assertTrue(changes(merchant = ""))
+        assertTrue(changes(categoryId = 4))
+        assertTrue(changes(categoryId = null))
+    }
+
+    @Test
+    fun aCategoryIsAChangeOnAnExpenseWithoutOne() {
+        val plain = saved.copy(merchant = "", categoryId = null)
+        assertFalse(changes(plain, merchant = "", categoryId = null))
+        assertTrue(changes(plain, merchant = "", categoryId = 3))
+        assertTrue(changes(plain, merchant = "Shop", categoryId = null))
     }
 
     @Test
@@ -52,6 +68,16 @@ class HasChangesTest {
         assertFalse(changes(amount = "12,50"))
         assertFalse(changes(share = Share.parse("2/4")))
         assertFalse(changes(comment = "  Lunch "))
+        assertFalse(changes(merchant = " Café Ö  "))
+    }
+
+    @Test
+    fun aPickedCategoryStaysAndTheDefaultAppliesOtherwise() {
+        assertEquals(5L, categoryAfterLookup(picked = true, current = 5, default = 6))
+        assertNull(categoryAfterLookup(picked = true, current = null, default = 6))
+        assertEquals(6L, categoryAfterLookup(picked = false, current = 5, default = 6))
+        // The new merchant's latest expense has none: the earlier merchant's default goes.
+        assertNull(categoryAfterLookup(picked = false, current = 5, default = null))
     }
 
     @Test

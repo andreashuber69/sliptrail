@@ -58,6 +58,7 @@ import app.sliptrail.core.report.Entered
 import app.sliptrail.core.report.misreadReport
 import app.sliptrail.data.Account
 import app.sliptrail.data.AccountRepository
+import app.sliptrail.data.CategoryRepository
 import app.sliptrail.data.Expense
 import app.sliptrail.data.ExpenseDetails
 import app.sliptrail.data.ExpenseEdit
@@ -71,8 +72,12 @@ import java.io.IOException
 import java.math.BigDecimal
 import java.time.LocalDate
 import java.time.LocalTime
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+
+/** How long the merchant must stay as typed before its default category is looked up. */
+private const val MERCHANT_SETTLE_MILLIS = 600L
 
 private class Loaded(val expenses: List<ExpenseDetails>)
 
@@ -85,6 +90,7 @@ private class Loaded(val expenses: List<ExpenseDetails>)
 fun ExpenseEditScreen(
     accounts: AccountRepository,
     expenses: ExpenseRepository,
+    categories: CategoryRepository,
     accountId: Long,
     expenseId: Long?,
     onBack: () -> Unit,
@@ -99,9 +105,9 @@ fun ExpenseEditScreen(
     val siblings = loaded?.expenses
     when {
         list == null || siblings == null -> Unit
-        expenseId == null -> ExpenseForm(list, null, accountId, expenses, onBack)
+        expenseId == null -> ExpenseForm(list, null, accountId, expenses, categories, onBack)
         siblings.none { it.expense.id == expenseId } -> LaunchedEffect(Unit) { onBack() }
-        else -> ExpensePager(list, siblings, siblings.indexOfFirst { it.expense.id == expenseId }, accountId, expenses, onBack, onCopied)
+        else -> ExpensePager(list, siblings, siblings.indexOfFirst { it.expense.id == expenseId }, accountId, expenses, categories, onBack, onCopied)
     }
 }
 
@@ -113,6 +119,7 @@ private fun ExpensePager(
     start: Int,
     accountId: Long,
     repository: ExpenseRepository,
+    categories: CategoryRepository,
     onBack: () -> Unit,
     onCopied: (String) -> Unit,
 ) {
@@ -133,7 +140,7 @@ private fun ExpensePager(
         }
         HorizontalPager(pager, blocked, userScrollEnabled = !unsaved, key = { siblings[it].expense.id }) { page ->
             ExpenseForm(
-                accounts, siblings[page], accountId, repository, onBack,
+                accounts, siblings[page], accountId, repository, categories, onBack,
                 place = page + 1 to siblings.size, onUnsaved = { unsaved = it }, onCopied = onCopied,
             )
         }
@@ -159,6 +166,7 @@ internal fun ExpenseForm(
     saved: ExpenseDetails?,
     accountId: Long,
     repository: ExpenseRepository,
+    categories: CategoryRepository,
     onBack: () -> Unit,
     review: Review? = null,
     place: Pair<Int, Int>? = null,
@@ -183,6 +191,12 @@ internal fun ExpenseForm(
     var shareText by rememberSaveable { mutableStateOf((original?.share ?: Share.ALL).toString()) }
     var customShare by rememberSaveable { mutableStateOf(original?.share?.let { it !in listOf(Share.ALL) + Share.PRESETS } == true) }
     var comment by rememberSaveable { mutableStateOf(original?.comment.orEmpty()) }
+    var merchant by rememberSaveable { mutableStateOf(original?.merchant ?: draft?.merchant.orEmpty()) }
+    var categoryId by rememberSaveable { mutableStateOf(original?.categoryId) }
+    // True once the user chose a category, or the form is for a saved expense: the merchant's default then leaves it alone.
+    var categoryPicked by rememberSaveable { mutableStateOf(original != null) }
+    var typedMerchant by remember { mutableStateOf(false) }
+    var addingCategory by rememberSaveable { mutableStateOf(false) }
     var rateField by rememberSaveable { mutableStateOf(original?.takeIf { it.rateManual }?.rate?.let(::rateText).orEmpty()) }
     // A part the user has edited no longer needs the draft's check.
     var edited by rememberSaveable { mutableStateOf(emptySet<Part>()) }
@@ -197,6 +211,16 @@ internal fun ExpenseForm(
     var reporting by rememberSaveable { mutableStateOf(false) }
     var zooming by rememberSaveable { mutableStateOf(false) }
     var busy by remember { mutableStateOf(false) }
+
+    val categoryList by categories.categories.collectAsState(emptyList())
+
+    // The default category follows the merchant once it is settled: at once for a scanned one, a moment after typing.
+    LaunchedEffect(merchant) {
+        if (!categoryPicked) {
+            if (typedMerchant) delay(MERCHANT_SETTLE_MILLIS)
+            categoryId = categoryAfterLookup(categoryPicked, categoryId, repository.latestCategoryOf(merchant))
+        }
+    }
 
     val account = accounts.first { it.id == accountId }
     val others = accounts.filter { it.id != accountId }
@@ -218,9 +242,9 @@ internal fun ExpenseForm(
     val converts = currency != account.currency
     val typedRate = if (converts) parseRate(rateField) else null
     val rateInvalid = converts && rateField.isNotBlank() && typedRate == null
-    val unsaved = original != null && hasChanges(original, date, time, amount, currency, share, comment, rateField)
+    val unsaved = original != null && hasChanges(original, date, time, amount, currency, share, comment, rateField, merchant, categoryId)
     // A form for a new expense has something to lose once anything differs from the empty form; a scan always has its photo.
-    val hasEntries = review != null || amount.isNotBlank() || comment.isNotBlank() || time != null || date != LocalDate.now() ||
+    val hasEntries = review != null || amount.isNotBlank() || merchant.isNotBlank() || categoryPicked || comment.isNotBlank() || time != null || date != LocalDate.now() ||
         currency != account.currency || shareText != Share.ALL.toString() || rateField.isNotBlank()
     // Leaving asks first when something would be lost: a new expense with something entered, a scan, a saved expense with edits.
     val askBeforeLeaving = if (original == null) hasEntries else unsaved
@@ -229,14 +253,17 @@ internal fun ExpenseForm(
     fun save() = scope.launch {
         busy = true
         val text = comment.trim()
+        val name = merchant.trim()
         try {
             if (original != null) {
-                val edit = ExpenseEdit(original.id, account.id, date, time, minor!!, currency, share!!, text, original.merchant, original.categoryId)
+                val edit = ExpenseEdit(original.id, account.id, date, time, minor!!, currency, share!!, text, name, categoryId)
                 repository.updateWithRate(edit, typedRate)
             } else {
                 val expense = Expense(
                     accountId = account.id, date = date, time = time, amountMinor = minor!!, currency = currency, share = share!!,
-                    rate = typedRate, rateManual = typedRate != null, comment = text, scan = review?.scan,
+                    rate = typedRate, rateManual = typedRate != null, comment = text, scan = review?.scan, merchant = name,
+                    // Looked up again, in case the user saves before the settled merchant's default was found.
+                    categoryId = categoryAfterLookup(categoryPicked, categoryId, repository.latestCategoryOf(name)),
                 )
                 if (review != null) repository.addWithPhotos(expense, listOf(NewPage(review.photo, review.ocrText))) else repository.add(expense)
             }
@@ -300,6 +327,15 @@ internal fun ExpenseForm(
             review?.problem?.let { Check(it) }
             if (photo != null) Photo(photo, onClick = { zooming = true })
             AccountLabel(account)
+            OutlinedTextField(
+                value = merchant,
+                onValueChange = { merchant = it; typedMerchant = true; edited += Part.MERCHANT },
+                modifier = Modifier.fillMaxWidth(),
+                label = { Text("Merchant") },
+                singleLine = true,
+            )
+            checks[Part.MERCHANT]?.let { Check("Merchant: $it") }
+            CategoryField(categoryList, categoryId, onSelect = { categoryId = it; categoryPicked = true }, onAdd = { addingCategory = true }, Modifier.fillMaxWidth())
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedButton(onClick = { pickingDate = true }, modifier = Modifier.weight(1f)) { Text(formatDate(date)) }
                 OutlinedButton(onClick = { pickingTime = true }, modifier = Modifier.weight(1f)) {
@@ -388,6 +424,11 @@ internal fun ExpenseForm(
     // The system Back does what the arrow does.
     BackHandler(enabled = askBeforeLeaving) { confirmingDiscard = true }
     if (zooming && photo != null) PhotoViewer(photo, onClose = { zooming = false })
+    if (addingCategory) {
+        CategoryDialog("New category", null, onDismiss = { addingCategory = false }) { name ->
+            categories.create(name)?.also { categoryId = it; categoryPicked = true } != null
+        }
+    }
     if (pickingDate) {
         DatePickerDialogFor(date, onPick = { date = it; edited += Part.DATE; pickingDate = false }, onDismiss = { pickingDate = false })
     }
@@ -474,14 +515,23 @@ internal fun hasChanges(
     share: Share?,
     comment: String,
     rateField: String,
+    merchant: String,
+    categoryId: Long?,
 ): Boolean {
     val typedRate = parseRate(rateField)
     val savedRate = expense.rate.takeIf { expense.rateManual }
     // Text that is no rate is a change, as it is no rate that could be saved.
     val rateChanged = if (rateField.isBlank()) savedRate != null else typedRate == null || savedRate == null || typedRate.compareTo(savedRate) != 0
     return date != expense.date || time != expense.time || currency != expense.currency ||
-        parseMinor(amount, currency) != expense.amountMinor || share != expense.share || comment.trim() != expense.comment || rateChanged
+        parseMinor(amount, currency) != expense.amountMinor || share != expense.share || comment.trim() != expense.comment || rateChanged ||
+        merchant.trim() != expense.merchant || categoryId != expense.categoryId
 }
+
+/**
+ * The category that the form shows after the default for its merchant was looked up: the user's own [current] pick
+ * stays, otherwise it is the [default], which is null when the merchant's latest expense has none or it is unknown.
+ */
+internal fun categoryAfterLookup(picked: Boolean, current: Long?, default: Long?): Long? = if (picked) current else default
 
 /** A note about a part of the form that needs the user's attention. */
 @Composable
