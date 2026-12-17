@@ -43,11 +43,14 @@ internal fun findMerchant(rows: List<Row>, layout: Layout): Field<String>? {
     val tallest = names.maxBy(::height)
     val first = names.first()
     val standsOut = tallest == first && head.all { it == tallest || height(tallest) >= STANDS_OUT * height(it) }
+    // A row above with a number in it may be the name, as in "Beispiel 24", and the large print below a heading.
+    val numberAbove = head.takeWhile { it != tallest }.any { number.containsMatchIn(it.text) }
     return when {
         large <= 0 || height(tallest) < large ->
             field(first, LOW, "the first line at the top that looks like a name; none is printed larger")
         standsOut && abs(layout.tilt) > STEEP ->
             field(tallest, LOW, "the largest print at the top, but the photo is too tilted to compare print sizes")
+        standsOut && numberAbove -> field(tallest, LOW, "a line in large print, but a line above it may be the name")
         standsOut -> field(tallest, MEDIUM, "the largest print at the top")
         else -> {
             val pick = names.first { height(it) >= large }

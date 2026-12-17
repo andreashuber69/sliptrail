@@ -56,6 +56,21 @@ class MerchantTest {
     }
 
     @Test
+    fun largePrintBelowARowWithANumberIsAGuess() {
+        // The name's row has a number or a comma, so that only the heading below it may be a name.
+        for (top in listOf(
+            listOf("Bäckerei Beispiel, Hauptstr. 5", "^SPEISEN"),
+            listOf("Dorfplatz 3, 6020 Innsbruck", "^Außer Haus"),
+            listOf("Beispiel 24", "Dorfplatz 3, 6020 Innsbruck", "^SPEISEN"),
+        )) {
+            val merchant = printed(*top.toTypedArray(), *items)
+            assertEquals(top.last().removePrefix("^"), merchant?.value, top.toString())
+            assertEquals(Confidence.LOW, merchant?.confidence, top.toString())
+            assertEquals("a line in large print, but a line above it may be the name", merchant?.evidence?.reason)
+        }
+    }
+
+    @Test
     fun onAPhotoTiltedOver30DegreesLargePrintIsAGuess() {
         // The two rows in large print merge into one that seems to stand out, as text heights then come from the boxes.
         val receipt = listOf("^      BEISPIEL", "^   FRISCH JEDEN TAG", "  Musterweg 2, 8000 Zürich", "", *items)
