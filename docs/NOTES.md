@@ -150,11 +150,11 @@ Dates
 - If every date is in the future, the latest still wins, LOW, "every date on the receipt is in the future". A date dropped as future that had a time or a label demotes the pick to LOW ("the date next to a time or label is in the future"), and a lone pick after dropping says "the only date up to today".
 - A three-digit year ("28-11-202", #34) reads as the latest year that fits, up to today plus one day, and only within the last twelve months: LOW, "the year may be cut off". A plain date of the same score beats it.
 - A month of 1 beside a two-digit day ("16.1.26", #60) is November or January, whichever is later up to today: LOW, the other one as a chip.
-- A one-digit day before a two-digit month and a two-digit year ("4.11:26" for 14.11.26, G6) is that day or the day with a 1 in front, whichever is later up to today: LOW, the other one as a chip. With a four-digit year ("8.12.2026") it is not doubted, since many receipts write the day so.
 - For that lost 1, a plain copy of the same date on another row does not clear the doubt (a test pins this on purpose). Impossible readings such as 31 November drop out without a doubt. "14-11:26" and "10/11:2026" stay unread, and "07.3.26" is not doubted.
+- A one-digit day before a two-digit month and a two-digit year ("4.11:26" for 14.11.26, G6) is that day or the day with a 1 in front, whichever is later up to today plus one day: LOW, the other one as a chip. As for the month, a plain copy on another row ("Datum 04.11.26") does not clear the doubt, and a test pins it. A day of 0 gains no 1, and with a four-digit year ("8.12.2026") the day is not doubted, since many receipts write it so.
 - A colon as the second separator counts only after a dot ("14.11:26", #61); after a dash or slash it turned opening hours "Sa 8-12:00" into a date.
 - A 1 glued to a four-digit year counts only when a time follows ("07.12.20261 18:05", #65).
-- A space for the first dot ("09 12. 26 18:41", G6) counts only with a two-digit day, a dot second and a time right after, on a row without another date, and only up to today plus one day, so that a number and a price before a time never become a future date that demotes or stands in for the printed one.
+- A space for the first dot ("09 12. 26 18:41", G6) counts only with a two-digit day, a dot second and a time right after, on a row without another date. Such a date is a fallback, since a number and a price before a time look the same ("Tisch 12 2.25 19:30"): it counts only within the twelve months up to today plus one day, and only on a receipt with no other date up to then.
 
 Times
 - Rounded to the nearest minute, except that 23:59 never rounds up to midnight. A time on the date row or beside a time label wins; among equals the latest.
@@ -184,8 +184,8 @@ Each of these was weighed in a review and left as it is:
 - 14:37:29 and 14:37:31 round to different minutes; a later time printed on its own row (a reprint) becomes the default, LOW.
 - A year cut to two digits ("28-11-20") still reads 2020, HIGH; cut-off years with month names or year first are not covered.
 - A real "16.1.26" scanned before November reads as January, LOW, with the reason meant for a lost 1.
-- A real "4.11.26" (day not padded, month padded, two-digit year) scanned after the 14th reads as the 14th, LOW, with the 4th one tap away; scanned before it, the 4th, LOW.
-- A space for the second dot ("07.12 26"), or one with a dash or slash, is not read: no misread showed it. A number and a price right before a time ("Tisch 12 2.25 19:30") read as a past date beside a time, and the price is then no amount.
+- A real "4.11.26" (day not padded, month padded, two-digit year) scanned from the 13th on reads as the 14th, LOW, with the 4th one tap away; scanned before, the 4th, LOW. A stay bill that writes its dates so reads its days 1 to 9 as 11 to 19, LOW, once the scan is that late.
+- A space for the second dot ("07.12 26"), or one with a dash or slash, is not read: no misread showed it. On a receipt without another date, a number and a price within the last year right before a time ("Tisch 12 2.26 19:30") read as a date, HIGH. The price of such a row is no amount, also when its date is dropped.
 - Amount columns aligned right under their labels are not paired; a currency code on the row below a Total label is missed; "USD23.45" without a space is not an amount.
 - Under a heading row labelled Total, an item row's code such as KGS can be read as a currency.
 - The largest-amount fallback reads the rightmost amount of a row, so a two-column row can give the wrong one when no total is labelled. Column pairing needs the amount's left edge within one text height of the label's line.
