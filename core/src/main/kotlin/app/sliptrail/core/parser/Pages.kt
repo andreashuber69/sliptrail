@@ -55,7 +55,7 @@ fun mergePages(pages: List<ParsedReceipt>, today: LocalDate = LocalDate.now()): 
     val surer = all.firstOrNull {
         compareValues(amount(it), amount(totalPage)) != 0 && compareValues(pages[it].total?.confidence, confidence) > 0
     }
-    val unread = all.firstOrNull { lastTotal != null && it > lastTotal && pages[it] == ParsedReceipt(null, null, null, null) }
+    val unread = all.firstOrNull { lastTotal != null && pages[it] == ParsedReceipt(null, null, null, null) }
     val totalDoubt = larger?.let { "page ${it + 1} shows a larger amount" }
         ?: surer?.let { "page ${it + 1} is surer of another amount" }
         ?: unread?.let { "nothing could be read on page ${it + 1}" }

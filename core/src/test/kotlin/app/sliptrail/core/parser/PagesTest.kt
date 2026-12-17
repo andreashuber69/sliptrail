@@ -116,13 +116,15 @@ class PagesTest {
     }
 
     @Test
-    fun aPageWithoutAReadingAfterTheTotalsPageMakesTheTotalLow() {
+    fun aPageWithoutAReadingMakesTheTotalLow() {
         // A bill whose last page could not be read, so that its total is the subtotal carried forward.
         val merged = merge(page(total = total("304.00")), empty)
         assertEquals(LOW, merged.total?.confidence)
         assertEquals("nothing could be read on page 2 (page 1)", merged.total?.evidence?.reason)
-        // A page without a reading before the total's page doesn't count.
-        assertEquals(HIGH, merge(empty, page(total = total("304.00"))).total?.confidence)
+        // A tip slip that could not be read, before the bill it paid; or the bill's pages in the wrong order.
+        val before = merge(empty, page(total = total("304.00")))
+        assertEquals(LOW, before.total?.confidence)
+        assertEquals("nothing could be read on page 1 (page 2)", before.total?.evidence?.reason)
     }
 
     @Test
