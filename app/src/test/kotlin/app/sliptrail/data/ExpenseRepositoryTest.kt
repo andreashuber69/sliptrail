@@ -6,6 +6,7 @@ import java.io.IOException
 import java.math.BigDecimal
 import java.nio.file.Files
 import java.time.LocalDate
+import java.time.LocalTime
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
@@ -372,5 +373,60 @@ class ExpenseRepositoryTest {
 
         assertTrue(outside.exists())
         outside.delete()
+    }
+
+    private suspend fun Expense.edit() = ExpenseEdit(id, accountId, date, time, amountMinor, currency, share, comment, merchant, categoryId)
+
+    @Test
+    fun aNewExpenseOfTheSameReceiptIsFound() = runTest {
+        val account = db.newAccount()
+        val earlier = expense(account).copy(time = LocalTime.of(9, 5), merchant = "Shop")
+        val id = repository.add(earlier)
+
+        assertEquals(id, repository.duplicateOf(account.id, earlier.date, earlier.time, earlier.amountMinor, earlier.currency, "SHOP")?.id)
+        assertNull(repository.duplicateOf(account.id, earlier.date, null, earlier.amountMinor, earlier.currency, "Shop"))
+        assertNull(repository.duplicateOf(db.newAccount("Other").id, earlier.date, earlier.time, earlier.amountMinor, earlier.currency, "Shop"))
+    }
+
+    @Test
+    fun anEditThatMakesADuplicateIsFoundWhicheverFieldItChanges() = runTest {
+        val account = db.newAccount()
+        val earlier = expense(account).copy(time = LocalTime.of(9, 5), merchant = "Shop")
+        val earlierId = repository.add(earlier)
+        // Each of these differs from the earlier expense in one field, so none is a duplicate of it yet.
+        val nearby = listOf(
+            earlier.copy(date = earlier.date.plusDays(1)),
+            earlier.copy(time = null),
+            earlier.copy(amountMinor = 99),
+            earlier.copy(currency = "CHF"),
+            earlier.copy(merchant = "Kiosk"),
+        ).map { repository.get(repository.add(it))!! }
+
+        for (expense in nearby) {
+            assertNull(repository.duplicateAfter(expense.edit().copy(comment = "x", merchant = expense.merchant.uppercase())))
+            val edit = expense.edit().copy(date = earlier.date, time = earlier.time, amountMinor = earlier.amountMinor, currency = earlier.currency, merchant = "SHOP")
+            assertEquals(earlierId, repository.duplicateAfter(edit)?.id)
+        }
+    }
+
+    @Test
+    fun anEditThatChangesNoneOfTheFieldsOfTheMatchIsNotChecked() = runTest {
+        val account = db.newAccount()
+        repository.add(expense(account))
+        val second = repository.get(repository.add(expense(account)))!!
+
+        // The two are duplicates of each other already, but a comment, category or share is no reason to ask again.
+        assertNull(repository.duplicateAfter(second.edit().copy(comment = "tea", categoryId = 1, share = Share.of(1, 2)!!)))
+        // Nor is spaces in the place of an empty merchant.
+        assertNull(repository.duplicateAfter(second.edit().copy(merchant = "  ")))
+    }
+
+    @Test
+    fun anEditIsNotItsOwnDuplicateAndAGoneExpenseIsNotChecked() = runTest {
+        val account = db.newAccount()
+        val saved = repository.get(repository.add(expense(account)))!!
+
+        assertNull(repository.duplicateAfter(saved.edit().copy(amountMinor = 7)))
+        assertNull(repository.duplicateAfter(saved.edit().copy(id = saved.id + 1, amountMinor = 7)))
     }
 }
