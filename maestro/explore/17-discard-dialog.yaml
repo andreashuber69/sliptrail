@@ -1,0 +1,4 @@
+appId: app.sliptrail
+---
+- pressKey: back
+- waitForAnimationToEnd

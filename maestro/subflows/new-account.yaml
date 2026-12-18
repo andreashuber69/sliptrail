@@ -1,0 +1,8 @@
+# Creates an account named ${NAME} in the default currency, EUR, from the accounts screen.
+appId: app.sliptrail
+---
+- tapOn: "New account"
+- tapOn: "Name"
+- inputText: ${NAME}
+- tapOn: "Save"
+- assertVisible: ${NAME}

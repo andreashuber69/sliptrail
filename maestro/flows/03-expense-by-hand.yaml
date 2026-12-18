@@ -1,0 +1,42 @@
+# An expense typed in: it appears in the list with the total, leaving asks only when something would be lost, delete.
+appId: app.sliptrail
+---
+- runFlow: ../subflows/start.yaml
+- runFlow:
+    file: ../subflows/new-account.yaml
+    env:
+      NAME: Household
+- tapOn: "Household"
+- assertVisible: "No expenses yet."
+- tapOn: "Add expense"
+- tapOn: "Enter by hand"
+- assertVisible: "New expense"
+- tapOn: "Merchant"
+- inputText: "Corner Cafe"
+- tapOn: "Amount"
+- inputText: "12.50"
+- tapOn: "Comment"
+- inputText: "Lunch"
+- hideKeyboard
+- tapOn: "Save"
+- assertVisible: "Corner Cafe"
+- assertVisible: "1 expense"
+- assertVisible: "Total 12.50 EUR"
+- tapOn: "Corner Cafe"
+- assertVisible: "Lunch"
+- tapOn: "Back"
+- assertVisible: "Corner Cafe"
+- tapOn: "Corner Cafe"
+- tapOn: "Comment"
+- inputText: " and tip"
+- tapOn: "Back"
+- assertVisible: "Discard changes?"
+- tapOn: "Keep"
+- tapOn: "Save"
+- assertVisible: "Lunch and tip"
+- tapOn: "Corner Cafe"
+- tapOn: "More options"
+- tapOn: "Delete"
+- assertVisible: "Delete this expense?"
+- tapOn: "Delete"
+- assertVisible: "No expenses yet."

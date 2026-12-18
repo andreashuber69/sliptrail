@@ -1,0 +1,10 @@
+appId: app.sliptrail
+---
+- tapOn: "Merchant"
+- inputText: "Probe shop"
+- tapOn: "Amount"
+- inputText: "12.50"
+- tapOn: "Comment"
+- inputText: "first"
+- hideKeyboard
+- waitForAnimationToEnd

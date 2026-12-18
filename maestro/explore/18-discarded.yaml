@@ -1,0 +1,6 @@
+appId: app.sliptrail
+---
+- tapOn:
+    text: "Discard"
+    optional: true
+- waitForAnimationToEnd

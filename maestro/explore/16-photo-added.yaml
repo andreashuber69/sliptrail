@@ -1,0 +1,10 @@
+appId: app.sliptrail
+---
+- tapOn:
+    text: "Add"
+    optional: true
+- extendedWaitUntil:
+    visible: "Merchant"
+    timeout: 120000
+    optional: true
+- waitForAnimationToEnd

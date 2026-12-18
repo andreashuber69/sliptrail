@@ -1,0 +1,33 @@
+# A category and a new tag chosen on the form show in the list, and the filter finds the expense by them.
+appId: app.sliptrail
+---
+- runFlow: ../subflows/start.yaml
+- runFlow:
+    file: ../subflows/new-account.yaml
+    env:
+      NAME: Household
+- tapOn: "Household"
+- tapOn: "Add expense"
+- tapOn: "Enter by hand"
+- tapOn: "Merchant"
+- inputText: "Hotel Test"
+- tapOn: "Amount"
+- inputText: "99.00"
+- hideKeyboard
+- tapOn: "Category"
+- tapOn: "Lodging"
+- tapOn: "Add tag…"
+- tapOn: "Name"
+- inputText: "Trip"
+- tapOn: "Save"
+- assertVisible: "Trip"
+- tapOn: "Save"
+- assertVisible: "Hotel Test"
+- assertVisible: ".*Lodging"
+- assertVisible: "Trip"
+- tapOn: "Filter"
+- tapOn: "All categories"
+- tapOn: "Lodging"
+- tapOn: "Done"
+- assertVisible: "Filter · 1"
+- assertVisible: "Hotel Test"

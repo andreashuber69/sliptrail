@@ -1,0 +1,24 @@
+# Screenshot blocking is off by default and the choice stays after the app has been stopped.
+appId: app.sliptrail
+---
+- runFlow: ../subflows/start.yaml
+- tapOn: "Settings"
+- assertVisible:
+    text: "Block screenshots"
+    checked: false
+- tapOn: "Block screenshots"
+- assertVisible:
+    text: "Block screenshots"
+    checked: true
+- stopApp
+- launchApp
+- tapOn: "Settings"
+- assertVisible:
+    text: "Block screenshots"
+    checked: true
+- tapOn: "Block screenshots"
+- assertVisible:
+    text: "Block screenshots"
+    checked: false
+- assertVisible: "SlipTrail .*"
+- assertVisible: "OCR helper .*"

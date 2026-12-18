@@ -1,0 +1,5 @@
+appId: app.sliptrail
+---
+- tapOn: "Name"
+- inputText: "Probe"
+- waitForAnimationToEnd

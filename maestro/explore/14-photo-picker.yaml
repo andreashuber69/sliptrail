@@ -1,0 +1,5 @@
+appId: app.sliptrail
+---
+- tapOn: "Add expense"
+- tapOn: "Choose a photo"
+- waitForAnimationToEnd

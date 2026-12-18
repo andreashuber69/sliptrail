@@ -1,0 +1,4 @@
+appId: app.sliptrail
+---
+- tapOn: "More options"
+- waitForAnimationToEnd

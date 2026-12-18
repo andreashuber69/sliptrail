@@ -1,0 +1,6 @@
+appId: app.sliptrail
+---
+- tapOn: "Back"
+- tapOn: "Back"
+- tapOn: "Settings"
+- waitForAnimationToEnd

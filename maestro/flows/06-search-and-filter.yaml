@@ -1,0 +1,47 @@
+# Search by a word, the total of what is shown, an amount filter, and clearing both.
+appId: app.sliptrail
+---
+- runFlow: ../subflows/start.yaml
+- runFlow:
+    file: ../subflows/new-account.yaml
+    env:
+      NAME: Household
+- tapOn: "Household"
+- runFlow:
+    file: ../subflows/add-by-hand.yaml
+    env:
+      MERCHANT: Alpha Bakery
+      AMOUNT: "5.00"
+- runFlow:
+    file: ../subflows/add-by-hand.yaml
+    env:
+      MERCHANT: Beta Books
+      AMOUNT: "20.00"
+- runFlow:
+    file: ../subflows/add-by-hand.yaml
+    env:
+      MERCHANT: Gamma Garage
+      AMOUNT: "100.00"
+- assertVisible: "3 expenses"
+- assertVisible: "Total 125.00 EUR"
+- tapOn: "Search expenses"
+- inputText: "beta"
+- hideKeyboard
+- assertVisible: "1 of 3 expenses"
+- assertVisible: "Total 20.00 EUR"
+- assertVisible: "Beta Books"
+- assertNotVisible: "Alpha Bakery"
+- tapOn: "Clear the search"
+- assertVisible: "3 expenses"
+- tapOn: "Filter"
+- tapOn: "Amount from"
+- inputText: "10"
+- hideKeyboard
+- tapOn: "Done"
+- assertVisible: "2 of 3 expenses"
+- assertVisible: "Total 120.00 EUR"
+- assertNotVisible: "Alpha Bakery"
+- tapOn: "Filter · 1"
+- tapOn: "Clear filters"
+- tapOn: "Done"
+- assertVisible: "3 expenses"
