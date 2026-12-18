@@ -14,6 +14,7 @@ import app.sliptrail.data.TagRepository
 import app.sliptrail.data.allowDroppingOldVersions
 import app.sliptrail.data.withStarterCategories
 import app.sliptrail.rates.RateFetcher
+import app.sliptrail.privacy.ScreenshotBlock
 import app.sliptrail.scan.MultiShot
 import app.sliptrail.scan.ReceiptScanner
 import app.sliptrail.scan.ShareInbox
@@ -38,6 +39,7 @@ class LedgerApplication : Application() {
     val scanner by lazy { ReceiptScanner(this, multiShot) }
     val shares by lazy { ShareInbox(scanner) }
     val backupReminder by lazy { BackupReminder(this) }
+    val screenshots by lazy { ScreenshotBlock(this) }
     val backup by lazy {
         LedgerBackup(database, filesDir, cacheDir, packageManager.getPackageInfo(packageName, 0).versionName.orEmpty(), AndroidSQLiteDriver())
     }

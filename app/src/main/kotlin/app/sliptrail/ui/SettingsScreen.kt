@@ -11,10 +11,12 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -28,15 +30,17 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.LifecycleOwner
 import app.sliptrail.ocr.ocrHelperUninstallIntent
 import app.sliptrail.ocr.ocrHelperVersion
+import app.sliptrail.privacy.ScreenshotBlock
 import app.sliptrail.scan.MultiShot
 
 /** Everything that is set or run once rather than per receipt, and what the app is made of. */
 @Composable
-fun SettingsScreen(multiShot: MultiShot, onCategories: () -> Unit, onTags: () -> Unit, onBackup: () -> Unit, onSelfTest: () -> Unit, onBack: () -> Unit) {
+fun SettingsScreen(multiShot: MultiShot, screenshots: ScreenshotBlock, onCategories: () -> Unit, onTags: () -> Unit, onBackup: () -> Unit, onSelfTest: () -> Unit, onBack: () -> Unit) {
     val context = LocalContext.current
     val helperVersion = rememberHelperVersion()
     var count by rememberSaveable { mutableStateOf(multiShot.count) }
     var removingHelper by rememberSaveable { mutableStateOf(false) }
+    val blocked by screenshots.blocked.collectAsState()
 
     Scaffold(topBar = { LedgerTopAppBar(title = { Text("Settings") }, navigationIcon = { BackButton(onBack) }) }) { padding ->
         Column(Modifier.padding(padding).verticalScroll(rememberScrollState())) {
@@ -53,6 +57,12 @@ fun SettingsScreen(multiShot: MultiShot, onCategories: () -> Unit, onTags: () ->
             ListItem(onClick = onTags, supportingContent = { Text("Add, rename or delete the tags of your expenses") }) {
                 Text("Tags")
             }
+            ListItem(
+                blocked,
+                screenshots::block,
+                trailingContent = { Switch(blocked, onCheckedChange = null) },
+                supportingContent = { Text("Hides the app in screenshots, screen recordings and the list of recent apps") },
+            ) { Text("Block screenshots") }
             ListItem(onClick = onBackup, supportingContent = { Text("Save everything to a file, or bring it back from one") }) {
                 Text("Backup and restore")
             }
