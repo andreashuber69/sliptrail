@@ -2,6 +2,7 @@ package app.sliptrail.scan
 
 import android.content.Intent
 import android.net.Uri
+import androidx.core.content.IntentCompat
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -41,8 +42,8 @@ class ShareInbox(private val scanner: ReceiptScanner) {
 /** The Uris that [intent], a Share-menu action of an image or a PDF, carries, at most as many as the app can take; none for any other intent. */
 fun sharedUris(intent: Intent): List<Uri> = try {
     when (intent.action) {
-        Intent.ACTION_SEND -> listOfNotNull(intent.getParcelableExtra(Intent.EXTRA_STREAM, Uri::class.java))
-        Intent.ACTION_SEND_MULTIPLE -> intent.getParcelableArrayListExtra(Intent.EXTRA_STREAM, Uri::class.java).orEmpty()
+        Intent.ACTION_SEND -> listOfNotNull(IntentCompat.getParcelableExtra(intent, Intent.EXTRA_STREAM, Uri::class.java))
+        Intent.ACTION_SEND_MULTIPLE -> IntentCompat.getParcelableArrayListExtra(intent, Intent.EXTRA_STREAM, Uri::class.java).orEmpty()
         else -> emptyList()
     }
 } catch (e: RuntimeException) {

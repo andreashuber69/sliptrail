@@ -212,7 +212,9 @@ class ReceiptScanner(private val context: Context, val multiShot: MultiShot) {
         for (uri in uris) {
             val id = UUID.randomUUID().toString()
             // A Uri of ours, or one that is not a content Uri, would let the sender make the app read its own private files.
-            if (ids.size >= MAX_PAGES || uri.scheme != "content" || uri.authority.orEmpty().let { it.isEmpty() || it.startsWith(context.packageName) }) {
+            // A user id may come before the authority (`0@...`), which the content resolver strips.
+            val owner = uri.authority.orEmpty().substringAfterLast('@')
+            if (ids.size >= MAX_PAGES || uri.scheme != "content" || owner.isEmpty() || owner.startsWith(context.packageName)) {
                 skipped++
                 continue
             }
@@ -271,12 +273,12 @@ class ReceiptScanner(private val context: Context, val multiShot: MultiShot) {
                     problem = problem ?: e
                 }
             }
-        }
-        if (pages.isEmpty()) throw (problem as? ImportProblem) ?: ImportProblem("Cannot read ${if (ids.size == 1) "this file" else "these files"}", problem)
             ensureActive()
         } catch (e: CancellationException) {
             pages.forEach(::discard)
             throw e
+        }
+        if (pages.isEmpty()) throw (problem as? ImportProblem) ?: ImportProblem("Cannot read ${if (ids.size == 1) "this file" else "these files"}", problem)
         FileImport(pages, failed, cut)
     }
 
