@@ -1,0 +1,61 @@
+# A backup protected with a password: a wrong password changes nothing and says so, the right one restores everything.
+appId: app.sliptrail
+---
+- runFlow: ../subflows/start.yaml
+- runFlow:
+    file: ../subflows/new-account.yaml
+    env:
+      NAME: Household
+- tapOn: "Household"
+- runFlow:
+    file: ../subflows/add-by-hand.yaml
+    env:
+      MERCHANT: Corner Cafe
+      AMOUNT: "12.50"
+- tapOn: "Back"
+- tapOn: "Settings"
+- tapOn: "Backup and restore"
+- tapOn: "Protect with a password"
+- tapOn: "Password"
+- inputText: "correct horse battery staple"
+- hideKeyboard
+- tapOn: "Repeat password"
+- inputText: "correct horse battery staple"
+- hideKeyboard
+- tapOn: "Create encrypted backup"
+- tapOn: "SAVE"
+- assertVisible: "Encrypted backup saved: .*"
+- tapOn: "Back"
+- tapOn: "Back"
+- tapOn: "Options for Household"
+- tapOn: "Delete"
+- tapOn: "Delete"
+- assertVisible: "No accounts yet.*"
+- tapOn: "Settings"
+- tapOn: "Backup and restore"
+- tapOn: "Restore from backup"
+- tapOn: "Choose backup"
+- tapOn: "sliptrail-.*"
+- assertVisible: "This backup is encrypted.*"
+- tapOn:
+    text: "Password"
+    below: "This backup is encrypted.*"
+- inputText: "wrong horse"
+- hideKeyboard
+- tapOn: "Restore"
+- assertVisible: "Wrong password, or the backup is damaged"
+- tapOn: "Cancel"
+- tapOn: "Restore from backup"
+- tapOn: "Choose backup"
+- tapOn: "sliptrail-.*"
+- tapOn:
+    text: "Password"
+    below: "This backup is encrypted.*"
+- inputText: "correct horse battery staple"
+- hideKeyboard
+- tapOn: "Restore"
+- assertVisible: "Restored .*"
+- tapOn: "Back"
+- tapOn: "Back"
+- tapOn: "Household"
+- assertVisible: "Corner Cafe"
