@@ -30,4 +30,4 @@ appId: app.sliptrail
 - assertVisible: "Create backup"
 - assertVisible: "Restore from backup"
 - tapOn: "Back"
-- assertVisible: "Block screenshots"
+- assertVisible: "Backup and restore"
