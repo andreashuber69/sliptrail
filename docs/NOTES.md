@@ -2,7 +2,7 @@
 
 Lasting knowledge from building SlipTrail up to 1.0 and phases 6 and 7 (December 2026): the owner's decisions and why they were made, facts found on the phone or in library sources, the receipt parser's rules and accepted limits, how agents release and build, and what is deferred or still open. [`PLAN.md`](PLAN.md) has the plan, the work packages and their status, and [`AGENTS.md`](../AGENTS.md) the rules; this file does not repeat them, and where it seems to disagree with them, they win. [`ENVIRONMENT.md`](ENVIRONMENT.md) describes the cloud environment the agents work in.
 
-Issue and PR numbers point to the discussion on GitHub. "Untested on a phone" means only the JVM tests and CI have run it: the cloud containers have no Android emulator, so everything on the device is checked by the owner, at a gate or on a test build.
+Issue and PR numbers point to the discussion on GitHub. "Untested on a phone" means only the JVM tests and CI have run it: the cloud containers have no Android emulator, so everything on the device is checked by the owner, at a gate or on a test build; since phase 8, CI also runs the Maestro flows of [`TESTING.md`](TESTING.md) on an emulator.
 
 ## After 1.0
 
