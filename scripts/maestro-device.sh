@@ -75,8 +75,10 @@ share_image() {
     sed -n "s/.*_id=\([0-9]*\), _display_name=$1\$/\1/p" | head -1)
   [ -n "$id" ] || { echo "$1 is not in the media store"; return 1; }
   run_maestro "$root/maestro/setup/household.yaml" || return 1
+  # `am start` cannot set the clip data that makes Android grant access to the shared file, but it grants the data Uri.
   adb shell am start -n app.sliptrail/.ShareActivity -a android.intent.action.SEND -t image/png \
-    --eu android.intent.extra.STREAM "content://media/external/images/media/$id" --grant-read-uri-permission
+    -d "content://media/external/images/media/$id" --eu android.intent.extra.STREAM "content://media/external/images/media/$id" \
+    --grant-read-uri-permission
 }
 run_maestro() { maestro ${ANDROID_SERIAL:+--device "$ANDROID_SERIAL"} test "$@"; }
 export -f push_media clear_media share_image run_maestro
@@ -103,12 +105,16 @@ if [ "$explore" = 1 ]; then dump_ui=all; dir=$root/maestro/explore; else dir=$ro
 failed=0 results=()
 for flow in "${flows[@]}"; do
   name=$(basename "$flow" .yaml)
+  if [ "$(adb get-state 2> /dev/null)" != device ]; then
+    echo "The device is gone: $name and the flows after it were not run"
+    results+=("$(printf '%-8s %-32s' "NOT RUN" "$name")"); failed=$((failed + 1)); continue
+  fi
   echo "::group::$name"
   clear_media
   if [ -x "${flow%.yaml}.pre.sh" ]; then "${flow%.yaml}.pre.sh" || echo "Preparing $name failed"; fi
   for _ in 1 2 3; do dismiss_anr || break; done
   start=$SECONDS
-  run_maestro --format junit --output "$out/$name.xml" --test-output-dir "$out/$name" "$flow"
+  run_maestro --format junit --output "$out/$name.xml" --test-output-dir "$out/$name" --debug-output "$out/$name/debug" "$flow"
   status=$?
   if [ $status -eq 0 ] && [ -x "${flow%.yaml}.post.sh" ]; then
     "${flow%.yaml}.post.sh" || { echo "Checking what $name left on the device failed"; status=1; }
@@ -116,6 +122,10 @@ for flow in "${flows[@]}"; do
   [ $status -eq 0 ] && verdict=passed || { verdict=FAILED; failed=$((failed + 1)); }
   results+=("$(printf '%-8s %-32s %4ss' "$verdict" "$name" $((SECONDS - start)))")
   if [ "$dump_ui" = all ] || { [ "$dump_ui" = failed ] && [ $status -ne 0 ]; }; then echo "Screen after $name:"; print_screen; fi
+  if [ $status -ne 0 ]; then
+    echo "Why the app's last process ended:"; adb shell dumpsys activity exit-info app.sliptrail | grep -E "reason|description|timestamp" | head -6
+    echo "End of Maestro's log:"; tail -n 12 "$out/$name/debug/maestro.log" 2> /dev/null | cut -c1-240
+  fi
   [ "$build" = coverage ] && [ "$explore" = 0 ] && { "$root/scripts/coverage-pull.sh" || true; }
   echo "::endgroup::"
 done
