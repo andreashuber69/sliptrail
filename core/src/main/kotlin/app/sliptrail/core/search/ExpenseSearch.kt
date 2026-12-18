@@ -12,7 +12,7 @@ import java.time.LocalDate
  * report; the amounts are minor units of the account's currency, both ends included, as the report counts them.
  */
 data class ExpenseFilter(
-    /** Words that must all occur in the merchant, the comment or the text read from a page; case and accents do not matter. */
+    /** Words that must all occur in the merchant, the comment, the category, the tags or the text read from a page; case and accents do not matter. */
     val query: String = "",
     val from: LocalDate? = null,
     val to: LocalDate? = null,
@@ -34,7 +34,7 @@ data class ExpenseFilter(
 class SearchableExpense(val expense: ReportExpense) {
     private val text: String by lazy {
         val pages = expense.pages.mapNotNull { it.ocrText }.map(::textOfOcrLines)
-        fold((listOf(expense.merchant, expense.comment) + pages).joinToString("\n"))
+        fold((listOf(expense.merchant, expense.comment, expense.category.orEmpty()) + expense.tags + pages).joinToString("\n"))
     }
 
     internal fun contains(words: List<String>) = words.all { it in text }

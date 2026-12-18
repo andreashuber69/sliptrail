@@ -67,6 +67,22 @@ class ExpenseSearchTest {
     }
 
     @Test
+    fun findsTheCategoryAndTheTagsByName() {
+        assertEquals(listOf(1L), query("meals"))
+        assertEquals(listOf(3L), query("LODGING"))
+        assertEquals(listOf(1L, 3L), query("work"))
+        assertEquals(listOf(3L, 4L), query("trip"))
+        assertEquals(listOf(3L), query("work trip"))
+        assertEquals(listOf(3L), query("lodging bellevue"))
+        assertEquals(emptyList(), query("meals bellevue"))
+        // Neither a name nor its parts are found across the end of one field and the start of the next.
+        assertEquals(emptyList(), query("mealswork"))
+        assertEquals(emptyList(), query("worktrip"))
+        // An expense with no category and no tags is not found by their absence.
+        assertEquals(emptyList(), find(ExpenseFilter(query = "null"), taxi).expenses.map { it.id })
+    }
+
+    @Test
     fun ignoresCaseAndAccentsOfBothSides() {
         assertEquals(listOf(1L), query("ärzte"))
         assertEquals(listOf(1L), query("Arzte"))
