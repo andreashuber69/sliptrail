@@ -28,7 +28,8 @@ appId: app.sliptrail
 - assertVisible: "Corner Cafe"
 - tapOn: "Corner Cafe"
 - tapOn: "Comment"
-- inputText: " and tip"
+- eraseText: 50
+- inputText: "Lunch and tip"
 - tapOn: "Back"
 - assertVisible: "Discard changes?"
 - tapOn: "Keep"

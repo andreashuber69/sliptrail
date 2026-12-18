@@ -72,6 +72,16 @@ print_screen() {
     adb exec-out cat /sdcard/screen.xml | python3 "$root/scripts/ui-screen.py" || echo "  (no screen)"
 }
 
+# A freshly booted emulator's launcher is often not responding for a while, and Android's dialog for that covers every
+# app, so each flow would fail at its first step. Pressing Wait on it is all that is needed.
+dismiss_anr() {
+  local tap
+  tap=$(adb shell uiautomator dump /sdcard/screen.xml > /dev/null 2>&1 &&
+    adb exec-out cat /sdcard/screen.xml | python3 "$root/scripts/ui-screen.py" --tap android:id/aerr_wait) || return 1
+  echo "Pressing Wait on an app-not-responding dialog"
+  adb shell input tap $tap
+}
+
 if [ "$explore" = 1 ]; then dump_ui=all; dir=$root/maestro/explore; else dir=$root/maestro/flows; fi
 [ ${#flows[@]} -gt 0 ] || flows=("$dir"/*.yaml)
 failed=0 results=()
@@ -79,6 +89,7 @@ for flow in "${flows[@]}"; do
   name=$(basename "$flow" .yaml)
   echo "::group::$name"
   if [ -x "${flow%.yaml}.pre.sh" ]; then clear_media; "${flow%.yaml}.pre.sh"; fi
+  for _ in 1 2 3; do dismiss_anr || break; done
   start=$SECONDS
   maestro "${device[@]}" test --format junit --output "$out/$name.xml" --test-output-dir "$out/$name" "$flow"
   status=$?
