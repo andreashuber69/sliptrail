@@ -14,8 +14,8 @@ import app.sliptrail.core.parser.OcrLine
 import app.sliptrail.core.parser.ParsedReceipt
 import app.sliptrail.core.parser.bestShot
 import app.sliptrail.core.parser.parseReceipt
+import app.sliptrail.core.parser.keepTurned
 import app.sliptrail.core.parser.scoreOf
-import app.sliptrail.core.parser.turnedReadsAsWell
 import app.sliptrail.core.parser.uprightTurns
 import app.sliptrail.core.pdf.hasPdfHeader
 import app.sliptrail.core.pdf.pagesToRead
@@ -407,7 +407,7 @@ class ReceiptScanner(private val context: Context, val multiShot: MultiShot) {
     /**
      * Turns [image] by [turns] quarter turns clockwise, so that its text reads top to bottom, and reads
      * it again: the new lines have the positions of the turned image. Null, with [image] as it was, if
-     * the turned image reads clearly worse than the lines [before] ([turnedReadsAsWell]) or turning fails: it is an improvement
+     * the turned image is not kept over the lines [before] ([keepTurned]) or turning fails: it is an improvement
      * to the scan, never a reason to lose it.
      */
     private suspend fun readTurned(image: File, turns: Int, before: List<OcrLine>): List<OcrLine>? {
@@ -424,7 +424,7 @@ class ReceiptScanner(private val context: Context, val multiShot: MultiShot) {
                 turned.recycle()
             }
             val lines = ocr(turnedFile)
-            if (!turnedReadsAsWell(before, lines)) return null
+            if (!keepTurned(before, lines)) return null
             Files.move(turnedFile.toPath(), image.toPath(), StandardCopyOption.ATOMIC_MOVE)
             return lines
         } catch (e: CancellationException) {
