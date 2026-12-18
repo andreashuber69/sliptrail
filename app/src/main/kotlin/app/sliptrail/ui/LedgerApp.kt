@@ -29,7 +29,7 @@ sealed interface Route : Serializable {
     /** A new expense in the account, read from the scans with these ids, one for each of its pages. */
     data class Review(val accountId: Long, val pages: ArrayList<String>) : Route
 
-    /** A PDF report of an account's expenses. */
+    /** A PDF or CSV report of an account's expenses. */
     data class Report(val accountId: Long) : Route
 
     /** The settings, from which the backup and the OCR self-test open. */
