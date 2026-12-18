@@ -77,6 +77,16 @@ class ReportExpense(
 )
 
 /**
+ * The expense's share in minor units of the account's [currency], as the report counts it, or null while the rate is
+ * pending.
+ */
+fun ReportExpense.convertedMinor(currency: String): Long? = when {
+    this.currency == currency -> share.of(amountMinor)
+    rate != null -> convertMinor(amountMinor, this.currency, currency, rate, share)
+    else -> null
+}
+
+/**
  * A line of the report: [number] counts from 1 in date order. [convertedMinor] is the expense's share in the account's
  * currency, and null while the rate is pending.
  */
@@ -126,13 +136,6 @@ fun buildReport(
     val inPeriod = expenses
         .filter { it.date in period && (tag == null || it.tags.any { name -> name.equals(tag, ignoreCase = true) }) }
         .sortedWith(compareBy({ it.date }, { it.time }, { it.id }))
-    val rows = inPeriod.mapIndexed { index, expense ->
-        val converted = when {
-            expense.currency == currency -> expense.share.of(expense.amountMinor)
-            expense.rate != null -> convertMinor(expense.amountMinor, expense.currency, currency, expense.rate, expense.share)
-            else -> null
-        }
-        ReportRow(index + 1, expense, converted)
-    }
+    val rows = inPeriod.mapIndexed { index, expense -> ReportRow(index + 1, expense, expense.convertedMinor(currency)) }
     return ExpenseReport(accountName, currency, period, rows, tag)
 }

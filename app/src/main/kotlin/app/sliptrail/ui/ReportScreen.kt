@@ -37,20 +37,22 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
+import app.sliptrail.core.report.CsvDelimiter
 import app.sliptrail.core.report.ExpenseReport
 import app.sliptrail.core.report.Margins
 import app.sliptrail.core.report.PaperSize
-import app.sliptrail.core.report.PhotoPage
-import app.sliptrail.core.report.ReportExpense
 import app.sliptrail.core.report.ReportPeriod
 import app.sliptrail.core.report.buildReport
+import app.sliptrail.core.report.writeCsv
+import app.sliptrail.core.report.writeCsvZip
 import app.sliptrail.data.Account
 import app.sliptrail.data.AccountRepository
-import app.sliptrail.data.ExpenseDetails
 import app.sliptrail.data.ExpenseRepository
+import app.sliptrail.data.toReportExpense
 import app.sliptrail.report.PdfReport
 import java.io.BufferedOutputStream
 import java.io.IOException
+import java.io.OutputStream
 import java.time.LocalDate
 import java.time.YearMonth
 import java.util.Locale
@@ -63,21 +65,32 @@ private enum class PeriodKind(val label: String) { MONTH("Month"), YEAR("Year"),
 
 private enum class Edge { FROM, TO }
 
+/** What the report is saved as; a CSV with photos is a ZIP. */
+private enum class Output(val extension: String, val mimeType: String) {
+    PDF("pdf", "application/pdf"),
+    CSV("csv", "text/csv"),
+    ZIP("zip", "application/zip"),
+}
+
 private const val PREFERENCES = "report"
 private const val PAPER = "paper"
 private const val HORIZONTAL = "horizontal"
 private const val VERTICAL = "vertical"
+private const val DELIMITER = "delimiter"
 
 /** The paper chosen last time, or the usual one where the user lives. */
 private fun SharedPreferences.paper() =
     PaperSize.entries.firstOrNull { it.name == getString(PAPER, null) } ?: PaperSize.defaultFor(Locale.getDefault())
+
+/** The CSV separator chosen last time, or the comma. */
+private fun SharedPreferences.delimiter() = CsvDelimiter.entries.firstOrNull { it.name == getString(DELIMITER, null) } ?: CsvDelimiter.COMMA
 
 /** The margin chosen last time, or null if the paper's usual one applies. */
 private fun SharedPreferences.margin(key: String): Float? = if (contains(key)) getFloat(key, 0f) else null
 
 private fun SharedPreferences.Editor.putMargin(key: String, margin: Float?) = if (margin == null) remove(key) else putFloat(key, margin)
 
-/** Makes a PDF of one account's expenses in a month, a year or a period of your own, and saves it through the file picker. */
+/** Makes a PDF or a CSV of one account's expenses in a month, a year or a period of your own, and saves it through the file picker. */
 @Composable
 fun ReportScreen(accounts: AccountRepository, expenses: ExpenseRepository, accountId: Long, onBack: () -> Unit) {
     val accountList by accounts.accounts.collectAsState(null)
@@ -103,9 +116,11 @@ private fun ReportForm(account: Account, repository: ExpenseRepository, onBack: 
     var horizontal by rememberSaveable { mutableStateOf(preferences.margin(HORIZONTAL)) }
     var vertical by rememberSaveable { mutableStateOf(preferences.margin(VERTICAL)) }
     val margins = Margins(horizontal ?: paper.defaultMargin, vertical ?: paper.defaultMargin)
+    var delimiter by rememberSaveable { mutableStateOf(preferences.delimiter()) }
     var withPhotos by rememberSaveable { mutableStateOf(true) }
-    // The picked file, kept as text so that it survives the app being ended while the picker is open.
+    // The picked file, kept as text so that it survives the app being ended while the picker is open, and what it is for.
     var target by rememberSaveable { mutableStateOf<String?>(null) }
+    var targetOutput by rememberSaveable { mutableStateOf(Output.PDF) }
     var busy by remember { mutableStateOf(false) }
 
     val list = expenses
@@ -128,32 +143,54 @@ private fun ReportForm(account: Account, repository: ExpenseRepository, onBack: 
         if (list == null || period == null) null else buildReport(account.name, account.currency, period, list.map { it.toReportExpense() }, shownTag)
     }
 
-    fun export(uri: Uri, report: ExpenseReport) {
+    fun export(uri: Uri, report: ExpenseReport, output: Output) {
         val photos = withPhotos
         val chosenPaper = paper
         val chosenMargins = margins
+        val chosenDelimiter = delimiter
         scope.launch {
             busy = true
             val message = try {
-                val (pages, size) = savePdf(context, uri, report, chosenPaper, chosenMargins, photos)
-                "Saved $pages ${if (pages == 1) "page" else "pages"}" + size?.let { ", ${Formatter.formatShortFileSize(context, it)}" }.orEmpty()
+                when (output) {
+                    Output.PDF -> {
+                        val (pages, size) = saveFile(context, uri) { PdfReport(context.filesDir).write(report, chosenPaper, chosenMargins, photos, LocalDate.now(), it) }
+                        "Saved $pages ${if (pages == 1) "page" else "pages"}" + size?.let { ", ${Formatter.formatShortFileSize(context, it)}" }.orEmpty()
+                    }
+                    Output.CSV -> {
+                        val (_, size) = saveFile(context, uri) { writeCsv(report, chosenDelimiter, it) }
+                        "Saved ${expenseCount(report)}" + size?.let { ", ${Formatter.formatShortFileSize(context, it)}" }.orEmpty()
+                    }
+                    Output.ZIP -> {
+                        val (contents, size) = saveFile(context, uri) { writeCsvZip(report, chosenDelimiter, context.filesDir, it) }
+                        "Saved ${expenseCount(report)} and ${contents.photos} ${if (contents.photos == 1) "photo" else "photos"}" +
+                            (if (contents.missingPhotos > 0) " (${contents.missingPhotos} missing)" else "") +
+                            size?.let { ", ${Formatter.formatShortFileSize(context, it)}" }.orEmpty()
+                    }
+                }
             } catch (e: OutOfMemoryError) {
                 "Not enough memory for the photos: try a shorter period, or none"
             } catch (e: Exception) {
-                "Cannot create the PDF: ${e.message}"
+                "Cannot create the ${output.extension.uppercase()}: ${e.message}"
             }
             busy = false
             snackbar.showSnackbar(message)
         }
     }
-    val picker = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/pdf")) { uri ->
-        if (uri != null) target = uri.toString()
+    val pickers = Output.entries.associateWith { output ->
+        rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument(output.mimeType)) { uri ->
+            if (uri != null) target = uri.toString()
+        }
+    }
+    fun pick(output: Output) {
+        val picked = period ?: return
+        targetOutput = output
+        pickers.getValue(output).launch(fileName(account, picked, output.extension))
     }
     LaunchedEffect(target, report) {
         val uri = target
         if (uri != null && report != null) {
             target = null
-            export(Uri.parse(uri), report)
+            export(Uri.parse(uri), report, targetOutput)
         }
     }
 
@@ -161,7 +198,7 @@ private fun ReportForm(account: Account, repository: ExpenseRepository, onBack: 
         topBar = {
             Column {
                 LedgerTopAppBar(
-                    title = { Text("PDF report") },
+                    title = { Text("Report") },
                     navigationIcon = { BackButton(onBack) },
                 )
                 if (busy) LinearProgressIndicator(Modifier.fillMaxWidth())
@@ -205,14 +242,18 @@ private fun ReportForm(account: Account, repository: ExpenseRepository, onBack: 
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 Checkbox(withPhotos, onCheckedChange = null)
-                Text("Append the receipt photos")
+                Text("Include the receipt photos")
             }
+            DropdownField("CSV separator", delimiter, CsvDelimiter.entries, { it.label }, {
+                delimiter = it
+                preferences.edit().putString(DELIMITER, it.name).apply()
+            })
             if (report != null) Text(summary(report, withPhotos), style = MaterialTheme.typography.bodyMedium)
-            BrandButton(
-                onClick = { period?.let { picker.launch(fileName(account, it)) } },
-                enabled = report != null && report.rows.isNotEmpty() && !busy,
-                modifier = Modifier.fillMaxWidth(),
-            ) { Text("Create PDF") }
+            val ready = report != null && report.rows.isNotEmpty() && !busy
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                BrandButton(onClick = { pick(Output.PDF) }, enabled = ready, modifier = Modifier.weight(1f)) { Text("Create PDF") }
+                OutlinedButton(onClick = { pick(if (withPhotos) Output.ZIP else Output.CSV) }, enabled = ready, modifier = Modifier.weight(1f)) { Text("Create CSV") }
+            }
         }
     }
 
@@ -235,14 +276,6 @@ private fun MarginField(label: String, paper: PaperSize, margin: Float, modifier
     DropdownField(label, margin, options, { paper.marginText(it, Locale.getDefault()) }, onSelect, modifier)
 }
 
-/** The report shows every page of a receipt, with its merchant, category and tags. */
-private fun ExpenseDetails.toReportExpense() = with(expense) {
-    ReportExpense(
-        id, date, time, amountMinor, currency, rate, rateManual, comment, photos.map { PhotoPage(it.path, it.ocrText) }, share, merchant, category?.name,
-        tags.map { it.name },
-    )
-}
-
 private fun summary(report: ExpenseReport, withPhotos: Boolean): String {
     val rows = report.rows
     val parts = buildList {
@@ -250,26 +283,29 @@ private fun summary(report: ExpenseReport, withPhotos: Boolean): String {
         if (report.pendingCount > 0) add("${report.pendingCount} without a rate yet, left out of the total")
         if (withPhotos) rows.sumOf { it.expense.pages.size }.let { add(if (it == 1) "1 photo" else "$it photos") }
     }
-    return parts.joinToString(", ")
+    return parts.joinToString(", ") + if (withPhotos) ". The CSV then comes as a ZIP with the photos." else ""
 }
 
+private fun expenseCount(report: ExpenseReport) = report.rows.size.let { if (it == 1) "1 expense" else "$it expenses" }
+
 /** A name for the new file, without anything that a file picker might object to. */
-private fun fileName(account: Account, period: ReportPeriod) = "${account.name.replace(Regex("[^\\p{L}\\p{N}._-]+"), "_")}-${period.fileName}.pdf"
+private fun fileName(account: Account, period: ReportPeriod, extension: String) =
+    "${account.name.replace(Regex("[^\\p{L}\\p{N}._-]+"), "_")}-${period.fileName}.$extension"
 
 /**
- * Writes the report into the new document at [uri], and deletes the document if that fails. Returns the number of
- * pages and the size of the file, if the file provider tells it. Runs to the end even if the screen is left, so that
- * a file is never left half written.
+ * Lets [write] fill the new document at [uri], and deletes the document if that fails. Returns what [write] returned and
+ * the size of the file, if the file provider tells it. Runs to the end even if the screen is left, so that a file is
+ * never left half written.
  */
-private suspend fun savePdf(context: Context, uri: Uri, report: ExpenseReport, paper: PaperSize, margins: Margins, withPhotos: Boolean): Pair<Int, Long?> =
+private suspend fun <T> saveFile(context: Context, uri: Uri, write: (OutputStream) -> T): Pair<T, Long?> =
     withContext(Dispatchers.IO + NonCancellable) {
         val resolver = context.contentResolver
         try {
             // "wt" truncates: the picker can return an existing file, and the default mode leaves the end of a longer old one.
             val stream = resolver.openOutputStream(uri, "wt") ?: throw IOException("Cannot open the file")
-            val pages = BufferedOutputStream(stream).use { PdfReport(context.filesDir).write(report, paper, margins, withPhotos, LocalDate.now(), it) }
+            val result = BufferedOutputStream(stream).use { write(it) }
             val size = resolver.query(uri, arrayOf(OpenableColumns.SIZE), null, null, null)?.use { if (it.moveToFirst()) it.getLong(0) else null }
-            pages to size
+            result to size
         } catch (e: Throwable) {
             runCatching { DocumentsContract.deleteDocument(resolver, uri) }
             throw e

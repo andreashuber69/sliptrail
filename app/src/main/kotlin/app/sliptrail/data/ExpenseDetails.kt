@@ -3,6 +3,8 @@ package app.sliptrail.data
 import androidx.room3.Embedded
 import androidx.room3.Junction
 import androidx.room3.Relation
+import app.sliptrail.core.report.PhotoPage
+import app.sliptrail.core.report.ReportExpense
 
 /** An expense with what other tables hold for it: its category, its tags and the photos of its pages. */
 data class ExpenseDetails(
@@ -20,4 +22,12 @@ data class ExpenseDetails(
 ) {
     /** The tags by name and the photos in page order, as relations come in no particular order. */
     internal fun inOrder() = copy(tags = tags.sortedWith(compareBy(String.CASE_INSENSITIVE_ORDER) { it.name }), photos = photos.sortedBy { it.position })
+}
+
+/** The expense as the report and the search read it: every page of the receipt, with its merchant, category and tags. */
+fun ExpenseDetails.toReportExpense() = with(expense) {
+    ReportExpense(
+        id, date, time, amountMinor, currency, rate, rateManual, comment, photos.map { PhotoPage(it.path, it.ocrText) }, share, merchant, category?.name,
+        tags.map { it.name },
+    )
 }
