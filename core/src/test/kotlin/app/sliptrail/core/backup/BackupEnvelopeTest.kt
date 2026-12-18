@@ -2,7 +2,9 @@ package app.sliptrail.core.backup
 
 import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
+import java.io.IOException
 import java.io.InputStream
+import java.io.OutputStream
 import java.nio.ByteBuffer
 import java.nio.file.Files
 import java.security.MessageDigest
@@ -181,7 +183,7 @@ class BackupEnvelopeTest {
         assertEquals(NEWER, refused(sealed.copyOf().also { it[7] = 2 }).message)
         assertEquals(NEWER, refused(sealed.copyOf().also { it[7] = -1 }).message)
         // Rounds of 0 or past the limit, which would keep a phone busy for minutes.
-        for (rounds in listOf(0, -1, Int.MAX_VALUE, 10_000_001)) {
+        for (rounds in listOf(0, -1, Int.MAX_VALUE, 4 * ROUNDS + 1)) {
             val bytes = sealed.copyOf().also { ByteBuffer.wrap(it).putInt(8, rounds) }
             val started = System.nanoTime()
             assertEquals(NOT_A_BACKUP, refused(bytes).message, "$rounds rounds")
@@ -237,6 +239,26 @@ class BackupEnvelopeTest {
         val b = ByteArrayOutputStream().also { EncryptingOutputStream(it, "secret", ByteArray(16) { 99 }, 10).use { s -> s.write(plain(150_000, step = 17)) } }.toByteArray()
         val chunk = 65_536 + 16
         refused(a.copyOf(28 + chunk) + b.copyOfRange(28 + chunk, b.size))
+    }
+
+    @Test
+    fun aStreamThatFailedToWriteIsNotClosedAsWhole() {
+        val written = ByteArrayOutputStream()
+        var writes = 0
+        val flaky = object : OutputStream() {
+            override fun write(b: Int) = written.write(b)
+            override fun write(b: ByteArray, off: Int, len: Int) {
+                // The header and the first chunk go through, the second is refused whole: closing must not seal the data
+                // again as the last chunk, which would be a backup that is whole and short.
+                if (++writes == 3) throw IOException("disk full")
+                written.write(b, off, len)
+            }
+        }
+        val stream = EncryptingOutputStream(flaky, "secret", salt, 10)
+        assertFailsWith<IOException> { stream.write(plain(150_000)) }
+        stream.close()
+        assertEquals(28 + 65_536 + 16, written.size())
+        refused(written.toByteArray())
     }
 
     @Test
