@@ -20,6 +20,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -30,17 +31,23 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.LifecycleOwner
 import app.sliptrail.ocr.ocrHelperUninstallIntent
 import app.sliptrail.ocr.ocrHelperVersion
+import app.sliptrail.privacy.AppLock
 import app.sliptrail.privacy.ScreenshotBlock
+import app.sliptrail.privacy.authenticate
 import app.sliptrail.scan.MultiShot
+import kotlinx.coroutines.launch
 
 /** Everything that is set or run once rather than per receipt, and what the app is made of. */
 @Composable
-fun SettingsScreen(multiShot: MultiShot, screenshots: ScreenshotBlock, onCategories: () -> Unit, onTags: () -> Unit, onBackup: () -> Unit, onSelfTest: () -> Unit, onBack: () -> Unit) {
+fun SettingsScreen(multiShot: MultiShot, screenshots: ScreenshotBlock, lock: AppLock, onCategories: () -> Unit, onTags: () -> Unit, onBackup: () -> Unit, onSelfTest: () -> Unit, onBack: () -> Unit) {
     val context = LocalContext.current
     val helperVersion = rememberHelperVersion()
     var count by rememberSaveable { mutableStateOf(multiShot.count) }
     var removingHelper by rememberSaveable { mutableStateOf(false) }
     val blocked by screenshots.blocked.collectAsState()
+    val lockState by lock.state.collectAsState()
+    val canLock by lock.available.collectAsState()
+    val scope = rememberCoroutineScope()
 
     Scaffold(topBar = { LedgerTopAppBar(title = { Text("Settings") }, navigationIcon = { BackButton(onBack) }) }) { padding ->
         Column(Modifier.padding(padding).verticalScroll(rememberScrollState())) {
@@ -63,6 +70,22 @@ fun SettingsScreen(multiShot: MultiShot, screenshots: ScreenshotBlock, onCategor
                 trailingContent = { Switch(blocked, onCheckedChange = null) },
                 supportingContent = { Text("Hides the app in screenshots, screen recordings and the list of recent apps") },
             ) { Text("Block screenshots") }
+            ListItem(
+                lockState.enabled,
+                { on -> if (!on) lock.enable(false) else scope.launch { if (authenticate(context, "Switch the app lock on")) lock.enable(true) } },
+                enabled = canLock,
+                trailingContent = { Switch(lockState.enabled, onCheckedChange = null, enabled = canLock) },
+                supportingContent = {
+                    Text(
+                        if (canLock) {
+                            "Asks for your fingerprint, face or screen lock when the app opens and after more than a minute away, and shows no picture of the app in the recent-apps view. " +
+                                "It only hides the screens: your expenses and photos are not encrypted by it, and the backups, reports and CSV files that you save or share are not locked."
+                        } else {
+                            "Set a screen lock (PIN, pattern or password) in Android's settings first."
+                        },
+                    )
+                },
+            ) { Text("App lock") }
             ListItem(onClick = onBackup, supportingContent = { Text("Save everything to a file, or bring it back from one") }) {
                 Text("Backup and restore")
             }

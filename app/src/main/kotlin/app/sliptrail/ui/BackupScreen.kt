@@ -67,6 +67,7 @@ fun BackupScreen(backup: LedgerBackup, reminder: BackupReminder, onBack: () -> U
     val lastBackup by reminder.lastBackup.collectAsState()
     val interval by reminder.interval.collectAsState()
     val scope = rememberCoroutineScope()
+    val appLocked = LocalAppLocked.current
     val snackbar = remember { SnackbarHostState() }
     var busy by remember { mutableStateOf(false) }
     var confirming by rememberSaveable { mutableStateOf(false) }
@@ -213,7 +214,8 @@ fun BackupScreen(backup: LedgerBackup, reminder: BackupReminder, onBack: () -> U
         )
     }
 
-    locked?.let { uri ->
+    // An encrypted backup that was chosen while the app locks asks for its password after the unlock: a dialog that opens by itself lies above the lock screen.
+    locked?.takeIf { !appLocked }?.let { uri ->
         fun cancel() {
             locked = null
             unlockWith = ""
