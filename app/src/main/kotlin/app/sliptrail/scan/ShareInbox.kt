@@ -3,34 +3,28 @@ package app.sliptrail.scan
 import android.content.Intent
 import android.net.Uri
 import androidx.core.content.IntentCompat
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.getAndUpdate
-import kotlinx.coroutines.launch
 
-/**
- * The files from other apps' Share menu, between the activity that got them and the screen that asks for the account.
- * They are copied to the cache in this class's own scope, so that turning the phone meanwhile does not lose them.
- */
+/** The files from other apps' Share menu, between the activity that got them and the screen that asks for the account. */
 class ShareInbox(private val scanner: ReceiptScanner) {
-    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     private val waiting = MutableStateFlow<Staged?>(null)
 
     /** What was shared and has not been [taken] yet. */
     val staged: StateFlow<Staged?> = waiting
 
-    /** Stages the files that [intent] shares, if it shares any. A second share before the first is taken replaces it. */
-    fun accept(intent: Intent) {
+    /**
+     * Copies the files that [intent] shares to the cache, and returns whether there were any that could be taken. A second
+     * share before the first is taken replaces it.
+     */
+    suspend fun accept(intent: Intent): Boolean {
         val uris = sharedUris(intent)
-        if (uris.isEmpty()) return
-        scope.launch {
-            val staged = scanner.stage(uris)
-            if (staged.ids.isEmpty()) return@launch
-            waiting.getAndUpdate { staged }?.let { scanner.discardStaged(it.ids) }
-        }
+        if (uris.isEmpty()) return false
+        val staged = scanner.stage(uris)
+        if (staged.ids.isEmpty()) return false
+        waiting.getAndUpdate { staged }?.let { scanner.discardStaged(it.ids) }
+        return true
     }
 
     /** The screen has got what was shared. */
