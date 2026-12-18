@@ -6,18 +6,20 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Button
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -34,11 +36,11 @@ import androidx.lifecycle.repeatOnLifecycle
 import app.sliptrail.privacy.AppLock
 import app.sliptrail.privacy.authenticate
 
-/**
- * Shows [content] and, while [lock] is locked, a screen of its own on top of it that asks to unlock. [content] stays in
 /** Whether the app is locked, for the screens inside [Locked]. */
 val LocalAppLocked = compositionLocalOf { false }
 
+/**
+ * Shows [content] and, while [lock] is locked, a screen of its own on top of it that asks to unlock. [content] stays in
  * the composition, so that a scan or an edit that was open comes back as it was, but it is not drawn, cannot be
  * reached by touch or screen reader, and the lock screen is a window above the dialogs and menus that are open already.
  * The lock window also holds the keyboard focus, which is what keeps keys away from the screens under it.
@@ -71,10 +73,17 @@ private fun LockScreen(onUnlocked: () -> Unit) {
         onDismissRequest = { activity?.moveTaskToBack(true) },
         properties = DialogProperties(dismissOnClickOutside = false, usePlatformDefaultWidth = false, decorFitsSystemWindows = false),
     ) {
-        Surface(Modifier.fillMaxSize()) {
+        // The icon's green, as the status bar icons stay light on every screen and would not show on the page colour in light mode.
+        val colors = MaterialTheme.colorScheme
+        Surface(Modifier.fillMaxSize(), color = colors.primaryContainer, contentColor = colors.onPrimaryContainer) {
             Column(Modifier.fillMaxSize().padding(32.dp), Arrangement.Center, Alignment.CenterHorizontally) {
                 Text("SlipTrail is locked", style = MaterialTheme.typography.titleLarge)
-                Button(onClick = { attempt++ }, Modifier.padding(top = 24.dp)) { Text("Unlock") }
+                OutlinedButton(
+                    onClick = { attempt++ },
+                    Modifier.padding(top = 24.dp),
+                    colors = ButtonDefaults.outlinedButtonColors(contentColor = colors.onPrimaryContainer),
+                    border = BorderStroke(1.dp, colors.onPrimaryContainer),
+                ) { Text("Unlock") }
             }
         }
     }
