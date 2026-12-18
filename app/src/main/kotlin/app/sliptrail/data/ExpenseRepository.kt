@@ -1,9 +1,11 @@
 package app.sliptrail.data
 
+import app.sliptrail.core.folded
 import java.io.File
 import java.io.IOException
 import java.math.BigDecimal
 import java.time.LocalDate
+import java.time.LocalTime
 import java.util.UUID
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
@@ -27,6 +29,25 @@ class ExpenseRepository(private val dao: ExpenseDao, private val filesDir: File)
 
     /** The category of the latest expense of [merchant], ignoring case; null when there is none, or [merchant] is blank. */
     suspend fun latestCategoryOf(merchant: String): Long? = dao.latestCategoryOf(merchant)
+
+    /**
+     * The earliest expense of the account [accountId] that is the same receipt as one with this date, time, total,
+     * currency and merchant, or null; see [ExpenseDao.duplicateOf]. For the form of a new expense, before it is saved.
+     */
+    suspend fun duplicateOf(accountId: Long, date: LocalDate, time: LocalTime?, amountMinor: Long, currency: String, merchant: String): Expense? =
+        dao.duplicateOf(accountId, date, time, amountMinor, currency, merchant)
+
+    /**
+     * The earliest other expense of the account that [edit] would make a duplicate, or null: also null when the edit
+     * leaves date, time, total, currency and merchant (ignoring case and accents) as they are, since it then adds no
+     * duplicate, and when the expense is gone.
+     */
+    suspend fun duplicateAfter(edit: ExpenseEdit): Expense? {
+        val old = dao.get(edit.id) ?: return null
+        val same = old.date == edit.date && old.time == edit.time && old.amountMinor == edit.amountMinor &&
+            old.currency == edit.currency && folded(old.merchant) == folded(edit.merchant)
+        return if (same) null else dao.duplicateOf(edit.accountId, edit.date, edit.time, edit.amountMinor, edit.currency, edit.merchant, edit.id)
+    }
 
     suspend fun pendingRate() = dao.pendingRate()
 
