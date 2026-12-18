@@ -18,7 +18,8 @@ android {
         targetSdk = 37
         versionCode = System.getenv("GITHUB_RUN_NUMBER")?.toInt() ?: 1
         versionName = System.getenv("VERSION_NAME") ?: "0.0.0-dev"
-        ndk { abiFilters += "arm64-v8a" }
+        // An emulator on a PC needs x86_64 (-Pabi=x86_64); the phones run arm64-v8a.
+        ndk { abiFilters += providers.gradleProperty("abi").getOrElse("arm64-v8a") }
     }
 
     // The main app's key: the OCR service only accepts apps signed with the same key.

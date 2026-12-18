@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <application>
+        <!-- Only in the coverage build, never in a release: dumps the JaCoCo counters, see CoverageProvider. -->
+        <provider
+            android:name="app.sliptrail.coverage.CoverageProvider"
+            android:authorities="${applicationId}.coverage"
+            android:exported="true" />
+    </application>
+
+</manifest>
