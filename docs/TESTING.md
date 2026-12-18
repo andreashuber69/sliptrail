@@ -67,9 +67,14 @@ Every flow starts from a pristine app (`subflows/start.yaml`) and assumes EUR ac
 | 06-search-and-filter | Search by a word, the total of what is shown, amount filter, clearing |
 | 07-duplicate-warning | The warning on a second identical save, Cancel and Save anyway |
 | 08-copy-and-move | Copy and Move to another account |
-| 09-settings | Screenshot blocking switch and its persistence, the About lines |
+| 09-settings | The entries of Settings and the About lines; the backup screen opens and closes |
+| 10-photo-import | A photo from the photo picker: the OCR helper reads it, the review shows amount, date, time and merchant, saved |
+| 11-pdf-import | A scanned PDF from the file picker is read like a photo and saved; a PDF with a text layer is read; Back asks "Discard this scan?" |
+| 12-share | An image shared to the app asks for the account and is read like a photo (the script sends the share, as another app's Share menu would) |
+| 13-report-files | The report saved as a PDF, as a ZIP with photos and as a CSV through the file picker; the post script checks the three files on the device |
+| 14-backup-restore | A backup saved through the file picker, the account deleted, the restore from that file brings it back |
 
-The flows that need a system picker or another app (photo and PDF picker, the Share menu, saving a report or a backup) are added as they are proven in CI; the list above is the truth about what exists.
+Not automated, and why: the camera and the live scan (no camera on the emulator, and a real receipt on a real surface is the test), the fingerprint (App lock), anything that needs the live rate lookup (the flows must not depend on a service), a screenshot taken while the screenshots are blocked, other apps' Share menus, and the second phone. They are the manual tests below.
 
 ## Manual tests
 
