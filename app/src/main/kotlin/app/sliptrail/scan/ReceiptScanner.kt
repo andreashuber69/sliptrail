@@ -62,8 +62,11 @@ class PageImport(val ids: List<String>, val failed: Int)
  */
 class FileImport(val ids: List<String>, val failed: Int, val cut: Int)
 
-/** Files that another app handed over, copied to the cache by [ReceiptScanner.stage]: their ids, and how many were not taken. */
-class Staged(val ids: List<String>, val skipped: Int)
+/**
+ * Files that another app handed over, copied to the cache by [ReceiptScanner.stage]: their ids, how many could not be taken
+ * ([skipped]) and how many were left out as more than a receipt has room for ([cut]).
+ */
+class Staged(val ids: List<String>, val skipped: Int, val cut: Int)
 
 /** A photo from the in-app camera, and the receipt's outline that the camera showed as it was taken (null if none). */
 class Shot(val image: Uri, val outline: Quad? = null)
@@ -200,36 +203,41 @@ class ReceiptScanner(private val context: Context, val multiShot: MultiShot) {
     /**
      * Copies the files that another app handed over, [uris], to the cache at once, since its access may end and nothing it
      * sends can be trusted: only `content` Uris, none of ours, at most [MAX_PAGES] files of [MAX_FILE_BYTES] each and
-     * [MAX_STAGED_BYTES] together; the rest, and files that cannot be read, are counted as skipped. Whether a file is a PDF
-     * or an image is found out when it is imported, from its content.
+     * [MAX_STAGED_BYTES] together; files beyond [MAX_PAGES] are counted as cut, and files that cannot be taken as skipped.
+     * Whether a file is a PDF or an image is found out when it is imported, from its content.
      */
     suspend fun stage(uris: List<Uri>): Staged = withContext(Dispatchers.IO) {
         sweep()
         shared.mkdirs()
         val ids = mutableListOf<String>()
         var skipped = 0
+        var cut = 0
         var bytes = 0L
-        for (uri in uris) {
-            val id = UUID.randomUUID().toString()
-            // A Uri of ours, or one that is not a content Uri, would let the sender make the app read its own private files.
-            // A user id may come before the authority (`0@...`), which the content resolver strips.
-            val owner = uri.authority.orEmpty().substringAfterLast('@')
-            if (ids.size >= MAX_PAGES || uri.scheme != "content" || owner.isEmpty() || owner.startsWith(context.packageName)) {
-                skipped++
-                continue
+        try {
+            for (uri in uris) {
+                ensureActive()
+                val id = UUID.randomUUID().toString()
+                // A Uri of ours, or one that is not a content Uri, would let the sender make the app read its own private files.
+                // A user id may come before the authority (`0@...`), which the content resolver strips.
+                val owner = uri.authority.orEmpty().substringAfterLast('@')
+                when {
+                    ids.size >= MAX_PAGES -> cut++
+                    uri.scheme != "content" || owner.isEmpty() || owner.startsWith(context.packageName) -> skipped++
+                    else -> try {
+                        copyFile(context.contentResolver, uri, stagedFile(id), minOf(MAX_FILE_BYTES, MAX_STAGED_BYTES - bytes))
+                        bytes += stagedFile(id).length()
+                        ids += id
+                    } catch (e: Exception) {
+                        skipped++
+                    }
+                }
             }
-            try {
-                copyFile(context.contentResolver, uri, stagedFile(id), minOf(MAX_FILE_BYTES, MAX_STAGED_BYTES - bytes))
-                bytes += stagedFile(id).length()
-                ids += id
-            } catch (e: CancellationException) {
-                discardStaged(ids)
-                throw e
-            } catch (e: Exception) {
-                skipped++
-            }
+            ensureActive()
+        } catch (e: CancellationException) {
+            discardStaged(ids)
+            throw e
         }
-        Staged(ids, skipped)
+        Staged(ids, skipped, cut)
     }
 
     private fun stagedFile(id: String) = File(shared, UUID.fromString(id).toString())

@@ -30,9 +30,9 @@ import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.launch
 
 /**
- * What another app shared, as [files] in the cache of which the sender may have left out [skipped]: asks which account the
- * receipt goes to, reads the files as its pages, and calls [onImported] with that account and the pages. Leaving with
- * [onBack] throws the files away.
+ * What another app shared, as [files] in the cache, besides [skipped] that could not be taken and [cut] that did not
+ * fit: asks which account the receipt goes to, reads the files as its pages, and calls [onImported] with that account and
+ * the pages. Leaving with [onBack] throws the files away.
  */
 @Composable
 fun SharedScreen(
@@ -40,6 +40,7 @@ fun SharedScreen(
     scanner: ReceiptScanner,
     files: List<String>,
     skipped: Int,
+    cut: Int,
     onImported: (Long, FileImport) -> Unit,
     onBack: () -> Unit,
 ) {
@@ -78,7 +79,7 @@ fun SharedScreen(
             accountList.isEmpty() -> Text("Create an account first, then share again.", Modifier.padding(padding).padding(16.dp))
             else -> LazyColumn(Modifier.padding(padding)) {
                 item {
-                    val count = files.size + skipped
+                    val count = files.size + skipped + cut
                     Text(
                         if (count == 1) "1 file shared with SlipTrail" else "$count files shared with SlipTrail",
                         Modifier.padding(16.dp),

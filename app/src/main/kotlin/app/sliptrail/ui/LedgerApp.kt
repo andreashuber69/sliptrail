@@ -13,6 +13,7 @@ import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import app.sliptrail.LedgerApplication
 import app.sliptrail.scan.PageSource
+import app.sliptrail.scan.goesToReview
 import app.sliptrail.selftest.SelfTestScreen
 import java.io.Serializable
 
@@ -31,8 +32,8 @@ sealed interface Route : Serializable {
      */
     data class Pages(val accountId: Long, val first: ArrayList<String>, val source: PageSource, val skipped: Int = 0, val cut: Int = 0) : Route
 
-    /** Files from another app's Share menu, [files] staged in the cache ([skipped] were not taken), waiting for the account they go to. */
-    data class Shared(val files: ArrayList<String>, val skipped: Int) : Route
+    /** Files from another app's Share menu, [files] staged in the cache ([skipped] could not be taken, [cut] did not fit), waiting for the account they go to. */
+    data class Shared(val files: ArrayList<String>, val skipped: Int, val cut: Int) : Route
 
     /** A new expense in the account, read from the scans with these ids, one for each of its pages. */
     data class Review(val accountId: Long, val pages: ArrayList<String>) : Route
@@ -65,7 +66,7 @@ fun LedgerApp(app: LedgerApplication) {
     LaunchedEffect(staged) {
         staged?.let {
             app.shares.taken()
-            stack = stack + Route.Shared(ArrayList(it.ids), it.skipped)
+            stack = stack + Route.Shared(ArrayList(it.ids), it.skipped, it.cut)
         }
     }
     // What the list says when it is shown again, such as that an expense was copied.
@@ -128,11 +129,12 @@ fun LedgerApp(app: LedgerApplication) {
                 app.scanner,
                 route.files,
                 route.skipped,
+                route.cut,
                 onImported = { accountId, imported ->
                     val pages = ArrayList(imported.ids)
-                    replace(
-                        if (pages.size == 1) Route.Review(accountId, pages) else Route.Pages(accountId, pages, PageSource.PICKER, imported.failed + route.skipped, imported.cut),
-                    )
+                    val failed = imported.failed + route.skipped
+                    val cut = imported.cut + route.cut
+                    replace(if (goesToReview(pages.size, failed, cut)) Route.Review(accountId, pages) else Route.Pages(accountId, pages, PageSource.PICKER, failed, cut))
                     // Not before: a screen that was turned away mid-import still has the files to import again.
                     app.scanner.discardStaged(route.files)
                 },

@@ -63,6 +63,7 @@ import app.sliptrail.scan.PageSource
 import app.sliptrail.scan.ReceiptScanner
 import app.sliptrail.scan.Shot
 import app.sliptrail.scan.endsOnPages
+import app.sliptrail.scan.goesToReview
 import app.sliptrail.scan.importFailure
 import java.time.YearMonth
 import kotlin.coroutines.cancellation.CancellationException
@@ -145,7 +146,7 @@ fun ExpenseListScreen(
             importing = true
             try {
                 val imported = scanner.importPdf(pdf, MAX_PAGES)
-                if (imported.ids.size == 1) onReview(imported.ids) else onPages(imported.ids, PageSource.PICKER, imported.failed, imported.cut)
+                if (goesToReview(imported.ids.size, imported.failed, imported.cut)) onReview(imported.ids) else onPages(imported.ids, PageSource.PICKER, imported.failed, imported.cut)
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
