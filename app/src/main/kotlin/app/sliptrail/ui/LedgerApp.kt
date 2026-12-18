@@ -61,10 +61,12 @@ fun LedgerApp(app: LedgerApplication) {
     var stack by rememberSaveable { mutableStateOf<List<Route>>(listOf(Route.Accounts)) }
     // Keeps the state (scroll position, typed text) of the screens below the top one until they are popped.
     val states = rememberSaveableStateHolder()
-    // Files that another app shared come in as the top screen, whatever was open, which keeps its state below.
+    // Files that another app shared come in as the top screen, whatever was open, which keeps its state below. They wait
+    // while the backup screen is open, as a restore must not be cut short by a screen that covers it.
     val staged by app.shares.staged.collectAsState()
-    LaunchedEffect(staged) {
-        staged?.let {
+    val waiting = stack.last() is Route.Backup
+    LaunchedEffect(staged, waiting) {
+        staged?.takeIf { !waiting }?.let {
             app.shares.taken()
             stack = stack + Route.Shared(ArrayList(it.ids), it.skipped, it.cut)
         }
