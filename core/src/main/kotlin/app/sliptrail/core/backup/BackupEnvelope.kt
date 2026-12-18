@@ -38,8 +38,8 @@ private const val TAG_SIZE = 16
  */
 internal const val ROUNDS = 600_000
 
-// A damaged or hostile header must not make the phone hash for minutes.
-private const val MAX_ROUNDS = 10_000_000
+// A damaged or hostile header must not keep the phone hashing for minutes: Android's PBKDF2 is Java code and slower than the JVM's.
+private const val MAX_ROUNDS = 4 * ROUNDS
 
 private const val WRONG_PASSWORD = "Wrong password, or the backup is damaged."
 private const val PASSWORD_REQUIRED = "This backup is encrypted. Enter its password."
@@ -92,6 +92,7 @@ internal class EncryptingOutputStream(private val out: OutputStream, password: S
     private var filled = 0
     private var chunks = 0
     private var closed = false
+    private var failed = false
 
     init {
         out.write(header)
@@ -118,14 +119,17 @@ internal class EncryptingOutputStream(private val out: OutputStream, password: S
         if (closed) return
         closed = true
         try {
-            seal(last = true)
+            // After a failed write the file lacks a chunk, and closing must not make it look whole.
+            if (!failed) seal(last = true)
         } finally {
             out.close()
         }
     }
 
     private fun seal(last: Boolean) {
+        failed = true
         out.write(cipher(Cipher.ENCRYPT_MODE, key, header, chunks, last).doFinal(buffer, 0, filled))
+        failed = false
         chunks = Math.incrementExact(chunks)
         filled = 0
     }
