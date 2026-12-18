@@ -2,6 +2,8 @@ package app.sliptrail.ui
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -11,6 +13,7 @@ import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import app.sliptrail.LedgerApplication
 import app.sliptrail.scan.PageSource
+import app.sliptrail.scan.goesToReview
 import app.sliptrail.selftest.SelfTestScreen
 import java.io.Serializable
 
@@ -23,8 +26,14 @@ sealed interface Route : Serializable {
     /** [expenseId] is null for a new expense in the account. */
     data class Edit(val accountId: Long, val expenseId: Long?) : Route
 
-    /** The pages of a new receipt, [first] of them so far, from [source]; the screen keeps the pages it adds. [skipped] images could not be read. */
-    data class Pages(val accountId: Long, val first: ArrayList<String>, val source: PageSource, val skipped: Int = 0) : Route
+    /**
+     * The pages of a new receipt, [first] of them so far, from [source]; the screen keeps the pages it adds. [skipped] images
+     * could not be read, and [cut] pages of a PDF did not fit.
+     */
+    data class Pages(val accountId: Long, val first: ArrayList<String>, val source: PageSource, val skipped: Int = 0, val cut: Int = 0) : Route
+
+    /** Files from another app's Share menu, [files] staged in the cache ([skipped] could not be taken, [cut] did not fit), waiting for the account they go to. */
+    data class Shared(val files: ArrayList<String>, val skipped: Int, val cut: Int) : Route
 
     /** A new expense in the account, read from the scans with these ids, one for each of its pages. */
     data class Review(val accountId: Long, val pages: ArrayList<String>) : Route
@@ -52,6 +61,16 @@ fun LedgerApp(app: LedgerApplication) {
     var stack by rememberSaveable { mutableStateOf<List<Route>>(listOf(Route.Accounts)) }
     // Keeps the state (scroll position, typed text) of the screens below the top one until they are popped.
     val states = rememberSaveableStateHolder()
+    // Files that another app shared come in as the top screen, whatever was open, which keeps its state below. They wait
+    // while the backup screen is open, as a restore must not be cut short by a screen that covers it.
+    val staged by app.shares.staged.collectAsState()
+    val waiting = stack.last() is Route.Backup
+    LaunchedEffect(staged, waiting) {
+        staged?.takeIf { !waiting }?.let {
+            app.shares.taken()
+            stack = stack + Route.Shared(ArrayList(it.ids), it.skipped, it.cut)
+        }
+    }
     // What the list says when it is shown again, such as that an expense was copied.
     var notice by remember { mutableStateOf<String?>(null) }
     val open = { route: Route -> stack = stack + route }
@@ -59,6 +78,7 @@ fun LedgerApp(app: LedgerApplication) {
         val top = stack.last()
         // The scans' files are no longer needed: either the expense has its own copies, or the user gave up.
         if (top is Route.Review) top.pages.forEach(app.scanner::discard)
+        if (top is Route.Shared) app.scanner.discardStaged(top.files)
         states.discard(top)
         stack = stack.dropLast(1)
     }
@@ -82,7 +102,7 @@ fun LedgerApp(app: LedgerApplication) {
                 onOpen = { open(Route.Edit(route.accountId, it)) },
                 onAdd = { open(Route.Edit(route.accountId, null)) },
                 onReview = { open(Route.Review(route.accountId, ArrayList(it))) },
-                onPages = { pages, source, skipped -> open(Route.Pages(route.accountId, ArrayList(pages), source, skipped)) },
+                onPages = { pages, source, skipped, cut -> open(Route.Pages(route.accountId, ArrayList(pages), source, skipped, cut)) },
                 onReport = { open(Route.Report(route.accountId)) },
                 notice = notice,
                 onNoticeShown = { notice = null },
@@ -102,7 +122,24 @@ fun LedgerApp(app: LedgerApplication) {
                 route.first,
                 route.source,
                 route.skipped,
+                route.cut,
                 onDone = { replace(Route.Review(route.accountId, ArrayList(it))) },
+                onBack = back,
+            )
+            is Route.Shared -> SharedScreen(
+                app.accounts,
+                app.scanner,
+                route.files,
+                route.skipped,
+                route.cut,
+                onImported = { accountId, imported ->
+                    val pages = ArrayList(imported.ids)
+                    val failed = imported.failed + route.skipped
+                    val cut = imported.cut + route.cut
+                    replace(if (goesToReview(pages.size, failed, cut)) Route.Review(accountId, pages) else Route.Pages(accountId, pages, PageSource.PICKER, failed, cut))
+                    // Not before: a screen that was turned away mid-import still has the files to import again.
+                    app.scanner.discardStaged(route.files)
+                },
                 onBack = back,
             )
             is Route.Review -> ReviewScreen(app.accounts, app.expenses, app.categories, app.tags, app.scanner, route.accountId, route.pages, onBack = back)

@@ -25,7 +25,7 @@ private const val NEEDS_PERMISSION = "Taking photos needs the camera permission.
 private const val REFUSED_FOR_GOOD = "Taking photos needs the camera permission, and Android no longer asks for it."
 
 /** The ways to get a receipt image. */
-class Capture(val takePhoto: () -> Unit, val pickPhotos: () -> Unit, val withCamera: (() -> Unit) -> Unit)
+class Capture(val takePhoto: () -> Unit, val pickPhotos: () -> Unit, val pickPdf: () -> Unit, val withCamera: (() -> Unit) -> Unit)
 
 /** Shows [message] in a snackbar, with a Settings button that calls [openSettings] if there is one. */
 suspend fun SnackbarHostState.showFailure(message: String, openSettings: (() -> Unit)?) {
@@ -38,11 +38,18 @@ suspend fun SnackbarHostState.showFailure(message: String, openSettings: (() -> 
  * which Android requires of an app that declares it; the picker needs no permission and hands over only the images
  * that the user chooses, up to [maxImages] of them. Both pass what they got to [onImages] as Uris, with the source they
  * came from, the only thing that the rest of the scan flow knows about capture, so that an in-app camera can also be one
- * more caller of it. The camera app gives one image, and the picker at most [maxImages]. [onFailed] gets what went
+ * more caller of it. The camera app gives one image, and the picker at most [maxImages]. The system's file picker gives a PDF
+ * (no permission either) to [onPdf]. [onFailed] gets what went
  * wrong, and a way to open SlipTrail's page in Android's settings when allowing the permission there is the only way on.
  */
 @Composable
-fun rememberCapture(scanner: ReceiptScanner, maxImages: Int, onImages: (PageSource, List<Uri>) -> Unit, onFailed: (String, (() -> Unit)?) -> Unit): Capture {
+fun rememberCapture(
+    scanner: ReceiptScanner,
+    maxImages: Int,
+    onImages: (PageSource, List<Uri>) -> Unit,
+    onFailed: (String, (() -> Unit)?) -> Unit,
+    onPdf: (Uri) -> Unit = {},
+): Capture {
     val context = LocalContext.current
     val activity = LocalActivity.current
     // The camera app may need the memory and end this process, so the photo's Uri survives that.
@@ -86,6 +93,7 @@ fun rememberCapture(scanner: ReceiptScanner, maxImages: Int, onImages: (PageSour
     val severalPicker = rememberLauncherForActivityResult(
         ActivityResultContracts.PickMultipleVisualMedia(maxImages.coerceIn(2, MediaStore.getPickImagesMaxLimit())),
     ) { uris -> if (uris.isNotEmpty()) onImages(PageSource.PICKER, uris.take(maxImages)) }
+    val pdfPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri -> if (uri != null) onPdf(uri) }
     val withCamera: (() -> Unit) -> Unit = { action ->
         if (hasCameraPermission(context)) {
             action()
@@ -100,6 +108,7 @@ fun rememberCapture(scanner: ReceiptScanner, maxImages: Int, onImages: (PageSour
             val request = PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
             if (maxImages > 1) severalPicker.launch(request) else picker.launch(request)
         },
+        pickPdf = { pdfPicker.launch(arrayOf("application/pdf")) },
         withCamera = withCamera,
     )
 }

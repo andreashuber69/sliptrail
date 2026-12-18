@@ -35,6 +35,29 @@
             </intent-filter>
         </activity>
 
+        <!-- Takes the images and PDFs that other apps share, copies them at once, since what another app sends is
+             untrusted and its access may end, and opens MainActivity as the icon does. It has a task of its own, not in
+             Recents, whoever starts it, and turning the phone does not restart it, as that would cut the copying short. -->
+        <activity
+            android:name=".ShareActivity"
+            android:taskAffinity=""
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden|uiMode"
+            android:exported="true"
+            android:excludeFromRecents="true">
+            <intent-filter>
+                <action android:name="android.intent.action.SEND" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="image/*" />
+                <data android:mimeType="application/pdf" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.SEND_MULTIPLE" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="image/*" />
+                <data android:mimeType="application/pdf" />
+            </intent-filter>
+        </activity>
+
         <!-- Where the camera app writes the photo that the user takes: a file in the cache, which only that
              app can open, and only for that one photo. -->
         <provider

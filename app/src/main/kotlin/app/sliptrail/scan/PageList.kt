@@ -75,6 +75,15 @@ fun scanDiscardNote(pages: Int): String =
 /** What is said when [skipped] of the images could not be read, or null if all could. */
 fun skippedImagesNote(skipped: Int): String? = if (skipped > 0) "$skipped of the images could not be read" else null
 
+/** What is said when [cut] pages of a PDF were left out because the receipt has no more room, or null if none were. */
+fun cutPagesNote(cut: Int): String? = if (cut > 0) "${if (cut == 1) "1 more page" else "$cut more pages"} did not fit and ${if (cut == 1) "was" else "were"} left out" else null
+
+/** Whether an import that made [pages] pages, with [failed] images that could not be read and [cut] that did not fit, goes straight to the review: one page and nothing to tell. */
+fun goesToReview(pages: Int, failed: Int, cut: Int): Boolean = pages == 1 && failed == 0 && cut == 0
+
+/** What is said when importing files failed: the words of an [ImportProblem], or a general one. */
+fun importFailure(e: Exception): String = (e as? ImportProblem)?.message ?: "Cannot read this file"
+
 /** The ids among [ids] whose scan [file] no longer exists, as after the cache was cleaned. */
 fun gonePages(ids: List<String>, file: (String) -> File): List<String> = ids.filter { !file(it).exists() }
 

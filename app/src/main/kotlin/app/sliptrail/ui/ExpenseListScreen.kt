@@ -1,5 +1,6 @@
 package app.sliptrail.ui
 
+import android.net.Uri
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -62,6 +63,8 @@ import app.sliptrail.scan.PageSource
 import app.sliptrail.scan.ReceiptScanner
 import app.sliptrail.scan.Shot
 import app.sliptrail.scan.endsOnPages
+import app.sliptrail.scan.goesToReview
+import app.sliptrail.scan.importFailure
 import java.time.YearMonth
 import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.launch
@@ -83,7 +86,7 @@ fun ExpenseListScreen(
     onOpen: (Long) -> Unit,
     onAdd: () -> Unit,
     onReview: (List<String>) -> Unit,
-    onPages: (List<String>, PageSource, Int) -> Unit,
+    onPages: (List<String>, PageSource, Int, Int) -> Unit,
     onReport: () -> Unit,
     notice: String? = null,
     onNoticeShown: () -> Unit = {},
@@ -127,11 +130,27 @@ fun ExpenseListScreen(
                 val ids = imported.ids
                 when {
                     ids.isEmpty() -> snackbar.showSnackbar("Cannot read this image")
-                    endsOnPages(source, pages.size, multiPage) -> onPages(ids, source, imported.failed)
+                    endsOnPages(source, pages.size, multiPage) -> onPages(ids, source, imported.failed, 0)
                     else -> onReview(ids)
                 }
             } catch (e: CancellationException) {
                 throw e
+            } finally {
+                importing = false
+            }
+        }
+    }
+    // A PDF of several pages ends on the Pages screen, whose Add photo then picks photos; one page goes to the review.
+    val startPdf: (Uri) -> Unit = { pdf ->
+        scope.launch {
+            importing = true
+            try {
+                val imported = scanner.importPdf(pdf, MAX_PAGES)
+                if (goesToReview(imported.ids.size, imported.failed, imported.cut)) onReview(imported.ids) else onPages(imported.ids, PageSource.PICKER, imported.failed, imported.cut)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                snackbar.showSnackbar(importFailure(e))
             } finally {
                 importing = false
             }
@@ -142,6 +161,7 @@ fun ExpenseListScreen(
         MAX_PAGES,
         onImages = { source, uris -> startImport(uris.map { listOf(Shot(it)) }, source) },
         onFailed = { message, settings -> scope.launch { snackbar.showFailure(message, settings) } },
+        onPdf = startPdf,
     )
 
     if (scanning) {
@@ -178,6 +198,7 @@ fun ExpenseListScreen(
                     DropdownMenuItem(text = { Text("Scan a receipt") }, onClick = { adding = false; capture.withCamera { multiPage = false; scanning = true } })
                     DropdownMenuItem(text = { Text("Use the camera app") }, onClick = { adding = false; capture.takePhoto() })
                     DropdownMenuItem(text = { Text("Choose a photo") }, onClick = { adding = false; capture.pickPhotos() })
+                    DropdownMenuItem(text = { Text("Choose a PDF") }, onClick = { adding = false; capture.pickPdf() })
                     DropdownMenuItem(text = { Text("Enter by hand") }, onClick = { adding = false; onAdd() })
                 }
             }

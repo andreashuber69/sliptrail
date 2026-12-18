@@ -17,6 +17,9 @@ import app.sliptrail.core.parser.parseReceipt
 import app.sliptrail.core.parser.readableCharacters
 import app.sliptrail.core.parser.scoreOf
 import app.sliptrail.core.parser.uprightTurns
+import app.sliptrail.core.pdf.hasPdfHeader
+import app.sliptrail.core.pdf.pagesToRead
+import app.sliptrail.data.MAX_PAGES
 import app.sliptrail.data.ScanRecord
 import app.sliptrail.ocr.withOcrService
 import java.io.File
@@ -32,6 +35,8 @@ import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
@@ -51,6 +56,18 @@ private class Reading(val parsed: ParsedReceipt, val lines: String)
 /** What [ReceiptScanner.importPages] made of the pictures it was given: the ids of the pages in their order, and how many could not be read. */
 class PageImport(val ids: List<String>, val failed: Int)
 
+/**
+ * What [ReceiptScanner.importPdf] and [ReceiptScanner.importStaged] made of PDFs and images: the ids of their pages in their
+ * order, how many pages or files could not be read, and how many pages were left out because the receipt has no more room.
+ */
+class FileImport(val ids: List<String>, val failed: Int, val cut: Int)
+
+/**
+ * Files that another app handed over, copied to the cache by [ReceiptScanner.stage]: their ids, how many could not be taken
+ * ([skipped]) and how many were left out as more than a receipt has room for ([cut]).
+ */
+class Staged(val ids: List<String>, val skipped: Int, val cut: Int)
+
 /** A photo from the in-app camera, and the receipt's outline that the camera showed as it was taken (null if none). */
 class Shot(val image: Uri, val outline: Quad? = null)
 
@@ -65,6 +82,8 @@ class Shot(val image: Uri, val outline: Quad? = null)
 class ReceiptScanner(private val context: Context, val multiShot: MultiShot) {
     private val dir = File(context.cacheDir, "scans")
     private val captures = File(context.cacheDir, "captures")
+    private val pdfs = File(context.cacheDir, "pdfs")
+    private val shared = File(context.cacheDir, "shared")
     private val authority = "${context.packageName}.captures"
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val reads = ConcurrentHashMap<String, Deferred<Scan>>()
@@ -87,13 +106,7 @@ class ReceiptScanner(private val context: Context, val multiShot: MultiShot) {
      * only if none can be. Returns the scan's id.
      */
     suspend fun import(shots: List<Shot>): String = withContext(Dispatchers.IO) {
-        dir.mkdirs()
-        // Leftovers of a scan or camera photo that was never imported or reviewed.
-        val cutoff = System.currentTimeMillis() - STALE_MILLIS
-        for (old in listOf(dir, captures).flatMap { it.listFiles().orEmpty().asList() }) {
-            if (old.lastModified() < cutoff) old.delete()
-        }
-
+        sweep()
         val id = UUID.randomUUID().toString()
         try {
             var failure: Exception? = null
@@ -120,6 +133,15 @@ class ReceiptScanner(private val context: Context, val multiShot: MultiShot) {
         id
     }
 
+    /** Makes sure the cache folder exists and deletes the leftovers of a scan or camera photo that was never imported or reviewed. */
+    private fun sweep() {
+        dir.mkdirs()
+        val cutoff = System.currentTimeMillis() - STALE_MILLIS
+        for (old in listOf(dir, captures, pdfs, shared).flatMap { it.listFiles().orEmpty().asList() }) {
+            if (old.lastModified() < cutoff) old.delete()
+        }
+    }
+
     /**
      * [import]s each of the [pages], the shots of one page each, as a scan of its own and starts reading it at once. A page
      * that can't be imported is left out and counted; the pages that were imported are in the order given.
@@ -138,6 +160,149 @@ class ReceiptScanner(private val context: Context, val multiShot: MultiShot) {
             }
         }
         return PageImport(ids, failed)
+    }
+
+    /**
+     * Draws the pages of the PDF that [uri] names, the first [room] of them, as scans of their own, and starts reading each
+     * at once: from its text layer where the PDF has one that reads as text, and otherwise by OCR like any photo. The PDF
+     * is copied first, since the app that handed it over may stop sharing it. Throws an [ImportProblem] for a PDF that is
+     * too large, protected by a password, damaged or empty, or none of whose pages can be drawn.
+     */
+    suspend fun importPdf(uri: Uri, room: Int): FileImport = withContext(Dispatchers.IO) {
+        sweep()
+        val copy = File(pdfs, "${UUID.randomUUID()}.pdf")
+        try {
+            copyFile(context.contentResolver, uri, copy)
+            importPdfFile(copy, room)
+        } finally {
+            copy.delete()
+        }
+    }
+
+    private suspend fun importPdfFile(file: File, room: Int): FileImport = PdfPages(file).use { pdf ->
+        val count = pdf.count
+        if (count == 0) throw ImportProblem("The PDF has no pages")
+        val taken = pagesToRead(count, room)
+        val ids = mutableListOf<String>()
+        var failed = 0
+        for (index in 0 until taken) {
+            try {
+                currentCoroutineContext().ensureActive()
+                ids += savePdfPage(pdf.draw(index, MAX_EDGE)).also { read(it) }
+            } catch (e: CancellationException) {
+                ids.forEach(::discard)
+                throw e
+            } catch (e: Exception) {
+                failed++
+            }
+        }
+        if (ids.isEmpty() && taken > 0) throw ImportProblem("The pages of the PDF cannot be drawn")
+        FileImport(ids, failed, count - taken)
+    }
+
+    /**
+     * Copies the files that another app handed over, [uris], to the cache at once, since its access may end and nothing it
+     * sends can be trusted: only `content` Uris, none of ours, at most [MAX_PAGES] files of [MAX_FILE_BYTES] each and
+     * [MAX_STAGED_BYTES] together; files beyond [MAX_PAGES] are counted as cut, and files that cannot be taken as skipped.
+     * Whether a file is a PDF or an image is found out when it is imported, from its content.
+     */
+    suspend fun stage(uris: List<Uri>): Staged = withContext(Dispatchers.IO) {
+        sweep()
+        shared.mkdirs()
+        val ids = mutableListOf<String>()
+        var skipped = 0
+        var cut = 0
+        var bytes = 0L
+        try {
+            for (uri in uris) {
+                ensureActive()
+                val id = UUID.randomUUID().toString()
+                // A Uri of ours, or one that is not a content Uri, would let the sender make the app read its own private files.
+                // A user id may come before the authority (`0@...`), which the content resolver strips.
+                val owner = uri.authority.orEmpty().substringAfterLast('@')
+                when {
+                    ids.size >= MAX_PAGES -> cut++
+                    uri.scheme != "content" || owner.isEmpty() || owner.startsWith(context.packageName) -> skipped++
+                    else -> try {
+                        copyFile(context.contentResolver, uri, stagedFile(id), minOf(MAX_FILE_BYTES, MAX_STAGED_BYTES - bytes))
+                        bytes += stagedFile(id).length()
+                        ids += id
+                    } catch (e: Exception) {
+                        skipped++
+                    }
+                }
+            }
+            ensureActive()
+        } catch (e: CancellationException) {
+            discardStaged(ids)
+            throw e
+        }
+        Staged(ids, skipped, cut)
+    }
+
+    private fun stagedFile(id: String) = File(shared, UUID.fromString(id).toString())
+
+    /** Deletes the staged files [ids]. */
+    fun discardStaged(ids: List<String>) {
+        ids.forEach { stagedFile(it).delete() }
+    }
+
+    /**
+     * Imports the files staged as [ids], PDFs and images, as the pages of one receipt in their order, the first [room] pages
+     * of them. The files stay until the caller has what it needs and calls [discardStaged]: when the import is cancelled, as
+     * by turning the phone, its pages are discarded and the files are still there to try again. When none can be read, the
+     * problem of the first is thrown ([ImportProblem] with words for the user, or another exception).
+     */
+    suspend fun importStaged(ids: List<String>, room: Int): FileImport = withContext(Dispatchers.IO) {
+        val pages = mutableListOf<String>()
+        var failed = 0
+        var cut = 0
+        var problem: Exception? = null
+        try {
+            for (id in ids) {
+                ensureActive()
+                val file = stagedFile(id)
+                val left = room - pages.size
+                try {
+                    if (!file.isFile) throw ImportProblem("The file is gone")
+                    when {
+                        file.inputStream().use { hasPdfHeader(it.readNBytes(1024)) } -> importPdfFile(file, left).let {
+                            pages += it.ids
+                            failed += it.failed
+                            cut += it.cut
+                        }
+                        left > 0 -> pages += import(listOf(Shot(Uri.fromFile(file)))).also { read(it) }
+                        else -> cut++
+                    }
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    failed++
+                    problem = problem ?: e
+                }
+            }
+            ensureActive()
+        } catch (e: CancellationException) {
+            pages.forEach(::discard)
+            throw e
+        }
+        if (pages.isEmpty()) throw (problem as? ImportProblem) ?: ImportProblem("Cannot read ${if (ids.size == 1) "this file" else "these files"}", problem)
+        FileImport(pages, failed, cut)
+    }
+
+    /** Saves the drawn [page] as a scan, with its text layer next to it, and recycles its image. Returns the scan's id. */
+    private fun savePdfPage(page: PdfPage): String {
+        val id = UUID.randomUUID().toString()
+        try {
+            save(page.image, file(id))
+            page.lines?.let { textFile(id).writeText(OcrLine.format(it)) }
+        } catch (e: Throwable) {
+            deleteFiles(id)
+            throw e
+        } finally {
+            page.image.recycle()
+        }
+        return id
     }
 
     private fun importShot(shot: Shot, target: File) {
@@ -168,6 +333,9 @@ class ReceiptScanner(private val context: Context, val multiShot: MultiShot) {
 
     /** The scan's image. It stays in the cache until the scan is discarded, so a process death does not lose it. */
     fun file(id: String) = File(dir, "${UUID.fromString(id)}.jpg")
+
+    /** The text layer of the scan [id]'s PDF page, which stands in for OCR; there is none for a photo or a page without text. */
+    private fun textFile(id: String) = File(dir, "${UUID.fromString(id)}.text")
 
     /** The image of the scan's shot number [n], counted from 1: the camera's other photos of the receipt, until [read] has chosen one. */
     private fun extra(id: String, n: Int) = File(dir, "${UUID.fromString(id)}.$n.jpg")
@@ -224,11 +392,17 @@ class ReceiptScanner(private val context: Context, val multiShot: MultiShot) {
     }
 
     private suspend fun recognize(image: File): Reading {
+        // A text layer is an improvement on OCR, never a reason to lose the page.
+        textLayer(image)?.let { layer -> runCatching { Reading(parseReceipt(layer), OcrLine.format(layer)) }.getOrNull()?.let { return it } }
         var lines = ocr(image)
         val turns = uprightTurns(lines)
         if (turns != 0) lines = readTurned(image, turns, lines) ?: lines
         return Reading(parseReceipt(lines), OcrLine.format(lines))
     }
+
+    /** The text layer saved with a PDF page's [image], if there is one and it can be read. */
+    private fun textLayer(image: File): List<OcrLine>? =
+        File(image.path.removeSuffix(".jpg") + ".text").takeIf { it.isFile }?.let { runCatching { OcrLine.parse(it.readText()) }.getOrNull() }?.takeIf { it.isNotEmpty() }
 
     /**
      * Turns [image] by [turns] quarter turns clockwise, so that its text reads top to bottom, and reads
@@ -275,5 +449,8 @@ class ReceiptScanner(private val context: Context, val multiShot: MultiShot) {
         const val MAX_EDGE = 4096
         private const val JPEG_QUALITY = 90
         private const val STALE_MILLIS = 24 * 60 * 60 * 1000L
+
+        /** Everything that another app hands over at once. */
+        const val MAX_STAGED_BYTES = 100L * 1024 * 1024
     }
 }
