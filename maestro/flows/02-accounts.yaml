@@ -17,7 +17,7 @@ appId: app.sliptrail
 - tapOn: "Cancel"
 - tapOn: "Options for Household"
 - tapOn: "Rename"
-- tapOn: "Name"
+- tapOn: "Household"
 - eraseText: 20
 - inputText: "Travel"
 - tapOn: "Save"

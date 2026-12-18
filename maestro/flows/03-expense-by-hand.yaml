@@ -15,6 +15,7 @@ appId: app.sliptrail
 - inputText: "Corner Cafe"
 - tapOn: "Amount"
 - inputText: "12.50"
+- hideKeyboard
 - tapOn: "Comment"
 - inputText: "Lunch"
 - hideKeyboard

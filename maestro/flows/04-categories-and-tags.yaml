@@ -15,7 +15,7 @@ appId: app.sliptrail
 - assertVisible: "Books"
 - tapOn: "Options for Books"
 - tapOn: "Rename"
-- tapOn: "Name"
+- tapOn: "Books"
 - eraseText: 20
 - inputText: "Reading"
 - tapOn: "Save"
