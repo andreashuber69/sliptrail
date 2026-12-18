@@ -154,6 +154,7 @@ fun LedgerApp(app: LedgerApplication) {
             is Route.Settings -> SettingsScreen(
                 app.multiShot,
                 app.screenshots,
+                app.lock,
                 onCategories = { open(Route.Categories) },
                 onTags = { open(Route.Tags) },
                 onBackup = { open(Route.Backup) },
