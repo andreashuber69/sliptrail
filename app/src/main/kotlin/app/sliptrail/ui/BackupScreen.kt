@@ -259,7 +259,8 @@ private suspend fun saveBackup(context: Context, backup: LedgerBackup, uri: Uri,
         val size = resolver.query(uri, arrayOf(OpenableColumns.SIZE), null, null, null)?.use { if (it.moveToFirst()) it.getLong(0) else null }
         (if (password == null) "Backup saved: " else "Encrypted backup saved: ") + describe(summary) + size?.let { ", ${Formatter.formatShortFileSize(context, it)}" }.orEmpty()
     } catch (e: Throwable) {
-        runCatching { DocumentsContract.deleteDocument(resolver, uri) }
+        // Not every provider can delete: then at least nothing that looks like a backup stays.
+        if (!runCatching { DocumentsContract.deleteDocument(resolver, uri) }.getOrDefault(false)) runCatching { resolver.openOutputStream(uri, "wt")?.close() }
         throw e
     }
 }
