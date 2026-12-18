@@ -33,3 +33,15 @@ fun uprightTurns(lines: List<OcrLine>): Int {
 
 /** How much text [lines] hold, to tell whether reading a photo again after turning it did any better. */
 fun readableCharacters(lines: List<OcrLine>): Int = lines.sumOf { line -> line.text.count { it.isLetterOrDigit() } }
+
+/** The share of its characters that a turned photo must still read to be kept. */
+private const val TURNED_KEEPS = 0.9
+
+/**
+ * Whether the photo turned upright ([after]) is kept over the sideways or upside-down one it came from ([before]): its own
+ * lines must not ask for another turn, since a wrong turn reads about as many characters but its lines stay rotated, and it must
+ * not read clearly worse. The second part was "at least as well", which a dense page of small print may have lost on a few
+ * characters of noise (suspected cause of G7 item 3: only one of two sideways pages was turned).
+ */
+fun keepTurned(before: List<OcrLine>, after: List<OcrLine>): Boolean =
+    uprightTurns(after) == 0 && readableCharacters(after) >= TURNED_KEEPS * readableCharacters(before)

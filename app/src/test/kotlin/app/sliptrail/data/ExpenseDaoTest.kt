@@ -94,6 +94,16 @@ class ExpenseDaoTest {
     }
 
     @Test
+    fun observesWhetherAnyAccountHoldsAnExpense() = runTest {
+        val account = db.newAccount()
+        assertFalse(dao.observeAny().first())
+        val saved = save(expense(account))
+        assertTrue(dao.observeAny().first())
+        dao.delete(saved.id)
+        assertFalse(dao.observeAny().first())
+    }
+
+    @Test
     fun observesASingleExpense() = runTest {
         val saved = save(expense(db.newAccount()))
         assertEquals(saved, dao.observe(saved.id).first())
@@ -661,5 +671,71 @@ class ExpenseDaoTest {
         assertFailsWith<Exception> { save(expense(db.newAccount("Third")).copy(categoryId = 999)) }
         assertFailsWith<Exception> { dao.setTags(saved.id + 100, listOf(tag)) }
         assertEquals(1, dao.photoPaths().size)
+    }
+
+    private suspend fun ExpenseDao.duplicateOf(of: Expense, exceptId: Long = 0) =
+        duplicateOf(of.accountId, of.date, of.time, of.amountMinor, of.currency, of.merchant, exceptId)
+
+    @Test
+    fun aReceiptWithTheSameDateTimeTotalCurrencyAndMerchantIsADuplicate() = runTest {
+        val account = db.newAccount()
+        val saved = save(expense(account).copy(time = LocalTime.of(18, 22), merchant = "Café Ö"))
+
+        assertEquals(saved, dao.duplicateOf(saved.copy(id = 0)))
+    }
+
+    @Test
+    fun aDifferentDateTimeTotalCurrencyMerchantOrAccountIsNoDuplicate() = runTest {
+        val account = db.newAccount()
+        val saved = save(expense(account).copy(time = LocalTime.of(18, 22), merchant = "Café Ö"))
+        val same = saved.copy(id = 0)
+        assertEquals(saved, dao.duplicateOf(same))
+
+        assertNull(dao.duplicateOf(same.copy(date = same.date.plusDays(1))))
+        assertNull(dao.duplicateOf(same.copy(time = LocalTime.of(18, 23))))
+        assertNull(dao.duplicateOf(same.copy(time = null)))
+        assertNull(dao.duplicateOf(same.copy(amountMinor = 1251)))
+        assertNull(dao.duplicateOf(same.copy(currency = "CHF")))
+        assertNull(dao.duplicateOf(same.copy(merchant = "Café")))
+        assertNull(dao.duplicateOf(same.copy(merchant = "")))
+        assertNull(dao.duplicateOf(same.copy(accountId = db.newAccount("Other").id)))
+    }
+
+    @Test
+    fun noTimeEqualsNoTimeAndNoMerchantEqualsNoMerchant() = runTest {
+        val account = db.newAccount()
+        val saved = save(expense(account))
+
+        assertEquals(saved, dao.duplicateOf(expense(account)))
+        assertEquals(saved, dao.duplicateOf(expense(account).copy(merchant = "  ")))
+        assertNull(dao.duplicateOf(expense(account).copy(time = LocalTime.MIDNIGHT)))
+    }
+
+    @Test
+    fun theMerchantIgnoresCaseAccentsAndTheSpacesAround() = runTest {
+        val account = db.newAccount()
+        val saved = save(expense(account).copy(merchant = "BÄCKEREI Müller"))
+
+        assertEquals(saved, dao.duplicateOf(expense(account).copy(merchant = "bäckerei müller")))
+        assertEquals(saved, dao.duplicateOf(expense(account).copy(merchant = " Backerei Muller ")))
+        assertNull(dao.duplicateOf(expense(account).copy(merchant = "Bäckerei Mueller")))
+    }
+
+    @Test
+    fun aDuplicateIsNamedByTheEarliestOfSeveral() = runTest {
+        val account = db.newAccount()
+        val first = save(expense(account).copy(comment = "first"))
+        save(expense(account).copy(comment = "second"))
+
+        assertEquals(first, dao.duplicateOf(expense(account)))
+        assertEquals(first.id + 1, dao.duplicateOf(expense(account), exceptId = first.id)?.id)
+    }
+
+    @Test
+    fun anExpenseIsNotItsOwnDuplicate() = runTest {
+        val account = db.newAccount()
+        val saved = save(expense(account))
+
+        assertNull(dao.duplicateOf(saved, exceptId = saved.id))
     }
 }

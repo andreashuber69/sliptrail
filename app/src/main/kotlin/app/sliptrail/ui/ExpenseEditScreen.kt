@@ -213,6 +213,8 @@ internal fun ExpenseForm(
     // A part the user has edited no longer needs the draft's check.
     var edited by rememberSaveable { mutableStateOf(emptySet<Part>()) }
     var failure by remember { mutableStateOf<String?>(null) }
+    // The earlier expense that this one would repeat, while the user is asked whether to save it anyway.
+    var duplicate by remember { mutableStateOf<Expense?>(null) }
     val checks = draft?.checks.orEmpty().filterKeys { it !in edited }
     var pickingDate by rememberSaveable { mutableStateOf(false) }
     var pickingTime by rememberSaveable { mutableStateOf(false) }
@@ -268,13 +270,23 @@ internal fun ExpenseForm(
     val askBeforeLeaving = if (original == null) hasEntries else unsaved
     LaunchedEffect(unsaved) { onUnsaved(unsaved) }
 
-    fun save() = scope.launch {
+    fun save(anyway: Boolean = false) = scope.launch {
         busy = true
         val text = comment.trim()
         val name = merchant.trim()
         try {
-            if (original != null) {
-                val edit = ExpenseEdit(original.id, account.id, date, time, minor!!, currency, share!!, text, name, categoryId)
+            val edit = original?.let { ExpenseEdit(it.id, account.id, date, time, minor!!, currency, share!!, text, name, categoryId) }
+            val repeated = when {
+                anyway -> null
+                edit != null -> repository.duplicateAfter(edit)
+                else -> repository.duplicateOf(account.id, date, time, minor!!, currency, name)
+            }
+            if (repeated != null) {
+                duplicate = repeated
+                busy = false
+                return@launch
+            }
+            if (edit != null) {
                 repository.updateWithRate(edit, typedRate, chosenTags)
             } else {
                 val expense = Expense(
@@ -528,6 +540,22 @@ internal fun ExpenseForm(
             },
             confirmButton = {},
             dismissButton = { TextButton(onClick = { transferring = null }) { Text("Cancel") } },
+        )
+    }
+    duplicate?.let { earlier ->
+        AlertDialog(
+            onDismissRequest = { duplicate = null },
+            title = { Text("Already saved?") },
+            text = {
+                val line = listOfNotNull(
+                    earlier.merchant.takeIf { it.isNotBlank() },
+                    formatMoney(earlier.amountMinor, earlier.currency),
+                    formatDate(earlier.date) + earlier.time?.let { " ${formatTime(it)}" }.orEmpty(),
+                ).joinToString(" · ")
+                Text("This account already has an expense with the same date, time, total, currency and merchant:\n$line")
+            },
+            confirmButton = { TextButton(onClick = { duplicate = null; save(anyway = true) }) { Text("Save anyway") } },
+            dismissButton = { TextButton(onClick = { duplicate = null }) { Text("Cancel") } },
         )
     }
     if (confirmingDiscard) {

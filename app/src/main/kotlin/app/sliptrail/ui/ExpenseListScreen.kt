@@ -1,23 +1,35 @@
 package app.sliptrail.ui
 
+import android.net.Uri
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Clear
+import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExtendedFloatingActionButton
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -28,27 +40,39 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.text.font.FontStyle
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import app.sliptrail.core.convertMinor
 import app.sliptrail.core.formatMoney
+import app.sliptrail.core.search.ExpenseFilter
+import app.sliptrail.core.search.SearchResult
+import app.sliptrail.core.search.SearchableExpense
+import app.sliptrail.core.search.search
 import app.sliptrail.data.Account
 import app.sliptrail.data.AccountRepository
 import app.sliptrail.data.ExpenseDetails
 import app.sliptrail.data.ExpenseRepository
 import app.sliptrail.data.MAX_PAGES
+import app.sliptrail.data.toReportExpense
 import app.sliptrail.scan.PageSource
 import app.sliptrail.scan.ReceiptScanner
 import app.sliptrail.scan.Shot
 import app.sliptrail.scan.endsOnPages
+import app.sliptrail.scan.goesToReview
+import app.sliptrail.scan.importFailure
 import java.time.YearMonth
 import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.launch
 
 /**
- * The expenses of one account, newest first, under a heading for each month. Adding one starts from a
+ * The expenses of one account, newest first, under a heading for each month, narrowed by a search field and the filters
+ * of [FilterDialog]; the number and the total of what is shown stand above them, and the choice stays while an expense is
+ * open. Adding one starts from a
  * photo (scanned in the app, taken in the camera app or chosen, then [onReview] with the new scan's id, or [onPages]
  * with the ids of its pages and the number of images that could not be read, when that is where the source ends) or from nothing ([onAdd]).
  */
@@ -62,7 +86,7 @@ fun ExpenseListScreen(
     onOpen: (Long) -> Unit,
     onAdd: () -> Unit,
     onReview: (List<String>) -> Unit,
-    onPages: (List<String>, PageSource, Int) -> Unit,
+    onPages: (List<String>, PageSource, Int, Int) -> Unit,
     onReport: () -> Unit,
     notice: String? = null,
     onNoticeShown: () -> Unit = {},
@@ -80,6 +104,20 @@ fun ExpenseListScreen(
     }
     var importing by remember { mutableStateOf(false) }
     var adding by remember { mutableStateOf(false) }
+    // The search and the filters are kept as long as the account's list is open, also while an expense is.
+    var chosen by rememberSaveable { mutableStateOf(ExpenseFilter()) }
+    var filtering by rememberSaveable { mutableStateOf(false) }
+    val searchable = remember(list) { list.orEmpty().map { SearchableExpense(it.toReportExpense()) } }
+    val choices = remember(list) { filterChoices(list.orEmpty()) }
+    // A category, tag or currency that no expense has any more is no filter, so that what is shown matches what the dialog shows.
+    val filter = chosen.copy(
+        category = chosen.category?.takeIf { it in choices.categories },
+        tag = chosen.tag?.takeIf { it in choices.tags },
+        currency = chosen.currency?.takeIf { it in choices.currencies },
+    )
+    val currency = account?.currency
+    val result = remember(searchable, filter, currency) { currency?.let { search(searchable, filter, it) } }
+    val byId = remember(list) { list.orEmpty().associateBy { it.expense.id } }
     var scanning by rememberSaveable { mutableStateOf(false) }
     // The in-app camera's Multi-page switch, off for every new scan.
     var multiPage by rememberSaveable { mutableStateOf(false) }
@@ -92,11 +130,27 @@ fun ExpenseListScreen(
                 val ids = imported.ids
                 when {
                     ids.isEmpty() -> snackbar.showSnackbar("Cannot read this image")
-                    endsOnPages(source, pages.size, multiPage) -> onPages(ids, source, imported.failed)
+                    endsOnPages(source, pages.size, multiPage) -> onPages(ids, source, imported.failed, 0)
                     else -> onReview(ids)
                 }
             } catch (e: CancellationException) {
                 throw e
+            } finally {
+                importing = false
+            }
+        }
+    }
+    // A PDF of several pages ends on the Pages screen, whose Add photo then picks photos; one page goes to the review.
+    val startPdf: (Uri) -> Unit = { pdf ->
+        scope.launch {
+            importing = true
+            try {
+                val imported = scanner.importPdf(pdf, MAX_PAGES)
+                if (goesToReview(imported.ids.size, imported.failed, imported.cut)) onReview(imported.ids) else onPages(imported.ids, PageSource.PICKER, imported.failed, imported.cut)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                snackbar.showSnackbar(importFailure(e))
             } finally {
                 importing = false
             }
@@ -107,6 +161,7 @@ fun ExpenseListScreen(
         MAX_PAGES,
         onImages = { source, uris -> startImport(uris.map { listOf(Shot(it)) }, source) },
         onFailed = { message, settings -> scope.launch { snackbar.showFailure(message, settings) } },
+        onPdf = startPdf,
     )
 
     if (scanning) {
@@ -131,7 +186,7 @@ fun ExpenseListScreen(
                 LedgerTopAppBar(
                     title = { Text(account?.let { "${it.name} (${it.currency})" }.orEmpty()) },
                     navigationIcon = { BackButton(onBack) },
-                    actions = { BarTextButton(onClick = onReport) { Text("PDF report") } },
+                    actions = { BarTextButton(onClick = onReport) { Text("Report") } },
                 )
                 if (importing) LinearProgressIndicator(Modifier.fillMaxWidth())
             }
@@ -143,6 +198,7 @@ fun ExpenseListScreen(
                     DropdownMenuItem(text = { Text("Scan a receipt") }, onClick = { adding = false; capture.withCamera { multiPage = false; scanning = true } })
                     DropdownMenuItem(text = { Text("Use the camera app") }, onClick = { adding = false; capture.takePhoto() })
                     DropdownMenuItem(text = { Text("Choose a photo") }, onClick = { adding = false; capture.pickPhotos() })
+                    DropdownMenuItem(text = { Text("Choose a PDF") }, onClick = { adding = false; capture.pickPdf() })
                     DropdownMenuItem(text = { Text("Enter by hand") }, onClick = { adding = false; onAdd() })
                 }
             }
@@ -152,22 +208,72 @@ fun ExpenseListScreen(
         val current = account
         val shown = list
         when {
-            current == null || shown == null -> Unit
+            current == null || shown == null || result == null -> Unit
             shown.isEmpty() -> Text("No expenses yet.", Modifier.padding(padding).padding(16.dp))
-            else -> LazyColumn(Modifier.padding(padding), contentPadding = PaddingValues(bottom = 88.dp)) {
-                for ((month, group) in shown.groupBy { YearMonth.from(it.expense.date) }) {
-                    item(key = month.toString()) {
-                        Text(
-                            formatMonth(month),
-                            Modifier.padding(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 4.dp),
-                            color = MaterialTheme.colorScheme.primary,
-                            style = MaterialTheme.typography.titleSmall,
-                        )
+            else -> Column(Modifier.padding(padding)) {
+                SearchAndFilter(filter, { chosen = it }, onFilter = { filtering = true })
+                Summary(result, shown.size, current.currency)
+                val rows = remember(result, byId) { result.expenses.map { byId.getValue(it.id) } }
+                if (rows.isEmpty()) {
+                    Text("No expense matches.", Modifier.padding(horizontal = 16.dp, vertical = 8.dp))
+                    TextButton(onClick = { chosen = ExpenseFilter() }, modifier = Modifier.padding(horizontal = 8.dp)) { Text("Clear search and filters") }
+                } else {
+                    LazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(bottom = 88.dp)) {
+                        for ((month, group) in rows.groupBy { YearMonth.from(it.expense.date) }) {
+                            item(key = month.toString()) {
+                                Text(
+                                    formatMonth(month),
+                                    Modifier.padding(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 4.dp),
+                                    color = MaterialTheme.colorScheme.primary,
+                                    style = MaterialTheme.typography.titleSmall,
+                                )
+                            }
+                            items(group, key = { it.expense.id }) { ExpenseRow(it, current.currency) { onOpen(it.expense.id) } }
+                        }
                     }
-                    items(group, key = { it.expense.id }) { ExpenseRow(it, current.currency) { onOpen(it.expense.id) } }
                 }
             }
         }
+    }
+
+    if (filtering && currency != null) FilterDialog(filter, currency, choices, onChange = { chosen = it }, onDismiss = { filtering = false })
+}
+
+/** The search field, with the button of the filters: it shows how many are set. */
+@Composable
+private fun SearchAndFilter(filter: ExpenseFilter, onChange: (ExpenseFilter) -> Unit, onFilter: () -> Unit) {
+    val focus = LocalFocusManager.current
+    Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+        OutlinedTextField(
+            value = filter.query,
+            onValueChange = { onChange(filter.copy(query = it)) },
+            modifier = Modifier.weight(1f),
+            placeholder = { Text("Search expenses", maxLines = 1, overflow = TextOverflow.Ellipsis) },
+            leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
+            trailingIcon = {
+                if (filter.query.isNotEmpty()) {
+                    IconButton(onClick = { onChange(filter.copy(query = "")) }) { Icon(Icons.Default.Clear, contentDescription = "Clear the search") }
+                }
+            },
+            singleLine = true,
+            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+            keyboardActions = KeyboardActions(onSearch = { focus.clearFocus() }),
+        )
+        BrandFilterChip(selected = filter.count > 0, onClick = onFilter, label = { Text(if (filter.count == 0) "Filter" else "Filter · ${filter.count}") })
+    }
+}
+
+/** How many expenses are shown, out of how many [all], and what they add up to, as the report counts it. */
+@Composable
+private fun Summary(result: SearchResult, all: Int, accountCurrency: String) {
+    val count = result.expenses.size
+    val noun = if (all == 1) "expense" else "expenses"
+    Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+            Text(if (count == all) "$all $noun" else "$count of $all $noun", style = MaterialTheme.typography.titleSmall)
+            if (count > 0) Text("Total ${formatMoney(result.totalMinor, accountCurrency)}", style = MaterialTheme.typography.titleSmall)
+        }
+        if (result.pendingCount > 0) Text("${result.pendingCount} without a rate yet, left out of the total", style = MaterialTheme.typography.bodySmall)
     }
 }
 

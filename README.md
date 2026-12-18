@@ -7,8 +7,8 @@ SlipTrail is an Android app for keeping receipts. Photograph a paper receipt and
 - The only network request is the exchange-rate lookup. The app asks [Frankfurter](https://frankfurter.dev) for the ECB reference rate of a receipt's date; the request carries nothing but that date and two currency codes (the server sees your IP address, as any server does). Missing rates are fetched only while the app is open, and an expense shows "rate pending" until then.
 - Text recognition (Google's ML Kit, with the model bundled) runs in a second app, the OCR helper, which has no INTERNET permission. Android gives it no way to open a network connection, so what it reads cannot leave the phone. Android's app info lists the permissions of both apps.
 - No analytics, crash reporting, ads or other SDKs.
-- Photos, expenses and backups live on the phone. A backup is a ZIP file that you save wherever you choose.
-- SlipTrail asks for the camera when you open its built-in scanner or the camera app, which Android requires as well; once you have refused it for good, it offers to open its page in Android's settings. The photo picker needs no permission. Besides the network and the camera, its only other permission lets Settings offer to uninstall the OCR helper.
+- Photos, expenses and backups live on the phone. A backup is a ZIP file that you save wherever you choose, and you can protect it with a password.
+- SlipTrail asks for the camera when you open its built-in scanner or the camera app, which Android requires as well; once you have refused it for good, it offers to open its page in Android's settings. The photo picker needs no permission. Besides the network and the camera, it holds two more permissions: one lets Settings offer to uninstall the OCR helper, the other lets the app lock use Android's own prompt for your fingerprint, face or screen lock.
 
 ## Install
 
@@ -29,16 +29,21 @@ To update, install both APKs of the newer release over the old ones. Your data s
 
 ## What it does
 
-- **Scan.** The built-in scanner outlines the receipt as you hold the phone over it and takes two photos by default, keeping the one that reads better (Settings, Photos per scan). You can also use the camera app, pick a photo, or enter an expense by hand.
+- **Scan.** The built-in scanner outlines the receipt as you hold the phone over it and takes two photos by default, keeping the one that reads better (Settings, Photos per scan). You can also use the camera app, pick a photo or a PDF, share an image or a PDF to SlipTrail from another app, or enter an expense by hand.
 - **Read.** The parser finds date, time, total and currency. A field it is unsure of is marked "Not sure" with the reason, and when a receipt shows several dates, the others are offered as chips. It reads Latin-script receipts in any ISO currency; the app is in English only.
 - **Accounts.** Each account has its own currency. A foreign amount is converted with the ECB reference rate for the receipt's date; you can type a rate instead, and must for a currency the ECB publishes none for. Expenses can be moved or copied between accounts, and an account can be deleted together with its expenses.
 - **Pages.** A receipt can have up to 10 photos, for a bill that runs over several slips or sheets. The camera app always ends on a Pages screen, the photo picker when you pick several images, and the built-in scanner when its Multi-page switch is on. There you add, remove and reorder the photos before the review, which reads one result from all pages. Pages are added while scanning, not to a saved expense.
+- **PDFs.** A PDF from the file picker or the Share menu becomes one page per PDF page, up to 10. On Android 15 and newer, a PDF that has text is read from that text; any other PDF, and every PDF on Android 13 and 14, is drawn and read like a photo. The app asks which account a shared file goes to before it reads anything.
 - **Merchant.** The parser reads the shop's name from the top of the receipt and marks it "Not sure" unless it is printed large and clearly stands out; you can always edit it. Many names read as a guess. A saved merchant is shown as the title of the expense in the list.
 - **Categories.** One list for the whole app (it starts with Meals, Lodging, Transport and Other) that you edit in Settings. An expense has one category or none; a new expense of a merchant you have used offers that merchant's latest category.
 - **Tags.** Any number of tags per expense, from one list that you edit in Settings; they stay with an expense when you move or copy it.
 - **Per expense.** An optional comment, and a share of the receipt (a half, a third, or your own fraction) when you pay only part of it. The report counts the share and prints the full total.
+- **Search and filter.** The expense list has a search field (every word must occur in the merchant, the comment, the category, a tag or the text read from the photos; case and accents do not matter) and a filter for dates, amounts, category, tag and receipt currency. A line under it shows how many expenses are listed and their total, counted as the report counts it.
+- **Duplicate warning.** Saving an expense that matches another in the account on date, time, total, currency and merchant asks first.
 - **PDF report.** One account for a month, a year or a custom period: a table with totals (merchant, comment and tags in the note column), a "By category" block after the total, then the receipt photos if you want them, every page of a receipt in order, on A4 or Letter with margins you can change. You can limit the report to one tag. A receipt with small print gets a page of its own.
-- **Backup.** Settings has backup and restore to a ZIP with the database and the photos of every page.
+- **CSV.** The report screen also makes a CSV file of the same expenses (comma or semicolon as the separator, UTF-8, opens in a spreadsheet). With "Include the receipt photos" it becomes a ZIP with the CSV and the photos.
+- **Backup.** Settings has backup and restore to a ZIP with the database and the photos of every page. You can protect a backup with a password (AES-256); a lost password cannot be recovered. The accounts screen reminds you of a backup after 7, 30 (the default) or 90 days, or never.
+- **Screenshots and lock.** Two switches in Settings, both off by default. "Block screenshots" hides the app in screenshots, screen recordings and the recent-apps view. "App lock" asks for your fingerprint, face or screen lock when the app opens and after more than a minute away. It hides the screens only: your data is not encrypted by it.
 - **Misreads.** "Report misread" on an expense copies a text-only report in which long digit runs and IBANs are masked. Paste it into a GitHub issue; each one becomes a test fixture.
 
 ## Build

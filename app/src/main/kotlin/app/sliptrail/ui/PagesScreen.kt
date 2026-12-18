@@ -37,6 +37,7 @@ import app.sliptrail.scan.PageList
 import app.sliptrail.scan.PageSource
 import app.sliptrail.scan.ReceiptScanner
 import app.sliptrail.scan.Shot
+import app.sliptrail.scan.cutPagesNote
 import app.sliptrail.scan.gonePages
 import app.sliptrail.scan.gonePhotosNote
 import app.sliptrail.scan.scanDiscardNote
@@ -47,11 +48,19 @@ import kotlinx.coroutines.launch
 
 /**
  * The pages of a new receipt so far, [first] of them to begin with, each read as soon as it was taken. The user can add
- * photos from the same [source] as the first, after saying that [skipped] images could not be read, move and remove pages, and go on to the review with [onDone]. Leaving with
+ * photos from the same [source] as the first, after saying that [skipped] images could not be read and that [cut] pages of a PDF did not fit, move and remove pages, and go on to the review with [onDone]. Leaving with
  * [onBack] asks first and throws the pages away.
  */
 @Composable
-fun PagesScreen(scanner: ReceiptScanner, first: List<String>, source: PageSource, skipped: Int, onDone: (List<String>) -> Unit, onBack: () -> Unit) {
+fun PagesScreen(
+    scanner: ReceiptScanner,
+    first: List<String>,
+    source: PageSource,
+    skipped: Int,
+    cut: Int,
+    onDone: (List<String>) -> Unit,
+    onBack: () -> Unit,
+) {
     var pages by rememberSaveable { mutableStateOf(PageList(first)) }
     var viewing by rememberSaveable { mutableStateOf<Int?>(null) }
     var confirmingDiscard by rememberSaveable { mutableStateOf(false) }
@@ -91,7 +100,7 @@ fun PagesScreen(scanner: ReceiptScanner, first: List<String>, source: PageSource
             pages = pages.removeAll(gone)
             gone.forEach(scanner::discard)
         }
-        listOfNotNull(skippedImagesNote(skipped), gonePhotosNote(gone.size)).forEach { snackbar.showSnackbar(it) }
+        listOfNotNull(skippedImagesNote(skipped), cutPagesNote(cut), gonePhotosNote(gone.size)).forEach { snackbar.showSnackbar(it) }
     }
 
     val capture = rememberCapture(
