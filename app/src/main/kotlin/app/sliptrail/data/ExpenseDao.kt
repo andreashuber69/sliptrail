@@ -6,6 +6,7 @@ import androidx.room3.Query
 import androidx.room3.Transaction
 import androidx.room3.Update
 import app.sliptrail.core.Share
+import app.sliptrail.core.folded
 import java.math.BigDecimal
 import java.time.LocalDate
 import java.time.LocalTime
@@ -76,6 +77,23 @@ abstract class ExpenseDao {
     /** The merchant and category of every expense with a merchant, the latest first. */
     @Query("SELECT merchant, categoryId FROM Expense WHERE merchant <> '' ORDER BY date DESC, time DESC, id DESC")
     protected abstract suspend fun merchants(): List<MerchantCategory>
+
+    /**
+     * The earliest expense of the account that is the same receipt as the one described: the same date, total and
+     * currency, found by the query, and the same time (none equals none) and merchant, compared here, ignoring case
+     * and accents, with an empty merchant equal to an empty one. [exceptId] is the expense that is being edited, which
+     * is not its own duplicate.
+     */
+    suspend fun duplicateOf(accountId: Long, date: LocalDate, time: LocalTime?, amountMinor: Long, currency: String, merchant: String, exceptId: Long = 0): Expense? {
+        val name = folded(merchant)
+        return sameDay(accountId, date, amountMinor, currency, exceptId).firstOrNull { it.time == time && folded(it.merchant) == name }
+    }
+
+    @Query(
+        "SELECT * FROM Expense WHERE accountId = :accountId AND date = :date AND amountMinor = :amountMinor " +
+            "AND currency = :currency AND id <> :exceptId ORDER BY id",
+    )
+    protected abstract suspend fun sameDay(accountId: Long, date: LocalDate, amountMinor: Long, currency: String, exceptId: Long): List<Expense>
 
     /** Expenses in another currency than their account's that still wait for a rate, oldest first. */
     @Query(PENDING_RATE)
