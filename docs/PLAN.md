@@ -366,7 +366,7 @@ Not in 1.0: the receipt currency picker for receipts in several currencies (defe
 - [ ] 7.2 Search and filter
 - [ ] 7.3 PDFs and the Share menu
 - [ ] 7.4 Duplicate warning
-- [ ] 7.5 Encrypted backup
+- [x] 7.5 Encrypted backup
 - [ ] 7.6 Backup reminder
 - [ ] 7.7 Screenshot blocking
 - [ ] 7.8 App lock
