@@ -87,13 +87,7 @@ class ReceiptScanner(private val context: Context, val multiShot: MultiShot) {
      * only if none can be. Returns the scan's id.
      */
     suspend fun import(shots: List<Shot>): String = withContext(Dispatchers.IO) {
-        dir.mkdirs()
-        // Leftovers of a scan or camera photo that was never imported or reviewed.
-        val cutoff = System.currentTimeMillis() - STALE_MILLIS
-        for (old in listOf(dir, captures).flatMap { it.listFiles().orEmpty().asList() }) {
-            if (old.lastModified() < cutoff) old.delete()
-        }
-
+        sweep()
         val id = UUID.randomUUID().toString()
         try {
             var failure: Exception? = null
@@ -118,6 +112,15 @@ class ReceiptScanner(private val context: Context, val multiShot: MultiShot) {
             }
         }
         id
+    }
+
+    /** Makes sure the cache folder exists and deletes the leftovers of a scan or camera photo that was never imported or reviewed. */
+    private fun sweep() {
+        dir.mkdirs()
+        val cutoff = System.currentTimeMillis() - STALE_MILLIS
+        for (old in listOf(dir, captures).flatMap { it.listFiles().orEmpty().asList() }) {
+            if (old.lastModified() < cutoff) old.delete()
+        }
     }
 
     /**
