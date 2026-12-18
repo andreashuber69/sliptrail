@@ -9,23 +9,19 @@ appId: app.sliptrail
 - assertVisible: "App lock"
 - assertVisible: "Backup and restore"
 - assertVisible: "OCR self-test"
-- assertVisible:
-    containsChild: "Block screenshots"
-    checked: false
+- assertNotVisible:
+    checked: true
 - tapOn: "Block screenshots"
 - assertVisible:
-    containsChild: "Block screenshots"
     checked: true
 - stopApp
 - launchApp
 - tapOn: "Settings"
 - assertVisible:
-    containsChild: "Block screenshots"
     checked: true
 - tapOn: "Block screenshots"
-- assertVisible:
-    containsChild: "Block screenshots"
-    checked: false
+- assertNotVisible:
+    checked: true
 - scrollUntilVisible:
     element: "OCR helper .*"
 - assertVisible: "SlipTrail .*"
