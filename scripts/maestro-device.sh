@@ -27,7 +27,6 @@ done
 command -v adb > /dev/null || { echo "adb is not on the PATH"; exit 2; }
 command -v maestro > /dev/null || { echo "maestro is not on the PATH (see docs/TESTING.md)"; exit 2; }
 [ "$(adb devices | grep -cw device)" -eq 1 ] || [ -n "${ANDROID_SERIAL:-}" ] || { echo "Connect exactly one device, or set ANDROID_SERIAL"; exit 2; }
-[ -n "${ANDROID_SERIAL:-}" ] && device=(--device "$ANDROID_SERIAL") || device=()
 out=$root/build/maestro
 data=$root/maestro/data
 dump_ui=${DUMP_UI:-failed}
@@ -50,7 +49,8 @@ if [ "$install" = 1 ]; then
 fi
 
 # What the flows pick from the photo picker and the file picker: a flow's <flow>.pre.sh, which runs before it, puts it on
-# the device, after the media of the flow before has been removed.
+# the device, after the files of the flow before have been removed. A <flow>.post.sh runs after a flow that passed and
+# checks what it left on the device; its failure fails the flow. Both are bash scripts that can use the functions below.
 # Every file is touched after the one before, so that the picker, which lists the newest first, has a known order.
 push_media() {
   local dir=$1; shift
@@ -62,9 +62,25 @@ push_media() {
     sleep 1
   done
 }
-clear_media() { adb shell "rm -rf /sdcard/Pictures/SlipTrailTest /sdcard/Download/SlipTrailTest"; }
-export -f push_media clear_media
-export data
+# The files that the flows leave: what they push, and what the app saves (reports of the accounts that the flows name, backups).
+clear_media() {
+  adb shell "rm -rf /sdcard/Pictures/SlipTrailTest /sdcard/Download/SlipTrailTest /sdcard/Download/Household-* /sdcard/Download/Probe-* /sdcard/Download/sliptrail-*"
+}
+# Shares an image of maestro/data to the app, as another app's Share menu does. The share target takes content Uris only,
+# so the file goes through the media store; the app is started first, with an account, since a share needs one.
+share_image() {
+  push_media /sdcard/Pictures/SlipTrailTest "$1"
+  local id
+  id=$(adb shell content query --uri content://media/external/images/media --projection _id:_display_name | tr -d '\r' |
+    sed -n "s/.*_id=\([0-9]*\), _display_name=$1\$/\1/p" | head -1)
+  [ -n "$id" ] || { echo "$1 is not in the media store"; return 1; }
+  run_maestro "$root/maestro/setup/household.yaml" || return 1
+  adb shell am start -n app.sliptrail/.ShareActivity -a android.intent.action.SEND -t image/png \
+    --eu android.intent.extra.STREAM "content://media/external/images/media/$id" --grant-read-uri-permission
+}
+run_maestro() { maestro ${ANDROID_SERIAL:+--device "$ANDROID_SERIAL"} test "$@"; }
+export -f push_media clear_media share_image run_maestro
+export data root
 
 # The screen as Maestro's driver sees it (what a failed flow left, or what a step of --explore reached).
 print_screen() {
@@ -88,11 +104,15 @@ failed=0 results=()
 for flow in "${flows[@]}"; do
   name=$(basename "$flow" .yaml)
   echo "::group::$name"
-  if [ -x "${flow%.yaml}.pre.sh" ]; then clear_media; "${flow%.yaml}.pre.sh"; fi
+  clear_media
+  if [ -x "${flow%.yaml}.pre.sh" ]; then "${flow%.yaml}.pre.sh" || echo "Preparing $name failed"; fi
   for _ in 1 2 3; do dismiss_anr || break; done
   start=$SECONDS
-  maestro "${device[@]}" test --format junit --output "$out/$name.xml" --test-output-dir "$out/$name" "$flow"
+  run_maestro --format junit --output "$out/$name.xml" --test-output-dir "$out/$name" "$flow"
   status=$?
+  if [ $status -eq 0 ] && [ -x "${flow%.yaml}.post.sh" ]; then
+    "${flow%.yaml}.post.sh" || { echo "Checking what $name left on the device failed"; status=1; }
+  fi
   [ $status -eq 0 ] && verdict=passed || { verdict=FAILED; failed=$((failed + 1)); }
   results+=("$(printf '%-8s %-32s %4ss' "$verdict" "$name" $((SECONDS - start)))")
   if [ "$dump_ui" = all ] || { [ "$dump_ui" = failed ] && [ $status -ne 0 ]; }; then echo "Screen after $name:"; print_screen; fi
