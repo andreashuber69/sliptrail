@@ -369,6 +369,6 @@ Not in 1.0: the receipt currency picker for receipts in several currencies (defe
 - [x] 7.5 Encrypted backup
 - [x] 7.6 Backup reminder
 - [x] 7.7 Screenshot blocking
-- [ ] 7.8 App lock
+- [x] 7.8 App lock
 - [ ] 7.9 README and NOTES.md
 - [ ] G7 passed
