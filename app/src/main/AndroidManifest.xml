@@ -36,10 +36,11 @@
         </activity>
 
         <!-- Takes the images and PDFs that other apps share, copies them at once, since what another app sends is
-             untrusted and its access may end, and opens MainActivity as the icon does. It is not in Recents, and turning
-             the phone does not restart it, as that would cut the copying short. -->
+             untrusted and its access may end, and opens MainActivity as the icon does. It has a task of its own, not in
+             Recents, whoever starts it, and turning the phone does not restart it, as that would cut the copying short. -->
         <activity
             android:name=".ShareActivity"
+            android:taskAffinity=""
             android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden|uiMode"
             android:exported="true"
             android:excludeFromRecents="true">
