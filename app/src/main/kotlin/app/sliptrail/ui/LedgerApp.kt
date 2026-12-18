@@ -133,6 +133,8 @@ fun LedgerApp(app: LedgerApplication) {
                     replace(
                         if (pages.size == 1) Route.Review(accountId, pages) else Route.Pages(accountId, pages, PageSource.PICKER, imported.failed + route.skipped, imported.cut),
                     )
+                    // Not before: a screen that was turned away mid-import still has the files to import again.
+                    app.scanner.discardStaged(route.files)
                 },
                 onBack = back,
             )

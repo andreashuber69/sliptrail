@@ -35,6 +35,8 @@ import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
@@ -174,7 +176,7 @@ class ReceiptScanner(private val context: Context, val multiShot: MultiShot) {
         }
     }
 
-    private fun importPdfFile(file: File, room: Int): FileImport = PdfPages(file).use { pdf ->
+    private suspend fun importPdfFile(file: File, room: Int): FileImport = PdfPages(file).use { pdf ->
         val count = pdf.count
         if (count == 0) throw ImportProblem("The PDF has no pages")
         val taken = pagesToRead(count, room)
@@ -182,6 +184,7 @@ class ReceiptScanner(private val context: Context, val multiShot: MultiShot) {
         var failed = 0
         for (index in 0 until taken) {
             try {
+                currentCoroutineContext().ensureActive()
                 ids += savePdfPage(pdf.draw(index, MAX_EDGE)).also { read(it) }
             } catch (e: CancellationException) {
                 ids.forEach(::discard)
@@ -236,7 +239,8 @@ class ReceiptScanner(private val context: Context, val multiShot: MultiShot) {
 
     /**
      * Imports the files staged as [ids], PDFs and images, as the pages of one receipt in their order, the first [room] pages
-     * of them, and deletes them. When none can be read the files stay, so that the user may try another account, and the
+     * of them. The files stay until the caller has what it needs and calls [discardStaged]: when the import is cancelled, as
+     * by turning the phone, its pages are discarded and the files are still there to try again. When none can be read, the
      * problem of the first is thrown ([ImportProblem] with words for the user, or another exception).
      */
     suspend fun importStaged(ids: List<String>, room: Int): FileImport = withContext(Dispatchers.IO) {
@@ -244,30 +248,35 @@ class ReceiptScanner(private val context: Context, val multiShot: MultiShot) {
         var failed = 0
         var cut = 0
         var problem: Exception? = null
-        for (id in ids) {
-            val file = stagedFile(id)
-            val left = room - pages.size
-            try {
-                if (!file.isFile) throw ImportProblem("The file is gone")
-                when {
-                    file.inputStream().use { hasPdfHeader(it.readNBytes(1024)) } -> importPdfFile(file, left).let {
-                        pages += it.ids
-                        failed += it.failed
-                        cut += it.cut
+        try {
+            for (id in ids) {
+                ensureActive()
+                val file = stagedFile(id)
+                val left = room - pages.size
+                try {
+                    if (!file.isFile) throw ImportProblem("The file is gone")
+                    when {
+                        file.inputStream().use { hasPdfHeader(it.readNBytes(1024)) } -> importPdfFile(file, left).let {
+                            pages += it.ids
+                            failed += it.failed
+                            cut += it.cut
+                        }
+                        left > 0 -> pages += import(listOf(Shot(Uri.fromFile(file)))).also { read(it) }
+                        else -> cut++
                     }
-                    left > 0 -> pages += import(listOf(Shot(Uri.fromFile(file)))).also { read(it) }
-                    else -> cut++
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    failed++
+                    problem = problem ?: e
                 }
-            } catch (e: CancellationException) {
-                pages.forEach(::discard)
-                throw e
-            } catch (e: Exception) {
-                failed++
-                problem = problem ?: e
             }
         }
         if (pages.isEmpty()) throw (problem as? ImportProblem) ?: ImportProblem("Cannot read ${if (ids.size == 1) "this file" else "these files"}", problem)
-        discardStaged(ids)
+            ensureActive()
+        } catch (e: CancellationException) {
+            pages.forEach(::discard)
+            throw e
         FileImport(pages, failed, cut)
     }
 
