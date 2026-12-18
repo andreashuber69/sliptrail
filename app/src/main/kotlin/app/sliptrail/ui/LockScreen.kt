@@ -13,9 +13,11 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -34,13 +36,22 @@ import app.sliptrail.privacy.authenticate
 
 /**
  * Shows [content] and, while [lock] is locked, a screen of its own on top of it that asks to unlock. [content] stays in
+/** Whether the app is locked, for the screens inside [Locked]. */
+val LocalAppLocked = compositionLocalOf { false }
+
  * the composition, so that a scan or an edit that was open comes back as it was, but it is not drawn, cannot be
- * reached by touch, focus or screen reader, and the lock screen is a window above the app's dialogs and menus too.
+ * reached by touch or screen reader, and the lock screen is a window above the dialogs and menus that are open already.
+ * The lock window also holds the keyboard focus, which is what keeps keys away from the screens under it.
+ *
+ * A window that opens later lies above the lock screen, so no screen may open a dialog on its own while
+ * [LocalAppLocked] is true, such as when a task of the screen ends; it waits for the unlock instead.
  */
 @Composable
 fun Locked(lock: AppLock, content: @Composable () -> Unit) {
     val locked = lock.state.collectAsState().value.locked
-    Box(Modifier.fillMaxSize().then(if (locked) Modifier.alpha(0f).clearAndSetSemantics {}.focusProperties { canFocus = false } else Modifier)) { content() }
+    CompositionLocalProvider(LocalAppLocked provides locked) {
+        Box(Modifier.fillMaxSize().then(if (locked) Modifier.alpha(0f).clearAndSetSemantics {}.focusProperties { canFocus = false } else Modifier)) { content() }
+    }
     if (locked) LockScreen(lock::unlocked)
 }
 
