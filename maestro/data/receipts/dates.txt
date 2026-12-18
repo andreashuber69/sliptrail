@@ -1,0 +1,28 @@
+^ VELO KETTENGLUECK AG
+    Testgasse 1, 8999 Musterhausen
+         Tel 000 000 00 00
+        CHE-000.000.000 MWST
+------------------------------------------
+WERKSTATTBELEG 2026-1042
+Kunde: Max Muster
+------------------------------------------
+Auftrag angenommen        03.11.2026
+Offerte versendet         2026-11-10
+Teile bestellt            12 Nov 2026
+Teile eingetroffen        November 18, 2026
+Probefahrt                16.1.26
+Reparatur beendet         28-11-202
+Kunde informiert          05.12.26
+Rechnung gedruckt         10.12.2026
+Zeit                      14:32
+------------------------------------------
+2 x Pneu 28-622 a 39.90          79.80
+Schlauch 28"                      9.50
+Arbeit 45 Min                    52.50
+Kettenoel                         8.90
+------------------------------------------
+TOTAL CHF                       150.70
+MWST 7.7% enthalten              10.77
+------------------------------------------
+Danke fuer Ihren Auftrag!
+TESTBELEG - KEIN ECHTER KAUF

@@ -1,0 +1,16 @@
+^ CAFE FLUSSBLICK
+ Beispielweg 12, 8999 Musterhausen
+     CHE-000.000.000 MWST
+----------------------------------
+Beleg 0001            05.11.2026
+                          09:41
+----------------------------------
+2 x Espresso a 3.50          7.00
+1 x Croissant                2.80
+----------------------------------
+TOTAL EUR                    9.80
+MWST 8.1% enthalten          0.73
+Bezahlt mit Karte
+----------------------------------
+Danke fuer Ihren Besuch!
+TESTBELEG - KEIN ECHTER KAUF
