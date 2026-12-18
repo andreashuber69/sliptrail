@@ -77,8 +77,8 @@ class OrientationTest {
         assertEquals(false, keepTurned(before, lines(90f, *page)))
         assertEquals(false, keepTurned(before, lines(180f, *page)))
         assertEquals(false, keepTurned(before, lines(-90f, *page)))
-        // Lines that do not agree on a quarter turn do not ask for one.
-        assertEquals(true, keepTurned(before, lines(0f, "Hofweissbad", "Gesamt 419.70") + lines(90f, "Kreditkarte", "MwSt 8.1%")))
+        // Lines that do not agree on a quarter turn do not ask for one: 22 of 39 characters (56 %) are under the 60 % majority.
+        assertEquals(true, keepTurned(before, lines(0f, "Kreditkarte", "MwSt 8.1%") + lines(90f, "Hofweissbad", "Gesamt 419.70")))
     }
 
     @Test
