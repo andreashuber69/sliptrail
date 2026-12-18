@@ -8,13 +8,17 @@ import android.text.format.Formatter
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
@@ -38,8 +42,12 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
@@ -48,8 +56,10 @@ import app.sliptrail.backup.BackupSummary
 import app.sliptrail.backup.LedgerBackup
 import app.sliptrail.core.backup.BackupException
 import app.sliptrail.core.backup.PasswordRequiredException
+import app.sliptrail.core.backup.PasswordStrength
 import app.sliptrail.core.backup.ReminderInterval
 import app.sliptrail.core.backup.WrongPasswordException
+import app.sliptrail.core.backup.passwordStrength
 import java.io.BufferedInputStream
 import java.io.BufferedOutputStream
 import java.io.IOException
@@ -173,7 +183,7 @@ fun BackupScreen(backup: LedgerBackup, reminder: BackupReminder, onBack: () -> U
             }
             if (protect) {
                 val differs = repeat.isNotEmpty() && repeat != password
-                PasswordField("Password", password, { password = it }, enabled = !busy)
+                PasswordField("Password", password, { password = it }, enabled = !busy, strength = if (password.isEmpty()) null else passwordStrength(password))
                 PasswordField("Repeat password", repeat, { repeat = it }, enabled = !busy, error = if (differs) "The passwords differ" else null)
                 Text(
                     "A lost password cannot be recovered. Without it nobody can open this backup, not even with help. " +
@@ -240,7 +250,14 @@ fun BackupScreen(backup: LedgerBackup, reminder: BackupReminder, onBack: () -> U
 }
 
 @Composable
-private fun PasswordField(label: String, value: String, onValueChange: (String) -> Unit, enabled: Boolean, error: String? = null) {
+private fun PasswordField(
+    label: String,
+    value: String,
+    onValueChange: (String) -> Unit,
+    enabled: Boolean,
+    error: String? = null,
+    strength: PasswordStrength? = null,
+) {
     OutlinedTextField(
         value = value,
         onValueChange = onValueChange,
@@ -248,11 +265,34 @@ private fun PasswordField(label: String, value: String, onValueChange: (String) 
         singleLine = true,
         enabled = enabled,
         isError = error != null,
-        supportingText = if (error != null) { { Text(error) } } else null,
+        supportingText = when {
+            error != null -> { { Text(error) } }
+            strength != null -> { { StrengthIndicator(strength) } }
+            else -> null
+        },
         visualTransformation = PasswordVisualTransformation(),
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
         modifier = Modifier.fillMaxWidth(),
     )
+}
+
+/** Three bars and a word under a new password: it advises, the backup can be made with any password. */
+@Composable
+private fun StrengthIndicator(strength: PasswordStrength) {
+    val (bars, color, text) = when (strength) {
+        PasswordStrength.WEAK -> Triple(1, MaterialTheme.colorScheme.error, "Weak. A longer phrase of several words is stronger.")
+        PasswordStrength.FAIR -> Triple(2, MaterialTheme.colorScheme.tertiary, "Fair. A few more characters would make it stronger.")
+        PasswordStrength.STRONG -> Triple(3, MaterialTheme.colorScheme.primary, "Strong.")
+    }
+    // The word names the level, so the colour is not all that tells it; the text changes only with the level, which a screen reader announces.
+    Column(Modifier.semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite }) {
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+            repeat(3) {
+                Box(Modifier.weight(1f).height(4.dp).clip(RoundedCornerShape(2.dp)).background(if (it < bars) color else MaterialTheme.colorScheme.outlineVariant))
+            }
+        }
+        Text(text, Modifier.padding(top = 4.dp))
+    }
 }
 
 /**
