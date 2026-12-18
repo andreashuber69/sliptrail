@@ -1,5 +1,0 @@
-appId: app.sliptrail
----
-- tapOn: "Add expense"
-- tapOn: "Choose a PDF"
-- waitForAnimationToEnd

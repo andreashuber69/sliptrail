@@ -1,4 +1,0 @@
-appId: app.sliptrail
----
-- tapOn: "Create PDF"
-- waitForAnimationToEnd
