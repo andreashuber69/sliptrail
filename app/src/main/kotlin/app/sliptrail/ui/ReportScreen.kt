@@ -51,6 +51,7 @@ import app.sliptrail.data.ExpenseRepository
 import app.sliptrail.report.PdfReport
 import java.io.BufferedOutputStream
 import java.io.IOException
+import java.io.OutputStream
 import java.time.LocalDate
 import java.time.YearMonth
 import java.util.Locale
@@ -135,7 +136,7 @@ private fun ReportForm(account: Account, repository: ExpenseRepository, onBack: 
         scope.launch {
             busy = true
             val message = try {
-                val (pages, size) = savePdf(context, uri, report, chosenPaper, chosenMargins, photos)
+                val (pages, size) = saveFile(context, uri) { PdfReport(context.filesDir).write(report, chosenPaper, chosenMargins, photos, LocalDate.now(), it) }
                 "Saved $pages ${if (pages == 1) "page" else "pages"}" + size?.let { ", ${Formatter.formatShortFileSize(context, it)}" }.orEmpty()
             } catch (e: OutOfMemoryError) {
                 "Not enough memory for the photos: try a shorter period, or none"
@@ -257,19 +258,19 @@ private fun summary(report: ExpenseReport, withPhotos: Boolean): String {
 private fun fileName(account: Account, period: ReportPeriod) = "${account.name.replace(Regex("[^\\p{L}\\p{N}._-]+"), "_")}-${period.fileName}.pdf"
 
 /**
- * Writes the report into the new document at [uri], and deletes the document if that fails. Returns the number of
- * pages and the size of the file, if the file provider tells it. Runs to the end even if the screen is left, so that
- * a file is never left half written.
+ * Lets [write] fill the new document at [uri], and deletes the document if that fails. Returns what [write] returned and
+ * the size of the file, if the file provider tells it. Runs to the end even if the screen is left, so that a file is
+ * never left half written.
  */
-private suspend fun savePdf(context: Context, uri: Uri, report: ExpenseReport, paper: PaperSize, margins: Margins, withPhotos: Boolean): Pair<Int, Long?> =
+private suspend fun <T> saveFile(context: Context, uri: Uri, write: (OutputStream) -> T): Pair<T, Long?> =
     withContext(Dispatchers.IO + NonCancellable) {
         val resolver = context.contentResolver
         try {
             // "wt" truncates: the picker can return an existing file, and the default mode leaves the end of a longer old one.
             val stream = resolver.openOutputStream(uri, "wt") ?: throw IOException("Cannot open the file")
-            val pages = BufferedOutputStream(stream).use { PdfReport(context.filesDir).write(report, paper, margins, withPhotos, LocalDate.now(), it) }
+            val result = BufferedOutputStream(stream).use { write(it) }
             val size = resolver.query(uri, arrayOf(OpenableColumns.SIZE), null, null, null)?.use { if (it.moveToFirst()) it.getLong(0) else null }
-            pages to size
+            result to size
         } catch (e: Throwable) {
             runCatching { DocumentsContract.deleteDocument(resolver, uri) }
             throw e
