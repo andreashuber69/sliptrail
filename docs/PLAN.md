@@ -40,6 +40,7 @@ The owner tested on the phone at each gate, and the coordinator stopped there un
 | G5, end of Phase 5 (release candidate) | Remove the old SlipTrail and OCR helper (the ID has changed), install the two APKs of the v1.0.0 draft release and go through the app once on that release build: scan (live, camera app, photo picker), edit, move and copy, share, delete an account, settings, PDF with its letter spacing (4.20) and, in a report of more than one page, the table header repeated on page 2 (deferred since G2), back after Home (4.21), backup and restore, the Wise receipt of issue #28 | 45–60 min |
 | Done | Merge the final PR into `main`, then publish the v1.0.0 draft release (Edit, then Publish release); its tag is created at the commit that was built | 5 min |
 | G6, end of Phase 6 (release candidate) | Before installing, make PDF reports with photos of what is worth keeping, and keep a backup ZIP from v1.0.0 (only v1.0.0 can restore it). Install the two APKs of the draft over v1.0.0 without clearing storage: the app starts empty with the four starter categories, and a v1.0 backup is refused with the older-version text. Then scan receipts and check the merchant, set categories and tags, add pages to a bill, copy and move it, delete a page, make a report with category subtotals, a tag choice and a multi-page receipt, and back up and restore in the new format | 45–60 min |
+| G7, end of Phase 7 (release candidate) | Install the two APKs of the draft over the G6 build; nothing is emptied and G6 backups still restore. Make a CSV, with and without photos, and open it in a spreadsheet; search and filter the list and check the total shown; add receipts from the file picker (one- and several-page PDFs) and from another app's Share menu (an image, a PDF); scan a receipt twice and see the duplicate warning; make a backup with a password, restore it, try a wrong password, and check that a backup without one still restores; check the backup reminder and its "Never"; switch screenshot blocking on and take a screenshot; switch the app lock on, leave the app for a minute and come back, with a scan open | 45–60 min |
 
 On GrapheneOS the Network permission stays on for the main app, which needs it for exchange rates. The OCR helper can't use the network either way.
 
@@ -114,7 +115,7 @@ G0 changed the plan's shape: ML Kit would not run in an isolated process, so pac
 
 ## After 1.0: phases 6 and 7
 
-On 2026-12-16 the owner compared SlipTrail with other receipt apps (the report "SlipTrail: features to take from competing receipt apps", a document in the project's claude.ai workspace, ranked for private use) and planned two batches of work. Phase 6 holds every feature that changes the database schema, so that the schema changes only once; phase 7 holds the other must-haves, which build on the new fields. Both follow the coordinator rules below, with `phase-6` and `phase-7` branches and a status list at the end of this file. The report's other ideas wait.
+On 2026-12-16 the owner compared SlipTrail with other receipt apps (the report "SlipTrail: features to take from competing receipt apps", a document in the project's claude.ai workspace, ranked for private use) and planned two batches of work. Phase 6 holds every feature that changes the database schema, so that the schema changes only once; phase 7 holds the other must-haves, which build on the new fields, and (2026-12-18) the should-haves. Both follow the coordinator rules below, with `phase-6` and `phase-7` branches and a status list at the end of this file. The report's other ideas wait.
 
 ### Phase 6: merchant, categories, tags and several photos
 
@@ -229,6 +230,7 @@ Run Phase <N> of docs/PLAN.md following its coordinator rules. I explicitly ask 
 | Frankfurter is unreachable or shuts down | The rate stays pending and can be typed in; the rate client is one small class to swap |
 | Signing keystore lost | No more updates over the installed app; restore a ZIP backup into a fresh install signed with a new key |
 | Updating from v1.0.x empties the app's data, because schema 4 has no migration (the owner's choice, 2026-12-16) | PDF reports of what is worth keeping, and a v1.0 backup ZIP, which v1.0.0 restores after the new build is uninstalled; the README says so |
+| A lost backup password makes that backup unreadable, by design (phase 7) | The backup screen says so before it encrypts, and a plain backup stays the default |
 
 ## Status
 
@@ -338,10 +340,15 @@ Not in 1.0: the receipt currency picker for receipts in several currencies (defe
 - [ ] 6.10 README and NOTES.md
 - [ ] G6 passed
 
-### Phase 7: the other must-haves (planned 2026-12-16)
+### Phase 7: the other must-haves and the should-haves (planned 2026-12-16, extended 2026-12-18)
 
 - [ ] 7.1 CSV export, optionally with the photos
 - [ ] 7.2 Search and filter
 - [ ] 7.3 PDFs and the Share menu
 - [ ] 7.4 Duplicate warning
+- [ ] 7.5 Encrypted backup
+- [ ] 7.6 Backup reminder
+- [ ] 7.7 Screenshot blocking
+- [ ] 7.8 App lock
+- [ ] 7.9 README and NOTES.md
 - [ ] G7 passed
