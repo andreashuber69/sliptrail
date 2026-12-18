@@ -405,7 +405,7 @@ Not in 1.0: the receipt currency picker for receipts in several currencies (defe
 - [x] 8.1 Coverage build
 - [x] 8.2 Runner and test data
 - [x] 8.3 CI on an emulator
-- [ ] 8.4 Flows
+- [x] 8.4 Flows
 - [x] 8.5 `docs/TESTING.md`
 - [x] 8.6 README, NOTES.md, ENVIRONMENT.md, AGENTS.md
 - [ ] G8 passed
