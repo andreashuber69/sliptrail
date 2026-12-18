@@ -15,6 +15,7 @@ import app.sliptrail.data.withStarterCategories
 import app.sliptrail.rates.RateFetcher
 import app.sliptrail.scan.MultiShot
 import app.sliptrail.scan.ReceiptScanner
+import app.sliptrail.scan.ShareInbox
 
 /** Holds the database and the repositories; dependencies are wired by hand. */
 class LedgerApplication : Application() {
@@ -34,6 +35,7 @@ class LedgerApplication : Application() {
     val rates by lazy { RateFetcher(expenses, exchangeRates, FrankfurterClient()) }
     val multiShot by lazy { MultiShot(this) }
     val scanner by lazy { ReceiptScanner(this, multiShot) }
+    val shares by lazy { ShareInbox(scanner) }
     val backup by lazy {
         LedgerBackup(database, filesDir, cacheDir, packageManager.getPackageInfo(packageName, 0).versionName.orEmpty(), AndroidSQLiteDriver())
     }

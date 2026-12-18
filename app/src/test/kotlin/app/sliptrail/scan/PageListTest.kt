@@ -89,6 +89,19 @@ class PageListTest {
     }
 
     @Test
+    fun cutPagesAreSaidOnlyWhenThereAreSome() {
+        assertNull(cutPagesNote(0))
+        assertEquals("1 more page did not fit and was left out", cutPagesNote(1))
+        assertEquals("5 more pages did not fit and were left out", cutPagesNote(5))
+    }
+
+    @Test
+    fun anImportProblemSpeaksForItselfAndOtherFailuresDoNot() {
+        assertEquals("The PDF is protected by a password", importFailure(ImportProblem("The PDF is protected by a password")))
+        assertEquals("Cannot read this file", importFailure(IllegalStateException("decoder: bad header")))
+    }
+
+    @Test
     fun pagesWhoseFileIsGoneLeave() {
         val dir = createTempDirectory().toFile()
         try {
