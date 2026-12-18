@@ -159,7 +159,7 @@ Order: 6.1 goes first and alone, because every other package builds on its table
 
 G6 follows 6.10: a release build for the owner and the `phase-6` → `main` PR with the gate's test steps as a comment. Schema 4 has no migration, so the first start of the new build empties the database; before installing, the owner exports PDF reports of what is worth keeping and keeps a v1.0 backup ZIP, which only v1.0.0 can restore. What the owner skips or defers is written here.
 
-### Phase 7: the other must-haves and the should-haves (next)
+### Phase 7: the other must-haves and the should-haves (in progress)
 
 Starts after G6 and the merge of `phase-6`. On 2026-12-18 the owner asked for every other must-have and every should-have of the report. Phase 6 took merchant, categories, tags and several photos, so phase 7 holds what is left of both lists: CSV export, search and filter, PDFs and the Share menu (must-haves), the duplicate warning, an encrypted backup with a reminder, and screenshot blocking with an app lock (should-haves). The report's nice-to-haves (a report in another currency, payment method, image clean-up and the rest) wait.
 
@@ -358,7 +358,7 @@ Not in 1.0: the receipt currency picker for receipts in several currencies (defe
 - [x] 6.18 The built-in camera has Back in the top left corner (G6)
 - [x] 6.19 Letting go after zooming a photo keeps it on screen (G6)
 - [x] 6.20 Scan a receipt and Add photo ask for the camera permission before the in-app camera opens, with the camera app's snackbar when refused (G6)
-- [ ] G6 passed
+- [x] G6 passed (v1.1.0 published 2026-12-18)
 
 ### Phase 7: the other must-haves and the should-haves (planned 2026-12-16, extended 2026-12-18)
 
