@@ -4,6 +4,9 @@ import androidx.sqlite.driver.bundled.BundledSQLiteDriver
 import app.sliptrail.core.backup.BACKUP_FORMAT
 import app.sliptrail.core.backup.BackupException
 import app.sliptrail.core.backup.BackupManifest
+import app.sliptrail.core.backup.PasswordRequiredException
+import app.sliptrail.core.backup.WrongPasswordException
+import app.sliptrail.core.backup.encryptBackup
 import app.sliptrail.core.backup.writeBackup
 import app.sliptrail.data.LedgerDatabase
 import app.sliptrail.data.addSampleData
@@ -40,9 +43,9 @@ class LedgerBackupTest {
 
         fun photoFiles() = files.resolve("photos").list().orEmpty().sorted()
 
-        suspend fun backedUp(): ByteArray = ByteArrayOutputStream().also { backup.create(it) }.toByteArray()
+        suspend fun backedUp(password: String? = null): ByteArray = ByteArrayOutputStream().also { backup.create(it, password) }.toByteArray()
 
-        suspend fun restore(bytes: ByteArray) = backup.restore(ByteArrayInputStream(bytes))
+        suspend fun restore(bytes: ByteArray, password: String? = null) = backup.restore(ByteArrayInputStream(bytes), password)
     }
 
     @Test
@@ -233,6 +236,108 @@ class LedgerBackupTest {
         assertFailsWith<Exception> { target.restore(bytes) }
         assertEquals(before, target.db.content())
         assertEquals(listOf("old.jpg"), target.photoFiles())
+    }
+
+    /** A phone with a photo of 250 KB, so that the envelope of its backup has four chunks or more. */
+    private suspend fun phoneWithBigPhoto(name: String) = Phone(name).apply {
+        db.addSampleData("photos/big.jpg")
+        photo("photos/big.jpg", "x".repeat(250_000))
+    }
+
+    @Test
+    fun anEncryptedBackupRoundTripsAndIsNoZip() = runTest {
+        val source = phoneWithBigPhoto("source")
+        val target = Phone("target").apply {
+            db.addSampleData("photos/old.jpg")
+            photo("photos/old.jpg", "an old photo")
+        }
+        val bytes = source.backedUp("Pässword 1")
+        assertEquals("SLIPBAK", String(bytes, 0, 7))
+        // Not a word of the ZIP and not a byte of the photo shows.
+        val text = String(bytes, Charsets.ISO_8859_1)
+        assertFalse("manifest.txt" in text || "photos/big.jpg" in text || "xxxxxxxx" in text)
+
+        assertEquals(BackupSummary(expenses = 4, photos = 1, missingPhotos = 0), target.restore(bytes, "Pässword 1"))
+
+        assertEquals(source.db.content(), target.db.content())
+        assertEquals(listOf("big.jpg"), target.photoFiles())
+        assertEquals("x".repeat(250_000), target.files.resolve("photos/big.jpg").readText())
+        // Neither the decrypted ZIP nor anything else is left in the cache.
+        assertFalse(target.cache.resolve("backup").exists())
+        assertFalse(source.cache.resolve("backup").exists())
+    }
+
+    @Test
+    fun anEncryptedBackupAsksForItsPasswordAndChangesNothing() = runTest {
+        val source = phoneWithBigPhoto("source")
+        val target = Phone("target").apply { db.addSampleData("photos/old.jpg"); photo("photos/old.jpg", "old") }
+        val before = target.db.content()
+        val bytes = source.backedUp("secret")
+
+        assertFailsWith<PasswordRequiredException> { target.restore(bytes) }
+        for (password in listOf("Secret", "secret ", "")) {
+            assertFailsWith<WrongPasswordException> { target.restore(bytes, password) }
+        }
+        assertEquals(before, target.db.content())
+        assertEquals(listOf("old.jpg"), target.photoFiles())
+        assertFalse(target.cache.resolve("backup").exists())
+        // And the right password still works afterwards.
+        target.restore(bytes, "secret")
+        assertEquals(source.db.content(), target.db.content())
+    }
+
+    @Test
+    fun aDamagedOrCutOffEncryptedBackupChangesNothingAndUnpacksNothing() = runTest {
+        val bytes = phoneWithBigPhoto("source").backedUp("secret")
+        val chunk = 65_536 + 16
+        assertTrue("${bytes.size} bytes", bytes.size > 28 + 3 * chunk)
+        val broken = listOf(
+            "a byte in the middle of the photo" to bytes.copyOf().also { it[bytes.size / 2] = (it[bytes.size / 2].toInt() xor 1).toByte() },
+            "a byte at the end" to bytes.copyOf().also { it[bytes.size - 1] = (it[bytes.size - 1].toInt() xor 1).toByte() },
+            "cut off in a chunk" to bytes.copyOf(bytes.size - 100),
+            "cut off after a chunk" to bytes.copyOf(28 + 2 * chunk),
+            "with a byte added" to bytes + byteArrayOf(0),
+            "without its header" to bytes.copyOfRange(28, bytes.size),
+        )
+        for ((what, bad) in broken) {
+            val target = Phone("target-${what.hashCode()}").apply { db.addSampleData("photos/old.jpg"); photo("photos/old.jpg", "old") }
+            val before = target.db.content()
+            val problem = runCatching { target.restore(bad, "secret") }.exceptionOrNull()
+            assertTrue("$what: $problem", problem is BackupException)
+            assertEquals(what, before, target.db.content())
+            assertEquals(what, listOf("old.jpg"), target.photoFiles())
+            assertFalse(what, target.cache.resolve("backup").exists())
+        }
+    }
+
+    @Test
+    fun aPlainBackupRestoresWhetherOrNotAPasswordIsGiven() = runTest {
+        val source = phoneWithBigPhoto("source")
+        val bytes = source.backedUp()
+        assertEquals("PK", String(bytes, 0, 2))
+        for (password in listOf(null, "not needed")) {
+            val target = Phone("target-$password")
+            target.restore(bytes, password)
+            assertEquals(source.db.content(), target.db.content())
+            assertEquals(listOf("big.jpg"), target.photoFiles())
+        }
+    }
+
+    @Test
+    fun anEncryptedBackupFromAnotherSchemaIsRefusedAfterItsPasswordIsRight() = runTest {
+        val target = Phone("target").apply { db.addSampleData() }
+        val before = target.db.content()
+        val source = Phone("source").apply { photo("photos/a.jpg", "photo a") }
+        val database = folder.newFile("other.db").apply { writeText("rows") }
+        val newer = BackupManifest(BACKUP_FORMAT, target.db.schemaVersion() + 1, "9.9", Instant.now())
+        val out = ByteArrayOutputStream()
+        writeBackup(encryptBackup(out, "secret"), newer, database, listOf("photos/a.jpg"), source.files)
+
+        val problem = runCatching { target.restore(out.toByteArray(), "secret") }.exceptionOrNull()
+        assertTrue("$problem", problem is BackupException && "newer" in problem.message.orEmpty())
+        assertEquals(before, target.db.content())
+        assertEquals(emptyList<String>(), target.photoFiles())
+        assertFailsWith<WrongPasswordException> { target.restore(out.toByteArray(), "wrong") }
     }
 
     @Test
