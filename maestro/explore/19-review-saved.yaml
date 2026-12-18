@@ -1,0 +1,8 @@
+appId: app.sliptrail
+---
+- scrollUntilVisible:
+    element: "Save"
+    direction: UP
+    optional: true
+- tapOn: "Save"
+- waitForAnimationToEnd

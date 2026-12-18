@@ -1,0 +1,8 @@
+appId: app.sliptrail
+---
+- tapOn: "cafe-scanned.pdf"
+- extendedWaitUntil:
+    visible: "Done"
+    timeout: 60000
+    optional: true
+- waitForAnimationToEnd

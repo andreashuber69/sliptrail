@@ -4,6 +4,7 @@ appId: app.sliptrail
 - inputText: "Probe shop"
 - tapOn: "Amount"
 - inputText: "12.50"
+- hideKeyboard
 - tapOn: "Comment"
 - inputText: "first"
 - hideKeyboard
