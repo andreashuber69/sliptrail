@@ -30,6 +30,9 @@ fun renderSize(widthPoints: Int, heightPoints: Int, maxEdge: Int): PhotoSize {
     return PhotoSize((widthPoints * scale).roundToInt().coerceAtLeast(1), (heightPoints * scale).roundToInt().coerceAtLeast(1))
 }
 
+/** Whether a file that starts with [header] is a PDF: Acrobat accepts junk before the `%PDF-` mark, within the first 1024 bytes. */
+fun hasPdfHeader(header: ByteArray): Boolean = String(header, 0, minOf(header.size, 1024), Charsets.ISO_8859_1).contains("%PDF-")
+
 /** How many of a PDF's [count] pages are read when [room] more pages fit into the receipt: the first ones. */
 fun pagesToRead(count: Int, room: Int): Int = count.coerceIn(0, maxOf(room, 0))
 

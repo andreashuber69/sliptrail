@@ -39,6 +39,16 @@ class PdfPagesTest {
     }
 
     @Test
+    fun recognisesAPdfByItsHeader() {
+        assertTrue(hasPdfHeader("%PDF-1.7\n%\u00e2\u00e3".toByteArray(Charsets.ISO_8859_1)))
+        assertTrue(hasPdfHeader("junk\r\n%PDF-1.4".toByteArray()))
+        assertFalse(hasPdfHeader(ByteArray(0)))
+        assertFalse(hasPdfHeader(byteArrayOf(0xFF.toByte(), 0xD8.toByte(), 0xFF.toByte(), 0xE0.toByte())), "a JPEG")
+        assertFalse(hasPdfHeader("PK\u0003\u0004".toByteArray()), "a ZIP")
+        assertFalse(hasPdfHeader(ByteArray(2000) + "%PDF-1.7".toByteArray()), "the mark far into the file")
+    }
+
+    @Test
     fun turnsRunsIntoLinesInPixels() {
         val lines = textLayerLines(
             listOf(
