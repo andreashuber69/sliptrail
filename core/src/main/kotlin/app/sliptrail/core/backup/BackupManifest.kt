@@ -3,7 +3,7 @@ package app.sliptrail.core.backup
 import java.time.Instant
 
 /** A problem with a backup that the user can act on: it is no backup, it is damaged, or the app cannot read it. */
-class BackupException(message: String, cause: Throwable? = null) : Exception(message, cause)
+open class BackupException(message: String, cause: Throwable? = null) : Exception(message, cause)
 
 /** The layout of the ZIP that [writeBackup] makes. Raise it when the layout changes in a way that older apps can't read. */
 const val BACKUP_FORMAT = 3
@@ -56,4 +56,4 @@ fun checkSchema(backup: Int, current: Int) {
 
 internal const val NOT_A_BACKUP = "This is not a SlipTrail backup, or it is damaged."
 private const val OLDER = "This backup was made by an older version of the app, which this version cannot restore."
-private const val NEWER = "This backup was made by a newer version of the app. Update the app first."
+internal const val NEWER = "This backup was made by a newer version of the app. Update the app first."
