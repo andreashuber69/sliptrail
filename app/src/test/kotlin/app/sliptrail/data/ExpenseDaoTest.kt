@@ -94,6 +94,16 @@ class ExpenseDaoTest {
     }
 
     @Test
+    fun observesWhetherAnyAccountHoldsAnExpense() = runTest {
+        val account = db.newAccount()
+        assertFalse(dao.observeAny().first())
+        val saved = save(expense(account))
+        assertTrue(dao.observeAny().first())
+        dao.delete(saved.id)
+        assertFalse(dao.observeAny().first())
+    }
+
+    @Test
     fun observesASingleExpense() = runTest {
         val saved = save(expense(db.newAccount()))
         assertEquals(saved, dao.observe(saved.id).first())

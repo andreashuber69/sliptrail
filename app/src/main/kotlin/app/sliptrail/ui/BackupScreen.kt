@@ -29,6 +29,7 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -42,15 +43,18 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
+import app.sliptrail.backup.BackupReminder
 import app.sliptrail.backup.BackupSummary
 import app.sliptrail.backup.LedgerBackup
 import app.sliptrail.core.backup.BackupException
 import app.sliptrail.core.backup.PasswordRequiredException
+import app.sliptrail.core.backup.ReminderInterval
 import app.sliptrail.core.backup.WrongPasswordException
 import java.io.BufferedInputStream
 import java.io.BufferedOutputStream
 import java.io.IOException
 import java.time.LocalDate
+import java.time.ZoneId
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.launch
@@ -58,8 +62,10 @@ import kotlinx.coroutines.withContext
 
 /** Saves everything to a ZIP file through the file picker, with a password if asked to, and brings it back from one. */
 @Composable
-fun BackupScreen(backup: LedgerBackup, onBack: () -> Unit) {
+fun BackupScreen(backup: LedgerBackup, reminder: BackupReminder, onBack: () -> Unit) {
     val context = LocalContext.current
+    val lastBackup by reminder.lastBackup.collectAsState()
+    val interval by reminder.interval.collectAsState()
     val scope = rememberCoroutineScope()
     val snackbar = remember { SnackbarHostState() }
     var busy by remember { mutableStateOf(false) }
@@ -108,6 +114,7 @@ fun BackupScreen(backup: LedgerBackup, onBack: () -> Unit) {
 
     fun create(uri: Uri, withPassword: String?) = perform {
         saveBackup(context, backup, uri, withPassword).also {
+            reminder.backedUp()
             if (withPassword != null) {
                 password = ""
                 repeat = ""
@@ -148,6 +155,8 @@ fun BackupScreen(backup: LedgerBackup, onBack: () -> Unit) {
                 "A backup is one file with all accounts, expenses, exchange rates and receipt photos. " +
                     "It holds your receipts as they are, so keep it somewhere safe, or protect it with a password.",
             )
+            Text(lastBackup?.let { "Last backup: ${formatDate(it.atZone(ZoneId.systemDefault()).toLocalDate())}" } ?: "No backup made yet.")
+            DropdownField("Remind me of a backup", interval, ReminderInterval.entries, { it.label }, reminder::remindAfter)
             Row(
                 Modifier.fillMaxWidth().toggleable(protect, enabled = !busy, role = Role.Switch) {
                     protect = it

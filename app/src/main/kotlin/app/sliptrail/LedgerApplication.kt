@@ -3,6 +3,7 @@ package app.sliptrail
 import android.app.Application
 import androidx.room3.Room
 import androidx.sqlite.driver.AndroidSQLiteDriver
+import app.sliptrail.backup.BackupReminder
 import app.sliptrail.backup.LedgerBackup
 import app.sliptrail.core.rates.FrankfurterClient
 import app.sliptrail.data.AccountRepository
@@ -36,6 +37,7 @@ class LedgerApplication : Application() {
     val multiShot by lazy { MultiShot(this) }
     val scanner by lazy { ReceiptScanner(this, multiShot) }
     val shares by lazy { ShareInbox(scanner) }
+    val backupReminder by lazy { BackupReminder(this) }
     val backup by lazy {
         LedgerBackup(database, filesDir, cacheDir, packageManager.getPackageInfo(packageName, 0).versionName.orEmpty(), AndroidSQLiteDriver())
     }
