@@ -40,14 +40,12 @@ import androidx.compose.ui.unit.dp
 import app.sliptrail.core.report.ExpenseReport
 import app.sliptrail.core.report.Margins
 import app.sliptrail.core.report.PaperSize
-import app.sliptrail.core.report.PhotoPage
-import app.sliptrail.core.report.ReportExpense
 import app.sliptrail.core.report.ReportPeriod
 import app.sliptrail.core.report.buildReport
 import app.sliptrail.data.Account
 import app.sliptrail.data.AccountRepository
-import app.sliptrail.data.ExpenseDetails
 import app.sliptrail.data.ExpenseRepository
+import app.sliptrail.data.toReportExpense
 import app.sliptrail.report.PdfReport
 import java.io.BufferedOutputStream
 import java.io.IOException
@@ -233,14 +231,6 @@ private fun ReportForm(account: Account, repository: ExpenseRepository, onBack: 
 private fun MarginField(label: String, paper: PaperSize, margin: Float, modifier: Modifier, onSelect: (Float) -> Unit) {
     val options = (paper.marginChoices + margin).distinct().sorted()
     DropdownField(label, margin, options, { paper.marginText(it, Locale.getDefault()) }, onSelect, modifier)
-}
-
-/** The report shows every page of a receipt, with its merchant, category and tags. */
-private fun ExpenseDetails.toReportExpense() = with(expense) {
-    ReportExpense(
-        id, date, time, amountMinor, currency, rate, rateManual, comment, photos.map { PhotoPage(it.path, it.ocrText) }, share, merchant, category?.name,
-        tags.map { it.name },
-    )
 }
 
 private fun summary(report: ExpenseReport, withPhotos: Boolean): String {
