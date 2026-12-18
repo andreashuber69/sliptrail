@@ -1,0 +1,32 @@
+# Copy keeps the expense and adds one to the other account; Move takes it away.
+appId: app.sliptrail
+---
+- runFlow: ../subflows/start.yaml
+- runFlow:
+    file: ../subflows/new-account.yaml
+    env:
+      NAME: Household
+- runFlow:
+    file: ../subflows/new-account.yaml
+    env:
+      NAME: Travel
+- tapOn: "Household"
+- runFlow:
+    file: ../subflows/add-by-hand.yaml
+    env:
+      MERCHANT: Moving Shop
+      AMOUNT: "9.00"
+- tapOn: "Moving Shop"
+- tapOn: "More options"
+- tapOn: "Copy to account…"
+- tapOn: "Travel (EUR)"
+- assertVisible: "Copied to Travel"
+- assertVisible: "Moving Shop"
+- tapOn: "Moving Shop"
+- tapOn: "More options"
+- tapOn: "Move to account…"
+- tapOn: "Travel (EUR)"
+- assertVisible: "No expenses yet."
+- tapOn: "Back"
+- tapOn: "Travel"
+- assertVisible: "2 expenses"

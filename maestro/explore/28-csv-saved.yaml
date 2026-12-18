@@ -1,0 +1,5 @@
+appId: app.sliptrail
+---
+- tapOn: "Create CSV"
+- tapOn: "SAVE"
+- waitForAnimationToEnd

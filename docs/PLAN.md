@@ -4,7 +4,7 @@ Dec 4, 2026 · @Andreas
 
 ## Summary
 
-The project in Claude Code built the app in phases 0 to 5: its coordinator (Opus 5.5) started threads that wrote the code, mostly on Sonnet 5.5, and the owner tested on the phone at each gate. Version 1.0.0 was published on 2026-12-13. This plan is the record of that build; since 1.0, work goes as small PRs straight into `main` without rows here (see [`NOTES.md`](NOTES.md), "After 1.0"), except for the two batches planned on 2026-12-16, phases 6 and 7 below.
+The project in Claude Code built the app in phases 0 to 5: its coordinator (Opus 5.5) started threads that wrote the code, mostly on Sonnet 5.5, and the owner tested on the phone at each gate. Version 1.0.0 was published on 2026-12-13. This plan is the record of that build; since 1.0, work goes as small PRs straight into `main` without rows here (see [`NOTES.md`](NOTES.md), "After 1.0"), except for the batches planned on 2026-12-16 and 2026-12-18, phases 6, 7 and 8 below.
 
 The app:
 
@@ -41,6 +41,7 @@ The owner tested on the phone at each gate, and the coordinator stopped there un
 | Done | Merge the final PR into `main`, then publish the v1.0.0 draft release (Edit, then Publish release); its tag is created at the commit that was built | 5 min |
 | G6, end of Phase 6 (release candidate) | Before installing, make PDF reports with photos of what is worth keeping, and keep a backup ZIP from v1.0.0 (only v1.0.0 can restore it). Install the two APKs of the draft over v1.0.0 without clearing storage: the app starts empty with the four starter categories, and a v1.0 backup is refused with the older-version text. Then scan receipts and check the merchant, set categories and tags, add pages to a bill, copy and move it, delete a page, make a report with category subtotals, a tag choice and a multi-page receipt, and back up and restore in the new format | 45–60 min |
 | G7, end of Phase 7 (release candidate) | Install the two APKs of the draft over the G6 build; nothing is emptied and G6 backups still restore. Make a CSV, with and without photos, and open it in a spreadsheet; search and filter the list and check the total shown; add receipts from the file picker (one- and several-page PDFs, one with text, a scanned one, a rotated one) and from another app's Share menu (an image, a PDF), then check the app's task and Recents after the share; scan a receipt twice and see the duplicate warning; make a backup with a password (the bars under the field turn red, amber and green as you type, and a weak password is still accepted), time how long creating and restoring it take, restore it, try a wrong password, and check that a backup without one still restores; check the backup reminder and its "Never"; switch screenshot blocking on and take a screenshot; switch the app lock on, leave the app for a minute and come back, with a scan open and with the photo viewer open, and unlock with the PIN; choose an encrypted backup, spend a minute in the picker, and check that its password dialog shows only after the unlock | 45–60 min |
+| G8, end of Phase 8 (release candidate) | The protocol of [`TESTING.md`](TESTING.md) on the phone: install the coverage build, run the automated flows with `scripts/maestro-device.sh`, do the manual tests, pull the coverage and read its report; then install the two APKs of the draft release over a pristine phone, run the flows again and do the release smoke list | 90–120 min |
 
 On GrapheneOS the Network permission stays on for the main app, which needs it for exchange rates. The OCR helper can't use the network either way.
 
@@ -113,9 +114,9 @@ G0 changed the plan's shape: ML Kit would not run in an isolated process, so pac
 
 - Gate results arrive as PR comments and issues; each phase's coordinator reads them before anything else.
 
-## After 1.0: phases 6 and 7
+## After 1.0: phases 6, 7 and 8
 
-On 2026-12-16 the owner compared SlipTrail with other receipt apps (the report "SlipTrail: features to take from competing receipt apps", a document in the project's claude.ai workspace, ranked for private use) and planned two batches of work. Phase 6 holds every feature that changes the database schema, so that the schema changes only once; phase 7 holds the other must-haves, which build on the new fields, and (2026-12-18) the should-haves. Both follow the coordinator rules below, with `phase-6` and `phase-7` branches and a status list at the end of this file. The report's other ideas wait.
+On 2026-12-16 the owner compared SlipTrail with other receipt apps (the report "SlipTrail: features to take from competing receipt apps", a document in the project's claude.ai workspace, ranked for private use) and planned two batches of work. Phase 6 holds every feature that changes the database schema, so that the schema changes only once; phase 7 holds the other must-haves, which build on the new fields, and (2026-12-18) the should-haves. Both follow the coordinator rules below, with `phase-6` and `phase-7` branches and a status list at the end of this file. The report's other ideas wait. On 2026-12-18, after v1.2.0, the owner asked for phase 8: a complete test protocol (below).
 
 ### Phase 6: merchant, categories, tags and several photos
 
@@ -159,7 +160,7 @@ Order: 6.1 goes first and alone, because every other package builds on its table
 
 G6 follows 6.10: a release build for the owner and the `phase-6` → `main` PR with the gate's test steps as a comment. Schema 4 has no migration, so the first start of the new build empties the database; before installing, the owner exports PDF reports of what is worth keeping and keeps a v1.0 backup ZIP, which only v1.0.0 can restore. What the owner skips or defers is written here.
 
-### Phase 7: the other must-haves and the should-haves (built, waiting for G7)
+### Phase 7: the other must-haves and the should-haves (v1.2.0 published 2026-12-18)
 
 Starts after G6 and the merge of `phase-6`. On 2026-12-18 the owner asked for every other must-have and every should-have of the report. Phase 6 took merchant, categories, tags and several photos, so phase 7 holds what is left of both lists: CSV export, search and filter, PDFs and the Share menu (must-haves), the duplicate warning, an encrypted backup with a reminder, and screenshot blocking with an app lock (should-haves). The report's nice-to-haves (a report in another currency, payment method, image clean-up and the rest) wait.
 
@@ -190,6 +191,32 @@ Starts after G6 and the merge of `phase-6`. On 2026-12-18 the owner asked for ev
 Order: 7.1, 7.2 and 7.5 touch different files and may run together. 7.3 follows 7.2, since both change the list's menus and the add flow; 7.6 follows 7.5 (the backup screen); 7.4 may run beside either, as it touches only the save path. 7.7 and 7.8 come after 7.6, because all three add rows to Settings, and 7.8 after 7.7, since both change what the activity does at start. 7.9 comes last. Every package opens its PR into `phase-7`.
 
 G7 follows 7.9: a release build for the owner and the `phase-7` → `main` PR with the gate's test steps as a comment. No schema change, so the build installs over the G6 build, nothing is emptied and G6 backups still restore.
+
+### Phase 8: the test protocol (planned 2026-12-18)
+
+Starts after v1.2.0. The owner asked for a complete test protocol: automated tests that run on a real phone and on emulators, and documents that say how to do by hand what cannot be automated. The build of the full run, automated and manual, registers code coverage that standard tools can show; the release build of the same commit is tested only by the automated tests and a short list of the manual ones that matter most. A pristine emulator or phone may be assumed. Phase 8 builds on issue #170 and adds no app feature.
+
+| Decision | Choice |
+| --- | --- |
+| Tool (owner, 2026-12-18) | Maestro (Apache 2.0), version 2.13.0, installed on the host: flows are YAML files in `maestro/` that tap through the app over adb, so the same flow runs on an emulator, on the phone and against a minified, signed release APK; the app gains no dependency. Android's own UI tests (Espresso, Compose) give coverage out of the box but are awkward against the release build, which is the reason for Maestro |
+| Levels | The JVM tests as before (`:core`, `:app`), the Maestro flows, and the manual tests in `TESTING.md` (camera, biometrics, real receipts, the rate lookup against the live API, a spreadsheet, other apps, GrapheneOS). A test that a flow can do is a flow, so the manual list stays short |
+| Two builds | Full run: the `coverage` build (the debug build with JaCoCo counters, signed with the debug key), automated and manual. Release run: both signed APKs of the release, the same flows and the smoke list of manual tests (marked R in `TESTING.md`). Neither can update the other: the device is wiped between them |
+| Coverage | AGP instruments the classes of `:app` and `:core` in the coverage build; its `CoverageProvider` (only in that build) writes the counters to `files/coverage` every few seconds and on `content call`; `scripts/coverage-pull.sh` pulls them, also after every flow; `:app:coverageReport` writes HTML and XML. Unit-test coverage of `:core` comes from the Gradle JaCoCo plugin; both sets of counters can go into one report. The OCR helper is not measured: it is a thin shell around ML Kit, which the self-test and the scan flows exercise |
+| Emulator | An API 35 `google_apis` x86_64 image on GitHub's Linux runners with KVM (`reactivecircus/android-emulator-runner`, Apache 2.0), a build with `-Pabi=x86_64` (the APKs hold arm64-v8a only otherwise). The cloud sessions have no KVM: a flow can be tried only in CI, and the runner script prints the screen after a failed flow so that a selector can be fixed from the log |
+| Data | Invented receipts and PDFs in `maestro/data` (text-only sources, a generator, outputs committed), all checked against the parser; never a real receipt. The flows use EUR accounts and receipts, so none needs the rate lookup, and Android's English (US) language |
+| Not automated | The camera (a virtual scene is no receipt), fingerprint and device-credential prompts, real receipts and their misreads, the exchange-rate API, how a PDF or CSV looks in another program, and anything that needs a second app. They are in `TESTING.md` with steps and expected results |
+| Unchanged | The app, its permissions, dependencies and network use, the OCR service and the schema. A package that finds it must change one stops and asks |
+
+| ID | Work package | Model, effort | Done when |
+| --- | --- | --- | --- |
+| 8.1 | Coverage build: a `coverage` build type of `:app` (debug build, JaCoCo counters in `:app` and `:core`), `CoverageProvider`, `-Pabi` for emulators, `scripts/coverage-pull.sh`, `:app:coverageReport` and `:core:jacocoTestReport` | Sonnet, Extra | `assembleCoverage` builds and the APK holds instrumented classes; a report of pulled counters shows covered lines; `test assembleDebug assembleRelease` still build |
+| 8.2 | Runner and data: `scripts/maestro-device.sh` (installs the APKs, runs the flows, pulls the coverage after each, prints the screen after a failed one, `--explore`), the invented receipts and PDFs with their generator, subflows | Sonnet, Extra | One command runs the flows on an emulator or a phone and leaves JUnit files and the coverage in `build/` and `app/build/coverage` |
+| 8.3 | CI: `maestro.yml` runs the flows on an emulator against the coverage build and a release build, reports the coverage in the job summary and keeps the files as artifacts | Sonnet, Extra | A PR shows both jobs green, with the coverage table in the summary |
+| 8.4 | Flows: accounts, expenses by hand, categories and tags, search and filter, duplicate warning, copy and move, settings, the OCR self-test (all without a picker), then the photo picker, several photos and the Pages screen, PDF import, the Share menu, reports (PDF and CSV), backup and restore (plain and encrypted) | Sonnet, Extra | Every flow passes in both CI jobs; what could not be automated is in `TESTING.md` with the reason |
+| 8.5 | `docs/TESTING.md`: the levels and builds, setup of an emulator and a phone, running and reading coverage, the list of automated flows, the manual tests with steps and expected results, the release smoke list, the form for the gate's result | Sonnet, Extra | Someone who has not seen the project can run the protocol from the file alone |
+| 8.6 | README, NOTES.md, ENVIRONMENT.md and AGENTS.md: the "no emulator" lines say where an emulator runs (CI only), how to run the flows, what the new scripts and the `coverage` build are, the status list of this plan | Sonnet, Extra | NOTES.md and ENVIRONMENT.md state nothing that phase 8 made false |
+
+Order: 8.1 and 8.2 first, then 8.3, which needs both; 8.4 follows 8.3, because a flow can be tried only in CI; 8.5 may run beside 8.4; 8.6 comes last. G8 follows 8.6: the phase PR into `main` with the gate's test steps as a comment; the owner runs the protocol on the phone. G8 tests a release candidate, the draft that the usual release run makes from the phase's last commit; phase 8 adds no app feature, so publishing it is the owner's choice.
 
 ## Coordinator operating rules
 
@@ -371,4 +398,14 @@ Not in 1.0: the receipt currency picker for receipts in several currencies (defe
 - [x] 7.7 Screenshot blocking
 - [x] 7.8 App lock
 - [x] 7.9 README and NOTES.md
-- [ ] G7 passed
+- [x] G7 passed (v1.2.0 published 2026-12-18)
+
+### Phase 8: the test protocol (planned 2026-12-18)
+
+- [x] 8.1 Coverage build
+- [x] 8.2 Runner and test data
+- [x] 8.3 CI on an emulator
+- [ ] 8.4 Flows
+- [x] 8.5 `docs/TESTING.md`
+- [x] 8.6 README, NOTES.md, ENVIRONMENT.md, AGENTS.md
+- [ ] G8 passed

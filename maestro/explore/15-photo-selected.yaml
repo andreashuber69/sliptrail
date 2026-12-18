@@ -1,0 +1,5 @@
+appId: app.sliptrail
+---
+- tapOn:
+    id: ".*:id/icon_thumbnail"
+- waitForAnimationToEnd

@@ -1,0 +1,4 @@
+appId: app.sliptrail
+---
+- tapOn: "Choose backup"
+- waitForAnimationToEnd

@@ -1,0 +1,4 @@
+appId: app.sliptrail
+---
+- tapOn: "Report"
+- waitForAnimationToEnd

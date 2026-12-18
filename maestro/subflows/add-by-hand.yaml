@@ -1,0 +1,12 @@
+# Adds an expense of ${AMOUNT} with the merchant ${MERCHANT} to the account whose list is open, with today's date.
+appId: app.sliptrail
+---
+- tapOn: "Add expense"
+- tapOn: "Enter by hand"
+- tapOn: "Merchant"
+- inputText: ${MERCHANT}
+- tapOn: "Amount"
+- inputText: ${AMOUNT}
+- hideKeyboard
+- tapOn: "Save"
+- assertVisible: ${MERCHANT}
