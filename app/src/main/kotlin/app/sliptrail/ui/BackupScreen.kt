@@ -10,16 +10,22 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -29,12 +35,18 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import app.sliptrail.backup.BackupSummary
 import app.sliptrail.backup.LedgerBackup
 import app.sliptrail.core.backup.BackupException
+import app.sliptrail.core.backup.PasswordRequiredException
+import app.sliptrail.core.backup.WrongPasswordException
 import java.io.BufferedInputStream
 import java.io.BufferedOutputStream
 import java.io.IOException
@@ -44,7 +56,7 @@ import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-/** Saves everything to a ZIP file through the file picker, and brings it back from one. */
+/** Saves everything to a ZIP file through the file picker, with a password if asked to, and brings it back from one. */
 @Composable
 fun BackupScreen(backup: LedgerBackup, onBack: () -> Unit) {
     val context = LocalContext.current
@@ -52,8 +64,17 @@ fun BackupScreen(backup: LedgerBackup, onBack: () -> Unit) {
     val snackbar = remember { SnackbarHostState() }
     var busy by remember { mutableStateOf(false) }
     var confirming by rememberSaveable { mutableStateOf(false) }
+    var protect by rememberSaveable { mutableStateOf(false) }
+    // Passwords are not saved with the screen's state, so they are gone when the process is.
+    var password by remember { mutableStateOf("") }
+    var repeat by remember { mutableStateOf("") }
+    // The encrypted backup that waits for its password, and what was typed for it.
+    var locked by rememberSaveable { mutableStateOf<Uri?>(null) }
+    var unlockWith by remember { mutableStateOf("") }
+    var wrongPassword by remember { mutableStateOf(false) }
 
-    fun perform(task: suspend () -> String) {
+    // A task that ends with a message ends what it was doing; one that returns null goes on, in the dialog.
+    fun perform(task: suspend () -> String?) {
         scope.launch {
             busy = true
             val message = try {
@@ -64,15 +85,45 @@ fun BackupScreen(backup: LedgerBackup, onBack: () -> Unit) {
                 "Failed: ${e.message}"
             }
             busy = false
-            snackbar.showSnackbar(message)
+            if (message != null) {
+                locked = null
+                unlockWith = ""
+                snackbar.showSnackbar(message)
+            }
         }
     }
 
-    val create = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/zip")) { uri ->
-        if (uri != null) perform { saveBackup(context, backup, uri) }
+    fun restore(uri: Uri, withPassword: String?) = perform {
+        try {
+            restoreBackup(context, backup, uri, withPassword)
+        } catch (e: PasswordRequiredException) {
+            locked = uri
+            wrongPassword = false
+            null
+        } catch (e: WrongPasswordException) {
+            wrongPassword = true
+            null
+        }
+    }
+
+    fun create(uri: Uri, withPassword: String?) = perform {
+        saveBackup(context, backup, uri, withPassword).also {
+            if (withPassword != null) {
+                password = ""
+                repeat = ""
+            }
+        }
+    }
+
+    val createPlain = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/zip")) { uri ->
+        if (uri != null) create(uri, null)
+    }
+    // An encrypted backup is no ZIP, so its file is not offered as one.
+    val createEncrypted = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/octet-stream")) { uri ->
+        if (uri != null) create(uri, password)
     }
     val open = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
-        if (uri != null) perform { restoreBackup(context, backup, uri) }
+        if (uri != null) restore(uri, null)
     }
     // The restore must not be left half way, so there is no way out while it runs.
     BackHandler(enabled = busy) {}
@@ -94,14 +145,42 @@ fun BackupScreen(backup: LedgerBackup, onBack: () -> Unit) {
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             Text(
-                "A backup is one ZIP file with all accounts, expenses, exchange rates and receipt photos. " +
-                    "It holds your receipts as they are, so keep it somewhere safe.",
+                "A backup is one file with all accounts, expenses, exchange rates and receipt photos. " +
+                    "It holds your receipts as they are, so keep it somewhere safe, or protect it with a password.",
             )
+            Row(
+                Modifier.fillMaxWidth().toggleable(protect, enabled = !busy, role = Role.Switch) {
+                    protect = it
+                    if (!it) {
+                        password = ""
+                        repeat = ""
+                    }
+                },
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text("Protect with a password", Modifier.weight(1f))
+                Switch(protect, onCheckedChange = null, enabled = !busy)
+            }
+            if (protect) {
+                val differs = repeat.isNotEmpty() && repeat != password
+                PasswordField("Password", password, { password = it }, enabled = !busy)
+                PasswordField("Repeat password", repeat, { repeat = it }, enabled = !busy, error = if (differs) "The passwords differ" else null)
+                Text(
+                    "A lost password cannot be recovered. Without it nobody can open this backup, not even with help. " +
+                        "Keep the password where you keep your others.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.error,
+                )
+            }
+            val ready = !protect || (password.isNotEmpty() && password == repeat)
             BrandButton(
-                onClick = { create.launch("sliptrail-${LocalDate.now()}.zip") },
-                enabled = !busy,
+                onClick = {
+                    val day = LocalDate.now()
+                    if (protect) createEncrypted.launch("sliptrail-$day.zip.enc") else createPlain.launch("sliptrail-$day.zip")
+                },
+                enabled = !busy && ready,
                 modifier = Modifier.fillMaxWidth(),
-            ) { Text("Create backup") }
+            ) { Text(if (protect) "Create encrypted backup" else "Create backup") }
             OutlinedButton(onClick = { confirming = true }, enabled = !busy, modifier = Modifier.fillMaxWidth()) {
                 Text("Restore from backup")
             }
@@ -124,30 +203,74 @@ fun BackupScreen(backup: LedgerBackup, onBack: () -> Unit) {
             dismissButton = { TextButton(onClick = { confirming = false }) { Text("Cancel") } },
         )
     }
+
+    locked?.let { uri ->
+        fun cancel() {
+            locked = null
+            unlockWith = ""
+        }
+        AlertDialog(
+            onDismissRequest = { if (!busy) cancel() },
+            title = { Text("Password") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Text("This backup is encrypted. Enter the password it was made with.")
+                    PasswordField(
+                        "Password", unlockWith, { unlockWith = it; wrongPassword = false }, enabled = !busy,
+                        error = if (wrongPassword) "Wrong password, or the backup is damaged" else null,
+                    )
+                    if (busy) LinearProgressIndicator(Modifier.fillMaxWidth())
+                }
+            },
+            confirmButton = { TextButton(onClick = { restore(uri, unlockWith) }, enabled = !busy && unlockWith.isNotEmpty()) { Text("Restore") } },
+            dismissButton = { TextButton(onClick = ::cancel, enabled = !busy) { Text("Cancel") } },
+        )
+    }
+}
+
+@Composable
+private fun PasswordField(label: String, value: String, onValueChange: (String) -> Unit, enabled: Boolean, error: String? = null) {
+    OutlinedTextField(
+        value = value,
+        onValueChange = onValueChange,
+        label = { Text(label) },
+        singleLine = true,
+        enabled = enabled,
+        isError = error != null,
+        supportingText = if (error != null) { { Text(error) } } else null,
+        visualTransformation = PasswordVisualTransformation(),
+        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
+        modifier = Modifier.fillMaxWidth(),
+    )
 }
 
 /**
- * Writes the backup into the new document at [uri], and deletes the document if that fails. Runs to the end even if
- * the screen is left, so that a file is never left half written.
+ * Writes the backup into the new document at [uri], encrypted with [password] unless that is null, and deletes the document
+ * if that fails. Runs to the end even if the screen is left, so that a file is never left half written.
  */
-private suspend fun saveBackup(context: Context, backup: LedgerBackup, uri: Uri): String = withContext(Dispatchers.IO + NonCancellable) {
+private suspend fun saveBackup(context: Context, backup: LedgerBackup, uri: Uri, password: String?): String = withContext(Dispatchers.IO + NonCancellable) {
     val resolver = context.contentResolver
     try {
+        // The screen forgets its password with the process, and the picker can outlive it.
+        if (password != null && password.isEmpty()) throw BackupException("The password was lost. Create the backup again.")
         // "wt" truncates: the picker can return an existing file, and the default mode leaves the end of a longer old one.
         val stream = resolver.openOutputStream(uri, "wt") ?: throw IOException("Cannot open the file")
-        val summary = BufferedOutputStream(stream).use { backup.create(it) }
+        val summary = BufferedOutputStream(stream).use { backup.create(it, password) }
         val size = resolver.query(uri, arrayOf(OpenableColumns.SIZE), null, null, null)?.use { if (it.moveToFirst()) it.getLong(0) else null }
-        "Backup saved: ${describe(summary)}" + size?.let { ", ${Formatter.formatShortFileSize(context, it)}" }.orEmpty()
+        (if (password == null) "Backup saved: " else "Encrypted backup saved: ") + describe(summary) + size?.let { ", ${Formatter.formatShortFileSize(context, it)}" }.orEmpty()
     } catch (e: Throwable) {
         runCatching { DocumentsContract.deleteDocument(resolver, uri) }
         throw e
     }
 }
 
-/** Reads the whole backup, or none of it: a backup that cannot be restored changes nothing. */
-private suspend fun restoreBackup(context: Context, backup: LedgerBackup, uri: Uri): String = withContext(Dispatchers.IO + NonCancellable) {
+/**
+ * Reads the whole backup, or none of it: a backup that cannot be restored changes nothing. An encrypted one needs
+ * its [password] (a [PasswordRequiredException] asks for it).
+ */
+private suspend fun restoreBackup(context: Context, backup: LedgerBackup, uri: Uri, password: String?): String = withContext(Dispatchers.IO + NonCancellable) {
     val stream = context.contentResolver.openInputStream(uri) ?: throw IOException("Cannot open the file")
-    "Restored ${describe(BufferedInputStream(stream).use { backup.restore(it) })}"
+    "Restored ${describe(BufferedInputStream(stream).use { backup.restore(it, password) })}"
 }
 
 private fun describe(summary: BackupSummary): String {
