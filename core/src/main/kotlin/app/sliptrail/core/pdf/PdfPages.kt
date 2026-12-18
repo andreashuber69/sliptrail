@@ -48,9 +48,11 @@ class TextRun(val text: String, val bounds: List<PageRect>)
  * The lines the parser reads for the page with the text layer [runs], in the pixels of the page drawn at [scale] pixels
  * per point across and [scaleY] down, or null if the layer cannot stand in for OCR: a run whose text and rectangles do not belong together
  * (one rectangle for each line of it, or for a single line one or more that make up its box), an empty rectangle, or text
- * that [looksLikeText] rejects. A partial reading would be worse than OCR, so one bad run gives up the page.
+ * that [looksLikeText] rejects. A partial reading would be worse than OCR, so one bad run gives up the page. A PDF may
+ * hold text outside its page: the drawn image is [width] by [height] pixels, a line outside it is left out as the photo
+ * does not show it, and a box reaching over its edge is cut off there.
  */
-fun textLayerLines(runs: List<TextRun>, scale: Float, scaleY: Float = scale): List<OcrLine>? {
+fun textLayerLines(runs: List<TextRun>, scale: Float, scaleY: Float = scale, width: Int = Int.MAX_VALUE, height: Int = Int.MAX_VALUE): List<OcrLine>? {
     val lines = mutableListOf<OcrLine>()
     for (run in runs) {
         val texts = run.text.split(LINE_BREAKS).map { it.trim() }.filter { it.isNotEmpty() }
@@ -64,10 +66,11 @@ fun textLayerLines(runs: List<TextRun>, scale: Float, scaleY: Float = scale): Li
             else -> return null
         }
         texts.zip(boxes) { text, rect ->
-            lines += OcrLine(
-                text,
-                Box(floor(rect.left * scale).toInt(), floor(rect.top * scaleY).toInt(), ceil(rect.right * scale).toInt(), ceil(rect.bottom * scaleY).toInt()),
-            )
+            val left = floor(rect.left * scale).toInt().coerceAtLeast(0)
+            val top = floor(rect.top * scaleY).toInt().coerceAtLeast(0)
+            val right = ceil(rect.right * scale).toInt().coerceAtMost(width)
+            val bottom = ceil(rect.bottom * scaleY).toInt().coerceAtMost(height)
+            if (right > left && bottom > top) lines += OcrLine(text, Box(left, top, right, bottom))
         }
     }
     return lines.takeIf { looksLikeText(it) }

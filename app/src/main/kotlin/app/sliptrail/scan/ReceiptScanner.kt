@@ -384,7 +384,8 @@ class ReceiptScanner(private val context: Context, val multiShot: MultiShot) {
     }
 
     private suspend fun recognize(image: File): Reading {
-        textLayer(image)?.let { return Reading(parseReceipt(it), OcrLine.format(it)) }
+        // A text layer is an improvement on OCR, never a reason to lose the page.
+        textLayer(image)?.let { layer -> runCatching { Reading(parseReceipt(layer), OcrLine.format(layer)) }.getOrNull()?.let { return it } }
         var lines = ocr(image)
         val turns = uprightTurns(lines)
         if (turns != 0) lines = readTurned(image, turns, lines) ?: lines

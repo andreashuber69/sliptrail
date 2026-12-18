@@ -73,6 +73,24 @@ class PdfPagesTest {
     }
 
     @Test
+    fun leavesOutTextBeyondTheImageAndCutsOffWhatReachesOverItsEdge() {
+        val lines = textLayerLines(
+            listOf(
+                TextRun(receipt, listOf(rect(10f, 10f, 100f, 20f))),
+                TextRun("Cafe Beispiel Wien", listOf(rect(80f, 40f, 160f, 60f))),
+                TextRun("Summe EUR 12,60", listOf(rect(-50f, -30f, 30f, 5f))),
+                TextRun("Hidden Text Below The Page", listOf(rect(10f, 120f, 90f, 130f))),
+                TextRun("Hidden Text To The Right", listOf(rect(130f, 10f, 190f, 20f))),
+            ),
+            scale = 1f,
+            width = 120,
+            height = 100,
+        )
+        assertNotNull(lines)
+        assertEquals(listOf(Box(10, 10, 100, 20), Box(80, 40, 120, 60), Box(0, 0, 30, 5)), lines.map { it.box })
+    }
+
+    @Test
     fun givesEveryLineOfARunItsOwnRectangle() {
         val lines = textLayerLines(
             listOf(TextRun("Cafe Beispiel Wien\r\n\nSumme EUR 12,60\n08.12.2026 Bar 20,00", listOf(rect(0f, 0f, 90f, 10f), rect(0f, 12f, 70f, 22f), rect(0f, 24f, 80f, 34f)))),

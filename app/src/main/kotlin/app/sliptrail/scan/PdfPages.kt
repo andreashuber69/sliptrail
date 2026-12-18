@@ -83,7 +83,7 @@ class PdfPages(file: File) : AutoCloseable {
             page.render(image, null, Matrix().apply { setScale(scale, scaleY) }, PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY)
             val lines = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.VANILLA_ICE_CREAM) {
                 // A text layer is an improvement on OCR, never a reason to lose the page.
-                try { textLayerLines(runsOf(page), scale, scaleY) } catch (e: Exception) { null }
+                try { textLayerLines(runsOf(page), scale, scaleY, size.width, size.height) } catch (e: Exception) { null }
             } else {
                 null
             }
