@@ -1,0 +1,8 @@
+# A pristine app with the account Household, for what a script does before a flow starts: a share needs an account.
+appId: app.sliptrail
+---
+- runFlow: ../subflows/start.yaml
+- runFlow:
+    file: ../subflows/new-account.yaml
+    env:
+      NAME: Household

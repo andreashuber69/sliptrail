@@ -1,0 +1,14 @@
+# After a photo, a PDF or a share has been taken: waits for the OCR helper to read the pages, goes on from the Pages screen if one
+# shows, and waits for the review form.
+appId: app.sliptrail
+---
+- extendedWaitUntil:
+    visible: "Read"
+    timeout: 120000
+    optional: true
+- tapOn:
+    text: "Done"
+    optional: true
+- extendedWaitUntil:
+    visible: "Merchant"
+    timeout: 120000
