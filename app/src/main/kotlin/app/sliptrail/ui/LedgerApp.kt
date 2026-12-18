@@ -153,6 +153,7 @@ fun LedgerApp(app: LedgerApplication) {
             is Route.Report -> ReportScreen(app.accounts, app.expenses, route.accountId, onBack = back)
             is Route.Settings -> SettingsScreen(
                 app.multiShot,
+                app.screenshots,
                 onCategories = { open(Route.Categories) },
                 onTags = { open(Route.Tags) },
                 onBackup = { open(Route.Backup) },
