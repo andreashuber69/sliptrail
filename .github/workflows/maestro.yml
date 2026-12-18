@@ -60,7 +60,8 @@ jobs:
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
       - name: Run the flows on an emulator
-        uses: reactivecircus/android-emulator-runner@v2
+        # Apache 2.0, from outside GitHub: pinned to the commit that its tag v2 had on 2026-12-18.
+        uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d
         env:
           MAESTRO_DRIVER_STARTUP_TIMEOUT: 120000
         with:
