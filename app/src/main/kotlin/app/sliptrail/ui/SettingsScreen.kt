@@ -45,7 +45,7 @@ fun SettingsScreen(multiShot: MultiShot, screenshots: ScreenshotBlock, lock: App
     var count by rememberSaveable { mutableStateOf(multiShot.count) }
     var removingHelper by rememberSaveable { mutableStateOf(false) }
     val blocked by screenshots.blocked.collectAsState()
-    val locked by lock.state.collectAsState()
+    val lockState by lock.state.collectAsState()
     val canLock by lock.available.collectAsState()
     val scope = rememberCoroutineScope()
 
@@ -71,14 +71,14 @@ fun SettingsScreen(multiShot: MultiShot, screenshots: ScreenshotBlock, lock: App
                 supportingContent = { Text("Hides the app in screenshots, screen recordings and the list of recent apps") },
             ) { Text("Block screenshots") }
             ListItem(
-                locked.enabled,
+                lockState.enabled,
                 { on -> if (!on) lock.enable(false) else scope.launch { if (authenticate(context, "Switch the app lock on")) lock.enable(true) } },
                 enabled = canLock,
-                trailingContent = { Switch(locked.enabled, onCheckedChange = null, enabled = canLock) },
+                trailingContent = { Switch(lockState.enabled, onCheckedChange = null, enabled = canLock) },
                 supportingContent = {
                     Text(
                         if (canLock) {
-                            "Asks for your fingerprint, face or screen lock when the app opens and after more than a minute away, and keeps the app out of the recent-apps view. " +
+                            "Asks for your fingerprint, face or screen lock when the app opens and after more than a minute away, and shows no picture of the app in the recent-apps view. " +
                                 "It only hides the screens: your expenses and photos are not encrypted by it, and the backups, reports and CSV files that you save or share are not locked."
                         } else {
                             "Set a screen lock (PIN, pattern or password) in Android's settings first."
