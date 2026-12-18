@@ -7,7 +7,7 @@ Issue and PR numbers point to the discussion on GitHub. "Untested on a phone" me
 ## After 1.0
 
 - v1.0.0 was published on 2026-12-13, at f6586b5. From then on a schema change needs a real Room migration (see [Database and backup](#database-and-backup)); the exception is schema 4, planned without one because the owner is most likely the only user (2026-12-16, PLAN.md's phase 6): the update empties the database and v1.0 backups are refused.
-- PLAN.md's status list has phases 6 and 7, planned on 2026-12-16 (merchant, categories, tags and several photos behind one schema change, then the other must-haves). Other work since 1.0 goes as small PRs straight into `main` without rows there (the branch rules are in AGENTS.md).
+- PLAN.md's status list has phases 6 and 7, planned on 2026-12-16 (merchant, categories, tags and several photos behind one schema change, then the other must-haves and, since 2026-12-18, the should-haves). Other work since 1.0 goes as small PRs straight into `main` without rows there (the branch rules are in AGENTS.md).
 - PLAN.md's "Hardening rounds" and "Test build v0.5.0" stay unticked: both were skipped.
 
 ## Decisions and their reasons
