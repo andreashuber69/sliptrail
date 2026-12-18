@@ -33,3 +33,13 @@ fun uprightTurns(lines: List<OcrLine>): Int {
 
 /** How much text [lines] hold, to tell whether reading a photo again after turning it did any better. */
 fun readableCharacters(lines: List<OcrLine>): Int = lines.sumOf { line -> line.text.count { it.isLetterOrDigit() } }
+
+/** The share of its characters that a turned photo must read again to be kept: a dense page reads alike either way, give or take noise. */
+private const val TURNED_KEEPS = 0.9
+
+/**
+ * Whether the photo that was turned upright ([after]) reads as well as it did sideways or upside down ([before]). Once the lines
+ * agree that the text is turned, only a photo that reads clearly worse stays as it was: a table of small print gave 1,000 characters
+ * either way, and the turn was lost to noise.
+ */
+fun turnedReadsAsWell(before: List<OcrLine>, after: List<OcrLine>): Boolean = readableCharacters(after) >= TURNED_KEEPS * readableCharacters(before)

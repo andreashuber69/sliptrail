@@ -45,6 +45,23 @@ class OrientationTest {
     }
 
     @Test
+    fun keepsATurnedPhotoThatReadsAboutAsWell() {
+        val before = lines(90f, *page)
+        assertEquals(true, turnedReadsAsWell(before, lines(0f, *page)))
+        // A dense page reads alike either way, give or take a few characters of noise.
+        assertEquals(true, turnedReadsAsWell(before, lines(0f, "Hofweissbad", "Gesamt 419.70", "Kreditkarte", "MwSt")))
+        assertEquals(true, turnedReadsAsWell(before, lines(0f, *page, "Z")))
+        assertEquals(true, turnedReadsAsWell(emptyList(), emptyList()))
+    }
+
+    @Test
+    fun dropsATurnedPhotoThatReadsClearlyWorse() {
+        val before = lines(90f, *page)
+        assertEquals(false, turnedReadsAsWell(before, lines(0f, "Hofweissbad", "Gesamt")))
+        assertEquals(false, turnedReadsAsWell(before, emptyList()))
+    }
+
+    @Test
     fun countsLettersAndDigits() {
         assertEquals(15, readableCharacters(lines(0f, "Gesamt 419.70", "A.B. 12")))
     }
