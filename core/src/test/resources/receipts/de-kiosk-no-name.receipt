@@ -1,0 +1,19 @@
+# Germany, kiosk: the slip starts with the address, phone, website and VAT number; no row names the shop.
+date: 2026-12-08 HIGH
+time: 07:40 HIGH
+total: 4.30 HIGH
+currency: EUR HIGH
+merchant: -
+skew: 0.8
+---
+   Bahnhofstraße 5, 12345 Musterstadt
+        Tel. 0123 / ******
+       www.beispiel-kiosk.de
+       USt-IdNr. DE*********
+
+Zeitung                    2,50
+Kaffee                     1,80
+Summe EUR                  4,30
+Bar                        5,00
+Rückgeld                   0,70
+08.12.2026 07:40

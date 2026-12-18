@@ -1,0 +1,18 @@
+# Netherlands, bakery: the name and its slogan are both printed in double size, so neither stands out
+# and the first is a guess.
+date: 2026-12-08 HIGH
+time: 08:47 HIGH
+total: 6.15 HIGH
+currency: EUR HIGH
+merchant: VOORBEELD LOW
+skew: 0.4
+---
+^       VOORBEELD
+^     VERS ELKE DAG
+   Kerkstraat 4, 3511 Utrecht
+
+1 Volkorenbrood             3,45
+2 Krentenbol                2,70
+TOTAAL EUR                  6,15
+PIN                         6,15
+08-12-2026 08:47

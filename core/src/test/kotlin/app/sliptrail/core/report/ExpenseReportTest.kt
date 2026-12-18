@@ -24,16 +24,21 @@ internal fun expense(
     comment: String = "",
     photo: String? = null,
     ocr: String? = null,
+    pages: List<PhotoPage> = listOfNotNull(photo?.let { PhotoPage(it, ocr) }),
     share: Share = Share.ALL,
+    merchant: String = "",
+    category: String? = null,
+    tags: List<String> = emptyList(),
 ) = ReportExpense(
-    id, LocalDate.parse(date), time?.let(LocalTime::parse), minor, currency, rate?.let(::BigDecimal), typed, comment, photo, ocr, share,
+    id, LocalDate.parse(date), time?.let(LocalTime::parse), minor, currency, rate?.let(::BigDecimal), typed, comment, pages, share,
+    merchant, category, tags,
 )
 
 class ExpenseReportTest {
     private val november = ReportPeriod.Month(YearMonth.of(2026, 11))
 
-    private fun report(vararg expenses: ReportExpense, period: ReportPeriod = november) =
-        buildReport("Travel", "EUR", period, expenses.toList())
+    private fun report(vararg expenses: ReportExpense, period: ReportPeriod = november, tag: String? = null) =
+        buildReport("Travel", "EUR", period, expenses.toList(), tag)
 
     @Test
     fun periodsCoverBothEnds() {
@@ -124,5 +129,51 @@ class ExpenseReportTest {
         val report = report(expense(1, "2026-10-02", 2000))
         assertTrue(report.rows.isEmpty())
         assertEquals(0L, report.totalMinor)
+    }
+
+    @Test
+    fun theCategoryTotalsAddUpToTheTotalWithConvertedAmountsSharesAndTheLineForNone() {
+        val report = report(
+            expense(1, "2026-11-02", 1250, "CHF", "1.0696", category = "Meals"),
+            expense(2, "2026-11-03", 2000, category = "meals"),
+            expense(3, "2026-11-04", 2001, share = Share.of(1, 2)!!, category = "Lodging"),
+            expense(4, "2026-11-05", 777),
+            expense(5, "2026-11-06", 500, "CHF", category = "Lodging"),
+            expense(6, "2026-11-07", 9_000, category = "Transport", tags = listOf("trip")),
+        )
+        val totals = report.byCategory
+        assertEquals(listOf("Lodging", "Meals", "meals", "Transport", null), totals.map { it.category })
+        assertEquals(listOf(1001L, 1337L, 2000L, 9_000L, 777L), totals.map { it.totalMinor })
+        assertEquals(report.totalMinor, totals.sumOf { it.totalMinor })
+    }
+
+    @Test
+    fun noCategoryTotalsWhenNoExpenseHasACategory() {
+        assertTrue(report(expense(1, "2026-11-02", 100, tags = listOf("trip")), expense(2, "2026-11-03", 200)).byCategory.isEmpty())
+    }
+
+    @Test
+    fun aCategoryWithOnlyPendingRowsCountsZero() {
+        val totals = report(expense(1, "2026-11-02", 100, "CHF", category = "Meals"), expense(2, "2026-11-03", 200)).byCategory
+        assertEquals(listOf("Meals" to 0L, null to 200L), totals.map { it.category to it.totalMinor })
+    }
+
+    @Test
+    fun theTagLimitsTheRowsAndTheTotalAndCountsAnExpenseWithTwoTagsUnderBoth() {
+        val expenses = arrayOf(
+            expense(1, "2026-11-02", 1000, tags = listOf("trip", "work")),
+            expense(2, "2026-11-03", 2000, tags = listOf("Work")),
+            expense(3, "2026-11-04", 4000),
+            expense(4, "2026-10-04", 8000, tags = listOf("work")),
+        )
+        val work = report(*expenses, tag = "work")
+        assertEquals(listOf(1L, 2L), work.rows.map { it.expense.id })
+        assertEquals(listOf(1, 2), work.rows.map { it.number })
+        assertEquals(3000L, work.totalMinor)
+        assertEquals("work", work.tag)
+        assertEquals(listOf(1L), report(*expenses, tag = "trip").rows.map { it.expense.id })
+        assertEquals(7000L, report(*expenses).totalMinor)
+        assertNull(report(*expenses).tag)
+        assertTrue(report(*expenses, tag = "none").rows.isEmpty())
     }
 }

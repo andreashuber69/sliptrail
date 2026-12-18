@@ -3,6 +3,7 @@ package app.sliptrail.ui
 import android.content.ClipData
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -11,10 +12,12 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
@@ -58,21 +61,31 @@ import app.sliptrail.core.report.Entered
 import app.sliptrail.core.report.misreadReport
 import app.sliptrail.data.Account
 import app.sliptrail.data.AccountRepository
+import app.sliptrail.data.CategoryRepository
 import app.sliptrail.data.Expense
+import app.sliptrail.data.ExpenseDetails
 import app.sliptrail.data.ExpenseEdit
 import app.sliptrail.data.ExpenseRepository
+import app.sliptrail.data.NewPage
 import app.sliptrail.data.ScanRecord
+import app.sliptrail.data.TagRepository
 import app.sliptrail.scan.Draft
 import app.sliptrail.scan.Part
+import app.sliptrail.scan.photosDeletedNote
+import app.sliptrail.scan.scanDiscardNote
 import java.io.File
 import java.io.IOException
 import java.math.BigDecimal
 import java.time.LocalDate
 import java.time.LocalTime
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
-private class Loaded(val expenses: List<Expense>)
+/** How long the merchant must stay as typed before its default category is looked up. */
+private const val MERCHANT_SETTLE_MILLIS = 600L
+
+private class Loaded(val expenses: List<ExpenseDetails>)
 
 /**
  * Shows the expense [expenseId] for editing, or an empty form for a new one when it is null. A saved expense is one
@@ -83,6 +96,8 @@ private class Loaded(val expenses: List<Expense>)
 fun ExpenseEditScreen(
     accounts: AccountRepository,
     expenses: ExpenseRepository,
+    categories: CategoryRepository,
+    tags: TagRepository,
     accountId: Long,
     expenseId: Long?,
     onBack: () -> Unit,
@@ -97,9 +112,9 @@ fun ExpenseEditScreen(
     val siblings = loaded?.expenses
     when {
         list == null || siblings == null -> Unit
-        expenseId == null -> ExpenseForm(list, null, accountId, expenses, onBack)
-        siblings.none { it.id == expenseId } -> LaunchedEffect(Unit) { onBack() }
-        else -> ExpensePager(list, siblings, siblings.indexOfFirst { it.id == expenseId }, accountId, expenses, onBack, onCopied)
+        expenseId == null -> ExpenseForm(list, null, accountId, expenses, categories, tags, onBack)
+        siblings.none { it.expense.id == expenseId } -> LaunchedEffect(Unit) { onBack() }
+        else -> ExpensePager(list, siblings, siblings.indexOfFirst { it.expense.id == expenseId }, accountId, expenses, categories, tags, onBack, onCopied)
     }
 }
 
@@ -107,10 +122,12 @@ fun ExpenseEditScreen(
 @Composable
 private fun ExpensePager(
     accounts: List<Account>,
-    siblings: List<Expense>,
+    siblings: List<ExpenseDetails>,
     start: Int,
     accountId: Long,
     repository: ExpenseRepository,
+    categories: CategoryRepository,
+    tags: TagRepository,
     onBack: () -> Unit,
     onCopied: (String) -> Unit,
 ) {
@@ -129,9 +146,9 @@ private fun ExpensePager(
                 )
             }
         }
-        HorizontalPager(pager, blocked, userScrollEnabled = !unsaved, key = { siblings[it].id }) { page ->
+        HorizontalPager(pager, blocked, userScrollEnabled = !unsaved, key = { siblings[it].expense.id }) { page ->
             ExpenseForm(
-                accounts, siblings[page], accountId, repository, onBack,
+                accounts, siblings[page], accountId, repository, categories, tags, onBack,
                 place = page + 1 to siblings.size, onUnsaved = { unsaved = it }, onCopied = onCopied,
             )
         }
@@ -140,29 +157,33 @@ private fun ExpensePager(
 }
 
 /**
- * A scanned receipt to review as a new expense: the scan's image, what was read from it as a [draft], the recognized
- * lines and the [scan] record to keep with the expense, and why nothing was read, if that is so.
+ * A scanned receipt to review as a new expense: the photo of each of its [pages] with the lines recognized on it, what
+ * was read from all of them as a [draft], the [scan] record to keep with the expense, that of its page [scanPage]
+ * (counted from 1; the first unless that could not be read), and why something was not read, if that is so.
  */
-class Review(val photo: File, val draft: Draft, val ocrText: String?, val scan: ScanRecord?, val problem: String?)
+class Review(val pages: List<NewPage>, val draft: Draft, val scan: ScanRecord?, val scanPage: Int, val problem: String?)
 
 /**
- * The form for a new expense, an edit of [original], or a new expense read from a photo for [review], all in the
- * account [accountId]. [place] is the number of [original] among the expenses that can be swiped through, and their
- * count; [onUnsaved] hears whether the form has changes that are not saved. [onCopied] is told what to say about the
- * copy of [original] that was made in another account, and leaves the form.
+ * The form for a new expense, an edit of the expense of [saved], or a new expense read from a photo for [review], all in
+ * the account [accountId]. [place] is the number of the saved expense among the expenses that can be swiped through,
+ * and their count; [onUnsaved] hears whether the form has changes that are not saved. [onCopied] is told what to say
+ * about the copy of the saved expense that was made in another account, and leaves the form.
  */
 @Composable
 internal fun ExpenseForm(
     accounts: List<Account>,
-    original: Expense?,
+    saved: ExpenseDetails?,
     accountId: Long,
     repository: ExpenseRepository,
+    categories: CategoryRepository,
+    tags: TagRepository,
     onBack: () -> Unit,
     review: Review? = null,
     place: Pair<Int, Int>? = null,
     onUnsaved: (Boolean) -> Unit = {},
     onCopied: (String) -> Unit = {},
 ) {
+    val original = saved?.expense
     val scope = rememberCoroutineScope()
     val draft = review?.draft
     var date by rememberSaveable { mutableStateOf(original?.date ?: draft?.date ?: LocalDate.now()) }
@@ -180,6 +201,14 @@ internal fun ExpenseForm(
     var shareText by rememberSaveable { mutableStateOf((original?.share ?: Share.ALL).toString()) }
     var customShare by rememberSaveable { mutableStateOf(original?.share?.let { it !in listOf(Share.ALL) + Share.PRESETS } == true) }
     var comment by rememberSaveable { mutableStateOf(original?.comment.orEmpty()) }
+    var merchant by rememberSaveable { mutableStateOf(original?.merchant ?: draft?.merchant.orEmpty()) }
+    var categoryId by rememberSaveable { mutableStateOf(original?.categoryId) }
+    // True once the user chose a category, or the form is for a saved expense: the merchant's default then leaves it alone.
+    var categoryPicked by rememberSaveable { mutableStateOf(original != null) }
+    var typedMerchant by remember { mutableStateOf(false) }
+    var addingCategory by rememberSaveable { mutableStateOf(false) }
+    var tagIds by rememberSaveable { mutableStateOf(saved?.tags?.mapTo(LinkedHashSet()) { it.id }.orEmpty()) }
+    var addingTag by rememberSaveable { mutableStateOf(false) }
     var rateField by rememberSaveable { mutableStateOf(original?.takeIf { it.rateManual }?.rate?.let(::rateText).orEmpty()) }
     // A part the user has edited no longer needs the draft's check.
     var edited by rememberSaveable { mutableStateOf(emptySet<Part>()) }
@@ -191,9 +220,26 @@ internal fun ExpenseForm(
     var confirmingDiscard by rememberSaveable { mutableStateOf(false) }
     var menu by remember { mutableStateOf(false) }
     var transferring by rememberSaveable { mutableStateOf<Transfer?>(null) }
-    var reporting by rememberSaveable { mutableStateOf(false) }
-    var zooming by rememberSaveable { mutableStateOf(false) }
+    // The page whose misread report is shown, or that is being chosen for it.
+    var reporting by rememberSaveable { mutableStateOf<Int?>(null) }
+    var choosingReport by rememberSaveable { mutableStateOf(false) }
+    // The page that the full-screen viewer was opened at.
+    var viewing by rememberSaveable { mutableStateOf<Int?>(null) }
     var busy by remember { mutableStateOf(false) }
+
+    val categoryList by categories.categories.collectAsState(emptyList())
+    val tagList by tags.tags.collectAsState(null)
+    // A tag that was deleted while the form is open is no longer one of the expense's.
+    val chosenTags = existingTagIds(tagIds, tagList)
+    val savedTagIds = existingTagIds(saved?.tags?.mapTo(LinkedHashSet()) { it.id }.orEmpty(), tagList)
+
+    // The default category follows the merchant once it is settled: at once for a scanned one, a moment after typing.
+    LaunchedEffect(merchant) {
+        if (!categoryPicked) {
+            if (typedMerchant) delay(MERCHANT_SETTLE_MILLIS)
+            categoryId = categoryAfterLookup(categoryPicked, categoryId, repository.latestCategoryOf(merchant))
+        }
+    }
 
     val account = accounts.first { it.id == accountId }
     val others = accounts.filter { it.id != accountId }
@@ -205,17 +251,18 @@ internal fun ExpenseForm(
     }
     val context = LocalContext.current
     val clipboard = LocalClipboard.current
-    val ocrText = review?.ocrText ?: original?.ocrText
-    val photo = review?.photo ?: original?.photoPath?.let { File(context.filesDir, it) }
+    // The pages of the receipt, which a saved expense cannot add to.
+    val pages = review?.pages ?: saved?.photos?.map { NewPage(File(context.filesDir, it.path), it.ocrText) }.orEmpty()
+    val readPages = pages.indices.filter { pages[it].ocrText != null }
     val minor = parseMinor(amount, currency)
     val amountInvalid = amount.isNotBlank() && minor == null
     val share = Share.parse(shareText)
     val converts = currency != account.currency
     val typedRate = if (converts) parseRate(rateField) else null
     val rateInvalid = converts && rateField.isNotBlank() && typedRate == null
-    val unsaved = original != null && hasChanges(original, date, time, amount, currency, share, comment, rateField)
+    val unsaved = original != null && hasChanges(original, date, time, amount, currency, share, comment, rateField, merchant, categoryId, chosenTags, savedTagIds)
     // A form for a new expense has something to lose once anything differs from the empty form; a scan always has its photo.
-    val hasEntries = review != null || amount.isNotBlank() || comment.isNotBlank() || time != null || date != LocalDate.now() ||
+    val hasEntries = review != null || amount.isNotBlank() || merchant.isNotBlank() || categoryPicked || chosenTags.isNotEmpty() || comment.isNotBlank() || time != null || date != LocalDate.now() ||
         currency != account.currency || shareText != Share.ALL.toString() || rateField.isNotBlank()
     // Leaving asks first when something would be lost: a new expense with something entered, a scan, a saved expense with edits.
     val askBeforeLeaving = if (original == null) hasEntries else unsaved
@@ -224,19 +271,27 @@ internal fun ExpenseForm(
     fun save() = scope.launch {
         busy = true
         val text = comment.trim()
+        val name = merchant.trim()
         try {
             if (original != null) {
-                repository.updateWithRate(ExpenseEdit(original.id, account.id, date, time, minor!!, currency, share!!, text), typedRate)
+                val edit = ExpenseEdit(original.id, account.id, date, time, minor!!, currency, share!!, text, name, categoryId)
+                repository.updateWithRate(edit, typedRate, chosenTags)
             } else {
                 val expense = Expense(
                     accountId = account.id, date = date, time = time, amountMinor = minor!!, currency = currency, share = share!!,
-                    rate = typedRate, rateManual = typedRate != null, comment = text, ocrText = review?.ocrText, scan = review?.scan,
+                    rate = typedRate, rateManual = typedRate != null, comment = text, scan = review?.scan, merchant = name,
+                    // Looked up again, in case the user saves before the settled merchant's default was found.
+                    categoryId = categoryAfterLookup(categoryPicked, categoryId, repository.latestCategoryOf(name)),
                 )
-                if (review != null) repository.addWithPhoto(expense, review.photo) else repository.add(expense)
+                if (review != null) {
+                    repository.addWithPhotos(expense, review.pages, chosenTags)
+                } else {
+                    repository.add(expense, chosenTags)
+                }
             }
             onBack()
         } catch (e: IOException) {
-            failure = "Cannot save the photo: ${e.message}"
+            failure = "Cannot save the ${if (pages.size > 1) "photos" else "photo"}: ${e.message}"
             busy = false
         }
     }
@@ -252,7 +307,7 @@ internal fun ExpenseForm(
                 Transfer.COPY -> if (repository.copy(id, target.id) != null) onCopied("Copied to ${target.name}") else onBack()
             }
         } catch (e: IOException) {
-            failure = "Cannot copy the photo: ${e.message}"
+            failure = "Cannot copy the ${if (pages.size > 1) "photos" else "photo"}: ${e.message}"
             busy = false
         }
     }
@@ -292,8 +347,26 @@ internal fun ExpenseForm(
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             review?.problem?.let { Check(it) }
-            if (photo != null) Photo(photo, onClick = { zooming = true })
+            when (pages.size) {
+                0 -> Unit
+                1 -> Photo(pages.single().photo, onClick = { viewing = 0 })
+                else -> Row(Modifier.horizontalScroll(rememberScrollState()), Arrangement.spacedBy(8.dp)) {
+                    pages.forEachIndexed { index, page ->
+                        Thumbnail(page.photo, "Page ${index + 1} of ${pages.size}", onClick = { viewing = index }, Modifier.height(160.dp).widthIn(max = 120.dp))
+                    }
+                }
+            }
             AccountLabel(account)
+            OutlinedTextField(
+                value = merchant,
+                onValueChange = { merchant = it; typedMerchant = true; edited += Part.MERCHANT },
+                modifier = Modifier.fillMaxWidth(),
+                label = { Text("Merchant") },
+                singleLine = true,
+            )
+            checks[Part.MERCHANT]?.let { Check("Merchant: $it") }
+            CategoryField(categoryList, categoryId, onSelect = { categoryId = it; categoryPicked = true }, onAdd = { addingCategory = true }, Modifier.fillMaxWidth())
+            TagField(tagList.orEmpty(), chosenTags, onToggle = { tagIds = if (it in chosenTags) chosenTags - it else chosenTags + it }, onAdd = { addingTag = true })
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedButton(onClick = { pickingDate = true }, modifier = Modifier.weight(1f)) { Text(formatDate(date)) }
                 OutlinedButton(onClick = { pickingTime = true }, modifier = Modifier.weight(1f)) {
@@ -374,35 +447,69 @@ internal fun ExpenseForm(
                 )
                 Text(rateNote(original, account, currency, date, minor, typedRate, share ?: Share.ALL), style = MaterialTheme.typography.bodyMedium)
             }
-            if (ocrText != null) OutlinedButton(onClick = { reporting = true }, modifier = Modifier.fillMaxWidth()) { Text("Report misread") }
+            if (readPages.isNotEmpty()) {
+                OutlinedButton(
+                    onClick = { if (readPages.size == 1) reporting = readPages.single() else choosingReport = true },
+                    modifier = Modifier.fillMaxWidth(),
+                ) { Text("Report misread") }
+            }
             failure?.let { Check(it) }
         }
     }
 
     // The system Back does what the arrow does.
     BackHandler(enabled = askBeforeLeaving) { confirmingDiscard = true }
-    if (zooming && photo != null) PhotoViewer(photo, onClose = { zooming = false })
+    viewing?.let { start -> if (pages.isNotEmpty()) PhotoViewer(pages.map { it.photo }, start, onClose = { viewing = null }) }
+    if (addingCategory) {
+        LabelDialog("New category", "category", null, onDismiss = { addingCategory = false }) { name ->
+            categories.create(name)?.also { categoryId = it; categoryPicked = true } != null
+        }
+    }
+    if (addingTag) {
+        // A name that is taken picks the tag that has it.
+        LabelDialog("New tag", "tag", null, onDismiss = { addingTag = false }) { name -> tags.idOf(name).let { tagIds = chosenTags + it }; true }
+    }
     if (pickingDate) {
         DatePickerDialogFor(date, onPick = { date = it; edited += Part.DATE; pickingDate = false }, onDismiss = { pickingDate = false })
     }
     if (pickingTime) {
         TimePickerDialogFor(time, onPick = { time = it; edited += Part.TIME; pickingTime = false }, onDismiss = { pickingTime = false })
     }
-    if (reporting && ocrText != null) {
-        val report = remember(ocrText, date, time, minor, currency) {
+    if (choosingReport) {
+        AlertDialog(
+            onDismissRequest = { choosingReport = false },
+            title = { Text("Report misread") },
+            text = {
+                Column {
+                    Text("Which page was misread?")
+                    for (index in readPages) {
+                        TextButton(onClick = { choosingReport = false; reporting = index }, Modifier.fillMaxWidth()) {
+                            Text("Page ${index + 1} of ${pages.size}", Modifier.fillMaxWidth())
+                        }
+                    }
+                }
+            },
+            confirmButton = {},
+            dismissButton = { TextButton(onClick = { choosingReport = false }) { Text("Cancel") } },
+        )
+    }
+    val reported = reporting
+    val reportedText = reported?.let { pages.getOrNull(it)?.ocrText }
+    if (reported != null && reportedText != null) {
+        val report = remember(reported, reportedText, date, time, minor, currency) {
             misreadReport(
-                OcrLine.parse(ocrText),
+                OcrLine.parse(reportedText),
                 Entered(date, time, minor?.let { amountText(it, currency) }, currency),
-                scanSentence(review?.scan ?: original?.scan, appVersion(context)),
+                scanSentence(review?.scan ?: original?.scan, appVersion(context), reported + 1, pages.size, review?.scanPage ?: 1),
             )
         }
         MisreadReportDialog(
             report,
             onCopy = {
-                reporting = false
+                reporting = null
                 scope.launch { clipboard.setClipEntry(ClipEntry(ClipData.newPlainText("Misread report", report))) }
             },
-            onDismiss = { reporting = false },
+            onDismiss = { reporting = null },
         )
     }
     val kind = transferring
@@ -430,7 +537,7 @@ internal fun ExpenseForm(
             text = {
                 Text(
                     when {
-                        review != null -> "The photo and what was read from it are thrown away."
+                        review != null -> scanDiscardNote(pages.size)
                         original != null -> "Your changes to this expense are thrown away."
                         else -> "What you entered is thrown away."
                     },
@@ -444,7 +551,7 @@ internal fun ExpenseForm(
         AlertDialog(
             onDismissRequest = { confirmingDelete = false },
             title = { Text("Delete this expense?") },
-            text = { Text("Its photo is deleted too.") },
+            text = { Text(photosDeletedNote(pages.size)) },
             confirmButton = {
                 TextButton(onClick = { confirmingDelete = false; scope.launch { repository.delete(original.id); onBack() } }) {
                     Text("Delete")
@@ -468,14 +575,25 @@ internal fun hasChanges(
     share: Share?,
     comment: String,
     rateField: String,
+    merchant: String,
+    categoryId: Long?,
+    tagIds: Set<Long>,
+    savedTagIds: Set<Long>,
 ): Boolean {
     val typedRate = parseRate(rateField)
     val savedRate = expense.rate.takeIf { expense.rateManual }
     // Text that is no rate is a change, as it is no rate that could be saved.
     val rateChanged = if (rateField.isBlank()) savedRate != null else typedRate == null || savedRate == null || typedRate.compareTo(savedRate) != 0
     return date != expense.date || time != expense.time || currency != expense.currency ||
-        parseMinor(amount, currency) != expense.amountMinor || share != expense.share || comment.trim() != expense.comment || rateChanged
+        parseMinor(amount, currency) != expense.amountMinor || share != expense.share || comment.trim() != expense.comment || rateChanged ||
+        merchant.trim() != expense.merchant || categoryId != expense.categoryId || tagIds != savedTagIds
 }
+
+/**
+ * The category that the form shows after the default for its merchant was looked up: the user's own [current] pick
+ * stays, otherwise it is the [default], which is null when the merchant's latest expense has none or it is unknown.
+ */
+internal fun categoryAfterLookup(picked: Boolean, current: Long?, default: Long?): Long? = if (picked) current else default
 
 /** A note about a part of the form that needs the user's attention. */
 @Composable

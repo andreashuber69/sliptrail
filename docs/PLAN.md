@@ -143,6 +143,16 @@ Schema 4 (package 6.1) adds `Expense.merchant` (text, empty by default) and `Exp
 | 6.8 | PDF with merchant, categories and tags: the merchant in the table's note column above the comment, so the columns stay as they are, the tags under it, a "By category" block after the total (each category's total in the account's currency and a line for what has none, shown only when some expense has a category), and a tag choice on the report screen that limits the report to one tag, named in its header | Sonnet, Extra | The subtotals of a report add up to its total; the tag choice shows only that tag's expenses and total; a report without any of the new fields looks as before (the layout tests pin it); sample PDFs are attached to the PR |
 | 6.9 | PDF with several photos: every page of an expense is printed in order and captioned with its number and page ("No. 7, page 2 of 3"), each judged by its own OCR lines for a page of its own, the comment under the first page, the pages of one expense kept together where the layout allows | Sonnet, Extra | The three-page sample bill prints its pages in order and as large as their small print needs; a report of single photos is unchanged; sample PDFs are attached to the PR |
 | 6.10 | README and NOTES.md: the README's feature list and a note that updating from 1.0.x empties the app's data and that v1.0 backups no longer restore (it can go once nobody is expected to be on 1.0.x), NOTES.md for schema 4 and its exception, backup format 3, the merchant heuristic and its limits, pages and categories, and the status list of this plan | Sonnet, Extra | The README names every new feature; NOTES.md states nothing that schema 4 made false, such as "Schema version 3", and says that the next schema change, to version 5, needs a `Migration(4, 5)` again |
+| 6.11 | G6 fix (owner, 2026-12-17): the pages of a receipt with several are captioned "#7, page 2 of 3", as a single photo is "#7", instead of "No. 7, page 2 of 3" | Sonnet, Extra | The three-page sample bill reads "#3, page 1 of 3" to "#3, page 3 of 3"; single photos are captioned as before |
+| 6.12 | G6 fix (owner, 2026-12-17): every scan said "A photo was no longer there and was left out." and lost its photo, because the callers of `gonePages` passed "is missing" where it expected "exists"; `gonePages` now takes the file of a page and checks it itself | Opus (escalation) | A scan from the in-app camera or the camera app keeps its photo and reads it; the test checks real files |
+| 6.13 | G6 fix (owner, 2026-12-17): merchants read from a backup of 26 real receipts: a logo whose box reached into the slogan's first line was read together with it, MEDIUM; OCR's 0 for O and its space before 's kept the category default from finding the shop's earlier receipts. Each row counts with its largest print only, a 0 beside letters is an O and the space before 's goes | Opus, Extra; Opus reviews the parser diff | An invented fixture with the scan's positions reads the logo alone; the date, time, total and currency of every fixture read as before |
+| 6.14 | G6 fix (owner, 2026-12-17): dates read from a backup of 26 real receipts: OCR read the first dot of a footer date as a space ("09 12. 26 18:41"), so no date was found and the scan day was filled in, and lost the 1 of a day ("4.11:26"), which read as the 4th, HIGH. A space counts as the first dot right before a time, on a receipt without any other date and within the last year; a one-digit day before a two-digit month and a two-digit year may have lost a 1, LOW, the later reading up to tomorrow | Opus, Extra; Opus reviews the parser diff | Invented fixtures read 9 Dec HIGH, 19 Nov LOW and 14 Nov LOW; the four fields of every earlier fixture read as before |
+| 6.15 | G6 fix (owner, 2026-12-17): category and tag names are the same name ignoring case for every letter, so "Ärzte" and "ärzte" can no longer both exist; create and rename compare in Kotlin, as the form's "Add tag…" did, because SQLite's NOCASE folds only A to Z | Sonnet, Extra | Creating or renaming "ärzte" next to "Ärzte" is refused for categories and tags, in Settings and in the form |
+| 6.16 | G6 fix (owner, 2026-12-17): the built-in camera has no "Camera app" button any more, as "Add expense" offers the camera app one tap earlier; without the camera permission, "Use the camera app" stays | Sonnet, Extra | The built-in camera shows Back and Take photo only; denying the camera permission still offers the camera app |
+| 6.17 | G6 fix (owner, 2026-12-17): the camera app crashed SlipTrail without the camera permission, as Android refuses `ACTION_IMAGE_CAPTURE` to an app that declares CAMERA without holding it; it now asks for the permission first and says so when refused; once Android no longer asks, the message and the permission screen of the built-in camera open SlipTrail's page in Android's settings, and the camera opens by itself when the permission is allowed there; the permission screen no longer offers the camera app | Sonnet, Extra | Denying the permission, then "Use the camera app" or "Add photo" shows the prompt or a message, never a crash; after refusing for good, the snackbar's Settings and the screen's Open settings open the page, and allowing the permission there opens the live camera; the permission screen shows Allow camera (Open settings) and Back only |
+| 6.18 | G6 fix (owner, 2026-12-17): the built-in camera has Back in the top left corner, as the other screens do, instead of beside Take photo; the status text and the Multi-page switch stay centred at the top | Sonnet, Extra | The built-in camera shows Back in the top left corner and Take photo alone at the bottom; a long status text does not run under the arrow |
+| 6.19 | G6 fix (owner, 2026-12-17): letting go after pinching to zoom in the photo viewer no longer leaves a black screen; the event of the last finger lifting has no centroid (NaN) and moved the photo to NaN | Sonnet, Extra | Pinch to zoom, let go: the photo stays zoomed where it was; double-tap, swipe between pages and Close work as before; unit test for a centroid of no pointers |
+| 6.20 | G6 fix (owner, 2026-12-17): "Scan a receipt" and the Pages screen's Add photo for in-app pages open the camera first and show a permission screen, unlike the camera app; both now ask for the permission before they open, and a refusal shows the same snackbar, with Settings once Android no longer asks | Sonnet, Extra | Without the permission, Scan a receipt and the Pages screen's Add photo for in-app pages show Android's prompt, open the live camera when allowed, and show the same snackbar as the camera app when refused, with Settings once Android no longer asks; no permission screen |
 
 Order: 6.1 goes first and alone, because every other package builds on its tables and the schema files would conflict. Then 6.2, 6.3 and 6.4: 6.2 touches only the backup code and may run beside 6.3, but 6.3 and 6.4 both change `ParsedReceipt`, so 6.4 follows 6.3. The screens 6.5, 6.6 and 6.7 share the review and expense screens and run one after another (6.5 after 6.3, 6.7 after 6.4). 6.8 touches the report instead and may run beside them; 6.9 follows 6.7 and 6.8, because both change the layout; 6.10 comes last, so that the README and NOTES.md describe the final app. Every package opens its PR into `phase-6`.
 
@@ -303,18 +313,28 @@ Order: 5.1 goes first and alone, because it renames every package and any branch
 
 Not in 1.0: the receipt currency picker for receipts in several currencies (deferred by the owner; the "Later" line under Phase 4), and the language support of #76 (not on the owner's list for 1.0), which the report language of #75 waits for. Deferred earlier and still open: the rate checks for a Sunday receipt and for a receipt before and after 17:00 Berlin time. The table header repeated on page 2 of the PDF is checked at G5.
 
-### Phase 6: merchant, categories, tags and several photos (planned 2026-12-16)
+### Phase 6: merchant, categories, tags and several photos (planned 2026-12-16, started 2026-12-17)
 
-- [ ] 6.1 Schema 4 without a migration
-- [ ] 6.2 Backup format 3
-- [ ] 6.3 Merchant in the parser
-- [ ] 6.4 Pages in the parser
-- [ ] 6.5 Merchant and category on the screens
-- [ ] 6.6 Tags on the screens
-- [ ] 6.7 Several photos on the screens
-- [ ] 6.8 PDF with merchant, categories and tags
-- [ ] 6.9 PDF with several photos
-- [ ] 6.10 README and NOTES.md
+- [x] 6.1 Schema 4 without a migration
+- [x] 6.2 Backup format 3
+- [x] 6.3 Merchant in the parser
+- [x] 6.4 Pages in the parser
+- [x] 6.5 Merchant and category on the screens
+- [x] 6.6 Tags on the screens
+- [x] 6.7 Several photos on the screens
+- [x] 6.8 PDF with merchant, categories and tags
+- [x] 6.9 PDF with several photos
+- [x] 6.10 README and NOTES.md
+- [x] 6.11 Pages of a receipt are captioned "#7, page 2 of 3", as single photos are (G6)
+- [x] 6.12 Scans keep their photos: the check for photos the cache lost dropped every one (G6)
+- [x] 6.13 The merchant is read from a row's largest print, with OCR's 0 for O and its space before 's corrected (G6)
+- [x] 6.14 Footer dates with a space for the first dot are read, and a one-digit day that may have lost a 1 is doubted (G6)
+- [x] 6.15 Category and tag names ignore case for every letter, as "Ärzte" and "ärzte" (G6)
+- [x] 6.16 The built-in camera has no Camera app button; Add expense offers it (G6)
+- [x] 6.17 The camera app asks for the camera permission first, a refusal for good leads to Android's settings; no Camera app button on the permission screen (G6)
+- [x] 6.18 The built-in camera has Back in the top left corner (G6)
+- [x] 6.19 Letting go after zooming a photo keeps it on screen (G6)
+- [x] 6.20 Scan a receipt and Add photo ask for the camera permission before the in-app camera opens, with the camera app's snackbar when refused (G6)
 - [ ] G6 passed
 
 ### Phase 7: the other must-haves (planned 2026-12-16)

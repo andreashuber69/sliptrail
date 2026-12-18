@@ -1,0 +1,25 @@
+# Switzerland, supermarket: ML Kit read the footer date 19.11.26 as "19 1.26", a space for the first dot and a 1
+# lost from the month. The date is only a guess: November, the latest reading up to the day of the scan, with
+# January as the alternative. Invented, after a misread of this kind.
+today: 2026-12-17
+date: 2026-11-19 LOW
+time: 11:33 HIGH
+total: 26.85 HIGH
+currency: CHF HIGH
+skew: -1.5
+---
+            BEISPIEL MARKT
+       CHE-***.***.*** MWST
+
+Brot                       3.20
+Butter                     3.95
+Eier                       4.90
+Tomaten                    3.60
+Kaffee                     9.50
+Bananen                    1.70
+Total CHF                 26.85
+Bar                       30.00
+Rückgeld                   3.15
+MWST  2.6%  von 26.85      0.68
+
+19 1.26 11:33  0815  ********  03

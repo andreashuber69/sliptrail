@@ -36,18 +36,21 @@ import app.sliptrail.core.convertMinor
 import app.sliptrail.core.formatMoney
 import app.sliptrail.data.Account
 import app.sliptrail.data.AccountRepository
-import app.sliptrail.data.Expense
+import app.sliptrail.data.ExpenseDetails
 import app.sliptrail.data.ExpenseRepository
+import app.sliptrail.data.MAX_PAGES
+import app.sliptrail.scan.PageSource
 import app.sliptrail.scan.ReceiptScanner
 import app.sliptrail.scan.Shot
+import app.sliptrail.scan.endsOnPages
 import java.time.YearMonth
 import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.launch
 
 /**
  * The expenses of one account, newest first, under a heading for each month. Adding one starts from a
- * photo (scanned in the app, taken in the camera app or chosen, then [onReview] with the new scan's id)
- * or from nothing ([onAdd]).
+ * photo (scanned in the app, taken in the camera app or chosen, then [onReview] with the new scan's id, or [onPages]
+ * with the ids of its pages and the number of images that could not be read, when that is where the source ends) or from nothing ([onAdd]).
  */
 @Composable
 fun ExpenseListScreen(
@@ -58,7 +61,8 @@ fun ExpenseListScreen(
     onBack: () -> Unit,
     onOpen: (Long) -> Unit,
     onAdd: () -> Unit,
-    onReview: (String) -> Unit,
+    onReview: (List<String>) -> Unit,
+    onPages: (List<String>, PageSource, Int) -> Unit,
     onReport: () -> Unit,
     notice: String? = null,
     onNoticeShown: () -> Unit = {},
@@ -77,15 +81,22 @@ fun ExpenseListScreen(
     var importing by remember { mutableStateOf(false) }
     var adding by remember { mutableStateOf(false) }
     var scanning by rememberSaveable { mutableStateOf(false) }
-    val startImport = { shots: List<Shot> ->
+    // The in-app camera's Multi-page switch, off for every new scan.
+    var multiPage by rememberSaveable { mutableStateOf(false) }
+    // [pages] are the shots of each page; the Pages screen follows when [source] ends there.
+    val startImport = { pages: List<List<Shot>>, source: PageSource ->
         scope.launch {
             importing = true
             try {
-                onReview(scanner.import(shots))
+                val imported = scanner.importPages(pages)
+                val ids = imported.ids
+                when {
+                    ids.isEmpty() -> snackbar.showSnackbar("Cannot read this image")
+                    endsOnPages(source, pages.size, multiPage) -> onPages(ids, source, imported.failed)
+                    else -> onReview(ids)
+                }
             } catch (e: CancellationException) {
                 throw e
-            } catch (e: Exception) {
-                snackbar.showSnackbar("Cannot read this image")
             } finally {
                 importing = false
             }
@@ -93,8 +104,9 @@ fun ExpenseListScreen(
     }
     val capture = rememberCapture(
         scanner,
-        onImage = { startImport(listOf(Shot(it))) },
-        onFailed = { scope.launch { snackbar.showSnackbar(it) } },
+        MAX_PAGES,
+        onImages = { source, uris -> startImport(uris.map { listOf(Shot(it)) }, source) },
+        onFailed = { message, settings -> scope.launch { snackbar.showFailure(message, settings) } },
     )
 
     if (scanning) {
@@ -104,13 +116,11 @@ fun ExpenseListScreen(
             newCapture = scanner::newCapture,
             onShots = { shots ->
                 scanning = false
-                startImport(shots)
-            },
-            onAppCamera = {
-                scanning = false
-                capture.takePhoto()
+                startImport(listOf(shots), PageSource.IN_APP)
             },
             onBack = { scanning = false },
+            multiPage = multiPage,
+            onMultiPage = { multiPage = it },
         )
         return
     }
@@ -130,9 +140,9 @@ fun ExpenseListScreen(
             Box {
                 ExtendedFloatingActionButton(onClick = { if (!importing) adding = true }) { Text("Add expense") }
                 DropdownMenu(expanded = adding, onDismissRequest = { adding = false }) {
-                    DropdownMenuItem(text = { Text("Scan a receipt") }, onClick = { adding = false; scanning = true })
+                    DropdownMenuItem(text = { Text("Scan a receipt") }, onClick = { adding = false; capture.withCamera { multiPage = false; scanning = true } })
                     DropdownMenuItem(text = { Text("Use the camera app") }, onClick = { adding = false; capture.takePhoto() })
-                    DropdownMenuItem(text = { Text("Choose a photo") }, onClick = { adding = false; capture.pickPhoto() })
+                    DropdownMenuItem(text = { Text("Choose a photo") }, onClick = { adding = false; capture.pickPhotos() })
                     DropdownMenuItem(text = { Text("Enter by hand") }, onClick = { adding = false; onAdd() })
                 }
             }
@@ -145,7 +155,7 @@ fun ExpenseListScreen(
             current == null || shown == null -> Unit
             shown.isEmpty() -> Text("No expenses yet.", Modifier.padding(padding).padding(16.dp))
             else -> LazyColumn(Modifier.padding(padding), contentPadding = PaddingValues(bottom = 88.dp)) {
-                for ((month, group) in shown.groupBy { YearMonth.from(it.date) }) {
+                for ((month, group) in shown.groupBy { YearMonth.from(it.expense.date) }) {
                     item(key = month.toString()) {
                         Text(
                             formatMonth(month),
@@ -154,7 +164,7 @@ fun ExpenseListScreen(
                             style = MaterialTheme.typography.titleSmall,
                         )
                     }
-                    items(group, key = { it.id }) { ExpenseRow(it, current.currency) { onOpen(it.id) } }
+                    items(group, key = { it.expense.id }) { ExpenseRow(it, current.currency) { onOpen(it.expense.id) } }
                 }
             }
         }
@@ -162,21 +172,27 @@ fun ExpenseListScreen(
 }
 
 @Composable
-private fun ExpenseRow(expense: Expense, accountCurrency: String, onClick: () -> Unit) {
+private fun ExpenseRow(details: ExpenseDetails, accountCurrency: String, onClick: () -> Unit) {
+    val expense = details.expense
     // What counts in the account's currency: the share of the receipt, which the headline amount shows whole.
     val counted = when {
         expense.currency == accountCurrency -> if (expense.share.isAll) null else expense.share.of(expense.amountMinor)
         else -> expense.rate?.let { convertMinor(expense.amountMinor, expense.currency, accountCurrency, it, expense.share) }
     }
-    val details = listOfNotNull(
+    // The merchant is the title where there is one, and the amount then leads the details.
+    val merchant = expense.merchant.takeIf { it.isNotBlank() }
+    val line = listOfNotNull(
+        merchant?.let { formatMoney(expense.amountMinor, expense.currency) },
         formatDate(expense.date) + expense.time?.let { " ${formatTime(it)}" }.orEmpty(),
         expense.share.takeIf { !it.isAll }?.let { "share $it" },
+        details.category?.name,
     )
     ListItem(
         onClick = onClick,
         supportingContent = {
             Column {
-                Text(details.joinToString(" · "))
+                Text(line.joinToString(" · "))
+                if (details.tags.isNotEmpty()) Text(details.tags.joinToString(", ") { it.name }, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 // The list is the overview: one line of the comment, all of it on the edit screen.
                 if (expense.comment.isNotBlank()) {
                     Text(expense.comment.lines().joinToString(" "), maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -190,5 +206,5 @@ private fun ExpenseRow(expense: Expense, accountCurrency: String, onClick: () ->
                 else -> Unit
             }
         },
-    ) { Text(formatMoney(expense.amountMinor, expense.currency)) }
+    ) { Text(merchant ?: formatMoney(expense.amountMinor, expense.currency), maxLines = 1, overflow = TextOverflow.Ellipsis) }
 }

@@ -158,6 +158,10 @@ class BackupArchiveTest {
         val newerApp = assertFailsWith<BackupException> { manifest.copy(format = BACKUP_FORMAT + 1).check(3) }
         assertTrue("newer" in newerApp.message.orEmpty())
         assertTrue("older" in assertFailsWith<BackupException> { manifest.copy(format = 1).check(3) }.message.orEmpty())
+        // Format 2 is v1.0.x (schema 3), and also refused when its manifest says schema 4.
+        for (schema in 3..4) {
+            assertTrue("older" in assertFailsWith<BackupException> { manifest.copy(format = 2, schema = schema).check(4) }.message.orEmpty())
+        }
         assertTrue("newer" in assertFailsWith<BackupException> { manifest.check(currentSchema = 2) }.message.orEmpty())
         assertTrue("older" in assertFailsWith<BackupException> { manifest.check(currentSchema = 4) }.message.orEmpty())
     }

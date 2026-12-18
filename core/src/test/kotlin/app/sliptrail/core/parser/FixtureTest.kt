@@ -10,7 +10,7 @@ import kotlin.test.fail
 
 /**
  * Parses every receipt fixture (see [Fixture]) and compares the result with its expected fields.
- * Each is parsed again with its lines reversed and shuffled, which must not change the result.
+ * Each is parsed again with each page's lines reversed and shuffled, which must not change the result.
  */
 class FixtureTest {
     @Test
@@ -25,17 +25,20 @@ class FixtureTest {
 
     private fun check(fixture: Fixture): List<String> {
         val expected = fixture.expected
-        val lines = fixture.lines
-        val result = parseReceipt(lines, fixture.today)
+        val result = fixture.parse()
         val mismatches = mutableListOf<String>()
 
         fun <T> compare(name: String, field: Field<T>?, read: (String) -> T, same: (T, T) -> Boolean = { a, b -> a == b }) {
-            val spec = expected[name]
-            if (spec == null) {
-                mismatches += "no expected $name"
+            val full = expected[name]
+            if (full == null) {
+                if (name != "merchant") mismatches += "no expected $name"
                 return
             }
-            val (value, confidence) = spec.split(' ').let { it[0] to it.getOrNull(1) }
+            val page = pageSuffix.find(full)?.value
+            val spec = full.removeSuffix(page.orEmpty()).trim()
+            // The value may have spaces, as a shop's name does.
+            val confidence = spec.substringAfterLast(' ').takeIf { word -> Confidence.entries.any { it.name == word } }
+            val value = if (confidence == null) spec else spec.substringBeforeLast(' ')
             val got = field?.let { "${it.value} (${it.evidence.reason})" }
             when {
                 value == "-" -> if (field != null) mismatches += "$name: expected none, got $got"
@@ -43,21 +46,27 @@ class FixtureTest {
                 !same(field.value, read(value)) -> mismatches += "$name: expected $value, got $got"
                 confidence != null && field.confidence.name != confidence ->
                     mismatches += "$name: expected confidence $confidence, got ${field.confidence} for $got"
+                page != null && !field.evidence.reason.endsWith(page) -> mismatches += "$name: expected $page, got $got"
             }
         }
         compare("date", result.date, LocalDate::parse)
         compare("time", result.time, LocalTime::parse)
         compare("total", result.total, ::BigDecimal) { a, b -> a.compareTo(b) == 0 }
         compare("currency", result.currency, { it })
+        compare("merchant", result.merchant, { it })
 
-        val orders = listOf("reversed" to lines.reversed()) + (1..3).map { "shuffle $it" to lines.shuffled(Random(it)) }
+        val orders = listOf("reversed" to { lines: List<OcrLine> -> lines.reversed() }) +
+            (1..3).map { seed -> "shuffle $seed" to { lines: List<OcrLine> -> lines.shuffled(Random(seed)) } }
         for ((name, order) in orders) {
-            val other = summary(parseReceipt(order, fixture.today))
+            val other = summary(fixture.parse(order))
             if (other != summary(result)) mismatches += "$name order gives $other instead of ${summary(result)}"
         }
         return mismatches
     }
 
+    // The page that a field of a receipt with several pages must come from.
+    private val pageSuffix = Regex("\\(page \\d+\\)$")
+
     private fun summary(r: ParsedReceipt) =
-        listOf(r.date, r.time, r.total, r.currency).joinToString { "${it?.value} ${it?.confidence}" }
+        listOf(r.date, r.time, r.total, r.currency, r.merchant).joinToString { "${it?.value} ${it?.confidence}" }
 }

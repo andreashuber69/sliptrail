@@ -1,10 +1,12 @@
 # Switzerland, restaurant slip: ML Kit read the time "19:37-R" as "19:3/-R", the 7 as a slash, after the
 # date on the same line. The last digit of the time is a look-alike guess. From misread report #56.
+# The name at the top is in large print, but so are the address and phone rows, so it is a guess.
 today: 2026-12-10
 date: 2026-11-17 HIGH
 time: 19:37 LOW
 total: 47.40 HIGH
 currency: CHF HIGH
+merchant: XXXXXXX DA XXXX LOW
 ---
 600 512 1692 641 -1.8202912|XXXXXXX DA XXXX
 499 626 1858 741 -1.7500126|XXXXXXXXXXXXXX.35

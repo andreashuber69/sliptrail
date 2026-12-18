@@ -40,12 +40,13 @@ import androidx.compose.ui.unit.dp
 import app.sliptrail.core.report.ExpenseReport
 import app.sliptrail.core.report.Margins
 import app.sliptrail.core.report.PaperSize
+import app.sliptrail.core.report.PhotoPage
 import app.sliptrail.core.report.ReportExpense
 import app.sliptrail.core.report.ReportPeriod
 import app.sliptrail.core.report.buildReport
 import app.sliptrail.data.Account
 import app.sliptrail.data.AccountRepository
-import app.sliptrail.data.Expense
+import app.sliptrail.data.ExpenseDetails
 import app.sliptrail.data.ExpenseRepository
 import app.sliptrail.report.PdfReport
 import java.io.BufferedOutputStream
@@ -95,6 +96,7 @@ private fun ReportForm(account: Account, repository: ExpenseRepository, onBack: 
     var from by rememberSaveable { mutableStateOf<LocalDate?>(null) }
     var to by rememberSaveable { mutableStateOf<LocalDate?>(null) }
     var picking by rememberSaveable { mutableStateOf<Edge?>(null) }
+    var tag by rememberSaveable { mutableStateOf<String?>(null) }
     val preferences = remember { context.getSharedPreferences(PREFERENCES, Context.MODE_PRIVATE) }
     var paper by rememberSaveable { mutableStateOf(preferences.paper()) }
     // Null while the paper's usual margin applies, so that it follows a change of paper; only another margin is kept.
@@ -108,20 +110,22 @@ private fun ReportForm(account: Account, repository: ExpenseRepository, onBack: 
 
     val list = expenses
     val newestFirst = list.orEmpty()
-    val months = remember(list) { newestFirst.map { YearMonth.from(it.date) }.distinct() }
+    val months = remember(list) { newestFirst.map { YearMonth.from(it.expense.date) }.distinct() }
     val years = remember(months) { months.map { it.year }.distinct() }
-    val newest = newestFirst.firstOrNull()?.date ?: LocalDate.now()
+    val newest = newestFirst.firstOrNull()?.expense?.date ?: LocalDate.now()
     val start = from ?: newest.withDayOfMonth(1)
     val end = to ?: newest
     val shownMonth = month?.takeIf { it in months } ?: months.firstOrNull()
     val shownYear = year?.takeIf { it in years } ?: years.firstOrNull()
+    val tags = remember(list) { newestFirst.flatMap { details -> details.tags.map { it.name } }.distinct().sortedWith(String.CASE_INSENSITIVE_ORDER) }
+    val shownTag = tag?.takeIf { it in tags }
     val period = when (kind) {
         PeriodKind.MONTH -> shownMonth?.let { ReportPeriod.Month(it) }
         PeriodKind.YEAR -> shownYear?.let { ReportPeriod.Year(it) }
         PeriodKind.CUSTOM -> if (end.isBefore(start)) null else ReportPeriod.Custom(start, end)
     }
-    val report = remember(account, list, period) {
-        if (list == null || period == null) null else buildReport(account.name, account.currency, period, list.map { it.toReportExpense() })
+    val report = remember(account, list, period, shownTag) {
+        if (list == null || period == null) null else buildReport(account.name, account.currency, period, list.map { it.toReportExpense() }, shownTag)
     }
 
     fun export(uri: Uri, report: ExpenseReport) {
@@ -184,6 +188,7 @@ private fun ReportForm(account: Account, repository: ExpenseRepository, onBack: 
                     if (period == null) Text("The end is before the start.", color = MaterialTheme.colorScheme.error)
                 }
             }
+            if (tags.isNotEmpty()) DropdownField("Tag", shownTag, listOf(null) + tags, { it ?: "All expenses" }, { tag = it })
             DropdownField("Paper", paper, PaperSize.entries, { it.name }, {
                 paper = it
                 preferences.edit().putString(PAPER, it.name).apply()
@@ -230,14 +235,20 @@ private fun MarginField(label: String, paper: PaperSize, margin: Float, modifier
     DropdownField(label, margin, options, { paper.marginText(it, Locale.getDefault()) }, onSelect, modifier)
 }
 
-private fun Expense.toReportExpense() = ReportExpense(id, date, time, amountMinor, currency, rate, rateManual, comment, photoPath, ocrText, share)
+/** The report shows every page of a receipt, with its merchant, category and tags. */
+private fun ExpenseDetails.toReportExpense() = with(expense) {
+    ReportExpense(
+        id, date, time, amountMinor, currency, rate, rateManual, comment, photos.map { PhotoPage(it.path, it.ocrText) }, share, merchant, category?.name,
+        tags.map { it.name },
+    )
+}
 
 private fun summary(report: ExpenseReport, withPhotos: Boolean): String {
     val rows = report.rows
     val parts = buildList {
         add(if (rows.size == 1) "1 expense" else "${rows.size} expenses")
         if (report.pendingCount > 0) add("${report.pendingCount} without a rate yet, left out of the total")
-        if (withPhotos) rows.count { it.expense.photoPath != null }.let { add(if (it == 1) "1 photo" else "$it photos") }
+        if (withPhotos) rows.sumOf { it.expense.pages.size }.let { add(if (it == 1) "1 photo" else "$it photos") }
     }
     return parts.joinToString(", ")
 }

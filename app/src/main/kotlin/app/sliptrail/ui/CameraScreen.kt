@@ -1,13 +1,9 @@
 package app.sliptrail.ui
 
-import android.Manifest
 import android.content.Context
-import android.content.pm.PackageManager
 import android.net.Uri
 import android.util.Size
 import androidx.activity.compose.LocalActivity
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.camera.compose.CameraXViewfinder
 import androidx.camera.core.CameraSelector
 import androidx.camera.core.ImageAnalysis
@@ -28,15 +24,13 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -46,7 +40,6 @@ import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -81,36 +74,36 @@ private const val OUTLINE_EDGE = 160
  * The in-app camera: a live view with the receipt's outline drawn on it. The shutter takes [MultiShot.count] photos
  * back to back, and [onShots] gets them, each written to a Uri from [newCapture] with the
  * outline that was showing as it was taken (null if none), which says where the receipt is to be cropped.
- * Without the camera permission, or if the user prefers it, [onAppCamera] hands over to the camera app.
+ * The Multi-page switch, [multiPage] and [onMultiPage], says whether the photos are one page of several; there is none if [onMultiPage] is null.
+ * The caller opens this only with the camera permission, by way of [Capture.withCamera]; without it, this calls [onBack].
  */
 @Composable
-fun CameraScreen(multiShot: MultiShot, newCapture: () -> Uri, onShots: (List<Shot>) -> Unit, onAppCamera: () -> Unit, onBack: () -> Unit) {
+fun CameraScreen(
+    multiShot: MultiShot,
+    newCapture: () -> Uri,
+    onShots: (List<Shot>) -> Unit,
+    onBack: () -> Unit,
+    multiPage: Boolean = false,
+    onMultiPage: ((Boolean) -> Unit)? = null,
+) {
     val context = LocalContext.current
-    var granted by remember { mutableStateOf(ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) }
-    var asked by rememberSaveable { mutableStateOf(false) }
-    val ask = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted = it }
-    LaunchedEffect(Unit) {
-        if (!granted && !asked) {
-            asked = true
-            ask.launch(Manifest.permission.CAMERA)
-        }
-    }
-    if (granted) {
-        LiveCamera(multiShot, newCapture, onShots, onAppCamera, onBack)
+    // Restored without the permission, e.g. after it was revoked: the caller asks for it before it opens this.
+    if (hasCameraPermission(context)) {
+        LiveCamera(multiShot, newCapture, onShots, onBack, multiPage, onMultiPage)
     } else {
-        Column(Modifier.fillMaxSize().safeDrawingPadding().padding(16.dp), Arrangement.Center) {
-            Text("The camera needs the camera permission. You can also use the camera app, which needs none.")
-            Row(Modifier.fillMaxWidth().padding(top = 16.dp), Arrangement.spacedBy(8.dp)) {
-                BrandButton(onClick = { ask.launch(Manifest.permission.CAMERA) }) { Text("Allow camera") }
-                TextButton(onClick = onAppCamera) { Text("Use the camera app") }
-                BackButton(onBack)
-            }
-        }
+        LaunchedEffect(Unit) { onBack() }
     }
 }
 
 @Composable
-private fun LiveCamera(multiShot: MultiShot, newCapture: () -> Uri, onShots: (List<Shot>) -> Unit, onAppCamera: () -> Unit, onBack: () -> Unit) {
+private fun LiveCamera(
+    multiShot: MultiShot,
+    newCapture: () -> Uri,
+    onShots: (List<Shot>) -> Unit,
+    onBack: () -> Unit,
+    multiPage: Boolean,
+    onMultiPage: ((Boolean) -> Unit)?,
+) {
     val context = LocalContext.current
     val lifecycleOwner = LocalActivity.current as LifecycleOwner
     val scope = rememberCoroutineScope()
@@ -215,17 +208,20 @@ private fun LiveCamera(multiShot: MultiShot, newCapture: () -> Uri, onShots: (Li
                 }
             }
         }
-        Text(
-            status ?: if (outlined) "The photo will be cropped to the outline" else "No outline: the whole photo is kept. A receipt on a darker surface works best.",
-            Modifier.align(Alignment.TopCenter).padding(16.dp),
-            color = Color.White,
-        )
-        Row(Modifier.align(Alignment.BottomCenter).padding(16.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
-            val white = ButtonDefaults.textButtonColors(contentColor = Color.White)
-            BackButton(onBack, tint = Color.White)
-            BrandButton(onClick = ::shoot, enabled = !working && request != null) { Text("Take photo") }
-            TextButton(onClick = onAppCamera, colors = white) { Text("Camera app") }
+        BackButton(onBack, Modifier.align(Alignment.TopStart).padding(4.dp), tint = Color.White)
+        Column(Modifier.align(Alignment.TopCenter).padding(start = 56.dp, top = 16.dp, end = 56.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+            Text(
+                status ?: if (outlined) "The photo will be cropped to the outline" else "No outline: the whole photo is kept. A receipt on a darker surface works best.",
+                color = Color.White,
+            )
+            if (onMultiPage != null) {
+                Row(Modifier.padding(top = 8.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
+                    Text("Multi-page", color = Color.White)
+                    Switch(multiPage, onMultiPage, enabled = !working)
+                }
+            }
         }
+        BrandButton(onClick = ::shoot, Modifier.align(Alignment.BottomCenter).padding(16.dp), enabled = !working && request != null) { Text("Take photo") }
         if (working) CircularProgressIndicator(Modifier.align(Alignment.Center))
         SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter).padding(bottom = 72.dp))
     }

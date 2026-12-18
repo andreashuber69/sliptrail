@@ -4,12 +4,19 @@ import android.graphics.BitmapFactory
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectTapGestures
-import androidx.compose.foundation.gestures.detectTransformGestures
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.calculateCentroid
+import androidx.compose.foundation.gestures.calculatePan
+import androidx.compose.foundation.gestures.calculateZoom
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Text
@@ -27,10 +34,12 @@ import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.positionChanged
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import java.io.File
@@ -43,25 +52,41 @@ private const val MIN_PHOTO_EDGE = 1024
 private class Decoded(val image: ImageBitmap?)
 
 /**
- * The receipt photo on the whole screen, black around it. Pinch to zoom up to five times, drag to move, double-tap
+ * The receipt's photos on the whole screen, black around them, opened at the page [start]. Swipe to the other pages
+ * while a photo is shown whole; pinch to zoom up to five times, drag to move a zoomed photo, double-tap
  * to switch between fit and 2.5 times. Back or "Close" calls [onClose].
  */
 @Composable
-fun PhotoViewer(file: File, onClose: () -> Unit) {
+fun PhotoViewer(files: List<File>, start: Int, onClose: () -> Unit) {
     Dialog(onClose, DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
-        val decoded by produceState<Decoded?>(null, file) { value = Decoded(withContext(Dispatchers.IO) { decodeFull(file) }) }
+        val pager = rememberPagerState(start.coerceIn(files.indices)) { files.size }
         Box(Modifier.fillMaxSize().background(Color.Black)) {
-            val ready = decoded
-            when {
-                ready == null -> CircularProgressIndicator(Modifier.align(Alignment.Center), color = Color.White)
-                ready.image == null -> Text("The photo cannot be opened", Modifier.align(Alignment.Center), color = Color.White)
-                else -> ZoomableImage(ready.image)
+            HorizontalPager(pager, Modifier.fillMaxSize(), key = { files[it].path }) { page -> PhotoPage(files[page]) }
+            if (files.size > 1) {
+                Text(
+                    "Page ${pager.currentPage + 1} of ${files.size}",
+                    Modifier.align(Alignment.TopEnd).windowInsetsPadding(WindowInsets.systemBars).padding(16.dp),
+                    color = Color.White,
+                )
             }
             TextButton(
                 onClick = onClose,
                 modifier = Modifier.align(Alignment.TopStart).windowInsetsPadding(WindowInsets.systemBars),
                 colors = ButtonDefaults.textButtonColors(containerColor = Color.Black.copy(alpha = 0.6f), contentColor = Color.White),
             ) { Text("Close") }
+        }
+    }
+}
+
+@Composable
+private fun PhotoPage(file: File) {
+    val decoded by produceState<Decoded?>(null, file) { value = Decoded(withContext(Dispatchers.IO) { decodeFull(file) }) }
+    Box(Modifier.fillMaxSize()) {
+        val ready = decoded
+        when {
+            ready == null -> CircularProgressIndicator(Modifier.align(Alignment.Center), color = Color.White)
+            ready.image == null -> Text("The photo cannot be opened", Modifier.align(Alignment.Center), color = Color.White)
+            else -> ZoomableImage(ready.image)
         }
     }
 }
@@ -79,8 +104,21 @@ private fun ZoomableImage(image: ImageBitmap) {
                 detectTapGestures(onDoubleTap = { tap -> zoom = area.doubleTap(zoom, tap.x - area.width / 2, tap.y - area.height / 2) })
             }
             .pointerInput(area) {
-                detectTransformGestures { centroid, pan, factor, _ ->
-                    zoom = area.transform(zoom, centroid.x - area.width / 2, centroid.y - area.height / 2, pan.x, pan.y, factor)
+                // A drag with one finger moves the photo only when it is zoomed, so that at fit it swipes to the next page.
+                awaitEachGesture {
+                    awaitFirstDown(requireUnconsumed = false)
+                    do {
+                        val event = awaitPointerEvent()
+                        if (event.changes.any { it.isConsumed }) break
+                        val pressed = event.changes.count { it.pressed }
+                        // The event in which the last finger lifts has no centroid, so it changes nothing.
+                        if (pressed > 0 && (zoom.scale > 1f || pressed > 1)) {
+                            val centroid = event.calculateCentroid()
+                            val pan = event.calculatePan()
+                            zoom = area.transform(zoom, centroid.x - area.width / 2, centroid.y - area.height / 2, pan.x, pan.y, event.calculateZoom())
+                            event.changes.forEach { if (it.positionChanged()) it.consume() }
+                        }
+                    } while (event.changes.any { it.pressed })
                 }
             },
     ) {

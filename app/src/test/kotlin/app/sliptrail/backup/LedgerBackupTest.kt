@@ -16,6 +16,7 @@ import java.io.ByteArrayOutputStream
 import java.io.File
 import java.time.Instant
 import java.util.zip.ZipInputStream
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -47,12 +48,12 @@ class LedgerBackupTest {
     @Test
     fun aRoundTripRestoresIdenticalData() = runTest {
         val source = Phone("source").apply {
-            db.addSampleData(photoPath = "photos/a.jpg")
+            db.addSampleData("photos/a.jpg")
             photo("photos/a.jpg", "photo a")
             photo("photos/orphan.jpg", "nobody refers to it")
         }
         val target = Phone("target").apply {
-            db.addSampleData(photoPath = "photos/old.jpg")
+            db.addSampleData("photos/old.jpg")
             photo("photos/old.jpg", "an old photo")
         }
         val out = ByteArrayOutputStream()
@@ -71,7 +72,7 @@ class LedgerBackupTest {
     @Test
     fun aFreshPhoneTakesABackup() = runTest {
         val source = Phone("source").apply {
-            db.addSampleData(photoPath = "photos/a.jpg")
+            db.addSampleData("photos/a.jpg")
             photo("photos/a.jpg", "photo a")
         }
         val fresh = Phone("fresh")
@@ -81,9 +82,64 @@ class LedgerBackupTest {
     }
 
     @Test
+    fun severalPagesCategoriesAndTagsSurviveIntoAFreshPhone() = runTest {
+        val paths = listOf("photos/p1.jpg", "photos/p2.jpg", "photos/p3.jpg")
+        val source = Phone("source").apply {
+            db.addSampleData(*paths.toTypedArray())
+            paths.forEach { photo(it, "file of $it") }
+        }
+        val fresh = Phone("fresh")
+        // A fresh phone has all four starter categories; the backup has three, because the user deleted one.
+        assertEquals(4, fresh.db.categories().observeAll().first().size)
+
+        assertEquals(BackupSummary(expenses = 4, photos = 3, missingPhotos = 0), fresh.restore(source.backedUp()))
+
+        assertEquals(source.db.content(), fresh.db.content())
+        assertEquals(listOf("Gifts", "Lodging", "Meals", "Other"), fresh.db.categories().observeAll().first().map { it.name }.sorted())
+        assertEquals(listOf("Q4", "Trip to Bern"), fresh.db.tags().observeAll().first().map { it.name }.sorted())
+        val item = fresh.db.expenses().observeByAccount(fresh.db.accounts().observeAll().first().first().id).first().single()
+        assertEquals("Café Ö", item.expense.merchant)
+        assertEquals(paths, fresh.db.expenses().photoPaths())
+        assertEquals(listOf("p1.jpg", "p2.jpg", "p3.jpg"), fresh.photoFiles())
+        paths.forEach { assertEquals("file of $it", fresh.files.resolve(it).readText()) }
+    }
+
+    @Test
+    fun aMissingPageIsCountedAndTheExpenseKeepsItsOtherPages() = runTest {
+        val source = Phone("source").apply {
+            db.addSampleData("photos/p1.jpg", "photos/p2.jpg", "photos/p3.jpg")
+            photo("photos/p1.jpg", "one")
+            photo("photos/p3.jpg", "three")
+        }
+        val target = Phone("target")
+        val summary = target.restore(source.backedUp())
+
+        assertEquals(BackupSummary(expenses = 4, photos = 2, missingPhotos = 1), summary)
+        assertEquals(source.db.content(), target.db.content())
+        assertEquals(listOf("photos/p1.jpg", "photos/p2.jpg", "photos/p3.jpg"), target.db.expenses().photoPaths())
+        assertEquals(listOf("p1.jpg", "p3.jpg"), target.photoFiles())
+    }
+
+    @Test
+    fun restoringReplacesTheFilesOfTheReplacedPages() = runTest {
+        val source = Phone("source").apply {
+            db.addSampleData("photos/new1.jpg", "photos/new2.jpg")
+            photo("photos/new1.jpg", "n1")
+            photo("photos/new2.jpg", "n2")
+        }
+        val target = Phone("target").apply {
+            db.addSampleData("photos/old1.jpg", "photos/old2.jpg", "photos/old3.jpg")
+            listOf("old1", "old2", "old3").forEach { photo("photos/$it.jpg", it) }
+            photo("photos/orphan.jpg", "nobody refers to it")
+        }
+        target.restore(source.backedUp())
+        assertEquals(listOf("new1.jpg", "new2.jpg", "orphan.jpg"), target.photoFiles())
+    }
+
+    @Test
     fun restoringOnTheSamePhoneKeepsItsPhotos() = runTest {
         val phone = Phone("phone").apply {
-            db.addSampleData(photoPath = "photos/a.jpg")
+            db.addSampleData("photos/a.jpg")
             photo("photos/a.jpg", "photo a")
         }
         val bytes = phone.backedUp()
@@ -95,7 +151,7 @@ class LedgerBackupTest {
 
     @Test
     fun aPhotoThatIsGoneIsCountedAndTheExpenseStays() = runTest {
-        val source = Phone("source").apply { db.addSampleData(photoPath = "photos/gone.jpg") }
+        val source = Phone("source").apply { db.addSampleData("photos/gone.jpg") }
         val bytes = ByteArrayOutputStream()
         assertEquals(BackupSummary(expenses = 4, photos = 0, missingPhotos = 1), source.backup.create(bytes))
 
@@ -106,7 +162,7 @@ class LedgerBackupTest {
 
     @Test
     fun somethingThatIsNoBackupChangesNothing() = runTest {
-        val target = Phone("target").apply { db.addSampleData(photoPath = "photos/old.jpg"); photo("photos/old.jpg", "old") }
+        val target = Phone("target").apply { db.addSampleData("photos/old.jpg"); photo("photos/old.jpg", "old") }
         val before = target.db.content()
         for (junk in listOf(ByteArray(0), "not a zip".toByteArray(), ByteArray(3000) { it.toByte() })) {
             assertFailsWith<BackupException> { target.restore(junk) }
@@ -148,23 +204,26 @@ class LedgerBackupTest {
     }
 
     @Test
-    fun aBackupOfAnOlderFormatIsRefusedEvenWithTheCurrentSchema() = runTest {
-        val target = Phone("target").apply { db.addSampleData() }
+    fun backupsOfOlderFormatsAreRefusedWhateverTheirSchema() = runTest {
+        val target = Phone("target").apply { db.addSampleData("photos/old.jpg"); photo("photos/old.jpg", "old") }
         val before = target.db.content()
         val source = Phone("source").apply { photo("photos/a.jpg", "photo a") }
         val database = folder.newFile("other.db").apply { writeText("rows") }
-        val older = BackupManifest(1, target.db.schemaVersion(), "0.3.0", Instant.now())
-        val bytes = ByteArrayOutputStream().also { writeBackup(it, older, database, listOf("photos/a.jpg"), source.files) }.toByteArray()
+        // Format 1, format 2 with the current schema, and a v1.0.x backup: format 2, schema 3.
+        for ((format, schema) in listOf(1 to target.db.schemaVersion(), 2 to target.db.schemaVersion(), 2 to 3)) {
+            val older = BackupManifest(format, schema, "1.0.1", Instant.now())
+            val bytes = ByteArrayOutputStream().also { writeBackup(it, older, database, listOf("photos/a.jpg"), source.files) }.toByteArray()
 
-        val problem = runCatching { target.restore(bytes) }.exceptionOrNull()
-        assertTrue("$problem", problem is BackupException && "older" in problem.message.orEmpty())
-        assertEquals(before, target.db.content())
-        assertEquals(emptyList<String>(), target.photoFiles())
+            val problem = runCatching { target.restore(bytes) }.exceptionOrNull()
+            assertTrue("$problem", problem is BackupException && "older" in problem.message.orEmpty())
+            assertEquals(before, target.db.content())
+            assertEquals(listOf("old.jpg"), target.photoFiles())
+        }
     }
 
     @Test
     fun aDamagedDatabaseInTheBackupChangesNothingAndLeavesNoPhotos() = runTest {
-        val target = Phone("target").apply { db.addSampleData(photoPath = "photos/old.jpg"); photo("photos/old.jpg", "old") }
+        val target = Phone("target").apply { db.addSampleData("photos/old.jpg"); photo("photos/old.jpg", "old") }
         val before = target.db.content()
         val source = Phone("source").apply { photo("photos/a.jpg", "photo a") }
         val damaged = folder.newFile("damaged.db").apply { writeText("this is not a database ".repeat(100)) }

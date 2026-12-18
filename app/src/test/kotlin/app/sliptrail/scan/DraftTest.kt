@@ -70,8 +70,21 @@ class DraftTest {
         assertNull(draft.time)
         assertNull(draft.amountMinor)
         assertEquals("SEK", draft.currency)
-        // A receipt need not show a time.
+        assertNull(draft.merchant)
+        // A receipt need not show a time or the shop's name.
         assertEquals(setOf(Part.DATE, Part.AMOUNT, Part.CURRENCY), draft.checks.keys)
+    }
+
+    @Test
+    fun passesTheMerchantOnAndMarksItWhenUnsure() {
+        val sure = draftOf(ParsedReceipt(null, null, null, null, field("Beispiel", Confidence.MEDIUM)), "EUR")
+        assertEquals("Beispiel", sure.merchant)
+        assertNull(sure.checks[Part.MERCHANT])
+
+        val reason = "the first line at the top that looks like a name; none is printed larger"
+        val guess = draftOf(ParsedReceipt(null, null, null, null, field("Beispiel", Confidence.LOW, reason)), "EUR")
+        assertEquals("Beispiel", guess.merchant)
+        assertEquals("Not sure: $reason.", guess.checks[Part.MERCHANT])
     }
 
     @Test

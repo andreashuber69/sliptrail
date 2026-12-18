@@ -52,6 +52,43 @@ class ReceiptParserTest {
     }
 
     @Test
+    fun aOneDigitDayBeforeATwoDigitMonthMayHaveLostAOne() {
+        // ML Kit read "14.11.26 19:53" as "4.11:26 19:53"; most tills pad the day, so it more likely lost a 1 than stands for the 4th.
+        for (text in listOf("4.11:26 19:53", "4.11.26 19:53", "4/11/26 19:53")) {
+            val date = parse("Summe 5,00\n$text", today = LocalDate.of(2026, 12, 17)).date
+            assertEquals(LocalDate.of(2026, 11, 14), date?.value, text)
+            assertEquals(Confidence.LOW, date?.confidence, text)
+            assertEquals(listOf(LocalDate.of(2026, 11, 4)), date?.alternatives, text)
+        }
+    }
+
+    @Test
+    fun aPlainCopyOfTheOneDigitDayDoesNotClearTheDoubt() {
+        // As for a month of 1: the footer's reading with a 1 in front stays the default, LOW, the plain date one tap away.
+        val date = parse("Datum 04.11.26\nSumme 5,00\n4.11:26 19:53", today = LocalDate.of(2026, 12, 17)).date
+        assertEquals(LocalDate.of(2026, 11, 14), date?.value)
+        assertEquals(Confidence.LOW, date?.confidence)
+        assertEquals(listOf(LocalDate.of(2026, 11, 4)), date?.alternatives)
+    }
+
+    @Test
+    fun aOneDigitDayThatCannotBeInTheTeensYetIsItself() {
+        val date = parse("Summe 5,00\n4.11.26 19:53", today = LocalDate.of(2026, 11, 10)).date
+        assertEquals(LocalDate.of(2026, 11, 4), date?.value)
+        assertEquals(emptyList(), date?.alternatives)
+        // Known limit, as for the month: the warning is not needed here, since the 14th is still to come.
+        assertEquals(Confidence.LOW, date?.confidence)
+    }
+
+    @Test
+    fun aOneDigitDayIsNotDoubtedWithAFourDigitYearOrAOneDigitMonth() {
+        for (text in listOf("4.11.2026", "8.12.2026", "4.3.26")) {
+            val date = parse("Summe 5,00\n$text 17:39", today = LocalDate.of(2026, 12, 17)).date
+            assertEquals(Confidence.HIGH, date?.confidence, text)
+        }
+    }
+
+    @Test
     fun datesWithoutLeadingZerosAreNotDoubted() {
         val date = parse("Summe 5,00\n7.1.2026 17:39").date
         assertEquals(LocalDate.of(2026, 1, 7), date?.value)
@@ -73,6 +110,41 @@ class ReceiptParserTest {
         assertEquals(LocalDate.of(2026, 11, 14), receipt.date?.value)
         assertEquals(Confidence.HIGH, receipt.date?.confidence)
         assertEquals(LocalTime.of(19, 53), receipt.time?.value)
+    }
+
+    @Test
+    fun aSpaceForTheFirstDotOfADateIsRead() {
+        // ML Kit read "09.12.26 18:41" as "09 12. 26 18:41", and "19.11.26 11:33" as "19 1.26 11:33", which also lost a 1.
+        val receipt = parse("Summe 5,00\n09 12. 26 18:41 0815", today = LocalDate.of(2026, 12, 17))
+        assertEquals(LocalDate.of(2026, 12, 9), receipt.date?.value)
+        assertEquals(Confidence.HIGH, receipt.date?.confidence)
+        assertEquals(LocalTime.of(18, 41), receipt.time?.value)
+        val date = parse("Summe 5,00\n19 1.26 11:33 0815", today = LocalDate.of(2026, 12, 17)).date
+        assertEquals(LocalDate.of(2026, 11, 19), date?.value)
+        assertEquals(Confidence.LOW, date?.confidence)
+        assertEquals(listOf(LocalDate.of(2026, 1, 19)), date?.alternatives)
+    }
+
+    @Test
+    fun aDateReadAcrossASpaceStandsInOnlyForAMissingRecentDate() {
+        // A number and a price before a time read like a day, a month and a year: "12 2.25" is 12 February 2025.
+        val today = LocalDate.of(2026, 12, 17)
+        val printed = listOf("Datum 08.12.2026\nTisch 12 8.00 19:30", "08.12.2026\nTisch 12 2.25 19:30", "08.12.2026\nTisch 12 2.26 19:30")
+        for (text in printed + "08.12.2026\nTisch 12 4.80 19:30") {
+            val date = parse("$text\nSumme 5,00", today).date
+            assertEquals(LocalDate.of(2026, 12, 8), date?.value, text)
+            assertEquals(Confidence.HIGH, date?.confidence, text)
+            assertEquals(emptyList(), date?.alternatives, text)
+        }
+        for (text in listOf("Tisch 12 2.25 19:30", "Tisch 12 8.00 19:30", "Tisch 12 4.80 19:30")) {
+            assertNull(parse("$text\nSumme 5,00", today).date, text)
+        }
+        // A printed date in the future, such as a misread year, keeps it out too.
+        val future = parse("08.12.2028 19:30\nTisch 12 2.26 19:30\nSumme 5,00", today).date
+        assertEquals(LocalDate.of(2028, 12, 8), future?.value)
+        assertEquals(Confidence.LOW, future?.confidence)
+        // Known limit: on a receipt without another date, a price within the last year still reads as a date.
+        assertEquals(LocalDate.of(2026, 2, 12), parse("Tisch 12 2.26 19:30\nSumme 5,00", today).date?.value)
     }
 
     @Test

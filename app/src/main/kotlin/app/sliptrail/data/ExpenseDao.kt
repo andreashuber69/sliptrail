@@ -10,8 +10,12 @@ import java.math.BigDecimal
 import java.time.LocalDate
 import java.time.LocalTime
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.map
 
-/** The fields an edit may change; the rate fields follow from them, see [ExpenseDao.update]. */
+/**
+ * The fields an edit may change; the rate fields follow from them, see [ExpenseDao.update]. None has a default, so that
+ * an edit cannot reset one by accident.
+ */
 data class ExpenseEdit(
     val id: Long,
     val accountId: Long,
@@ -21,6 +25,8 @@ data class ExpenseEdit(
     val currency: String,
     val share: Share,
     val comment: String,
+    val merchant: String,
+    val categoryId: Long?,
 )
 
 private const val PENDING_RATE =
@@ -28,20 +34,48 @@ private const val PENDING_RATE =
         "FROM Expense JOIN Account ON Account.id = accountId " +
         "WHERE rate IS NULL AND Expense.currency <> Account.currency ORDER BY date, Expense.id"
 
+/** An expense's merchant and category. */
+data class MerchantCategory(val merchant: String, val categoryId: Long?)
+
 /** What a rate lookup needs: it converts [currency] to [accountCurrency] on [date]. */
 data class PendingRate(val id: Long, val date: LocalDate, val currency: String, val accountCurrency: String)
 
 @Dao
 abstract class ExpenseDao {
-    /** Newest first. */
+    /** The account's expenses, newest first, each with its category, its tags by name and its photos in page order. */
+    fun observeByAccount(accountId: Long): Flow<List<ExpenseDetails>> = observeDetails(accountId).map { list -> list.map { it.inOrder() } }
+
+    @Transaction
     @Query("SELECT * FROM Expense WHERE accountId = :accountId ORDER BY date DESC, time DESC, id DESC")
-    abstract fun observeByAccount(accountId: Long): Flow<List<Expense>>
+    protected abstract fun observeDetails(accountId: Long): Flow<List<ExpenseDetails>>
 
     @Query("SELECT * FROM Expense WHERE id = :id")
     abstract fun observe(id: Long): Flow<Expense?>
 
     @Query("SELECT * FROM Expense WHERE id = :id")
     abstract suspend fun get(id: Long): Expense?
+
+    /** The photos of the expense's pages, in order. */
+    @Query("SELECT * FROM ExpensePhoto WHERE expenseId = :id ORDER BY position")
+    abstract suspend fun photos(id: Long): List<ExpensePhoto>
+
+    /** The ids of the expense's tags. */
+    @Query("SELECT tagId FROM ExpenseTag WHERE expenseId = :id")
+    abstract suspend fun tagIds(id: Long): List<Long>
+
+    /**
+     * The category of the latest expense of [merchant], ignoring case and the spaces around it, or null when there is
+     * none or it has no category; the default for a new expense of that merchant. The names are compared here, as
+     * SQLite's NOCASE folds only the letters A to Z, and receipts print names such as BÄCKEREI in capitals.
+     */
+    suspend fun latestCategoryOf(merchant: String): Long? {
+        val name = merchant.trim().takeIf { it.isNotEmpty() } ?: return null
+        return merchants().firstOrNull { it.merchant.trim().equals(name, ignoreCase = true) }?.categoryId
+    }
+
+    /** The merchant and category of every expense with a merchant, the latest first. */
+    @Query("SELECT merchant, categoryId FROM Expense WHERE merchant <> '' ORDER BY date DESC, time DESC, id DESC")
+    protected abstract suspend fun merchants(): List<MerchantCategory>
 
     /** Expenses in another currency than their account's that still wait for a rate, oldest first. */
     @Query(PENDING_RATE)
@@ -55,18 +89,56 @@ abstract class ExpenseDao {
     abstract suspend fun count(): Int
 
     /** The photo files that expenses refer to, relative to the app's files directory. */
-    @Query("SELECT photoPath FROM Expense WHERE photoPath IS NOT NULL")
+    @Query("SELECT path FROM ExpensePhoto")
     abstract suspend fun photoPaths(): List<String>
 
     @Insert
     abstract suspend fun insert(expense: Expense): Long
 
+    /**
+     * Adds the expense with the photos of its pages and its tags, and returns its id. The photos' expense and position
+     * are set here, in the order of [photos]. A category or tag that no longer exists, because it was deleted while the
+     * form was open, counts as none.
+     */
+    @Transaction
+    open suspend fun insertWithPhotos(expense: Expense, photos: List<ExpensePhoto>, tagIds: Collection<Long> = emptyList()): Long {
+        val id = insert(expense.copy(categoryId = existing(expense.categoryId)))
+        insertPhotos(photos.mapIndexed { position, photo -> photo.copy(expenseId = id, position = position) })
+        insertTags(existingTags(tagIds).map { ExpenseTag(id, it) })
+        return id
+    }
+
+    @Insert
+    protected abstract suspend fun insertPhotos(photos: List<ExpensePhoto>)
+
+    @Insert
+    protected abstract suspend fun insertTags(tags: List<ExpenseTag>)
+
+    /** Gives the expense exactly the tags [tagIds]; one that no longer exists is left out. */
+    @Transaction
+    open suspend fun setTags(id: Long, tagIds: Collection<Long>) {
+        deleteTags(id)
+        insertTags(existingTags(tagIds).map { ExpenseTag(id, it) })
+    }
+
+    /** The ids of [tagIds] that are tags, each once. */
+    private suspend fun existingTags(tagIds: Collection<Long>): List<Long> =
+        tagIds.distinct().let { ids -> if (ids.isEmpty()) ids else tagsAmong(ids).toSet().let { found -> ids.filter { it in found } } }
+
+    @Query("SELECT id FROM Tag WHERE id IN (:ids)")
+    protected abstract suspend fun tagsAmong(ids: List<Long>): List<Long>
+
+    @Query("DELETE FROM ExpenseTag WHERE expenseId = :id")
+    protected abstract suspend fun deleteTags(id: Long)
+
+    /** Deletes the expense; the rows of its photos and tags go with it. */
     @Query("DELETE FROM Expense WHERE id = :id")
     abstract suspend fun delete(id: Long)
 
     /**
      * Saves an edit and drops a rate that no longer fits: always when the receipt currency or the account's
-     * currency changed, and when the date changed unless the user typed the rate.
+     * currency changed, and when the date changed unless the user typed the rate. As in [insertWithPhotos], a category
+     * that no longer exists counts as none.
      */
     @Transaction
     open suspend fun update(edit: ExpenseEdit) {
@@ -74,8 +146,14 @@ abstract class ExpenseDao {
         val converts = old.currency != edit.currency ||
             accountCurrency(old.accountId) != accountCurrency(edit.accountId)
         if (converts || (old.date != edit.date && !old.rateManual)) clearRate(edit.id)
-        updateFields(edit)
+        updateFields(edit.copy(categoryId = existing(edit.categoryId)))
     }
+
+    /** [categoryId] if the category still exists, else null. */
+    private suspend fun existing(categoryId: Long?): Long? = categoryId?.takeIf { categoryExists(it) }
+
+    @Query("SELECT COUNT(*) > 0 FROM Category WHERE id = :id")
+    protected abstract suspend fun categoryExists(id: Long): Boolean
 
     /**
      * [update], then makes [typedRate] the rate. Null means that the user left the rate empty: a typed rate is
@@ -91,23 +169,36 @@ abstract class ExpenseDao {
         }
     }
 
+    /** [updateWithRate] and [setTags] in one transaction, so that a failure leaves the fields and the tags as they were. */
+    @Transaction
+    open suspend fun updateWithRate(edit: ExpenseEdit, typedRate: BigDecimal?, tagIds: Collection<Long>) {
+        if (get(edit.id) == null) return
+        setTags(edit.id, tagIds)
+        updateWithRate(edit, typedRate)
+    }
+
     /** Moves the expense to the account [accountId]; its rate follows the rule of [update]. */
     @Transaction
     open suspend fun move(id: Long, accountId: Long) {
         val old = get(id) ?: return
-        update(ExpenseEdit(id, accountId, old.date, old.time, old.amountMinor, old.currency, old.share, old.comment))
+        update(ExpenseEdit(id, accountId, old.date, old.time, old.amountMinor, old.currency, old.share, old.comment, old.merchant, old.categoryId))
     }
 
     /**
-     * Adds a copy of the expense to the account [accountId], with [photoPath] as its photo, and returns its id, or null
-     * when the expense is gone. As in [update], the rate stays only in an account of the same currency as the original's.
+     * Adds a copy of the expense with its tags to the account [accountId], and returns its id, or null when the expense
+     * is gone. [photoPaths] are the files of the copy's pages, in page order, one for each page of the original, whose
+     * lines they keep. As in [update], the rate stays only in an account of the same currency as the original's.
      */
     @Transaction
-    open suspend fun copy(id: Long, accountId: Long, photoPath: String?): Long? {
+    open suspend fun copy(id: Long, accountId: Long, photoPaths: List<String>): Long? {
         val old = get(id) ?: return null
+        val photos = photos(id)
+        require(photoPaths.size == photos.size) { "${photoPaths.size} files for ${photos.size} pages" }
         val keepsRate = accountCurrency(old.accountId) == accountCurrency(accountId)
-        return insert(
-            old.copy(id = 0, accountId = accountId, rate = old.rate.takeIf { keepsRate }, rateManual = old.rateManual && keepsRate, photoPath = photoPath),
+        return insertWithPhotos(
+            old.copy(id = 0, accountId = accountId, rate = old.rate.takeIf { keepsRate }, rateManual = old.rateManual && keepsRate),
+            photos.zip(photoPaths) { photo, path -> photo.copy(path = path) },
+            tagIds(id),
         )
     }
 

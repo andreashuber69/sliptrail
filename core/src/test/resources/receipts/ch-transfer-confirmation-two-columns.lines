@@ -5,10 +5,12 @@
 # neither. From misread report #28, with the month names restored: the report masked them, as the
 # parser did not read "December 09, 2026" as a date then. Two times, 23:50:44 created and 23:50:53
 # funded, are one time to the minute: 23:51.
+# The service's logo word, in large print at the top, is the merchant.
 date: 2026-12-09 HIGH
 time: 23:51 HIGH
 total: 838.06 LOW
 currency: CHF LOW
+merchant: XXXx MEDIUM
 ---
 365 221 583 339 0.0|XXXx
 221 623 800 681 -0.553902|Xxxxxxxx xxxxxxxxxxxx
