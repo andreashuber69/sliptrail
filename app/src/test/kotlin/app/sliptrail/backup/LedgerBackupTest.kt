@@ -238,10 +238,10 @@ class LedgerBackupTest {
         assertEquals(listOf("old.jpg"), target.photoFiles())
     }
 
-    /** A phone with a photo of 150 KB, so that the envelope of its backup has three chunks or more. */
-    private fun phoneWithBigPhoto(name: String) = Phone(name).apply {
+    /** A phone with a photo of 250 KB, so that the envelope of its backup has four chunks or more. */
+    private suspend fun phoneWithBigPhoto(name: String) = Phone(name).apply {
         db.addSampleData("photos/big.jpg")
-        photo("photos/big.jpg", "x".repeat(150_000))
+        photo("photos/big.jpg", "x".repeat(250_000))
     }
 
     @Test
@@ -261,7 +261,7 @@ class LedgerBackupTest {
 
         assertEquals(source.db.content(), target.db.content())
         assertEquals(listOf("big.jpg"), target.photoFiles())
-        assertEquals("x".repeat(150_000), target.files.resolve("photos/big.jpg").readText())
+        assertEquals("x".repeat(250_000), target.files.resolve("photos/big.jpg").readText())
         // Neither the decrypted ZIP nor anything else is left in the cache.
         assertFalse(target.cache.resolve("backup").exists())
         assertFalse(source.cache.resolve("backup").exists())
@@ -290,7 +290,7 @@ class LedgerBackupTest {
     fun aDamagedOrCutOffEncryptedBackupChangesNothingAndUnpacksNothing() = runTest {
         val bytes = phoneWithBigPhoto("source").backedUp("secret")
         val chunk = 65_536 + 16
-        assertTrue(bytes.size > 28 + 3 * chunk)
+        assertTrue("${bytes.size} bytes", bytes.size > 28 + 3 * chunk)
         val broken = listOf(
             "a byte in the middle of the photo" to bytes.copyOf().also { it[bytes.size / 2] = (it[bytes.size / 2].toInt() xor 1).toByte() },
             "a byte at the end" to bytes.copyOf().also { it[bytes.size - 1] = (it[bytes.size - 1].toInt() xor 1).toByte() },
