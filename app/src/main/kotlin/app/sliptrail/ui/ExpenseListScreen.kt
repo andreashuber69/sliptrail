@@ -248,7 +248,7 @@ private fun SearchAndFilter(filter: ExpenseFilter, onChange: (ExpenseFilter) -> 
             value = filter.query,
             onValueChange = { onChange(filter.copy(query = it)) },
             modifier = Modifier.weight(1f),
-            placeholder = { Text("Merchant, comment, receipt text") },
+            placeholder = { Text("Merchant, comment, category, tag, receipt text") },
             leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
             trailingIcon = {
                 if (filter.query.isNotEmpty()) {
