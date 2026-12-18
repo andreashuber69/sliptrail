@@ -166,7 +166,7 @@ fun ExpenseListScreen(
                 LedgerTopAppBar(
                     title = { Text(account?.let { "${it.name} (${it.currency})" }.orEmpty()) },
                     navigationIcon = { BackButton(onBack) },
-                    actions = { BarTextButton(onClick = onReport) { Text("PDF report") } },
+                    actions = { BarTextButton(onClick = onReport) { Text("Report") } },
                 )
                 if (importing) LinearProgressIndicator(Modifier.fillMaxWidth())
             }
