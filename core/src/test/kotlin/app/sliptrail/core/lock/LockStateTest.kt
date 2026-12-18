@@ -25,6 +25,7 @@ class LockStateTest {
         val state = LockState(enabled = true).unlocked()
         assertFalse(state.locked)
         assertTrue(state.enabled)
+        assertTrue(state.stopped(0).started(minute + 1, available = true).locked)
     }
 
     @Test
