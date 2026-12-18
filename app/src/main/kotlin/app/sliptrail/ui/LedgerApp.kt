@@ -92,7 +92,14 @@ fun LedgerApp(app: LedgerApplication) {
     val route = stack.last()
     states.SaveableStateProvider(route) {
         when (route) {
-            is Route.Accounts -> AccountsScreen(app.accounts, onOpen = { open(Route.Expenses(it)) }, onSettings = { open(Route.Settings) })
+            is Route.Accounts -> AccountsScreen(
+                app.accounts,
+                app.backupReminder,
+                app.expenses.anyExpense,
+                onOpen = { open(Route.Expenses(it)) },
+                onSettings = { open(Route.Settings) },
+                onBackup = { open(Route.Backup) },
+            )
             is Route.Expenses -> ExpenseListScreen(
                 app.accounts,
                 app.expenses,
@@ -154,7 +161,7 @@ fun LedgerApp(app: LedgerApplication) {
             )
             is Route.Categories -> CategoriesScreen(app.categories, onBack = back)
             is Route.Tags -> TagsScreen(app.tags, onBack = back)
-            is Route.Backup -> BackupScreen(app.backup, onBack = back)
+            is Route.Backup -> BackupScreen(app.backup, app.backupReminder, onBack = back)
             is Route.SelfTest -> SelfTestScreen(onBack = back)
         }
     }

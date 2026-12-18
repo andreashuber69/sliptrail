@@ -106,6 +106,10 @@ abstract class ExpenseDao {
     @Query("SELECT COUNT(*) FROM Expense")
     abstract suspend fun count(): Int
 
+    /** Whether any account holds an expense, again whenever that changes. */
+    @Query("SELECT COUNT(*) > 0 FROM Expense")
+    abstract fun observeAny(): Flow<Boolean>
+
     /** The photo files that expenses refer to, relative to the app's files directory. */
     @Query("SELECT path FROM ExpensePhoto")
     abstract suspend fun photoPaths(): List<String>

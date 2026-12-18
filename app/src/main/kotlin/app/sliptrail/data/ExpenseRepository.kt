@@ -53,6 +53,9 @@ class ExpenseRepository(private val dao: ExpenseDao, private val filesDir: File)
 
     fun observePendingRate() = dao.observePendingRate()
 
+    /** Whether any account holds an expense. */
+    val anyExpense = dao.observeAny()
+
     suspend fun add(expense: Expense, tagIds: Collection<Long> = emptyList()): Long = dao.insertWithPhotos(checked(expense), emptyList(), tagIds)
 
     private fun checked(expense: Expense): Expense {

@@ -31,14 +31,32 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import app.sliptrail.backup.BackupReminder
+import app.sliptrail.core.backup.backupAge
+import app.sliptrail.core.backup.backupDue
 import app.sliptrail.core.targetCurrencies
 import app.sliptrail.data.Account
 import app.sliptrail.data.AccountRepository
+import java.time.Instant
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.launch
 
 @Composable
-fun AccountsScreen(repository: AccountRepository, onOpen: (Long) -> Unit, onSettings: () -> Unit) {
+fun AccountsScreen(
+    repository: AccountRepository,
+    reminder: BackupReminder,
+    hasExpenses: Flow<Boolean>,
+    onOpen: (Long) -> Unit,
+    onSettings: () -> Unit,
+    onBackup: () -> Unit,
+) {
     val accounts by repository.accounts.collectAsState(null)
+    val lastBackup by reminder.lastBackup.collectAsState()
+    val interval by reminder.interval.collectAsState()
+    val anyExpense by hasExpenses.collectAsState(false)
+    // Worked out as the screen opens, which is when the user comes back from a backup.
+    val now = remember { Instant.now() }
+    val due = backupDue(now, lastBackup, interval, anyExpense)
     val scope = rememberCoroutineScope()
     var creating by rememberSaveable { mutableStateOf(false) }
     var renaming by rememberSaveable { mutableStateOf<Long?>(null) }
@@ -63,6 +81,14 @@ fun AccountsScreen(repository: AccountRepository, onOpen: (Long) -> Unit, onSett
             )
         }
         LazyColumn(Modifier.padding(padding), contentPadding = PaddingValues(bottom = 88.dp)) {
+            if (due) {
+                item(key = "backup-reminder") {
+                    ListItem(
+                        onClick = onBackup,
+                        supportingContent = { Text("Tap to make one, or change the reminder there") },
+                    ) { Text(backupAge(now, lastBackup)) }
+                }
+            }
             items(list, key = { it.id }) { account ->
                 AccountRow(
                     account,
