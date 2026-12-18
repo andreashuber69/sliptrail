@@ -75,7 +75,7 @@ jobs:
         if: matrix.build == 'coverage' && !cancelled()
         run: |
           ./gradlew :app:coverageReport
-          python3 scripts/coverage-summary.py app/build/reports/coverage/coverage.xml >> "$GITHUB_STEP_SUMMARY"
+          python3 scripts/coverage-summary.py app/build/reports/coverage/coverage.xml | tee -a "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v7
         if: "!cancelled()"
         with:
