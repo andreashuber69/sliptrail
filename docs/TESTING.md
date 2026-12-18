@@ -73,6 +73,8 @@ Every flow starts from a pristine app (`subflows/start.yaml`) and assumes EUR ac
 | 12-share | An image shared to the app asks for the account and is read like a photo (the script sends the share, as another app's Share menu would) |
 | 13-report-files | The report saved as a PDF, as a ZIP with photos and as a CSV through the file picker; the post script checks the three files on the device |
 | 14-backup-restore | A backup saved through the file picker, the account deleted, the restore from that file brings it back |
+| 15-several-photos | Two photos from the picker are the two pages of one receipt: the Pages screen lists "Page 1" and "Page 2", the review reads them as one (the total is on the second) |
+| 16-encrypted-backup | A backup with a password, the account deleted, a wrong password is refused and changes nothing, the right one restores everything |
 
 Not automated, and why: the camera and the live scan (no camera on the emulator, and a real receipt on a real surface is the test), the fingerprint (App lock), anything that needs the live rate lookup (the flows must not depend on a service), a screenshot taken while the screenshots are blocked, other apps' Share menus, and the second phone. They are the manual tests below.
 
