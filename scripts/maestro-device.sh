@@ -10,6 +10,8 @@
 #   --explore runs maestro/explore/ instead and prints the screen after every step, to find what a flow can tap.
 # Results and Maestro's own output go to build/maestro; the exit status is the number of failed flows, at most 125.
 # DUMP_UI=failed (default), all or none says after which flows the screen is printed (what a failed flow left).
+# A flow that fails with the launcher or Android's not-responding dialog on screen instead of the app did not get to run,
+# which a slow emulator causes: it is run again, up to three times in all.
 set -uo pipefail
 
 root=$(cd "$(dirname "$0")/.." && pwd)
@@ -84,10 +86,12 @@ run_maestro() { maestro ${ANDROID_SERIAL:+--device "$ANDROID_SERIAL"} test "$@";
 export -f push_media clear_media share_image run_maestro
 export data root
 
-# The screen as Maestro's driver sees it (what a failed flow left, or what a step of --explore reached).
+# The screen as Maestro's driver sees it (what a failed flow left, or what a step of --explore reached); the XML stays in
+# $out/screen.xml.
 print_screen() {
-  adb shell uiautomator dump /sdcard/screen.xml > /dev/null 2>&1 &&
-    adb exec-out cat /sdcard/screen.xml | python3 "$root/scripts/ui-screen.py" || echo "  (no screen)"
+  rm -f "$out/screen.xml"
+  adb shell uiautomator dump /sdcard/screen.xml > /dev/null 2>&1 && adb exec-out cat /sdcard/screen.xml > "$out/screen.xml" &&
+    python3 "$root/scripts/ui-screen.py" < "$out/screen.xml" || echo "  (no screen)"
 }
 
 # A freshly booted emulator's launcher is often not responding for a while, and Android's dialog for that covers every
@@ -100,6 +104,13 @@ dismiss_anr() {
   adb shell input tap $tap
 }
 
+# Whether the screen of a failed flow shows the launcher or that dialog instead of the app: the flow did not get to run,
+# because a slow emulator lost the app or the launcher stopped responding (a phone does neither).
+lost_the_app() { grep -qE 'aerr_wait|nexuslauncher' "$out/screen.xml" 2> /dev/null; }
+
+# No dialog for an app that crashes or does not respond: the flow's failure says enough, and the dialog hides the screen.
+[ "$(adb shell getprop ro.kernel.qemu | tr -d '\r')" = 1 ] && adb shell settings put global hide_error_dialogs 1
+
 if [ "$explore" = 1 ]; then dump_ui=all; dir=$root/maestro/explore; else dir=$root/maestro/flows; fi
 [ ${#flows[@]} -gt 0 ] || flows=("$dir"/*.yaml)
 failed=0 results=()
@@ -110,22 +121,25 @@ for flow in "${flows[@]}"; do
     results+=("$(printf '%-8s %-32s' "NOT RUN" "$name")"); failed=$((failed + 1)); continue
   fi
   echo "::group::$name"
-  clear_media
-  if [ -x "${flow%.yaml}.pre.sh" ]; then "${flow%.yaml}.pre.sh" || echo "Preparing $name failed"; fi
-  for _ in 1 2 3; do dismiss_anr || break; done
-  start=$SECONDS
-  run_maestro --format junit --output "$out/$name.xml" --test-output-dir "$out/$name" --debug-output "$out/$name/debug" "$flow"
-  status=$?
-  if [ $status -eq 0 ] && [ -x "${flow%.yaml}.post.sh" ]; then
-    "${flow%.yaml}.post.sh" || { echo "Checking what $name left on the device failed"; status=1; }
-  fi
-  [ $status -eq 0 ] && verdict=passed || { verdict=FAILED; failed=$((failed + 1)); }
-  results+=("$(printf '%-8s %-32s %4ss' "$verdict" "$name" $((SECONDS - start)))")
-  if [ "$dump_ui" = all ] || { [ "$dump_ui" = failed ] && [ $status -ne 0 ]; }; then echo "Screen after $name:"; print_screen; fi
-  if [ $status -ne 0 ]; then
+  for attempt in 1 2 3; do
+    clear_media
+    if [ -x "${flow%.yaml}.pre.sh" ]; then "${flow%.yaml}.pre.sh" || echo "Preparing $name failed"; fi
+    for _ in 1 2 3; do dismiss_anr || break; done
+    start=$SECONDS
+    run_maestro --format junit --output "$out/$name.xml" --test-output-dir "$out/$name" --debug-output "$out/$name/debug" "$flow"
+    status=$?
+    if [ $status -eq 0 ] && [ -x "${flow%.yaml}.post.sh" ]; then
+      "${flow%.yaml}.post.sh" || { echo "Checking what $name left on the device failed"; status=1; }
+    fi
+    if [ "$dump_ui" = all ] || { [ "$dump_ui" = failed ] && [ $status -ne 0 ]; }; then echo "Screen after $name:"; print_screen; fi
+    [ $status -eq 0 ] && break
     echo "Why the app's last process ended:"; adb shell dumpsys activity exit-info app.sliptrail | grep -E "reason|description|timestamp" | head -6
     echo "End of Maestro's log:"; tail -n 12 "$out/$name/debug/maestro.log" 2> /dev/null | cut -c1-240
-  fi
+    if [ $attempt -lt 3 ] && lost_the_app; then echo "The app was not on screen: running $name again"; continue; fi
+    break
+  done
+  [ $status -eq 0 ] && verdict=passed || { verdict=FAILED; failed=$((failed + 1)); }
+  results+=("$(printf '%-8s %-32s %4ss' "$verdict" "$name" $((SECONDS - start)))")
   [ "$build" = coverage ] && [ "$explore" = 0 ] && { "$root/scripts/coverage-pull.sh" || true; }
   echo "::endgroup::"
 done
