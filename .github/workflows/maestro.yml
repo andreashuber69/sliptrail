@@ -52,6 +52,8 @@ jobs:
           echo "$MAESTRO_SHA256  $RUNNER_TEMP/maestro.zip" | sha256sum -c
           unzip -q "$RUNNER_TEMP/maestro.zip" -d "$HOME/maestro-cli"
           dirname "$(find "$HOME/maestro-cli" -path '*/bin/maestro')" >> "$GITHUB_PATH"
+      # The flows read the PDFs that the app saved with pdftotext, pdfinfo and pdfimages (GPL, from Ubuntu).
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq poppler-utils
       # The build's daemons would take the emulator's processors and memory, and its launcher then stops responding.
       - run: ./gradlew --stop
       - name: Allow the emulator to use KVM
