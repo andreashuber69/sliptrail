@@ -8,6 +8,7 @@ How SlipTrail is tested, from the JVM tests to the checks that only a person wit
 | --- | --- | --- |
 | Unit tests | `:core` (parser, money, report model, backup envelope, search, lock rules) and `:app` (DAOs on the JVM, state logic) | `./gradlew test`, on every PR (`test.yml`) |
 | Flows | Maestro flows in `maestro/flows`: YAML files that tap through the installed app over adb | An emulator in CI (`maestro.yml`), and any emulator or phone with `scripts/maestro-device.sh` |
+| Upgrade | The app of the PR's base updated to the PR's app, with data and a backup of the old build: `maestro/upgrade` | An emulator in CI (`upgrade.yml`), and any emulator or phone (below) |
 | Manual tests | The tests below that no flow can do: camera, fingerprint, real receipts, the live rate lookup, a spreadsheet, other apps | A phone, by a person |
 
 Maestro runs on the host and sees the app from outside, so the same flow runs unchanged against the coverage build, the release build and any phone. It was chosen over Android's own UI tests (Espresso, Compose test), which give coverage out of the box but are awkward against a minified, signed release APK. The price is that coverage needs help from the build (below).
@@ -44,6 +45,12 @@ The script uninstalls both apps, installs the build, runs each flow on its own (
 The flows do not depend on each other, so `--shard I/N` lets N devices share them: it runs the Ith of N shares that take about the same time (the flows' durations are in `maestro/durations.txt`), and `scripts/coverage-pull.sh` of each device leaves counters that the report adds up. CI builds the APKs of each build once and runs 8 shards of each on 8 emulators (`SHARDS` in `maestro.yml`); a run takes about 16 minutes (4 for the builds, 12 for the flows), where one emulator needed 50. The checks of a PR are `build (...)`, `flows (<build>, <shard>)` and `coverage`.
 
 A flow that needs files on the device has a `<flow>.pre.sh` beside it; the script runs it first. The files are in `maestro/data` (invented receipts and PDFs, drawn by `generate.py` from `receipts/*.txt`; real receipts never go in).
+
+## The upgrade check
+
+`upgrade.yml` runs on every PR that changes the app, `:core` or the build. It builds the app of the PR's base branch (the old build) and of the PR (the new one) with one key made for the run, and installs the old one next to the PR's OCR helper. `maestro/upgrade/update.yaml` restores the demo account and makes a backup; its post script installs the new build over the old one, as an update, and `update-2.yaml` checks that the account, its 69 expenses of November and the photos are still there, deletes the account and restores the old build's backup into the new build. A schema change without a Room migration, or a changed backup format that the new build cannot read, fails it. A PR that drops the data on purpose (owner's decision, as schema 4 did) gets the label `breaking-upgrade`, which skips the job.
+
+By hand, with any two builds that carry one key (a release's APKs and a build of your own signed with the same key): `NEW_APK=<new app-release.apk> scripts/maestro-device.sh --build release --apks <folder with the old app-release.apk and ocr-release.apk> maestro/upgrade/update.yaml`.
 
 ## Coverage
 
@@ -141,7 +148,7 @@ Flows 17 to 19 and 23 make the reports of the demo account and check what is in 
 | B1 | Create a backup without a password, uninstall nothing, restore it | "Restored" with counts; accounts, expenses, photos, categories, tags and pages are as before |
 | B2 R | Create an encrypted backup: type "abc", then a long phrase; repeat it wrongly; time the creation and the restore; restore it; try a wrong password; restore a plain backup too | The bars turn red, amber, green and "Weak. …" never blocks; "The passwords differ"; a wrong password says "Wrong password, or the backup is damaged" and changes nothing; the round trip restores the same data |
 | B3 | An account with an expense and no backup (flow 31 does the reminder); restore a backup | The restore does not count as a backup: the line "No backup yet" stays |
-| B4 | Install the build over the one before it; restore a backup made by the one before; restore a v1.0 backup | Nothing is emptied; the backup restores; the v1.0 backup is refused with the older-version text |
+| B4 | Restore a v1.0 backup (the upgrade check does the update and the backup of the build before) | The v1.0 backup is refused with the older-version text |
 
 ### Privacy and security (S)
 
