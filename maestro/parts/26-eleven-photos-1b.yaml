@@ -1,0 +1,15 @@
+# The seventh to ninth photo; 26-eleven-photos.post.sh runs it after the first six are chosen.
+appId: app.sliptrail
+---
+- tapOn:
+    text: ".*Photo taken on.*"
+    index: 6
+- assertVisible: "Add \\(7\\)|7 photos or videos selected"
+- tapOn:
+    text: ".*Photo taken on.*"
+    index: 7
+- assertVisible: "Add \\(8\\)|8 photos or videos selected"
+- tapOn:
+    text: ".*Photo taken on.*"
+    index: 8
+- assertVisible: "Add \\(9\\)|9 photos or videos selected"
