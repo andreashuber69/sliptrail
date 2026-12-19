@@ -9,10 +9,8 @@ appId: app.sliptrail
 - tapOn: "Household"
 - tapOn: "Add expense"
 - tapOn: "Choose a photo"
-- tapOn:
-    id: ".*:id/icon_thumbnail"
-- tapOn:
-    id: ".*:id/button_add"
+- tapOn: ".*Photo taken on.*"
+- tapOn: "Done|Add \\(\\d+\\)"
 - runFlow: ../subflows/read-pages.yaml
 - assertVisible: "Review receipt"
 - assertVisible: "9.80"

@@ -10,6 +10,7 @@
 #   --explore runs maestro/explore/ instead and prints the screen after every step, to find what a flow can tap.
 # Results and Maestro's own output go to build/maestro; the exit status is the number of failed flows, at most 125.
 # DUMP_UI=failed (default), all or none says after which flows the screen is printed (what a failed flow left).
+# The animation scales are 0 during the run and as before afterwards; maestro is found in ~/.maestro/bin without a PATH entry.
 # A flow that fails with the launcher or Android's not-responding dialog on screen instead of the app did not get to run,
 # which a slow emulator causes: it is run again, up to three times in all.
 set -uo pipefail
@@ -26,8 +27,9 @@ while [ $# -gt 0 ]; do
     *) flows+=("$1"); shift ;;
   esac
 done
+PATH=$PATH:$HOME/.maestro/bin # where Maestro's installer puts it
 command -v adb > /dev/null || { echo "adb is not on the PATH"; exit 2; }
-command -v maestro > /dev/null || { echo "maestro is not on the PATH (see docs/TESTING.md)"; exit 2; }
+command -v maestro > /dev/null || { echo "maestro was not found (see docs/TESTING.md)"; exit 2; }
 [ "$(adb devices | grep -cw device)" -eq 1 ] || [ -n "${ANDROID_SERIAL:-}" ] || { echo "Connect exactly one device, or set ANDROID_SERIAL"; exit 2; }
 out=$root/build/maestro
 data=$root/maestro/data
@@ -111,6 +113,20 @@ lost_the_app() { grep -qE 'aerr_wait|nexuslauncher' "$out/screen.xml" 2> /dev/nu
 # No dialog for an app that crashes or does not respond: the flow's failure says enough, and the dialog hides the screen.
 [ "$(adb shell getprop ro.kernel.qemu | tr -d '\r')" = 1 ] && adb shell settings put global hide_error_dialogs 1
 
+# Animations make Maestro wait and its taps miss: they are off during the run and as they were before afterwards.
+scales=(window_animation_scale transition_animation_scale animator_duration_scale) saved=()
+for scale in "${scales[@]}"; do
+  saved+=("$(adb shell settings get global "$scale" | tr -d '\r')")
+  adb shell settings put global "$scale" 0
+done
+restore_scales() {
+  for i in "${!scales[@]}"; do
+    if [ "${saved[$i]}" = null ]; then adb shell settings delete global "${scales[$i]}" > /dev/null
+    else adb shell settings put global "${scales[$i]}" "${saved[$i]}"; fi
+  done
+}
+trap restore_scales EXIT
+
 if [ "$explore" = 1 ]; then dump_ui=all; dir=$root/maestro/explore; else dir=$root/maestro/flows; fi
 [ ${#flows[@]} -gt 0 ] || flows=("$dir"/*.yaml)
 failed=0 results=()
@@ -122,7 +138,8 @@ for flow in "${flows[@]}"; do
   fi
   echo "::group::$name"
   for attempt in 1 2 3; do
-    clear_media
+    # A probe goes on where the one before it stopped, so only a probe that pushes files clears them first.
+    if [ "$explore" = 0 ] || [ -x "${flow%.yaml}.pre.sh" ]; then clear_media; fi
     if [ -x "${flow%.yaml}.pre.sh" ]; then "${flow%.yaml}.pre.sh" || echo "Preparing $name failed"; fi
     for _ in 1 2 3; do dismiss_anr || break; done
     start=$SECONDS

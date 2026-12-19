@@ -10,13 +10,12 @@ appId: app.sliptrail
 - tapOn: "Add expense"
 - tapOn: "Choose a photo"
 - tapOn:
-    id: ".*:id/icon_thumbnail"
+    text: ".*Photo taken on.*"
     index: 1
 - tapOn:
-    id: ".*:id/icon_thumbnail"
+    text: ".*Photo taken on.*"
     index: 0
-- tapOn:
-    id: ".*:id/button_add"
+- tapOn: "Done|Add \\(\\d+\\)"
 - extendedWaitUntil:
     visible: "2 of 10 pages"
     timeout: 60000
