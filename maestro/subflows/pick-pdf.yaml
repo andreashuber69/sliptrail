@@ -1,0 +1,14 @@
+# In the open file picker: taps the file ${FILE}, after opening the folder SlipTrailTest if the picker lists it. A picker that starts
+# in "Recent files" (a pristine device) shows the file itself; one that starts in Downloads (where an earlier run left it) shows the folder.
+appId: app.sliptrail
+---
+- runFlow:
+    when:
+      visible:
+        id: "android:id/title"
+        text: "SlipTrailTest"
+    commands:
+      - tapOn:
+          id: "android:id/title"
+          text: "SlipTrailTest"
+- tapOn: ${FILE}

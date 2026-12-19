@@ -9,7 +9,10 @@ appId: app.sliptrail
 - tapOn: "Household"
 - tapOn: "Add expense"
 - tapOn: "Choose a PDF"
-- tapOn: "cafe-scanned.pdf"
+- runFlow:
+    file: ../subflows/pick-pdf.yaml
+    env:
+      FILE: cafe-scanned.pdf
 - runFlow: ../subflows/read-pages.yaml
 - assertVisible: "9.80"
 - assertVisible: "Nov 5, 2026"
@@ -17,7 +20,10 @@ appId: app.sliptrail
 - assertVisible: "9.80 EUR.*"
 - tapOn: "Add expense"
 - tapOn: "Choose a PDF"
-- tapOn: "cafe-text.pdf"
+- runFlow:
+    file: ../subflows/pick-pdf.yaml
+    env:
+      FILE: cafe-text.pdf
 - runFlow: ../subflows/read-pages.yaml
 - assertVisible: "9.80"
 - tapOn: "Back"
