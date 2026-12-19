@@ -12,8 +12,15 @@ appId: app.sliptrail
 - assertVisible: "Remove the OCR helper?"
 - tapOn: "Remove"
 - tapOn: "OK|Uninstall"
-- launchApp:
-    stopApp: false
+# The app looks the helper up whenever it comes to the front, which may be before Android has finished removing it.
+- repeat:
+    times: 5
+    while:
+      visible: "Remove OCR helper"
+    commands:
+      - pressKey: Home
+      - launchApp:
+          stopApp: false
 - scrollUntilVisible:
     element: "OCR helper not installed"
 - assertNotVisible: "Remove OCR helper"
