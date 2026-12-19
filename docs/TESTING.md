@@ -23,7 +23,7 @@ Neither build installs over the other, since they carry different keys: uninstal
 
 ## Setting up
 
-A **pristine** device is assumed: no SlipTrail data, no other receipts or PDFs in the picker, the system language English (United States), the screen kept awake while charging, and no screen lock while the flows run (the app-lock tests need one: set it afterwards). The runner sets the three animation scales to 0 for the run and puts them back.
+A **pristine** device is assumed: no SlipTrail data, no other receipts or PDFs in the picker, the system language English (United States), the screen kept awake while charging, and no screen lock. The runner sets the three animation scales to 0 for the run and puts them back, and gives the phone the PIN 1234 for the app-lock flows 21 and 22 and removes it after each flow; it refuses a phone that has a screen lock already, so as never to remove one that is not its own. If a run is killed hard (kill -9) the PIN stays: `adb shell locksettings clear --old 1234`.
 
 - **Emulator.** An API 35 `google_apis` x86_64 image (`sdkmanager "system-images;android-35;google_apis;x86_64"`, `avdmanager create avd -n sliptrail -k "system-images;android-35;google_apis;x86_64" -d pixel_6`), on a computer with KVM, HAXM or Hyper-V, with 4 GB of RAM and 3 cores or more for it (with less, CI's emulators went offline after 15 minutes). The APKs must contain x86_64: build with `-Pabi=x86_64`. CI does this; the cloud sessions have no KVM and cannot.
 - **Phone.** The dedicated test phone: developer options, USB debugging, the computer trusted. The default build is arm64-v8a, which the phones run. Maestro puts its driver app on the phone (`dev.mobile.maestro`) and may ask to allow it.
@@ -78,10 +78,16 @@ Every flow starts from a pristine app (`subflows/start.yaml`) and assumes EUR ac
 | 17-report-pdf | The demo backup (below) restored, the PDF of November 2026 with photos; the post script reads the file back: every row with its amounts, the header on each table page, total, by-category block, footnotes, footers, an image and a caption for each photo, the bill with fine print on a page of its own, the comment below the photo |
 | 18-report-periods | A year on A4; a month with one tag on Letter paper with other margins; days of one's own on A4 with others; an end before the start is refused; the post script checks each PDF's paper size, margins, rows and totals |
 | 19-report-csv | The CSV with the comma and with the semicolon, and the ZIP with the photos; the post script checks the byte-order mark, the header, every cell (a merchant `=1+1` guarded, quotes and a line break, the share, the rates), that the amounts add up, and the ZIP's files |
+| 20-screenshots | Block screenshots on: the screen is black in an `adb screencap`, also after the app was started anew; off: the screenshot shows the app |
+| 21-app-lock | App lock on with the phone's PIN: after more than a minute away Android's prompt covers the app, cancelling it leaves the app's own lock screen, Unlock asks again, the PIN brings Settings back as it was; the phone then loses its PIN and the lock switches itself off, and Settings says to set a screen lock |
+| 22-lock-share | A share (an image) that arrives while the app is locked waits behind the lock: the prompt first, the account question after the PIN |
+| 23-report-overwrite | A short report saved over a longer file of the same name, picked in the save dialog (which asks "Overwrite ...?"): one file, a clean PDF without the long one's tail |
 
 The report flows restore `maestro/data/report-data.zip`, a format-3 backup of the invented account Demo (99 expenses over four months, five with photos, a CHF and an AED receipt, a split one, umlauts), so that nobody types a month in. `maestro/data/report_data.py` draws it from the schema JSON and the invented receipts, and `scripts/check-report.py` reads the same file to say what a report of it must hold. It restores like a backup of an older version once the schema moves on, which tests that too.
 
-Not automated, and why: the camera and the live scan (no camera on the emulator, and a real receipt on a real surface is the test), the fingerprint (App lock), anything that needs the live rate lookup (the flows must not depend on a service), a screenshot taken while the screenshots are blocked, other apps' Share menus, and the second phone. They are the manual tests below.
+A flow that must act between two of its steps (wait a minute, take a screenshot, remove the PIN, send a share) ends where the action is due: its post script acts and runs the next part, a flow file in `maestro/parts`, with `run_maestro`. A part never clears the app's data, so the state carries on. The runner's functions for this are `set_pin`, `send_share`, `push_media` and `run_maestro` (see the top of `scripts/maestro-device.sh`).
+
+Not automated, and why: the camera and the live scan (no camera on the emulator, and a real receipt on a real surface is the test), the fingerprint (App lock), anything that needs the live rate lookup (the flows must not depend on a service), the hardware screenshot keys, the list of recent apps and the photo viewer (it has no text for a flow to find), other apps' Share menus, and the second phone. They are the manual tests below.
 
 ## Manual tests
 
@@ -111,7 +117,7 @@ Each test has an ID, steps and the expected result. **R** marks the tests of the
 
 ### Reports (O)
 
-Flows 17 to 19 make the reports of the demo account and check what is in them (text, images and captions of every page, paper, margins, CSV cells). What stays for a person is how a report looks, and a spreadsheet.
+Flows 17 to 19 and 23 make the reports of the demo account and check what is in them (text, images and captions of every page, paper, margins, CSV cells). What stays for a person is how a report looks, and a spreadsheet.
 
 | ID | Steps | Expected |
 | --- | --- | --- |
@@ -119,7 +125,6 @@ Flows 17 to 19 make the reports of the demo account and check what is in them (t
 | O2 | Run flow 18, open `Demo-2026-10.pdf` (Letter, margins 0.5 in and 0.75 in) and `Demo-2026-11-05_2026-11-20.pdf` (A4, 15 mm and 30 mm) | The pages lay out on the paper chosen, the margins show, the header names the tag |
 | O3 | A report with your own bills: a bill of several pages, and an A4 bill with fine print | Every page printed in order and captioned "#7, page 2 of 3"; the fine print gets a page of its own, ordinary slips pair up |
 | O4 | Run flow 19, open `Demo-2026-11.csv` (comma) and `Demo-2026-10.csv` (semicolon) in your spreadsheet, and the ZIP | Umlauts read right; the merchant `=1+1` shows as text, not 2; the share is a decimal; the amounts add up to the PDF's total |
-| O5 | Save a shorter report over a longer file of the same name | A clean PDF, no old tail |
 | O6 | A long period with many photos | A report, or the message "Not enough memory for the photos: try a shorter period, or none" and no crash |
 
 ### Backup (B)
@@ -133,12 +138,13 @@ Flows 17 to 19 make the reports of the demo account and check what is in them (t
 
 ### Privacy and security (S)
 
+Flows 20 to 22 do the screenshot block, the app lock with the phone's PIN, a phone that loses its PIN (S3) and the share behind the lock (the first half of S4). What a flow cannot do stays here.
+
 | ID | Steps | Expected |
 | --- | --- | --- |
-| S1 R | Settings, Block screenshots on; take a screenshot on a list, in the photo viewer; open Recents; switch it off | "Can't take screenshot"; Recents shows nothing of the app; off, both work; the choice survives a restart |
-| S2 R | Settings, App lock on (a screen lock is needed); leave for over a minute and return, with a scan open, then with the photo viewer open; unlock with the fingerprint, then with the PIN; press Back on the lock screen | The lock screen covers everything, Recents shows nothing; after the unlock the scan or the viewer is as it was; Back leaves the app; with no screen lock the switch says to set one |
-| S3 | App lock on, then switch the phone's screen lock off in Android's settings, return to the app | The lock switches itself off |
-| S4 | App lock on, share an image to SlipTrail from another app; choose an encrypted backup in the picker and spend a minute there | The share waits behind the lock; the backup's password dialog appears only after the unlock |
+| S1 R | Settings, Block screenshots on; press the phone's screenshot keys on a list and in the photo viewer; open Recents; switch it off | "Can't take screenshot"; Recents shows nothing of the app; off, both work |
+| S2 R | Settings, App lock on (a screen lock and a fingerprint are needed); with a scan open, then with the photo viewer open, leave for over a minute and return; unlock with the fingerprint | The lock screen covers everything, Recents shows nothing; after the unlock the scan or the viewer is as it was |
+| S4 | App lock on; choose an encrypted backup in the picker (Backup and restore, Restore from backup) and spend a minute there | The backup's password dialog appears only after the unlock |
 | S5 | On GrapheneOS take the Network permission from SlipTrail; scan, save a EUR receipt, make a report | Everything works but the rate lookup, which stays pending; the helper has no network permission at all (the self-test flow) |
 
 ### Apps and the system (A)
