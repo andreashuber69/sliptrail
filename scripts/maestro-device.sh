@@ -127,11 +127,20 @@ restore_scales() {
 }
 trap restore_scales EXIT
 
+# A phone's USB connection can drop for a few seconds and come back, which fails the flow that is running. adb numbers every
+# connection, so a changed number after a failed flow says that the connection dropped; the flow is then run again.
+transport_id() {
+  adb devices -l | awk -v serial="${ANDROID_SERIAL:-}" \
+    'NR > 1 && $2 == "device" && (serial == "" || $1 == serial) { for (i = 1; i <= NF; i++) if ($i ~ /^transport_id:/) { print $i; exit } }'
+}
+wait_for_device() { for _ in $(seq 30); do [ "$(adb get-state 2> /dev/null)" = device ] && return 0; sleep 2; done; return 1; }
+
 if [ "$explore" = 1 ]; then dump_ui=all; dir=$root/maestro/explore; else dir=$root/maestro/flows; fi
 [ ${#flows[@]} -gt 0 ] || flows=("$dir"/*.yaml)
 failed=0 results=()
 for flow in "${flows[@]}"; do
   name=$(basename "$flow" .yaml)
+  wait_for_device
   if [ "$(adb get-state 2> /dev/null)" != device ]; then
     echo "The device is gone: $name and the flows after it were not run"
     results+=("$(printf '%-8s %-32s' "NOT RUN" "$name")"); failed=$((failed + 1)); continue
@@ -143,8 +152,13 @@ for flow in "${flows[@]}"; do
     if [ -x "${flow%.yaml}.pre.sh" ]; then "${flow%.yaml}.pre.sh" || echo "Preparing $name failed"; fi
     for _ in 1 2 3; do dismiss_anr || break; done
     start=$SECONDS
+    connection=$(transport_id)
     run_maestro --format junit --output "$out/$name.xml" --test-output-dir "$out/$name" --debug-output "$out/$name/debug" "$flow"
     status=$?
+    dropped=0
+    if [ $status -ne 0 ]; then
+      wait_for_device && [ "$(transport_id)" != "$connection" ] && dropped=1
+    fi
     if [ $status -eq 0 ] && [ -x "${flow%.yaml}.post.sh" ]; then
       "${flow%.yaml}.post.sh" || { echo "Checking what $name left on the device failed"; status=1; }
     fi
@@ -152,6 +166,7 @@ for flow in "${flows[@]}"; do
     [ $status -eq 0 ] && break
     echo "Why the app's last process ended:"; adb shell dumpsys activity exit-info app.sliptrail | grep -E "reason|description|timestamp" | head -6
     echo "End of Maestro's log:"; tail -n 12 "$out/$name/debug/maestro.log" 2> /dev/null | cut -c1-240
+    if [ $attempt -lt 3 ] && [ $dropped = 1 ]; then echo "The device dropped out: running $name again"; continue; fi
     if [ $attempt -lt 3 ] && lost_the_app; then echo "The app was not on screen: running $name again"; continue; fi
     break
   done
