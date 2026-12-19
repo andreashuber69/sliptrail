@@ -1,0 +1,14 @@
+# The old build (what the runner installed) holds an account with expenses and photos, and a backup of it. The post script installs the
+# new build over it and runs update-2.yaml. docs/TESTING.md has how the CI job and a phone run it.
+appId: app.sliptrail
+---
+- runFlow: ../subflows/start.yaml
+- runFlow: ../subflows/restore-demo.yaml
+- tapOn: "Settings"
+- tapOn: "Backup and restore"
+- tapOn: "Create backup"
+- runFlow: ../subflows/save-in-downloads.yaml
+- assertVisible: "Backup saved: .*"
+- tapOn: "Back"
+- tapOn: "Back"
+- assertVisible: "Demo"
