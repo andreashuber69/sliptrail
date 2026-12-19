@@ -6,6 +6,7 @@ import java.io.File
 import java.nio.file.Files
 import java.time.Instant
 import java.util.zip.ZipEntry
+import java.util.zip.ZipInputStream
 import java.util.zip.ZipOutputStream
 import kotlin.test.AfterTest
 import kotlin.test.Test
@@ -61,6 +62,15 @@ class BackupArchiveTest {
         source.resolve("photos/a.jpg").writeBytes(bytes)
         restore(backup(listOf("photos/a.jpg")))
         assertContentEquals(bytes, target.resolve("photos/a.jpg").readBytes())
+    }
+
+    @Test
+    fun storesThePhotosAndCompressesTheDatabase() {
+        photo(source, "a.jpg", "photo a")
+        val methods = ZipInputStream(ByteArrayInputStream(backup(listOf("photos/a.jpg")))).use { zip ->
+            generateSequence { zip.nextEntry }.associate { it.name to it.method }
+        }
+        assertEquals(mapOf("manifest.txt" to ZipEntry.DEFLATED, "ledger.db" to ZipEntry.DEFLATED, "photos/a.jpg" to ZipEntry.STORED), methods)
     }
 
     @Test
