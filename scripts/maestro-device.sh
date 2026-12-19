@@ -219,6 +219,7 @@ for flow in "${flows[@]}"; do
     fi
     for _ in 1 2 3; do dismiss_anr || break; done
     start=$SECONDS
+    adb logcat -b all -c
     connection=$(transport_id)
     run_maestro --format junit --output "$out/$name.xml" --test-output-dir "$out/$name" --debug-output "$out/$name/debug" "$flow"
     status=$?
@@ -235,6 +236,8 @@ for flow in "${flows[@]}"; do
     if [ "$dump_ui" = all ] || { [ "$dump_ui" = failed ] && [ $status -ne 0 ]; }; then echo "Screen after $name:"; print_screen; fi
     [ $status -eq 0 ] && break
     echo "Why the app's last process ended:"; adb shell dumpsys activity exit-info app.sliptrail | grep -E "reason|description|timestamp" | head -6
+    echo "What the phone's log says about the app (a crash shows as AndroidRuntime):"
+    adb logcat -b all -d | grep -E "AndroidRuntime|FATAL|app\.sliptrail" | tail -40 | cut -c1-220
     echo "End of Maestro's log:"; tail -n 12 "$out/$name/debug/maestro.log" 2> /dev/null | cut -c1-240
     if [ $attempt -lt 3 ] && [ $dropped = 1 ]; then echo "The device dropped out: running $name again"; continue; fi
     if [ $attempt -lt 3 ] && lost_the_app; then echo "The app was not on screen: running $name again"; continue; fi
