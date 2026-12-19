@@ -221,7 +221,7 @@ Order: 8.1 and 8.2 first, then 8.3, which needs both; 8.4 follows 8.3, because a
 
 ### Phase 9: more of the manual tests as flows (planned 2026-12-19)
 
-Starts after phase 8 was merged into `main` (2026-12-19). The owner asked to run by machine what the protocol leaves to a person, wherever an emulator can do it: first the reports and the privacy tests (9.1, PR #180), then the rest of the list. Phase 9 adds no app feature.
+Starts after phase 8 was merged into `main` (2026-12-19). The owner asked to run by machine what the protocol leaves to a person, wherever an emulator can do it: first the reports and the privacy tests (9.1, PR #180), then the rest of the list. Phase 9 adds no app feature; the one change of the app is the fix of two bugs that its Android 13 run found (9.9).
 
 | Decision | Choice |
 | --- | --- |
@@ -229,7 +229,7 @@ Starts after phase 8 was merged into `main` (2026-12-19). The owner asked to run
 | Parallel CI | The flows start from a clean app and do not depend on each other, so CI builds the APKs once per build type and runs every Nth flow on each of N emulators; the coverage counters of all shards go into one report. N is one number in `maestro.yml`: 8, which makes 16 emulator jobs for the two builds, below the 20 concurrent jobs of GitHub's free plan. The checks of a PR change their names (`flows (coverage, 3)` and so on) |
 | Settings of the phone | A flow that changes a setting of the phone puts it back, also when it fails, as the runner does for the animation scales and the PIN, since the owner runs the flows on their own phone |
 | Branches | `main` <- `phase-9` <- `wp/9-<slug>`; PR #180 is 9.1 and has a branch of its own. Work PRs may be merged into `phase-9` once CI is green (AGENTS.md); the owner merges `phase-9` into `main` after G9 |
-| Unchanged | The app, its permissions, dependencies and network use, the OCR service and the schema. A package that finds it must change one stops and asks |
+| Unchanged | The app, its permissions, dependencies and network use, the OCR service and the schema. A package that finds it must change one stops and asks (the owner allowed the two fixes of 9.9, 2026-12-19) |
 
 | ID | Work package | Model, effort | Done when |
 | --- | --- | --- | --- |
@@ -244,7 +244,7 @@ Starts after phase 8 was merged into `main` (2026-12-19). The owner asked to run
 | 9.9 | Other Android versions and a language: a workflow of its own, `compat.yml`, started by hand and once a week, runs the flows on API 33 (the minimum) and 36, and a set of flows with the system language German (the app has English strings only, so this checks number and date formats) | Sonnet, Extra | The flows pass on both versions, or `TESTING.md` lists the ones that differ and why; the German set passes |
 | 9.10 | A large report: a generated backup with hundreds of photos for O6, to see the report or the message "Not enough memory for the photos" | Sonnet, Extra | The expected result after at most three CI rounds; otherwise the package is dropped (owner, 2026-12-19) and O6 stays manual |
 
-Order: 9.1 is open already; 9.2 comes next, because it makes every later CI run shorter; 9.3 and 9.5 (the upgrade check) follow, then 9.8, 9.9 and 9.10 in that order (owner, 2026-12-19), then 9.4 and 9.6, since a flow can be tried only in CI; 9.7 comes last. G9 follows 9.7: the phase PR into `main` with the gate's test steps as a comment; the owner runs the flows and the remaining manual tests on the phone. Phase 9 adds no app feature, so no release candidate is needed.
+Order: 9.1 is open already; 9.2 comes next, because it makes every later CI run shorter; 9.3 and 9.5 (the upgrade check) follow, then 9.8, 9.9 and 9.10 in that order (owner, 2026-12-19), then 9.4 and 9.6, since a flow can be tried only in CI; 9.7 comes last. G9 follows 9.7: the phase PR into `main` with the gate's test steps as a comment; the owner runs the flows and the remaining manual tests on the phone. Phase 9 adds no app feature, so no release candidate is needed; the next release carries the two fixes for Android 13 and 14.
 
 ## Coordinator operating rules
 
@@ -446,8 +446,8 @@ Not in 1.0: the receipt currency picker for receipts in several currencies (defe
 - [x] 9.4 Rates and the system
 - [x] 9.5 Backup and install (#183, #185)
 - [x] 9.6 Share and PDFs
-- [ ] 9.7 README, NOTES.md, TESTING.md, AGENTS.md
+- [x] 9.7 README, NOTES.md, TESTING.md, AGENTS.md
 - [x] 9.8 Live rate lookup (#186)
 - [x] 9.9 Other Android versions and a language (#187, #188)
-- [ ] 9.10 A large report
+- [x] 9.10 A large report (#190)
 - [ ] G9 passed
