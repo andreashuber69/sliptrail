@@ -10,6 +10,7 @@
 #   --explore runs maestro/explore/ instead and prints the screen after every step, to find what a flow can tap.
 # Results and Maestro's own output go to build/maestro; the exit status is the number of failed flows, at most 125.
 # DUMP_UI=failed (default), all or none says after which flows the screen is printed (what a failed flow left).
+# The animation scales are 0 during the run and as before afterwards; maestro is found in ~/.maestro/bin without a PATH entry.
 # A flow that fails with the launcher or Android's not-responding dialog on screen instead of the app did not get to run,
 # which a slow emulator causes: it is run again, up to three times in all.
 set -uo pipefail
