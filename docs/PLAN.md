@@ -238,7 +238,7 @@ Starts after phase 8 was merged into `main` (2026-12-19). The owner asked to run
 | 9.3 | Capture flows (PR #183, flows 25 to 32): the camera permission refused for good and then allowed (C4), eleven images from the picker (C5), rotation and "Don't keep activities" on the review and the Pages screen (C6), the OCR helper removed and installed again (C7); the same PR holds the flows of R2 and R3 (9.4) and of B3 and the order of A3 (9.5), which needed the same runner functions | Sonnet, Extra | Each flow passes in both CI jobs |
 | 9.4 | Rates and the system: 24-hour time, dark mode and the largest font (A4); airplane mode (R2) and a rate typed by hand (R3) came with 9.3 | Sonnet, Extra | Each flow passes in both CI jobs, and the phone's settings are back after a failed flow too |
 | 9.5 | Backup and install: the upgrade check, `upgrade.yml` (B4, update and backup of the build before; the key of a real release stays A3); the backup reminder (B3) and the two APKs installed in either order (A3) came with 9.3 | Sonnet, Extra | Each flow passes in both CI jobs |
-| 9.6 | Share and PDFs: one image, several images and a PDF shared to the app (A1); invented PDFs of several pages, more than ten, rotated, empty and password-protected (A2); the fingerprint of the app lock on an emulator (S2), if one can be enrolled there | Sonnet, Extra | Each flow passes in both CI jobs, or `TESTING.md` says why one cannot |
+| 9.6 | Share and PDFs: a PDF shared to the app (A1; several images cannot be sent with `am start`, so they stay manual); invented PDFs of several pages, more than ten, rotated, empty and password-protected (A2); the fingerprint of the app lock (S2) stays manual: an emulator needs the Settings app driven to enrol one, and the PIN flows 21 to 24 use the same system prompt | Sonnet, Extra | Each flow passes in both CI jobs, or `TESTING.md` says why one cannot |
 | 9.7 | README, NOTES.md, TESTING.md (the manual list and the release smoke list shrink to what is left) and AGENTS.md | Sonnet, Extra | They state nothing that phase 9 made false |
 | 9.8 | The live rate lookup (R1, and R4's Sunday): a workflow of its own, `rates.yml`, started by hand and once a week, never a check of a PR. A CHF receipt dated a fixed past working day and a Sunday are saved against api.frankfurter.dev, and the rate shown is the one the ECB published then (past rates do not change). The app's one request and its source stay as they are; the request carries only currency codes and a date | Sonnet, Extra | The workflow passes twice in a row; `TESTING.md` says that R1 and the Sunday are automated and that only "today before and after 17:00 Berlin" stays manual |
 | 9.9 | Other Android versions and a language: a workflow of its own, `compat.yml`, started by hand and once a week, runs the flows on API 33 (the minimum) and 36, and a set of flows with the system language German (the app has English strings only, so this checks number and date formats) | Sonnet, Extra | The flows pass on both versions, or `TESTING.md` lists the ones that differ and why; the German set passes |
@@ -445,7 +445,7 @@ Not in 1.0: the receipt currency picker for receipts in several currencies (defe
 - [x] 9.3 Capture flows (#183)
 - [x] 9.4 Rates and the system
 - [x] 9.5 Backup and install (#183, #185)
-- [ ] 9.6 Share and PDFs
+- [x] 9.6 Share and PDFs
 - [ ] 9.7 README, NOTES.md, TESTING.md, AGENTS.md
 - [x] 9.8 Live rate lookup (#186)
 - [x] 9.9 Other Android versions and a language (#187, #188)

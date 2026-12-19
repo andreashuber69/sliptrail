@@ -75,18 +75,20 @@ push_media() {
 clear_media() {
   adb shell "rm -rf /sdcard/Pictures/SlipTrailTest /sdcard/Download/SlipTrailTest /sdcard/Download/Household-* /sdcard/Download/Demo-* /sdcard/Download/Probe-* /sdcard/Download/sliptrail-*"
 }
-# Shares an image of maestro/data to the app, as another app's Share menu does. The share target takes content Uris only,
-# so the file goes through the media store. send_share is the share itself; share_image first starts the app with an account,
-# since a share needs one.
+# Shares an image or a PDF of maestro/data to the app, as another app's Share menu does. The share target takes content Uris only,
+# so the file goes through the media store (a PDF into Downloads, where the store takes it). send_share is the share itself;
+# share_image first starts the app with an account, since a share needs one.
 send_share() {
-  push_media /sdcard/Pictures/SlipTrailTest "$1"
+  local dir=/sdcard/Pictures/SlipTrailTest type=image/png collection=content://media/external/images/media
+  case $1 in *.pdf) dir=/sdcard/Download/SlipTrailTest type=application/pdf collection=content://media/external/file ;; esac
+  push_media $dir "$1"
   local id
-  id=$(adb shell content query --uri content://media/external/images/media --projection _id:_display_name | tr -d '\r' |
+  id=$(adb shell content query --uri $collection --projection _id:_display_name | tr -d '\r' |
     sed -n "s/.*_id=\([0-9]*\), _display_name=$1\$/\1/p" | head -1)
   [ -n "$id" ] || { echo "$1 is not in the media store"; return 1; }
   # `am start` cannot set the clip data that makes Android grant access to the shared file, but it grants the data Uri.
-  adb shell am start -n app.sliptrail/.ShareActivity -a android.intent.action.SEND -t image/png \
-    -d "content://media/external/images/media/$id" --eu android.intent.extra.STREAM "content://media/external/images/media/$id" \
+  adb shell am start -n app.sliptrail/.ShareActivity -a android.intent.action.SEND -t $type \
+    -d "$collection/$id" --eu android.intent.extra.STREAM "$collection/$id" \
     --grant-read-uri-permission
 }
 share_image() {
