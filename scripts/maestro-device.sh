@@ -63,9 +63,10 @@ push_media() {
   local dir=$1; shift
   adb shell "mkdir -p $dir"
   for name in "$@"; do
-    adb push "$data/$name" "$dir/$name" > /dev/null
-    adb shell "touch $dir/$name"
-    adb shell am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE -d "file://$dir/$name" > /dev/null
+    local from=${name%%:*} to=${name##*:} # a copy under another name is source:target
+    adb push "$data/$from" "$dir/$to" > /dev/null
+    adb shell "touch $dir/$to"
+    adb shell am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE -d "file://$dir/$to" > /dev/null
     sleep 1
   done
 }
@@ -105,8 +106,23 @@ release_pin() {
   adb shell locksettings clear --old 1234 > /dev/null 2>&1
   rm -f "$pin_file"
 }
-export -f push_media clear_media send_share share_image run_maestro set_pin release_pin
-export data root pin_file
+# Settings that a flow changes (rotation, the clock, airplane mode): put_setting <namespace> <key> <value> remembers the value
+# before the first change, and the runner puts every remembered value back after each flow attempt and at the end.
+settings_file=$out/settings-saved
+put_setting() {
+  grep -q "^$1 $2 " "$settings_file" 2> /dev/null || echo "$1 $2 $(adb shell settings get "$1" "$2" | tr -d '\r')" >> "$settings_file"
+  adb shell settings put "$1" "$2" "$3"
+}
+restore_settings() {
+  [ -f "$settings_file" ] || return 0
+  while read -r namespace key value; do
+    # adb reads the standard input, which here is the list.
+    if [ "$value" = null ]; then adb shell settings delete "$namespace" "$key" < /dev/null > /dev/null; else adb shell settings put "$namespace" "$key" "$value" < /dev/null; fi
+  done < "$settings_file"
+  rm -f "$settings_file"
+}
+export -f push_media clear_media send_share share_image run_maestro set_pin release_pin put_setting restore_settings
+export data root pin_file settings_file app ocr
 
 # The screen as Maestro's driver sees it (what a failed flow left, or what a step of --explore reached); the XML stays in
 # $out/screen.xml.
@@ -145,7 +161,7 @@ restore_scales() {
     else adb shell settings put global "${scales[$i]}" "${saved[$i]}"; fi
   done
 }
-cleanup() { restore_scales; release_pin; }
+cleanup() { restore_scales; release_pin; restore_settings; }
 trap cleanup EXIT
 
 # A phone's USB connection can drop for a few seconds and come back, which fails the flow that is running. adb numbers every
@@ -191,7 +207,7 @@ for flow in "${flows[@]}"; do
     if [ $status -eq 0 ] && [ -x "${flow%.yaml}.post.sh" ]; then
       "${flow%.yaml}.post.sh" || { echo "Checking what $name left on the device failed"; status=1; }
     fi
-    release_pin
+    release_pin; restore_settings
     if [ "$dump_ui" = all ] || { [ "$dump_ui" = failed ] && [ $status -ne 0 ]; }; then echo "Screen after $name:"; print_screen; fi
     [ $status -eq 0 ] && break
     echo "Why the app's last process ended:"; adb shell dumpsys activity exit-info app.sliptrail | grep -E "reason|description|timestamp" | head -6
