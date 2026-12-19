@@ -36,9 +36,12 @@ A **pristine** device is assumed: no SlipTrail data, no other receipts or PDFs i
 scripts/maestro-device.sh                                      # every flow, coverage build
 scripts/maestro-device.sh maestro/flows/03-expense-by-hand.yaml
 scripts/maestro-device.sh --build release --apks <folder with app-release.apk and ocr-release.apk>
+scripts/maestro-device.sh --shard 2/8                          # every 8th flow, from the second: what one of CI's emulators runs
 ```
 
 The script uninstalls both apps, installs the build, runs each flow on its own (every flow clears the app's data first), pulls the coverage after each one (coverage build), prints a line per flow, and leaves the JUnit files and Maestro's own output in `build/maestro`. Its exit status is the number of failed flows. On an emulator it first switches off the dialogs for crashes and not-responding apps, and a flow that fails with the launcher or such a dialog on screen instead of the app (a slow emulator loses the app) is run again, up to three times. After a failed flow it prints the screen it left: one line per element with a text, a description or an id, which is what a flow can tap or assert. `scripts/maestro-device.sh --explore` runs `maestro/explore` instead, small steps that print the screen after each, to find what a new flow can use.
+
+The flows do not depend on each other, so `--shard I/N` lets N devices share them: it runs every Nth flow, starting with the Ith, and `scripts/coverage-pull.sh` of each device leaves counters that the report adds up. CI builds the APKs of each build once and runs 8 shards of each on 8 emulators (`SHARDS` in `maestro.yml`); a run takes about 16 minutes (4 for the builds, 12 for the flows), where one emulator needed 50. The checks of a PR are `build (...)`, `flows (<build>, <shard>)` and `coverage`.
 
 A flow that needs files on the device has a `<flow>.pre.sh` beside it; the script runs it first. The files are in `maestro/data` (invented receipts and PDFs, drawn by `generate.py` from `receipts/*.txt`; real receipts never go in).
 
@@ -49,7 +52,7 @@ A flow that needs files on the device has a `<flow>.pre.sh` beside it; the scrip
 3. `./gradlew :app:coverageReport` writes `app/build/reports/coverage/html/index.html` and `coverage.xml` (JaCoCo's XML, which IntelliJ, Android Studio, Codecov, SonarQube and most CI tools read). The report covers `:app` and `:core`; generated Room code and the `CoverageProvider` are left out.
 4. To add what the unit tests cover, run `./gradlew :core:test` and copy `core/build/jacoco/test.exec` into `app/build/coverage/`; `./gradlew :core:jacocoTestReport` reports it alone.
 
-In CI the coverage job prints the table of the run to its summary and keeps the files as an artifact for 14 days.
+In CI the `coverage` job collects the counters of the coverage build's shards, prints the table of the run to its summary and keeps the files as an artifact for 14 days.
 
 What the numbers mean: the flows exercise the screens and the data layer, the unit tests the parser and the arithmetic, so neither is expected near 100 % alone. A screen that stays at 0 % after the full run, or a branch of the PDF code that no test reaches, is a gap in this protocol, to be closed with a flow or a manual test.
 
