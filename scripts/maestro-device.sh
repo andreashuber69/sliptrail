@@ -7,8 +7,8 @@
 #   --build   coverage (default): the debug build with JaCoCo counters, built as app/build/outputs/apk/coverage and
 #             ocr/build/outputs/apk/debug; the counters of every flow are pulled to app/build/coverage.
 #             release: app-release.apk and ocr-release.apk, from --apks DIR or the build outputs of both modules.
-#   --shard   runs every Nth flow, starting with the Ith, so that N emulators share the flows (CI does this); the flows
-#             do not depend on each other. Flows named on the command line are shared out the same way.
+#   --shard   runs the Ith of N shares of the flows, so that N emulators share them (CI does this); the flows do not depend on each
+#             other, and maestro/durations.txt lets the shares take about the same time. Flows named on the command line are shared out too.
 #   --explore runs maestro/explore/ instead and prints the screen after every step, to find what a flow can tap.
 # Results and Maestro's own output go to build/maestro; the exit status is the number of failed flows, at most 125.
 # DUMP_UI=failed (default), all or none says after which flows the screen is printed (what a failed flow left).
@@ -160,9 +160,19 @@ if [ "$explore" = 1 ]; then dump_ui=all; dir=$root/maestro/explore; else dir=$ro
 [ ${#flows[@]} -gt 0 ] || flows=("$dir"/*.yaml)
 if [ -n "$shard" ]; then
   [[ $shard =~ ^([1-9][0-9]*)/([1-9][0-9]*)$ ]] && [ "${BASH_REMATCH[1]}" -le "${BASH_REMATCH[2]}" ] || { echo "--shard takes I/N, with I from 1 to N"; exit 2; }
-  index=${BASH_REMATCH[1]} count=${BASH_REMATCH[2]} kept=()
-  for i in "${!flows[@]}"; do [ $((i % count)) -eq $((index - 1)) ] && kept+=("${flows[$i]}"); done
-  flows=("${kept[@]}")
+  index=${BASH_REMATCH[1]} count=${BASH_REMATCH[2]} kept=() load=()
+  for ((i = 0; i < count; i++)); do load+=(0); done
+  # Longest first, each flow to the shard with the least time so far (maestro/durations.txt; 100 seconds for a flow that is not in it).
+  # Every shard computes the same deal, so each flow runs once.
+  while read -r seconds flow; do
+    least=0
+    for ((i = 1; i < count; i++)); do [ "${load[i]}" -lt "${load[least]}" ] && least=$i; done
+    load[least]=$((load[least] + seconds))
+    [ "$least" -eq $((index - 1)) ] && kept+=("$flow")
+  done < <(for flow in "${flows[@]}"; do
+    echo "$(awk -v name="$(basename "$flow" .yaml)" 'BEGIN { seconds = 100 } $1 == name { seconds = $2 } END { print seconds }' "$root/maestro/durations.txt") $flow"
+  done | sort -k1,1nr -k2,2)
+  flows=($(printf '%s\n' ${kept[@]+"${kept[@]}"} | sort))
 fi
 failed=0 results=()
 for flow in "${flows[@]}"; do
