@@ -111,7 +111,7 @@ Every flow starts from a pristine app (`subflows/start.yaml`) and assumes EUR ac
 | 30-typed-rate | A receipt in AED, a currency the ECB does not publish: the rate typed in is shown, kept and counted in the total |
 | 31-backup-reminder | The "No backup yet" line: it opens the backup screen, Never hides it, an interval brings it back, a backup removes it |
 | 32-install-order | The app installed before the OCR helper (the runner installs the helper first): the helper is found and reads the sample |
-| 33-german | The app's language set to German for the app alone (the pickers stay English): dates as 05.11.2026, amounts as 1.234,50 EUR in the list and in the PDF report, and an amount typed with a comma is read as one |
+| 33-german | The app's language set to German for the app alone (the pickers stay English): dates as 05.11.2026 and amounts as 1.234,50 EUR in the list and the PDF report (whose dates stay 2026-11-05), and an amount typed with a comma is read as one |
 
 The report flows restore `maestro/data/report-data.zip`, a format-3 backup of the invented account Demo (99 expenses over four months, five with photos, a CHF and an AED receipt, a split one, umlauts), so that nobody types a month in. `maestro/data/report_data.py` draws it from the schema JSON and the invented receipts, and `scripts/check-report.py` reads the same file to say what a report of it must hold. It restores like a backup of an older version once the schema moves on, which tests that too.
 
