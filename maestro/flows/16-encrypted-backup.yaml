@@ -23,7 +23,7 @@ appId: app.sliptrail
 - inputText: "correct horse battery staple"
 - hideKeyboard
 - tapOn: "Create encrypted backup"
-- tapOn: "SAVE"
+- runFlow: ../subflows/save-in-downloads.yaml
 - assertVisible: "Encrypted backup saved: .*"
 - tapOn: "Back"
 - tapOn: "Back"

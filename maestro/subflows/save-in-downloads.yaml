@@ -1,0 +1,6 @@
+# In the open save dialog: saves the file under the name the app proposes, in the root of Downloads. The dialog starts where a
+# picker was last used, which the folder of an earlier flow's test files may be, and which the runner has removed since.
+appId: app.sliptrail
+---
+- runFlow: open-downloads.yaml
+- tapOn: "SAVE"

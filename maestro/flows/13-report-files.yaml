@@ -14,12 +14,12 @@ appId: app.sliptrail
       AMOUNT: "12.50"
 - tapOn: "Report"
 - tapOn: "Create PDF"
-- tapOn: "SAVE"
+- runFlow: ../subflows/save-in-downloads.yaml
 - assertVisible: "Saved 1 page.*"
 - tapOn: "Create CSV"
-- tapOn: "SAVE"
+- runFlow: ../subflows/save-in-downloads.yaml
 - assertVisible: "Saved 1 expense and 0 photos.*"
 - tapOn: "Include the receipt photos"
 - tapOn: "Create CSV"
-- tapOn: "SAVE"
+- runFlow: ../subflows/save-in-downloads.yaml
 - assertVisible: "Saved 1 expense(, .*)?"
