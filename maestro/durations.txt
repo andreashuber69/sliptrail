@@ -1,0 +1,27 @@
+# Seconds that a flow took in CI, from the run of 2026-12-19 (the mean of the coverage and the release build). `maestro-device.sh --shard`
+# deals the flows out with these, longest first, each to the shard with the least time so far, so that the emulators finish together.
+# A flow that is not listed counts as 100 seconds. Wrong numbers only make the shards uneven; update them from a run's "passed" lines.
+01-ocr-self-test 38
+02-accounts 88
+03-expense-by-hand 116
+04-categories-and-tags 90
+05-category-and-tag-on-expense 94
+06-search-and-filter 132
+07-duplicate-warning 105
+08-copy-and-move 116
+09-settings 40
+10-photo-import 162
+11-pdf-import 312
+12-share 132
+13-report-files 82
+14-backup-restore 98
+15-several-photos 50
+16-encrypted-backup 172
+17-report-pdf 58
+18-report-periods 170
+19-report-csv 100
+20-screenshots 48
+21-app-lock 120
+22-lock-share 120
+23-report-overwrite 79
+24-lock-backup 177
