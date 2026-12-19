@@ -1,0 +1,32 @@
+# A short report saved over a longer file of the same name, chosen in the save dialog, which asks "Overwrite ...?": the file is the short
+# report and nothing is left of the long one. The post script reads it back.
+appId: app.sliptrail
+---
+- runFlow: ../subflows/start.yaml
+- runFlow: ../subflows/restore-demo.yaml
+- tapOn: "Demo"
+- tapOn: "Report"
+- runFlow: ../subflows/a4-paper.yaml
+- scrollUntilVisible:
+    element: "Create PDF"
+- tapOn: "Create PDF"
+- runFlow: ../subflows/save-in-downloads.yaml
+- extendedWaitUntil:
+    visible: "Saved \\d+ pages.*"
+    timeout: 60000
+- scrollUntilVisible:
+    element: "Include the receipt photos"
+- tapOn: "Include the receipt photos"
+- tapOn: "Create PDF"
+- runFlow: ../subflows/open-downloads.yaml
+# The picker lists the file saved before, and the name field below it; the list comes first. SAVE with the same name would make "Demo-2026-11 (1).pdf".
+- tapOn:
+    id: "android:id/title"
+    text: "Demo-2026-11.pdf"
+    index: 0
+- tapOn: "SAVE"
+- assertVisible: "Overwrite Demo-2026-11.pdf?"
+- tapOn: "OK"
+- extendedWaitUntil:
+    visible: "Saved \\d+ pages?.*"
+    timeout: 60000

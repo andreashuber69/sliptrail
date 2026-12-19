@@ -1,31 +1,44 @@
 name: maestro
 
-# Runs the Maestro flows of maestro/ on an emulator, against the coverage build and against a release build (signed with a
-# key made for the run), and reports what the coverage build executed. docs/TESTING.md has the protocol.
+# Builds the APKs once for the coverage build and once for a release build (signed with a key made for the run), runs the
+# Maestro flows of maestro/ on SHARDS emulators per build, each with every SHARDS-th flow, and reports what the coverage
+# build executed. docs/TESTING.md has the protocol.
 on:
   pull_request:
     paths-ignore: ["docs/**", "**.md"]
+
+# A new push to a PR makes the run of the one before pointless.
+concurrency:
+  group: maestro-${{ github.ref }}
+  cancel-in-progress: true
 
 permissions:
   contents: read
 
 env:
+  # The emulators per build; GitHub's free plan runs 20 jobs at a time, and two builds make 2 * SHARDS.
+  SHARDS: 8
   MAESTRO_VERSION: 2.13.0
   MAESTRO_SHA256: ccc536679ed35e3a84b7e9e5c364f2371204c291fb331fec8c00e3e496dda5ff
   MAESTRO_CLI_NO_ANALYTICS: 1
   MAESTRO_DISABLE_UPDATE_CHECK: true
 
 jobs:
-  flows:
-    name: ${{ matrix.build }}
+  shards:
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    outputs:
+      list: ${{ steps.list.outputs.list }}
+    steps:
+      - id: list
+        run: echo "list=[$(seq -s, 1 "$SHARDS")]" >> "$GITHUB_OUTPUT"
+
+  build:
+    name: build (${{ matrix.build }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
     strategy:
-      fail-fast: false
       matrix:
-        include:
-          - build: coverage
-          - build: release
+        build: [coverage, release]
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-java@v6
@@ -36,8 +49,10 @@ jobs:
       - run: scripts/setup-android-sdk.sh
       - name: Build the APKs for an x86_64 emulator
         run: |
+          mkdir "$RUNNER_TEMP/apks"
           if [ "${{ matrix.build }}" = coverage ]; then
             ./gradlew :app:assembleCoverage :ocr:assembleDebug -Pabi=x86_64
+            cp app/build/outputs/apk/coverage/app-coverage.apk ocr/build/outputs/apk/debug/ocr-debug.apk "$RUNNER_TEMP/apks"
           else
             # Both APKs need one key, or the helper cannot be bound; nobody else needs this one.
             keytool -genkeypair -keystore "$RUNNER_TEMP/test.jks" -storepass testpass -keypass testpass -alias test \
@@ -45,15 +60,41 @@ jobs:
             export KEYSTORE_FILE="$RUNNER_TEMP/test.jks" KEYSTORE_PASSWORD=testpass KEY_ALIAS=test KEY_PASSWORD=testpass
             ./gradlew :app:assembleRelease :ocr:assembleRelease -Pabi=x86_64
             scripts/check-ocr-apk.sh ocr/build/outputs/apk/release/ocr-release.apk
+            cp app/build/outputs/apk/release/app-release.apk ocr/build/outputs/apk/release/ocr-release.apk "$RUNNER_TEMP/apks"
           fi
+      - uses: actions/upload-artifact@v7
+        with:
+          name: apks-${{ matrix.build }}
+          path: ${{ runner.temp }}/apks
+          retention-days: 1
+
+  flows:
+    needs: [shards, build]
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        build: [coverage, release]
+        shard: ${{ fromJSON(needs.shards.outputs.list) }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: actions/download-artifact@v8
+        with:
+          name: apks-${{ matrix.build }}
+          path: apks
       - name: Install Maestro
         run: |
           curl -fsSL -o "$RUNNER_TEMP/maestro.zip" "https://github.com/mobile-dev-inc/maestro/releases/download/cli-$MAESTRO_VERSION/maestro.zip"
           echo "$MAESTRO_SHA256  $RUNNER_TEMP/maestro.zip" | sha256sum -c
           unzip -q "$RUNNER_TEMP/maestro.zip" -d "$HOME/maestro-cli"
           dirname "$(find "$HOME/maestro-cli" -path '*/bin/maestro')" >> "$GITHUB_PATH"
-      # The build's daemons would take the emulator's processors and memory, and its launcher then stops responding.
-      - run: ./gradlew --stop
+      # The flows read the PDFs that the app saved with pdftotext, pdfinfo and pdfimages (GPL, from Ubuntu).
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq poppler-utils
       - name: Allow the emulator to use KVM
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
@@ -71,18 +112,46 @@ jobs:
           profile: pixel_6
           ram-size: 4096M
           cores: 3
-          script: scripts/maestro-device.sh --build ${{ matrix.build }}
-      - name: Report the coverage
+          script: scripts/maestro-device.sh --build ${{ matrix.build }} --apks apks --shard ${{ matrix.shard }}/${{ env.SHARDS }}
+      - uses: actions/upload-artifact@v7
+        if: "!cancelled()"
+        with:
+          name: flows-${{ matrix.build }}-${{ matrix.shard }}
+          path: build/maestro
+          retention-days: 14
+      - uses: actions/upload-artifact@v7
         if: matrix.build == 'coverage' && !cancelled()
+        with:
+          name: counters-${{ matrix.shard }}
+          path: app/build/coverage
+          retention-days: 1
+
+  coverage:
+    needs: flows
+    if: "!cancelled()"
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: gradle
+      - run: scripts/setup-android-sdk.sh
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: counters-*
+          path: app/build/coverage
+          merge-multiple: true
+      - name: Report the coverage
         run: |
           ./gradlew :app:coverageReport
           python3 scripts/coverage-summary.py app/build/reports/coverage/coverage.xml | tee -a "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v7
-        if: "!cancelled()"
         with:
-          name: ${{ matrix.build }}
+          name: coverage
           path: |
-            build/maestro
             app/build/coverage
             app/build/reports/coverage
           retention-days: 14

@@ -10,7 +10,7 @@ appId: app.sliptrail
 - tapOn: "Add expense"
 - tapOn: "Choose a PDF"
 - runFlow:
-    file: ../subflows/pick-pdf.yaml
+    file: ../subflows/pick-file.yaml
     env:
       FILE: cafe-scanned.pdf
 - runFlow: ../subflows/read-pages.yaml
@@ -21,7 +21,7 @@ appId: app.sliptrail
 - tapOn: "Add expense"
 - tapOn: "Choose a PDF"
 - runFlow:
-    file: ../subflows/pick-pdf.yaml
+    file: ../subflows/pick-file.yaml
     env:
       FILE: cafe-text.pdf
 - runFlow: ../subflows/read-pages.yaml

@@ -3,10 +3,12 @@
 # after installing both APKs of a build on it. The device is assumed pristine: the flows clear the app's data, and the
 # app and the OCR helper are uninstalled first, since the build may carry another key than the one installed.
 #
-# Usage: scripts/maestro-device.sh [--build coverage|release] [--apks DIR] [--no-install] [--explore] [flow.yaml...]
+# Usage: scripts/maestro-device.sh [--build coverage|release] [--apks DIR] [--shard I/N] [--no-install] [--explore] [flow.yaml...]
 #   --build   coverage (default): the debug build with JaCoCo counters, built as app/build/outputs/apk/coverage and
 #             ocr/build/outputs/apk/debug; the counters of every flow are pulled to app/build/coverage.
 #             release: app-release.apk and ocr-release.apk, from --apks DIR or the build outputs of both modules.
+#   --shard   runs every Nth flow, starting with the Ith, so that N emulators share the flows (CI does this); the flows
+#             do not depend on each other. Flows named on the command line are shared out the same way.
 #   --explore runs maestro/explore/ instead and prints the screen after every step, to find what a flow can tap.
 # Results and Maestro's own output go to build/maestro; the exit status is the number of failed flows, at most 125.
 # DUMP_UI=failed (default), all or none says after which flows the screen is printed (what a failed flow left).
@@ -16,11 +18,12 @@
 set -uo pipefail
 
 root=$(cd "$(dirname "$0")/.." && pwd)
-build=coverage apks="" install=1 explore=0 flows=()
+build=coverage apks="" shard="" install=1 explore=0 flows=()
 while [ $# -gt 0 ]; do
   case $1 in
     --build) build=$2; shift 2 ;;
     --apks) apks=$2; shift 2 ;;
+    --shard) shard=$2; shift 2 ;;
     --no-install) install=0; shift ;;
     --explore) explore=1; shift ;;
     -h|--help) sed -n '2,/^set /p' "$0" | sed '$d' | cut -c3-; exit 0 ;;
@@ -68,25 +71,42 @@ push_media() {
 }
 # The files that the flows leave: what they push, and what the app saves (reports of the accounts that the flows name, backups).
 clear_media() {
-  adb shell "rm -rf /sdcard/Pictures/SlipTrailTest /sdcard/Download/SlipTrailTest /sdcard/Download/Household-* /sdcard/Download/Probe-* /sdcard/Download/sliptrail-*"
+  adb shell "rm -rf /sdcard/Pictures/SlipTrailTest /sdcard/Download/SlipTrailTest /sdcard/Download/Household-* /sdcard/Download/Demo-* /sdcard/Download/Probe-* /sdcard/Download/sliptrail-*"
 }
 # Shares an image of maestro/data to the app, as another app's Share menu does. The share target takes content Uris only,
-# so the file goes through the media store; the app is started first, with an account, since a share needs one.
-share_image() {
+# so the file goes through the media store. send_share is the share itself; share_image first starts the app with an account,
+# since a share needs one.
+send_share() {
   push_media /sdcard/Pictures/SlipTrailTest "$1"
   local id
   id=$(adb shell content query --uri content://media/external/images/media --projection _id:_display_name | tr -d '\r' |
     sed -n "s/.*_id=\([0-9]*\), _display_name=$1\$/\1/p" | head -1)
   [ -n "$id" ] || { echo "$1 is not in the media store"; return 1; }
-  run_maestro "$root/maestro/setup/household.yaml" || return 1
   # `am start` cannot set the clip data that makes Android grant access to the shared file, but it grants the data Uri.
   adb shell am start -n app.sliptrail/.ShareActivity -a android.intent.action.SEND -t image/png \
     -d "content://media/external/images/media/$id" --eu android.intent.extra.STREAM "content://media/external/images/media/$id" \
     --grant-read-uri-permission
 }
+share_image() {
+  run_maestro "$root/maestro/setup/household.yaml" || return 1
+  send_share "$1"
+}
 run_maestro() { maestro ${ANDROID_SERIAL:+--device "$ANDROID_SERIAL"} test "$@"; }
-export -f push_media clear_media share_image run_maestro
-export data root
+# The app lock needs a screen lock: set_pin gives the phone the PIN 1234, and the runner takes it away after the flow, whatever
+# became of the flow. A phone that has a screen lock already is refused, so that the runner never removes one that is not its own.
+pin_file=$out/pin-set
+set_pin() {
+  release_pin
+  adb shell locksettings set-pin 1234 | grep -q "Pin set" || { echo "The phone has a screen lock already: remove it first (docs/TESTING.md)"; return 1; }
+  touch "$pin_file"
+}
+release_pin() {
+  [ -f "$pin_file" ] || return 0
+  adb shell locksettings clear --old 1234 > /dev/null 2>&1
+  rm -f "$pin_file"
+}
+export -f push_media clear_media send_share share_image run_maestro set_pin release_pin
+export data root pin_file
 
 # The screen as Maestro's driver sees it (what a failed flow left, or what a step of --explore reached); the XML stays in
 # $out/screen.xml.
@@ -125,7 +145,8 @@ restore_scales() {
     else adb shell settings put global "${scales[$i]}" "${saved[$i]}"; fi
   done
 }
-trap restore_scales EXIT
+cleanup() { restore_scales; release_pin; }
+trap cleanup EXIT
 
 # A phone's USB connection can drop for a few seconds and come back, which fails the flow that is running. adb numbers every
 # connection, so a changed number after a failed flow says that the connection dropped; the flow is then run again.
@@ -137,6 +158,12 @@ wait_for_device() { for _ in $(seq 30); do [ "$(adb get-state 2> /dev/null)" = d
 
 if [ "$explore" = 1 ]; then dump_ui=all; dir=$root/maestro/explore; else dir=$root/maestro/flows; fi
 [ ${#flows[@]} -gt 0 ] || flows=("$dir"/*.yaml)
+if [ -n "$shard" ]; then
+  [[ $shard =~ ^([1-9][0-9]*)/([1-9][0-9]*)$ ]] && [ "${BASH_REMATCH[1]}" -le "${BASH_REMATCH[2]}" ] || { echo "--shard takes I/N, with I from 1 to N"; exit 2; }
+  index=${BASH_REMATCH[1]} count=${BASH_REMATCH[2]} kept=()
+  for i in "${!flows[@]}"; do [ $((i % count)) -eq $((index - 1)) ] && kept+=("${flows[$i]}"); done
+  flows=("${kept[@]}")
+fi
 failed=0 results=()
 for flow in "${flows[@]}"; do
   name=$(basename "$flow" .yaml)
@@ -164,6 +191,7 @@ for flow in "${flows[@]}"; do
     if [ $status -eq 0 ] && [ -x "${flow%.yaml}.post.sh" ]; then
       "${flow%.yaml}.post.sh" || { echo "Checking what $name left on the device failed"; status=1; }
     fi
+    release_pin
     if [ "$dump_ui" = all ] || { [ "$dump_ui" = failed ] && [ $status -ne 0 ]; }; then echo "Screen after $name:"; print_screen; fi
     [ $status -eq 0 ] && break
     echo "Why the app's last process ended:"; adb shell dumpsys activity exit-info app.sliptrail | grep -E "reason|description|timestamp" | head -6

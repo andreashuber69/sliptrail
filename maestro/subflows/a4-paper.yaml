@@ -1,0 +1,9 @@
+# On the report screen: A4 paper. The report proposes Letter where the system language says so (English, United States), else A4.
+appId: app.sliptrail
+---
+- runFlow:
+    when:
+      visible: "Letter"
+    commands:
+      - tapOn: "Letter"
+      - tapOn: "A4"

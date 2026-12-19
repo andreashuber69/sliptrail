@@ -1,0 +1,14 @@
+# Block screenshots on: the screen is black in a screenshot, also after the app was started anew; off again: it shows the app. The post
+# script takes the screenshots (adb screencap, which Android blacks out for a window with FLAG_SECURE) and runs the second part.
+appId: app.sliptrail
+---
+- runFlow: ../subflows/start.yaml
+- runFlow:
+    file: ../subflows/new-account.yaml
+    env:
+      NAME: Household
+- tapOn: "Settings"
+- tapOn: "Block screenshots"
+- stopApp
+- launchApp
+- assertVisible: "Household"

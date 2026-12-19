@@ -437,8 +437,8 @@ Not in 1.0: the receipt currency picker for receipts in several currencies (defe
 
 ### Phase 9: more of the manual tests as flows (planned 2026-12-19)
 
-- [ ] 9.1 Report and privacy flows (#180)
-- [ ] 9.2 Sharded CI
+- [x] 9.1 Report and privacy flows (#180)
+- [x] 9.2 Sharded CI
 - [ ] 9.3 Capture flows
 - [ ] 9.4 Rates and the system
 - [ ] 9.5 Backup and install

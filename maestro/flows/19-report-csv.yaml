@@ -1,0 +1,50 @@
+# The report as a CSV with the comma, as one with the semicolon and as a ZIP with the photos; the post script reads the files back
+# against the data they were made from (umlauts, a merchant that starts with =, quotes and line breaks, the share, the rates).
+appId: app.sliptrail
+---
+- runFlow: ../subflows/start.yaml
+- runFlow: ../subflows/restore-demo.yaml
+- tapOn: "Demo"
+- tapOn: "Report"
+
+- scrollUntilVisible:
+    element: "Include the receipt photos"
+- tapOn: "Include the receipt photos"
+- scrollUntilVisible:
+    element: "Create CSV"
+- tapOn: "Create CSV"
+- runFlow: ../subflows/save-in-downloads.yaml
+- extendedWaitUntil:
+    visible: "Saved 69 expenses.*"
+    timeout: 60000
+
+- scrollUntilVisible:
+    element: "November 2026"
+    direction: UP
+- tapOn: "November 2026"
+- tapOn: "October 2026"
+- tapOn: "Comma"
+- tapOn: "Semicolon"
+- scrollUntilVisible:
+    element: "Create CSV"
+- tapOn: "Create CSV"
+- runFlow: ../subflows/save-in-downloads.yaml
+- extendedWaitUntil:
+    visible: "Saved 20 expenses.*"
+    timeout: 60000
+
+- scrollUntilVisible:
+    element: "October 2026"
+    direction: UP
+- tapOn: "October 2026"
+- tapOn: "November 2026"
+- tapOn: "Semicolon"
+- tapOn: "Comma"
+- tapOn: "Include the receipt photos"
+- scrollUntilVisible:
+    element: "Create CSV"
+- tapOn: "Create CSV"
+- runFlow: ../subflows/save-in-downloads.yaml
+- extendedWaitUntil:
+    visible: "Saved 69 expenses and 5 photos.*"
+    timeout: 60000

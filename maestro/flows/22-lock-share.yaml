@@ -1,0 +1,17 @@
+# A share that arrives while the app is locked waits behind the lock. This part makes an account, switches the lock on (the pre script
+# sets the phone's PIN) and leaves the app; the post script waits more than a minute, shares an image and runs the second part.
+appId: app.sliptrail
+---
+- runFlow: ../subflows/start.yaml
+- runFlow:
+    file: ../subflows/new-account.yaml
+    env:
+      NAME: Household
+- tapOn: "Settings"
+- tapOn: "App lock"
+- assertVisible: "Switch the app lock on"
+- inputText: "1234"
+- pressKey: Enter
+- assertVisible:
+    checked: true
+- pressKey: home

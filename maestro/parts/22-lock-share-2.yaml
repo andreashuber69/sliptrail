@@ -1,0 +1,9 @@
+# Part 2 of flow 22: the share is there but covered by the lock; after the PIN it asks for the account.
+appId: app.sliptrail
+---
+- assertVisible: "Unlock SlipTrail"
+- assertNotVisible: "Add to which account?"
+- inputText: "1234"
+- pressKey: Enter
+- assertVisible: "Add to which account?"
+- assertVisible: "1 file shared with SlipTrail"
