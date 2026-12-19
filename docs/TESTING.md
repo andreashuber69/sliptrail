@@ -27,7 +27,7 @@ A **pristine** device is assumed: no SlipTrail data, no other receipts or PDFs i
 
 - **Emulator.** An API 35 `google_apis` x86_64 image (`sdkmanager "system-images;android-35;google_apis;x86_64"`, `avdmanager create avd -n sliptrail -k "system-images;android-35;google_apis;x86_64" -d pixel_6`), on a computer with KVM, HAXM or Hyper-V, with 4 GB of RAM and 3 cores or more for it (with less, CI's emulators went offline after 15 minutes). The APKs must contain x86_64: build with `-Pabi=x86_64`. CI does this; the cloud sessions have no KVM and cannot.
 - **Phone.** The dedicated test phone: developer options, USB debugging, the computer trusted. The default build is arm64-v8a, which the phones run. Maestro puts its driver app on the phone (`dev.mobile.maestro`) and may ask to allow it.
-- **Host.** `adb` from the platform tools, on the `PATH`. A JDK 21, not only a JRE: the Gradle build needs exactly that (Maestro alone 17 or later), looks in `JAVA_HOME`, the `PATH` and the usual install folders, and downloads none. `./gradlew -q javaToolchains` must list a 21 with `Is JDK: true`; after installing one, run `./gradlew --stop`, since a running daemon keeps the old answer. The Android SDK: run `scripts/setup-android-sdk.sh` once. Maestro 2.13.0 (`curl -fsSL https://get.maestro.mobile.dev | MAESTRO_VERSION=2.13.0 bash`; `maestro.yml` downloads the same release); the runner finds it in `~/.maestro/bin`, so it needs no `PATH` entry. Python 3, for the screen printer and the coverage summary.
+- **Host.** `adb` from the platform tools, on the `PATH`. A JDK 21, not only a JRE: the Gradle build needs exactly that (Maestro alone 17 or later), looks in `JAVA_HOME`, the `PATH` and the usual install folders, and downloads none. `./gradlew -q javaToolchains` must list a 21 with `Is JDK: true`; after installing one, run `./gradlew --stop`, since a running daemon keeps the old answer. The Android SDK: run `scripts/setup-android-sdk.sh` once. Maestro 2.13.0 (`curl -fsSL https://get.maestro.mobile.dev | MAESTRO_VERSION=2.13.0 bash`; `maestro.yml` downloads the same release); the runner finds it in `~/.maestro/bin`, so it needs no `PATH` entry. Python 3, for the screen printer, the coverage summary and the report checks, which also need poppler's `pdftotext`, `pdfinfo` and `pdfimages` (Ubuntu and Debian: `poppler-utils`, usually installed; CI installs it).
 
 ## Running the flows
 
@@ -75,6 +75,11 @@ Every flow starts from a pristine app (`subflows/start.yaml`) and assumes EUR ac
 | 14-backup-restore | A backup saved through the file picker, the account deleted, the restore from that file brings it back |
 | 15-several-photos | Two photos from the picker are the two pages of one receipt: the Pages screen lists "Page 1" and "Page 2", the review reads them as one (the total is on the second) |
 | 16-encrypted-backup | A backup with a password, the account deleted, a wrong password is refused and changes nothing, the right one restores everything |
+| 17-report-pdf | The demo backup (below) restored, the PDF of November 2026 with photos; the post script reads the file back: every row with its amounts, the header on each table page, total, by-category block, footnotes, footers, an image and a caption for each photo, the bill with fine print on a page of its own, the comment below the photo |
+| 18-report-periods | A year on A4; a month with one tag on Letter paper with other margins; days of one's own on A4 with others; an end before the start is refused; the post script checks each PDF's paper size, margins, rows and totals |
+| 19-report-csv | The CSV with the comma and with the semicolon, and the ZIP with the photos; the post script checks the byte-order mark, the header, every cell (a merchant `=1+1` guarded, quotes and a line break, the share, the rates), that the amounts add up, and the ZIP's files |
+
+The report flows restore `maestro/data/report-data.zip`, a format-3 backup of the invented account Demo (99 expenses over four months, five with photos, a CHF and an AED receipt, a split one, umlauts), so that nobody types a month in. `maestro/data/report_data.py` draws it from the schema JSON and the invented receipts, and `scripts/check-report.py` reads the same file to say what a report of it must hold. It restores like a backup of an older version once the schema moves on, which tests that too.
 
 Not automated, and why: the camera and the live scan (no camera on the emulator, and a real receipt on a real surface is the test), the fingerprint (App lock), anything that needs the live rate lookup (the flows must not depend on a service), a screenshot taken while the screenshots are blocked, other apps' Share menus, and the second phone. They are the manual tests below.
 
@@ -106,12 +111,14 @@ Each test has an ID, steps and the expected result. **R** marks the tests of the
 
 ### Reports (O)
 
+Flows 17 to 19 make the reports of the demo account and check what is in them (text, images and captions of every page, paper, margins, CSV cells). What stays for a person is how a report looks, and a spreadsheet.
+
 | ID | Steps | Expected |
 | --- | --- | --- |
-| O1 R | Report: a month with photos, Create PDF; open the file in a PDF viewer | Table (date, amount, rate, share, note), total with footnotes, "By category" block that adds up to the total, photos in pairs, caption "#7", comment under the photo, footer "<account> · <period>" and "Page X of Y"; the table header repeats on page 2 |
-| O2 | The same for a year, a custom period, a tag choice, Letter and A4, other margins; a custom period that ends before it starts | The header names the tag, the pages lay out on the paper chosen, the margins show; "The end is before the start." disables the buttons |
-| O3 | A bill with several pages, and a receipt with fine print (the owner's A4 bill) | Every page printed in order and captioned "#7, page 2 of 3"; the fine print gets a page of its own, ordinary slips pair up |
-| O4 | Create CSV with the comma and with the semicolon; then with photos (a ZIP). Open them in a spreadsheet; add an expense whose merchant is `=1+1` first | Umlauts read right; the merchant shows as text, not 2; the share is a decimal; the rows add up to the PDF's total; the ZIP has `expenses.csv` and `photos/<no>-<page>.jpg` |
+| O1 R | Run `scripts/maestro-device.sh maestro/flows/17-report-pdf.yaml`, then open `Download/Demo-2026-11.pdf` in a PDF viewer | It reads well: nothing overlaps or is cut off, the table's header repeats on page 2, the photos are sharp and in pairs, the bill with fine print is larger on a page of its own, the comment stands under its photo |
+| O2 | Run flow 18, open `Demo-2026-10.pdf` (Letter, margins 0.5 in and 0.75 in) and `Demo-2026-11-05_2026-11-20.pdf` (A4, 15 mm and 30 mm) | The pages lay out on the paper chosen, the margins show, the header names the tag |
+| O3 | A report with your own bills: a bill of several pages, and an A4 bill with fine print | Every page printed in order and captioned "#7, page 2 of 3"; the fine print gets a page of its own, ordinary slips pair up |
+| O4 | Run flow 19, open `Demo-2026-11.csv` (comma) and `Demo-2026-10.csv` (semicolon) in your spreadsheet, and the ZIP | Umlauts read right; the merchant `=1+1` shows as text, not 2; the share is a decimal; the amounts add up to the PDF's total |
 | O5 | Save a shorter report over a longer file of the same name | A clean PDF, no old tail |
 | O6 | A long period with many photos | A report, or the message "Not enough memory for the photos: try a shorter period, or none" and no crash |
 
