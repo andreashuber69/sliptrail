@@ -5,6 +5,8 @@ appId: app.sliptrail
 - runFlow: ../subflows/read-pages.yaml
 - assertVisible: "Review receipt"
 - assertVisible: "456.00"
+- scrollUntilVisible:
+    element: "Comment"
 - tapOn: "Comment"
 - inputText: "Kept after turning"
 - hideKeyboard
