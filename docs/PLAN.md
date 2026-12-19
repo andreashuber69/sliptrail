@@ -448,6 +448,6 @@ Not in 1.0: the receipt currency picker for receipts in several currencies (defe
 - [x] 9.6 Share and PDFs
 - [ ] 9.7 README, NOTES.md, TESTING.md, AGENTS.md
 - [x] 9.8 Live rate lookup (#186)
-- [ ] 9.9 Other Android versions and a language
+- [x] 9.9 Other Android versions and a language (#187, #188)
 - [ ] 9.10 A large report
 - [ ] G9 passed
