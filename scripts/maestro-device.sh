@@ -3,10 +3,12 @@
 # after installing both APKs of a build on it. The device is assumed pristine: the flows clear the app's data, and the
 # app and the OCR helper are uninstalled first, since the build may carry another key than the one installed.
 #
-# Usage: scripts/maestro-device.sh [--build coverage|release] [--apks DIR] [--no-install] [--explore] [flow.yaml...]
+# Usage: scripts/maestro-device.sh [--build coverage|release] [--apks DIR] [--shard I/N] [--no-install] [--explore] [flow.yaml...]
 #   --build   coverage (default): the debug build with JaCoCo counters, built as app/build/outputs/apk/coverage and
 #             ocr/build/outputs/apk/debug; the counters of every flow are pulled to app/build/coverage.
 #             release: app-release.apk and ocr-release.apk, from --apks DIR or the build outputs of both modules.
+#   --shard   runs every Nth flow, starting with the Ith, so that N emulators share the flows (CI does this); the flows
+#             do not depend on each other. Flows named on the command line are shared out the same way.
 #   --explore runs maestro/explore/ instead and prints the screen after every step, to find what a flow can tap.
 # Results and Maestro's own output go to build/maestro; the exit status is the number of failed flows, at most 125.
 # DUMP_UI=failed (default), all or none says after which flows the screen is printed (what a failed flow left).
@@ -16,11 +18,12 @@
 set -uo pipefail
 
 root=$(cd "$(dirname "$0")/.." && pwd)
-build=coverage apks="" install=1 explore=0 flows=()
+build=coverage apks="" shard="" install=1 explore=0 flows=()
 while [ $# -gt 0 ]; do
   case $1 in
     --build) build=$2; shift 2 ;;
     --apks) apks=$2; shift 2 ;;
+    --shard) shard=$2; shift 2 ;;
     --no-install) install=0; shift ;;
     --explore) explore=1; shift ;;
     -h|--help) sed -n '2,/^set /p' "$0" | sed '$d' | cut -c3-; exit 0 ;;
@@ -155,6 +158,12 @@ wait_for_device() { for _ in $(seq 30); do [ "$(adb get-state 2> /dev/null)" = d
 
 if [ "$explore" = 1 ]; then dump_ui=all; dir=$root/maestro/explore; else dir=$root/maestro/flows; fi
 [ ${#flows[@]} -gt 0 ] || flows=("$dir"/*.yaml)
+if [ -n "$shard" ]; then
+  [[ $shard =~ ^([1-9][0-9]*)/([1-9][0-9]*)$ ]] && [ "${BASH_REMATCH[1]}" -le "${BASH_REMATCH[2]}" ] || { echo "--shard takes I/N, with I from 1 to N"; exit 2; }
+  index=${BASH_REMATCH[1]} count=${BASH_REMATCH[2]} kept=()
+  for i in "${!flows[@]}"; do [ $((i % count)) -eq $((index - 1)) ] && kept+=("${flows[$i]}"); done
+  flows=("${kept[@]}")
+fi
 failed=0 results=()
 for flow in "${flows[@]}"; do
   name=$(basename "$flow" .yaml)
