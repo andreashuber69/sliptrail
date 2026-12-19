@@ -1,0 +1,12 @@
+# Part 4 of flow 27: on its side again, the review form still shows the reading and the comment, also after leaving the app.
+appId: app.sliptrail
+---
+- assertVisible: "Review receipt"
+- scrollUntilVisible:
+    element: "Kept after turning"
+- pressKey: Home
+- launchApp:
+    stopApp: false
+- assertVisible: "Review receipt"
+- scrollUntilVisible:
+    element: "Kept after turning"

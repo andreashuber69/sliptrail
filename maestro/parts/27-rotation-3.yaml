@@ -1,0 +1,10 @@
+# Part 3 of flow 27: upright again. The pages are read as one receipt, and a comment is typed into the review form.
+appId: app.sliptrail
+---
+- assertVisible: "2 of 10 pages"
+- runFlow: ../subflows/read-pages.yaml
+- assertVisible: "Review receipt"
+- assertVisible: "456.00"
+- tapOn: "Comment"
+- inputText: "Kept after turning"
+- hideKeyboard
