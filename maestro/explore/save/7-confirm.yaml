@@ -1,5 +1,0 @@
-# SAVE pressed after that.
-appId: app.sliptrail
----
-- tapOn: "SAVE"
-- waitForAnimationToEnd

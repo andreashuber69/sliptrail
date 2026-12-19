@@ -1,6 +1,0 @@
-# The save dialog again, in Downloads: which files are there after the second SAVE with the same name.
-appId: app.sliptrail
----
-- tapOn: "Create PDF"
-- runFlow: ../../subflows/open-downloads.yaml
-- waitForAnimationToEnd

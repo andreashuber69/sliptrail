@@ -1,8 +1,0 @@
-# The existing file tapped in the list of the save dialog.
-appId: app.sliptrail
----
-- tapOn:
-    id: "android:id/title"
-    text: "Household-2026-12.pdf"
-    index: 0
-- waitForAnimationToEnd
