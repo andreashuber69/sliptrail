@@ -111,7 +111,7 @@ Every flow starts from a pristine app (`subflows/start.yaml`) and assumes EUR ac
 | 30-typed-rate | A receipt in AED, a currency the ECB does not publish: the rate typed in is shown, kept and counted in the total |
 | 31-backup-reminder | The "No backup yet" line: it opens the backup screen, Never hides it, an interval brings it back, a backup removes it |
 | 32-install-order | The app installed before the OCR helper (the runner installs the helper first): the helper is found and reads the sample |
-| 33-german | The app's language set to German for the app alone (the pickers stay English): dates as 05.11.2026, amounts as 1.234,50 EUR in the list and in the PDF report, and an amount typed with a comma is read as one |
+| 33-german | The app's language set to German for the app alone (the pickers stay English): dates as 05.11.2026 and amounts as 1.234,50 EUR in the list and the PDF report (whose dates stay 2026-11-05), and an amount typed with a comma is read as one |
 | 34-clock | The system's clock setting: the time of an expense is "6:05 PM" with the 12-hour clock and "18:05" with the 24-hour clock, after the app starts again |
 | 35-dark-mode | Flow 3 with dark mode on, then a look at the screen's pixels (dark), and again with dark mode off (light) |
 | 36-large-font | Flow 3 with the largest font (scale 2.0): every field and button it uses can be reached |
