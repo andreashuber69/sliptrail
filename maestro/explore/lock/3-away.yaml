@@ -1,4 +1,0 @@
-# The app goes to the background; the post script waits more than a minute and brings it back.
-appId: app.sliptrail
----
-- pressKey: home

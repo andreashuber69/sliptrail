@@ -1,6 +1,0 @@
-# The PIN typed on the lock screen's prompt.
-appId: app.sliptrail
----
-- inputText: "1234"
-- pressKey: Enter
-- waitForAnimationToEnd

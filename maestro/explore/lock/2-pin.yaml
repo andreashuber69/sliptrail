@@ -1,6 +1,0 @@
-# The PIN typed into the prompt, then Enter.
-appId: app.sliptrail
----
-- inputText: "1234"
-- pressKey: Enter
-- waitForAnimationToEnd

@@ -1,4 +1,0 @@
-# What the app shows after more than a minute away.
-appId: app.sliptrail
----
-- waitForAnimationToEnd

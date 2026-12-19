@@ -19,6 +19,7 @@ import sqlite3
 import subprocess
 import sys
 import tempfile
+import unicodedata
 import zipfile
 from decimal import ROUND_HALF_UP, Decimal
 from fractions import Fraction
@@ -36,8 +37,9 @@ def fail(message: str) -> None:
 
 
 def squash(text: str) -> str:
-    """The text without any white space: the extracted text breaks lines and spaces where a layout, not the data, says so."""
-    return re.sub(r"\s+", "", text)
+    """The text without any white space, and with ligatures such as the "fi" of a font written out: the extracted text breaks lines and
+    spaces where a layout, not the data, says so, and keeps the font's glyphs."""
+    return re.sub(r"\s+", "", unicodedata.normalize("NFKC", text))
 
 
 def money(minor: int, currency: str = "EUR") -> str:
@@ -191,7 +193,7 @@ def check_pdf(path: str, period: str, tag: str | None, paper: str, margins: tupl
             continue
         captions[where[0]] = captions.get(where[0], 0) + 1
         if index == 0 and row.comment and squash(row.comment) not in squash(texts[where[0] - 1]):
-            fail(f"The comment “{row.comment}” is not on the photo page of #{row.number}")
+            fail(f"The comment “{row.comment}” is not on the photo page {where[0]} of #{row.number}, which reads: {squash(texts[where[0] - 1])[:300]}")
         if name.endswith("bill.jpg") and images.count(where[0]) != 1:
             fail(f"The bill with the fine print should have a page of its own, but page {where[0]} has {images.count(where[0])} images")
     for number, count in captions.items():

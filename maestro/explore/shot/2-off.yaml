@@ -1,7 +1,0 @@
-# Block screenshots switched off again.
-appId: app.sliptrail
----
-- tapOn: "Settings"
-- tapOn: "Block screenshots"
-- tapOn: "Back"
-- waitForAnimationToEnd
