@@ -39,6 +39,7 @@ data=$root/maestro/data
 dump_ui=${DUMP_UI:-failed}
 mkdir -p "$out"
 
+[ -z "$apks" ] || apks=$(cd "$apks" && pwd) || { echo "No folder $apks"; exit 2; }
 if [ "$build" = coverage ]; then
   app=${apks:-$root/app/build/outputs/apk/coverage}/app-coverage.apk
   ocr=${apks:-$root/ocr/build/outputs/apk/debug}/ocr-debug.apk
