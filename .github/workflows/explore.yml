@@ -1,6 +1,6 @@
 name: explore
 
-# Temporary: runs the probes of maestro/explore/{lock,shot,save} on an emulator, to learn what the screens show. Dropped again.
+# Temporary: runs the probes of maestro/explore/save on an emulator, to learn what the screens show. Dropped again.
 on:
   pull_request:
     paths: ["maestro/explore/**", ".github/workflows/explore.yml"]
@@ -49,4 +49,4 @@ jobs:
           profile: pixel_6
           ram-size: 4096M
           cores: 3
-          script: scripts/maestro-device.sh --explore maestro/explore/lock/1-enable.yaml maestro/explore/lock/2-pin.yaml maestro/explore/lock/3-away.yaml maestro/explore/lock/4-locked.yaml maestro/explore/lock/5-unlock.yaml maestro/explore/lock/6-cleared.yaml maestro/explore/lock/7-settings.yaml maestro/explore/shot/1-on.yaml maestro/explore/shot/2-off.yaml maestro/explore/save/1-first.yaml maestro/explore/save/2-existing.yaml maestro/explore/save/3-saved.yaml maestro/explore/save/4-picked.yaml
+          script: scripts/maestro-device.sh --explore maestro/explore/save/1-first.yaml maestro/explore/save/2-existing.yaml maestro/explore/save/3-saved.yaml maestro/explore/save/4-picked.yaml maestro/explore/save/5-listing.yaml maestro/explore/save/6-tap-existing.yaml maestro/explore/save/7-confirm.yaml maestro/explore/save/8-after.yaml

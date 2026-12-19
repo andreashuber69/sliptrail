@@ -1,0 +1,4 @@
+# What the app shows after it.
+appId: app.sliptrail
+---
+- waitForAnimationToEnd
