@@ -1,11 +1,11 @@
 package app.sliptrail.core.backup
 
+import app.sliptrail.core.putStored
 import java.io.EOFException
 import java.io.File
 import java.io.IOException
 import java.io.InputStream
 import java.io.OutputStream
-import java.util.zip.Deflater
 import java.util.zip.ZipEntry
 import java.util.zip.ZipException
 import java.util.zip.ZipInputStream
@@ -35,18 +35,13 @@ fun writeBackup(out: OutputStream, manifest: BackupManifest, database: File, pho
         zip.write(manifest.toText().toByteArray(Charsets.UTF_8))
         zip.putNextEntry(ZipEntry(DATABASE))
         database.inputStream().use { it.copyTo(zip) }
-        zip.closeEntry() // setLevel applies to the next entries, but on Android 13 it broke the one still open
-        zip.setLevel(Deflater.NO_COMPRESSION) // JPEG does not shrink any more
         for (path in photoPaths.distinct()) {
-            val input = if (photoPath.matches(path)) runCatching { filesDir.resolve(path).inputStream() }.getOrNull() else null
-            if (input == null) {
+            val file = filesDir.resolve(path)
+            if (!photoPath.matches(path) || runCatching { file.inputStream().close() }.isFailure) {
                 missing++
                 continue
             }
-            input.use {
-                zip.putNextEntry(ZipEntry(path))
-                it.copyTo(zip)
-            }
+            zip.putStored(path, file)
             photos++
         }
     }
