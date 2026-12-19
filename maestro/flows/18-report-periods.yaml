@@ -8,13 +8,7 @@ appId: app.sliptrail
 - tapOn: "Demo"
 - tapOn: "Report"
 
-# The paper is Letter where the system language says so (English, United States), else A4: A4 it is from here on.
-- runFlow:
-    when:
-      visible: "Letter"
-    commands:
-      - tapOn: "Letter"
-      - tapOn: "A4"
+- runFlow: ../subflows/a4-paper.yaml
 - tapOn: "Period"
 - tapOn: "Year"
 - scrollUntilVisible:
@@ -63,9 +57,10 @@ appId: app.sliptrail
 - tapOn: ".*November 3, 2026.*"
 - tapOn: "OK"
 - assertVisible: "The end is before the start."
-- assertVisible:
-    text: "Create PDF"
-    enabled: false
+# The button is disabled: pressing it opens no file picker.
+- tapOn: "Create PDF"
+- waitForAnimationToEnd
+- assertNotVisible: "SAVE"
 - tapOn: "To .*"
 - tapOn: ".*November 20, 2026.*"
 - tapOn: "OK"

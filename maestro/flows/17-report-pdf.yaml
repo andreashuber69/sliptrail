@@ -5,6 +5,7 @@ appId: app.sliptrail
 - runFlow: ../subflows/restore-demo.yaml
 - tapOn: "Demo"
 - tapOn: "Report"
+- runFlow: ../subflows/a4-paper.yaml
 - assertVisible: "November 2026"
 - scrollUntilVisible:
     element: "Create PDF"
