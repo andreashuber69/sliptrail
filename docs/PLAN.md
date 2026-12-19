@@ -235,9 +235,9 @@ Starts after phase 8 was merged into `main` (2026-12-19). The owner asked to run
 | --- | --- | --- | --- |
 | 9.1 | Report and privacy flows (PR #180): the demo backup, `scripts/check-report.py`, flows 17 to 24 (reports, screenshot block, app lock, a share and a backup behind the lock), the runner's parts, PIN and share functions | Sonnet, Extra | Every flow passes in both CI jobs; the tests they replace are gone from `TESTING.md` |
 | 9.2 | Sharded CI: a build job per build type, the flows on N emulators each (`--shard I/N` in the runner), one coverage report from all shards | Sonnet, Extra | A PR's flows run in about 20 minutes instead of 50, the coverage table still sums all flows, and no flow runs twice or not at all |
-| 9.3 | Capture flows: the camera permission refused for good and then allowed (C4), eleven images from the picker (C5), rotation and "Don't keep activities" on the review and the Pages screen (C6), the OCR helper removed and installed again (C7) | Sonnet, Extra | Each flow passes in both CI jobs |
-| 9.4 | Rates and the system: airplane mode and the rate that fills in later (R2), a rate typed by hand (R3), 24-hour time, dark mode and the largest font (A4) | Sonnet, Extra | Each flow passes in both CI jobs, and the phone's settings are back after a failed flow too |
-| 9.5 | Backup and install: the backup reminder (B3), the two APKs installed in either order (A3), the update over a build of the previous release made with the same key (B4) | Sonnet, Extra | Each flow passes in both CI jobs |
+| 9.3 | Capture flows (PR #183, flows 25 to 32): the camera permission refused for good and then allowed (C4), eleven images from the picker (C5), rotation and "Don't keep activities" on the review and the Pages screen (C6), the OCR helper removed and installed again (C7); the same PR holds the flows of R2 and R3 (9.4) and of B3 and the order of A3 (9.5), which needed the same runner functions | Sonnet, Extra | Each flow passes in both CI jobs |
+| 9.4 | Rates and the system: 24-hour time, dark mode and the largest font (A4); airplane mode (R2) and a rate typed by hand (R3) came with 9.3 | Sonnet, Extra | Each flow passes in both CI jobs, and the phone's settings are back after a failed flow too |
+| 9.5 | Backup and install: the update over a build of the previous release made with the same key (B4); the backup reminder (B3) and the two APKs installed in either order (A3) came with 9.3 | Sonnet, Extra | Each flow passes in both CI jobs |
 | 9.6 | Share and PDFs: one image, several images and a PDF shared to the app (A1); invented PDFs of several pages, more than ten, rotated, empty and password-protected (A2); the fingerprint of the app lock on an emulator (S2), if one can be enrolled there | Sonnet, Extra | Each flow passes in both CI jobs, or `TESTING.md` says why one cannot |
 | 9.7 | README, NOTES.md, TESTING.md (the manual list and the release smoke list shrink to what is left) and AGENTS.md | Sonnet, Extra | They state nothing that phase 9 made false |
 
@@ -439,7 +439,7 @@ Not in 1.0: the receipt currency picker for receipts in several currencies (defe
 
 - [x] 9.1 Report and privacy flows (#180)
 - [x] 9.2 Sharded CI
-- [ ] 9.3 Capture flows
+- [x] 9.3 Capture flows (#183)
 - [ ] 9.4 Rates and the system
 - [ ] 9.5 Backup and install
 - [ ] 9.6 Share and PDFs

@@ -1,0 +1,23 @@
+# The Pages screen and the review form survive turning the phone and leaving the app while Android keeps no activities (the developer
+# option): the photos, the typed comment and the reading are still there. This part opens the Pages screen; the post script turns the
+# phone and runs parts/27-rotation-2.yaml to -5.yaml.
+appId: app.sliptrail
+---
+- runFlow: ../subflows/start.yaml
+- runFlow:
+    file: ../subflows/new-account.yaml
+    env:
+      NAME: Household
+- tapOn: "Household"
+- tapOn: "Add expense"
+- tapOn: "Choose a photo"
+- tapOn:
+    text: ".*Photo taken on.*"
+    index: 1
+- tapOn:
+    text: ".*Photo taken on.*"
+    index: 0
+- tapOn: "Done|Add \\(\\d+\\)"
+- extendedWaitUntil:
+    visible: "2 of 10 pages"
+    timeout: 60000

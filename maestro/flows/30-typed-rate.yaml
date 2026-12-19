@@ -1,0 +1,36 @@
+# A currency that the ECB does not publish (AED): the form takes a rate typed in, shows what it makes of the amount, keeps it after saving,
+# and the total counts the receipt at that rate.
+appId: app.sliptrail
+---
+- runFlow: ../subflows/start.yaml
+- runFlow:
+    file: ../subflows/new-account.yaml
+    env:
+      NAME: Household
+- tapOn: "Household"
+- tapOn: "Add expense"
+- tapOn: "Enter by hand"
+- tapOn: "Merchant"
+- inputText: "Souk"
+- tapOn: "Amount"
+- inputText: "100.00"
+- hideKeyboard
+- tapOn: "Currency"
+- inputText: "AED"
+- tapOn: "AED +United Arab.*"
+- scrollUntilVisible:
+    element: "Rate: EUR per AED.*"
+- assertVisible: "Empty: the ECB rate is looked up. If the ECB has none for AED, type one"
+- tapOn: "Rate: EUR per AED.*"
+- inputText: "0.25"
+- hideKeyboard
+- scrollUntilVisible:
+    element: "1 AED = 0.25 EUR \\(typed\\).*"
+- assertVisible: "1 AED = 0.25 EUR \\(typed\\).*25.00 EUR.*"
+- tapOn: "Save"
+- assertVisible: "Souk"
+- assertVisible: "Total 25.00 EUR"
+- tapOn: "Souk"
+- scrollUntilVisible:
+    element: "1 AED = 0.25 EUR \\(typed\\).*"
+- assertVisible: "0.25"
