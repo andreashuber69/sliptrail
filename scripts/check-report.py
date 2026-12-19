@@ -113,7 +113,9 @@ def check_pdf(path: str, period: str, tag: str | None, paper: str, margins: tupl
     # The file is whole: a PDF that ends where it says it ends, which poppler reads without complaint.
     data = Path(path).read_bytes()
     if not data.startswith(b"%PDF-") or not data.rstrip().endswith(b"%%EOF"):
-        fail("The file is not a PDF that ends with %%EOF (an old, longer file's tail would follow it)")
+        fail("The file is not a PDF that ends with %%EOF")
+    if data.count(b"%%EOF") != 1:
+        fail(f"The file has {data.count(b'%%EOF')} times %%EOF: the tail of an older, longer file follows the report")
     info = run("pdfinfo", path)
     if info.stderr.strip():
         fail(f"pdfinfo complains: {info.stderr.strip()[:300]}")
