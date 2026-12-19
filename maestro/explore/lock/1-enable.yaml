@@ -1,0 +1,7 @@
+# App lock tapped on a phone with a PIN: what Android's prompt shows.
+appId: app.sliptrail
+---
+- runFlow: ../../subflows/start.yaml
+- tapOn: "Settings"
+- tapOn: "App lock"
+- waitForAnimationToEnd

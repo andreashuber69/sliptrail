@@ -1,0 +1,22 @@
+# A report saved once, then the save dialog again for a file of the same name: what the picker offers.
+appId: app.sliptrail
+---
+- runFlow: ../../subflows/start.yaml
+- runFlow:
+    file: ../../subflows/new-account.yaml
+    env:
+      NAME: Household
+- tapOn: "Household"
+- runFlow:
+    file: ../../subflows/add-by-hand.yaml
+    env:
+      MERCHANT: Corner Cafe
+      AMOUNT: "12.50"
+- tapOn: "Report"
+- tapOn: "Create PDF"
+- runFlow: ../../subflows/save-in-downloads.yaml
+- extendedWaitUntil:
+    visible: "Saved \\d+ pages?.*"
+    timeout: 30000
+- tapOn: "Create PDF"
+- waitForAnimationToEnd

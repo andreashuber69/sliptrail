@@ -1,0 +1,5 @@
+# SAVE pressed with the name of the existing file.
+appId: app.sliptrail
+---
+- tapOn: "SAVE"
+- waitForAnimationToEnd

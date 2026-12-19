@@ -1,0 +1,4 @@
+# The app comes back with no screen lock left: the lock should have switched itself off.
+appId: app.sliptrail
+---
+- waitForAnimationToEnd

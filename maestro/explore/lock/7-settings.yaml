@@ -1,0 +1,5 @@
+# Settings after that: the switch and its hint.
+appId: app.sliptrail
+---
+- tapOn: "Settings"
+- waitForAnimationToEnd

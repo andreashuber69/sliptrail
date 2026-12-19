@@ -1,0 +1,8 @@
+# Block screenshots switched on, back on the accounts screen; the post script takes a screenshot.
+appId: app.sliptrail
+---
+- runFlow: ../../subflows/start.yaml
+- tapOn: "Settings"
+- tapOn: "Block screenshots"
+- tapOn: "Back"
+- waitForAnimationToEnd

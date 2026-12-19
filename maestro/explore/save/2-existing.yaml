@@ -1,0 +1,5 @@
+# In the save dialog: Downloads, where the first report is.
+appId: app.sliptrail
+---
+- runFlow: ../../subflows/open-downloads.yaml
+- waitForAnimationToEnd
