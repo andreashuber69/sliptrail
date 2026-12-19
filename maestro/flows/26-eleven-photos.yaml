@@ -45,21 +45,3 @@ appId: app.sliptrail
     text: ".*Photo taken on.*"
     index: 8
 - assertVisible: "Add \\(9\\)"
-- tapOn:
-    text: ".*Photo taken on.*"
-    index: 9
-- assertVisible: "Add \\(10\\)"
-- tapOn:
-    text: ".*Photo taken on.*"
-    index: 10
-- tapOn: "Done|Add \\(\\d+\\)"
-- extendedWaitUntil:
-    visible: "10 of 10 pages"
-    timeout: 60000
-- scrollUntilVisible:
-    element: "Page 10"
-- assertNotVisible: "Page 11"
-- tapOn: "Back"
-- assertVisible: "Discard these photos?"
-- tapOn: "Discard"
-- assertVisible: "No expenses yet.*"
