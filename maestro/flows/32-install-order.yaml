@@ -1,0 +1,11 @@
+# The app installed before the OCR helper (the runner installs the helper first, and flow 01 runs after that): the app still finds
+# the helper, and it reads the sample.
+appId: app.sliptrail
+---
+- runFlow: ../subflows/start.yaml
+- tapOn: "Settings"
+- tapOn: "OCR self-test"
+- extendedWaitUntil:
+    visible: "3 of 4 checks passed"
+    timeout: 120000
+- assertVisible: "PASS: OCR runs in .*"
