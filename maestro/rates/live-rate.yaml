@@ -1,0 +1,20 @@
+# The live rate lookup, which the flows of maestro/flows never use: two receipts in CHF in a EUR account, one dated a Friday and one the Sunday
+# after, are saved while the phone is online. The post script asks the service for the same days and runs live-rate-2.yaml with what it answered.
+appId: app.sliptrail
+---
+- runFlow: ../subflows/start.yaml
+- runFlow:
+    file: ../subflows/new-account.yaml
+    env:
+      NAME: Household
+- tapOn: "Household"
+- runFlow:
+    file: add-chf.yaml
+    env:
+      MERCHANT: Friday
+      DAY: "November 20, 2026"
+- runFlow:
+    file: add-chf.yaml
+    env:
+      MERCHANT: Sunday
+      DAY: "November 22, 2026"
