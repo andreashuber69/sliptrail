@@ -47,6 +47,9 @@ jobs:
           export KEYSTORE_FILE="$RUNNER_TEMP/release.jks" VERSION_NAME="${TAG#v}"
           ./gradlew test assembleRelease
       - run: scripts/check-ocr-apk.sh ocr/build/outputs/apk/release/ocr-release.apk
+      - run: |
+          scripts/check-apk-api.sh app/build/outputs/apk/release/app-release.apk
+          scripts/check-apk-api.sh ocr/build/outputs/apk/release/ocr-release.apk
       - name: Publish the release
         shell: bash
         env:
