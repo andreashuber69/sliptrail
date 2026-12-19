@@ -443,7 +443,7 @@ Not in 1.0: the receipt currency picker for receipts in several currencies (defe
 - [x] 9.1 Report and privacy flows (#180)
 - [x] 9.2 Sharded CI
 - [x] 9.3 Capture flows (#183)
-- [ ] 9.4 Rates and the system
+- [x] 9.4 Rates and the system
 - [x] 9.5 Backup and install (#183, #185)
 - [ ] 9.6 Share and PDFs
 - [ ] 9.7 README, NOTES.md, TESTING.md, AGENTS.md
