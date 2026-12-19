@@ -12,7 +12,7 @@
 # DUMP_UI=failed (default), all or none says after which flows the screen is printed (what a failed flow left).
 # The animation scales are 0 during the run and as before afterwards; maestro is found in ~/.maestro/bin without a PATH entry.
 # A flow that fails with the launcher or Android's not-responding dialog on screen instead of the app did not get to run,
-# which a slow emulator causes: it is run again, up to three times in all.
+# which a slow emulator causes, or while the phone's USB connection dropped for a moment: it is run again, up to three times in all.
 set -uo pipefail
 
 root=$(cd "$(dirname "$0")/.." && pwd)
