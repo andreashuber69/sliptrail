@@ -29,8 +29,13 @@ appId: app.sliptrail
 - tapOn: "Permissions"
 - tapOn: "Camera"
 - tapOn: "Allow only while using the app"
-- launchApp:
-    stopApp: false
+# Android's settings opened in SlipTrail's own task: Back leads from the permission through App info to the app.
+- repeat:
+    times: 5
+    while:
+      notVisible: "Add expense"
+    commands:
+      - pressKey: Back
 - tapOn: "Add expense"
 - tapOn: "Scan a receipt"
 - assertVisible: "Multi-page"
