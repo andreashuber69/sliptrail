@@ -60,6 +60,8 @@ By hand, with any two builds that carry one key (a release's APKs and a build of
 
 `maestro.yml` tests Android 35. `compat.yml` runs the flows of the release build on 8 emulators each of Android 33, the minimum, and 36, the newest, as a workflow of its own: it is not a check of an ordinary PR, so that a system picker that differs between versions does not hold up one. It runs once a week, by hand (Actions, compat, Run workflow) and for a PR that changes it. By hand on a phone, the runner runs the flows on whatever version it finds.
 
+Where the versions differ, the flows cover both: the photo picker of 33 to 35 lists "Photo taken on" frames and counts with the button "Add (N)", that of 36 is a bottom sheet (pulled up first, so that its bar of the chosen images covers nothing) and counts "N photos or videos selected" (flow 26); Android 13 keeps the keyboard open after the currency list, so the flows close it before they scroll the form (29, 30), refuses the screenshot of a window that blocks screenshots instead of returning a black one (20) and takes longer to restore a backup (14, 16). The first run found two bugs of Android 13 in the app, fixed in the same PR (NOTES.md, "How the app works").
+
 ## Coverage
 
 1. Install the coverage build and run the flows and/or do the manual tests on it. Do not clear the app's storage or uninstall it before the next step.
