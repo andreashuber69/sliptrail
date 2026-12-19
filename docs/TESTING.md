@@ -56,6 +56,10 @@ By hand, with any two builds that carry one key (a release's APKs and a build of
 
 `rates.yml` is the one test that asks the live service, api.frankfurter.dev, the only host the app talks to; the request carries a date and two currency codes. `maestro/rates/live-rate.yaml` saves two receipts of 100.00 CHF in a EUR account, one dated Friday 2026-11-20 and one the Sunday after; its post script asks the service for the same two days (past rates do not change), works out what 100.00 CHF makes in EUR and runs `live-rate-2.yaml`, which waits for those amounts and their total in the list. The Sunday has no rate of its own: the service answers with the Friday's. A service that is down fails the job for a reason that is not the PR's, so the workflow is not a check of ordinary PRs: it runs once a week, by hand (Actions, rates, Run workflow) and for a PR that changes it. By hand on a phone or emulator that is online: `scripts/maestro-device.sh --build release maestro/rates/live-rate.yaml`.
 
+## Other Android versions
+
+`maestro.yml` tests Android 35. `compat.yml` runs the flows of the release build on 8 emulators each of Android 33, the minimum, and 36, the newest, as a workflow of its own: it is not a check of an ordinary PR, so that a system picker that differs between versions does not hold up one. It runs once a week, by hand (Actions, compat, Run workflow) and for a PR that changes it. By hand on a phone, the runner runs the flows on whatever version it finds.
+
 ## Coverage
 
 1. Install the coverage build and run the flows and/or do the manual tests on it. Do not clear the app's storage or uninstall it before the next step.
