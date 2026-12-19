@@ -1,0 +1,14 @@
+# Part 3 of flow 26: ten photos are chosen, an eleventh was refused; Add takes the ten.
+appId: app.sliptrail
+---
+- tapOn: "Done|Add \\(\\d+\\)"
+- extendedWaitUntil:
+    visible: "10 of 10 pages"
+    timeout: 60000
+- scrollUntilVisible:
+    element: "Page 10"
+- assertNotVisible: "Page 11"
+- tapOn: "Back"
+- assertVisible: "Discard these photos?"
+- tapOn: "Discard"
+- assertVisible: "No expenses yet.*"

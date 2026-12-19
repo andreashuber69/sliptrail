@@ -1,0 +1,9 @@
+# Part 5 of flow 27: upright, the receipt is saved with the comment, and nothing was read a second time.
+appId: app.sliptrail
+---
+- assertVisible: "Review receipt"
+- assertVisible: "456.00"
+- tapOn: "Save"
+- assertVisible: "1 expense"
+- assertVisible: "456.00 EUR.*"
+- assertVisible: "Kept after turning"

@@ -1,0 +1,9 @@
+# Part 2 of flow 27: the phone lies on its side. The Pages screen is still there, and still after leaving the app, which Android destroys.
+appId: app.sliptrail
+---
+- assertVisible: "2 of 10 pages"
+- pressKey: Home
+- launchApp:
+    stopApp: false
+- assertVisible: "2 of 10 pages"
+- assertVisible: "Done"
