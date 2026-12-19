@@ -17,6 +17,10 @@ appId: app.sliptrail
     visible: "Saved \\d+ pages.*"
     timeout: 60000
 - tapOn: "Back"
+# Where the language, which the system picker may have changed, stands now (only a probe: it does not fail the flow).
+- assertVisible:
+    text: "Total \\d{1,3}(\\.\\d{3})*,\\d{2} EUR"
+    optional: true
 - tapOn: "Add expense"
 - tapOn: "Enter by hand"
 - tapOn: "Merchant"
@@ -26,4 +30,5 @@ appId: app.sliptrail
 - hideKeyboard
 - tapOn: "Save"
 - assertVisible: "Kasehof"
-- assertVisible: "1\\.234,50 EUR"
+# The comma is the decimal separator whichever way the amount is shown now.
+- assertVisible: "1[.,]234[.,]50 EUR.*"

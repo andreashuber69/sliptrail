@@ -4,6 +4,16 @@ appId: app.sliptrail
 - tapOn:
     text: ".*Photo taken on.*"
     index: 9
+# Now and then this tap opens the picker's preview of the chosen photos; back out of it, and tap again.
+- runFlow:
+    when:
+      visible:
+        id: ".*preview_viewPager"
+    commands:
+      - tapOn: "Navigate up"
+      - tapOn:
+          text: ".*Photo taken on.*"
+          index: 9
 - assertVisible: "Add \\(10\\)|10 photos or videos selected"
 - tapOn:
     text: ".*Photo taken on.*"
