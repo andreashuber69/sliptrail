@@ -1,0 +1,55 @@
+# Eleven images in the photo picker: at most ten can be chosen, and the ten end on the Pages screen.
+appId: app.sliptrail
+---
+- runFlow: ../subflows/start.yaml
+- runFlow:
+    file: ../subflows/new-account.yaml
+    env:
+      NAME: Household
+- tapOn: "Household"
+- tapOn: "Add expense"
+- tapOn: "Choose a photo"
+- tapOn:
+    text: ".*Photo taken on.*"
+    index: 0
+- tapOn:
+    text: ".*Photo taken on.*"
+    index: 1
+- tapOn:
+    text: ".*Photo taken on.*"
+    index: 2
+- tapOn:
+    text: ".*Photo taken on.*"
+    index: 3
+- tapOn:
+    text: ".*Photo taken on.*"
+    index: 4
+- tapOn:
+    text: ".*Photo taken on.*"
+    index: 5
+- tapOn:
+    text: ".*Photo taken on.*"
+    index: 6
+- tapOn:
+    text: ".*Photo taken on.*"
+    index: 7
+- tapOn:
+    text: ".*Photo taken on.*"
+    index: 8
+- tapOn:
+    text: ".*Photo taken on.*"
+    index: 9
+- tapOn:
+    text: ".*Photo taken on.*"
+    index: 10
+- tapOn: "Done|Add \\(\\d+\\)"
+- extendedWaitUntil:
+    visible: "10 of 10 pages"
+    timeout: 60000
+- scrollUntilVisible:
+    element: "Page 10"
+- assertNotVisible: "Page 11"
+- tapOn: "Back"
+- assertVisible: "Discard these photos?"
+- tapOn: "Discard"
+- assertVisible: "No expenses yet.*"
