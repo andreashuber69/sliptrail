@@ -18,6 +18,7 @@ appId: app.sliptrail
 - tapOn: "Currency"
 - inputText: "AED"
 - tapOn: "AED +United Arab.*"
+- hideKeyboard # Android 33 keeps it open, and a scroll that starts on the keyboard moves nothing
 - scrollUntilVisible:
     element: "Rate: EUR per AED.*"
 - assertVisible: "Empty: the ECB rate is looked up. If the ECB has none for AED, type one"

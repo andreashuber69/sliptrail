@@ -18,6 +18,7 @@ appId: app.sliptrail
 - tapOn: "Currency"
 - inputText: "CHF"
 - tapOn: "CHF +Swiss.*"
+- hideKeyboard # Android 33 keeps it open, and a scroll that starts on the keyboard moves nothing
 - scrollUntilVisible:
     element: "The rate is looked up after saving."
 - tapOn: "Save"
