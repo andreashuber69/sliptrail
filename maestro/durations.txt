@@ -34,3 +34,6 @@
 31-backup-reminder 87
 32-install-order 17
 33-german 120
+34-clock 90
+35-dark-mode 120
+36-large-font 140

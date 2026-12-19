@@ -124,18 +124,24 @@ app_locale() {
   grep -q "^locale app_locale " "$settings_file" 2> /dev/null || echo "locale app_locale -" >> "$settings_file"
   adb shell cmd locale set-app-locales app.sliptrail --locales "$1"
 }
+# Dark mode: night on|off. The runner puts it back as it was (yes, no or auto).
+night() {
+  grep -q "^uimode night " "$settings_file" 2> /dev/null || echo "uimode night $(adb shell cmd uimode night | tr -d '\r' | sed 's/.*: //')" >> "$settings_file"
+  adb shell cmd uimode night "$([ "$1" = on ] && echo yes || echo no)"
+}
 restore_settings() {
   [ -f "$settings_file" ] || return 0
   while read -r namespace key value; do
     # adb reads the standard input, which here is the list.
-    if [ "$key" = app_locale ]; then adb shell cmd locale set-app-locales app.sliptrail < /dev/null
+    if [ "$key" = night ]; then adb shell cmd uimode night "$value" < /dev/null
+    elif [ "$key" = app_locale ]; then adb shell cmd locale set-app-locales app.sliptrail < /dev/null
     elif [ "$key" = airplane_mode_on ]; then adb shell cmd connectivity airplane-mode "$([ "$value" = 1 ] && echo enable || echo disable)" < /dev/null
     elif [ "$value" = null ]; then adb shell settings delete "$namespace" "$key" < /dev/null > /dev/null
     else adb shell settings put "$namespace" "$key" "$value" < /dev/null; fi
   done < "$settings_file"
   rm -f "$settings_file"
 }
-export -f push_media clear_media send_share share_image run_maestro set_pin release_pin put_setting airplane app_locale restore_settings
+export -f push_media clear_media send_share share_image run_maestro set_pin release_pin put_setting airplane app_locale night restore_settings
 export data root pin_file settings_file app ocr
 
 # The screen as Maestro's driver sees it (what a failed flow left, or what a step of --explore reached); the XML stays in
@@ -189,6 +195,9 @@ transport_id() {
 wait_for_device() { for _ in $(seq 30); do [ "$(adb get-state 2> /dev/null)" = device ] && return 0; sleep 2; done; return 1; }
 
 if [ "$explore" = 1 ]; then dump_ui=all; dir=$root/maestro/explore; else dir=$root/maestro/flows; fi
+# A pre or post script without the executable bit would be skipped without a word.
+notexec=$(find "$dir" -name '*.sh' ! -perm -u+x)
+[ -z "$notexec" ] || { echo "Not executable: $notexec"; exit 2; }
 [ ${#flows[@]} -gt 0 ] || flows=("$dir"/*.yaml)
 if [ -n "$shard" ]; then
   [[ $shard =~ ^([1-9][0-9]*)/([1-9][0-9]*)$ ]] && [ "${BASH_REMATCH[1]}" -le "${BASH_REMATCH[2]}" ] || { echo "--shard takes I/N, with I from 1 to N"; exit 2; }

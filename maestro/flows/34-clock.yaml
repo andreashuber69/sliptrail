@@ -1,0 +1,12 @@
+# The system's clock setting: the time of an expense shows as "6:05 PM" with the 12-hour clock and as "18:05" with the 24-hour clock.
+# The post script switches the clock, and part 2 (parts/34-clock-2.yaml) starts the app again.
+appId: app.sliptrail
+---
+- runFlow: ../subflows/start.yaml
+- runFlow: ../subflows/restore-demo.yaml
+- tapOn: "Demo"
+- tapOn: "Search expenses"
+- inputText: "Hotel Muster"
+- hideKeyboard
+- assertVisible: ".*6:05.PM.*"
+- assertNotVisible: ".*18:05.*"
