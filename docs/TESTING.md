@@ -52,6 +52,10 @@ A flow that needs files on the device has a `<flow>.pre.sh` beside it; the scrip
 
 By hand, with any two builds that carry one key (a release's APKs and a build of your own signed with the same key): `NEW_APK=<new app-release.apk> scripts/maestro-device.sh --build release --apks <folder with the old app-release.apk and ocr-release.apk> maestro/upgrade/update.yaml`.
 
+## The live rate check
+
+`rates.yml` is the one test that asks the live service, api.frankfurter.dev, the only host the app talks to; the request carries a date and two currency codes. `maestro/rates/live-rate.yaml` saves two receipts of 100.00 CHF in a EUR account, one dated Friday 2026-11-20 and one the Sunday after; its post script asks the service for the same two days (past rates do not change), works out what 100.00 CHF makes in EUR and runs `live-rate-2.yaml`, which waits for those amounts and their total in the list. The Sunday has no rate of its own: the service answers with the Friday's. A service that is down fails the job for a reason that is not the PR's, so the workflow is not a check of ordinary PRs: it runs once a week, by hand (Actions, rates, Run workflow) and for a PR that changes it. By hand on a phone or emulator that is online: `scripts/maestro-device.sh --build release maestro/rates/live-rate.yaml`.
+
 ## Coverage
 
 1. Install the coverage build and run the flows and/or do the manual tests on it. Do not clear the app's storage or uninstall it before the next step.
@@ -65,7 +69,7 @@ What the numbers mean: the flows exercise the screens and the data layer, the un
 
 ## Automated flows
 
-Every flow starts from a pristine app (`subflows/start.yaml`) and assumes EUR accounts. A flow that needs the rate lookup is not automated: it would depend on a live API.
+Every flow starts from a pristine app (`subflows/start.yaml`) and assumes EUR accounts. A flow in `maestro/flows` never needs the rate lookup, which would make it depend on a live API; the one test that does is `maestro/rates` (below).
 
 | Flow | What it checks |
 | --- | --- |
@@ -127,9 +131,9 @@ Each test has an ID, steps and the expected result. **R** marks the tests of the
 
 | ID | Steps | Expected |
 | --- | --- | --- |
-| R1 R | In a EUR account enter a CHF receipt dated a working day, save | The rate is looked up while the app is open ("rate pending" for a moment), the list shows the converted amount; the PDF shows the rate |
+| R1 R | In a EUR account enter a CHF receipt dated a working day, save (`rates.yml` does so against the service) | The rate is looked up while the app is open ("rate pending" for a moment), the list shows the converted amount; the PDF shows the rate |
 | R2 | Airplane mode on, save a CHF receipt (flow 29 does so); leave airplane mode with the app open | Within about a minute the rate fills in and the summary no longer leaves the receipt out |
-| R4 | A receipt dated a Sunday, and one dated today, before and after 17:00 in Berlin (deferred since G2) | The Friday rate for the Sunday; today's rate only from 17:00 Berlin time |
+| R4 | A receipt dated today, before and after 17:00 in Berlin (deferred since G2; `rates.yml` does the Sunday) | Today's rate only from 17:00 Berlin time |
 
 ### Reports (O)
 

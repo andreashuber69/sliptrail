@@ -1,0 +1,27 @@
+# On the list of the account: adds a receipt of 100.00 CHF dated ${DAY}, a past day that the picker's calendar reaches by going back from today.
+appId: app.sliptrail
+---
+- tapOn: "Add expense"
+- tapOn: "Enter by hand"
+- tapOn: "Merchant"
+- inputText: ${MERCHANT}
+- tapOn: "Amount"
+- inputText: "100.00"
+- hideKeyboard
+- tapOn: "Currency"
+- inputText: "CHF"
+- tapOn: "CHF +Swiss.*"
+- tapOn: "[A-Z][a-z]{2} \\d{1,2}, \\d{4}"
+# The calendar opens on the month of today; the day is in the past, so it is found by going back.
+- repeat:
+    times: 60
+    while:
+      notVisible: ".*${DAY}.*"
+    commands:
+      - tapOn: ".*previous month.*"
+- tapOn: ".*${DAY}.*"
+- tapOn: "OK"
+- scrollUntilVisible:
+    element: "The rate is looked up after saving."
+- tapOn: "Save"
+- assertVisible: ${MERCHANT}
