@@ -29,7 +29,7 @@ while [ $# -gt 0 ]; do
 done
 PATH=$PATH:$HOME/.maestro/bin # where Maestro's installer puts it
 command -v adb > /dev/null || { echo "adb is not on the PATH"; exit 2; }
-command -v maestro > /dev/null || { echo "maestro is not on the PATH (see docs/TESTING.md)"; exit 2; }
+command -v maestro > /dev/null || { echo "maestro was not found (see docs/TESTING.md)"; exit 2; }
 [ "$(adb devices | grep -cw device)" -eq 1 ] || [ -n "${ANDROID_SERIAL:-}" ] || { echo "Connect exactly one device, or set ANDROID_SERIAL"; exit 2; }
 out=$root/build/maestro
 data=$root/maestro/data
