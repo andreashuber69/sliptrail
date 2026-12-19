@@ -1,0 +1,170 @@
+# Test protocol
+
+How SlipTrail is tested, from the JVM tests to the checks that only a person with a phone can do. [`PLAN.md`](PLAN.md) has phase 8, which built this protocol, and its gate G8; [`NOTES.md`](NOTES.md) has what was learned about the tools; [`ENVIRONMENT.md`](ENVIRONMENT.md) says what the cloud sessions can and cannot run.
+
+## Levels
+
+| Level | What | Where it runs |
+| --- | --- | --- |
+| Unit tests | `:core` (parser, money, report model, backup envelope, search, lock rules) and `:app` (DAOs on the JVM, state logic) | `./gradlew test`, on every PR (`test.yml`) |
+| Flows | Maestro flows in `maestro/flows`: YAML files that tap through the installed app over adb | An emulator in CI (`maestro.yml`), and any emulator or phone with `scripts/maestro-device.sh` |
+| Manual tests | The tests below that no flow can do: camera, fingerprint, real receipts, the live rate lookup, a spreadsheet, other apps | A phone, by a person |
+
+Maestro runs on the host and sees the app from outside, so the same flow runs unchanged against the coverage build, the release build and any phone. It was chosen over Android's own UI tests (Espresso, Compose test), which give coverage out of the box but are awkward against a minified, signed release APK. The price is that coverage needs help from the build (below).
+
+## Two builds
+
+| Build | What it is | Tested with |
+| --- | --- | --- |
+| Coverage | `:app:assembleCoverage` with `:ocr:assembleDebug`: the debug build with JaCoCo counters in the classes of `:app` and `:core`, signed with the debug key; the `CoverageProvider` writes the counters to the app's files | The full run: every flow and every manual test |
+| Release | The two signed APKs of a release (the draft that `release.yml` makes), R8-shrunk | Every flow and the smoke list below, to see that shrinking and signing broke nothing |
+
+Neither build installs over the other, since they carry different keys: uninstall both apps first (`scripts/maestro-device.sh` does). The coverage build has the same application IDs as the release, so a phone holds one of them at a time. Coverage is registered only in the coverage build; the release carries no test code.
+
+## Setting up
+
+A **pristine** device is assumed: no SlipTrail data, no other receipts or PDFs in the picker, the system language English (United States), the screen kept awake while charging, and no screen lock while the flows run (the app-lock tests need one: set it afterwards). The runner sets the three animation scales to 0 for the run and puts them back.
+
+- **Emulator.** An API 35 `google_apis` x86_64 image (`sdkmanager "system-images;android-35;google_apis;x86_64"`, `avdmanager create avd -n sliptrail -k "system-images;android-35;google_apis;x86_64" -d pixel_6`), on a computer with KVM, HAXM or Hyper-V, with 4 GB of RAM and 3 cores or more for it (with less, CI's emulators went offline after 15 minutes). The APKs must contain x86_64: build with `-Pabi=x86_64`. CI does this; the cloud sessions have no KVM and cannot.
+- **Phone.** The dedicated test phone: developer options, USB debugging, the computer trusted. The default build is arm64-v8a, which the phones run. Maestro puts its driver app on the phone (`dev.mobile.maestro`) and may ask to allow it.
+- **Host.** `adb` from the platform tools, on the `PATH`. A JDK 21, not only a JRE: the Gradle build needs exactly that (Maestro alone 17 or later), looks in `JAVA_HOME`, the `PATH` and the usual install folders, and downloads none. `./gradlew -q javaToolchains` must list a 21 with `Is JDK: true`; after installing one, run `./gradlew --stop`, since a running daemon keeps the old answer. The Android SDK: run `scripts/setup-android-sdk.sh` once. Maestro 2.13.0 (`curl -fsSL https://get.maestro.mobile.dev | MAESTRO_VERSION=2.13.0 bash`; `maestro.yml` downloads the same release); the runner finds it in `~/.maestro/bin`, so it needs no `PATH` entry. Python 3, for the screen printer and the coverage summary.
+
+## Running the flows
+
+```
+./gradlew :app:assembleCoverage :ocr:assembleDebug            # add -Pabi=x86_64 for an emulator
+scripts/maestro-device.sh                                      # every flow, coverage build
+scripts/maestro-device.sh maestro/flows/03-expense-by-hand.yaml
+scripts/maestro-device.sh --build release --apks <folder with app-release.apk and ocr-release.apk>
+```
+
+The script uninstalls both apps, installs the build, runs each flow on its own (every flow clears the app's data first), pulls the coverage after each one (coverage build), prints a line per flow, and leaves the JUnit files and Maestro's own output in `build/maestro`. Its exit status is the number of failed flows. On an emulator it first switches off the dialogs for crashes and not-responding apps, and a flow that fails with the launcher or such a dialog on screen instead of the app (a slow emulator loses the app) is run again, up to three times. After a failed flow it prints the screen it left: one line per element with a text, a description or an id, which is what a flow can tap or assert. `scripts/maestro-device.sh --explore` runs `maestro/explore` instead, small steps that print the screen after each, to find what a new flow can use.
+
+A flow that needs files on the device has a `<flow>.pre.sh` beside it; the script runs it first. The files are in `maestro/data` (invented receipts and PDFs, drawn by `generate.py` from `receipts/*.txt`; real receipts never go in).
+
+## Coverage
+
+1. Install the coverage build and run the flows and/or do the manual tests on it. Do not clear the app's storage or uninstall it before the next step.
+2. `scripts/coverage-pull.sh` pulls the counters (`maestro-device.sh` already does after every flow) into `app/build/coverage/*.exec`. The files from several sessions and devices can lie together: the report adds them up.
+3. `./gradlew :app:coverageReport` writes `app/build/reports/coverage/html/index.html` and `coverage.xml` (JaCoCo's XML, which IntelliJ, Android Studio, Codecov, SonarQube and most CI tools read). The report covers `:app` and `:core`; generated Room code and the `CoverageProvider` are left out.
+4. To add what the unit tests cover, run `./gradlew :core:test` and copy `core/build/jacoco/test.exec` into `app/build/coverage/`; `./gradlew :core:jacocoTestReport` reports it alone.
+
+In CI the coverage job prints the table of the run to its summary and keeps the files as an artifact for 14 days.
+
+What the numbers mean: the flows exercise the screens and the data layer, the unit tests the parser and the arithmetic, so neither is expected near 100 % alone. A screen that stays at 0 % after the full run, or a branch of the PDF code that no test reaches, is a gap in this protocol, to be closed with a flow or a manual test.
+
+## Automated flows
+
+Every flow starts from a pristine app (`subflows/start.yaml`) and assumes EUR accounts. A flow that needs the rate lookup is not automated: it would depend on a live API.
+
+| Flow | What it checks |
+| --- | --- |
+| 01-ocr-self-test | The helper is installed, bound by the app (same signing key), reads the bundled sample, cannot open a socket |
+| 02-accounts | Create, refuse a second account of the same name, rename, delete with its confirmation |
+| 03-expense-by-hand | An expense typed in, list and total, back asks only when something would be lost, edit, delete |
+| 04-categories-and-tags | The four starter categories; add, rename, delete a category and a tag in Settings |
+| 05-category-and-tag-on-expense | Category and new tag chosen on the form, shown in the list, filter by category |
+| 06-search-and-filter | Search by a word, the total of what is shown, amount filter, clearing |
+| 07-duplicate-warning | The warning on a second identical save, Cancel and Save anyway |
+| 08-copy-and-move | Copy and Move to another account |
+| 09-settings | The entries of Settings and the About lines; the backup screen opens and closes |
+| 10-photo-import | A photo from the photo picker: the OCR helper reads it, the review shows amount, date, time and merchant, saved |
+| 11-pdf-import | A scanned PDF from the file picker is read like a photo and saved; a PDF with a text layer is read; Back asks "Discard this scan?" |
+| 12-share | An image shared to the app asks for the account and is read like a photo (the script sends the share, as another app's Share menu would) |
+| 13-report-files | The report saved as a PDF, as a ZIP with photos and as a CSV through the file picker; the post script checks the three files on the device |
+| 14-backup-restore | A backup saved through the file picker, the account deleted, the restore from that file brings it back |
+| 15-several-photos | Two photos from the picker are the two pages of one receipt: the Pages screen lists "Page 1" and "Page 2", the review reads them as one (the total is on the second) |
+| 16-encrypted-backup | A backup with a password, the account deleted, a wrong password is refused and changes nothing, the right one restores everything |
+
+Not automated, and why: the camera and the live scan (no camera on the emulator, and a real receipt on a real surface is the test), the fingerprint (App lock), anything that needs the live rate lookup (the flows must not depend on a service), a screenshot taken while the screenshots are blocked, other apps' Share menus, and the second phone. They are the manual tests below.
+
+## Manual tests
+
+Each test has an ID, steps and the expected result. **R** marks the tests of the release smoke list. Use the coverage build for the full run, the release for the smoke run. Receipts for the tests are invented ones from `maestro/data` (print `cafe.png` or open it on a second screen) and the owner's real ones, which stay on the phone.
+
+### Capture (C)
+
+| ID | Steps | Expected |
+| --- | --- | --- |
+| C1 R | Account, Add expense, Scan a receipt (allow the camera permission). Lay a receipt on a darker surface and take the photo. Save | A live outline follows the receipt, the status reads "The photo will be cropped to the outline"; "Hold still: photo 1 of 2", then the review with date, time, total and currency read right; Save puts it in the list |
+| C2 | In the live camera switch Multi-page on, take two photos of a two-page bill (Add photo for the second), then Done | The Pages screen shows both ("2 of 10 pages"), Up, Down and Remove work, Back asks "Discard these photos?", the review shows one reading (total from the last page) |
+| C3 R | Add expense, Use the camera app, take a photo | The Pages screen follows; Done leads to the review |
+| C4 | Deny the camera permission; open Scan a receipt, Use the camera app and Add photo (in-app); on the second refusal Android stops asking | A message ("Taking photos needs the camera permission.") and no crash; once Android no longer asks, the snackbar has Settings, which opens SlipTrail's page, and allowing the camera there opens the live camera |
+| C5 | Add expense, Choose a photo with two, then eleven images | Two end on the Pages screen; at most 10 are taken |
+| C6 | Rotate the phone on the review and on the Pages screen; with Developer options "Don't keep activities" on, go to the camera app from Pages and back | Photos, fields and edits are still there, nothing is read twice |
+| C7 | Settings, Remove OCR helper, confirm Android's prompt; then try to scan | A message that scanning needs the helper, no crash; installing the helper again brings scanning back |
+| C8 | Scan 15 or more of your own receipts (shops, restaurants, fuel, hotels, trains, foreign currencies, thermal print that has faded, creased ones) in the live camera and keep a note of the fields that needed a correction | Each misread is reported with "Report misread" (masked text, no photo) in an issue, and becomes a fixture and a fix |
+
+### Rates (R)
+
+| ID | Steps | Expected |
+| --- | --- | --- |
+| R1 R | In a EUR account enter a CHF receipt dated a working day, save | The rate is looked up while the app is open ("rate pending" for a moment), the list shows the converted amount; the PDF shows the rate |
+| R2 | Airplane mode on, save a CHF receipt; leave airplane mode with the app open | The row says "rate pending" and the summary "1 without a rate yet, left out of the total"; within about a minute the rate fills in |
+| R3 | Enter a receipt in a currency the ECB does not publish (AED), without a rate | The form asks for a rate; a typed one is kept, and the PDF marks it `*` with "Rate entered by hand" |
+| R4 | A receipt dated a Sunday, and one dated today, before and after 17:00 in Berlin (deferred since G2) | The Friday rate for the Sunday; today's rate only from 17:00 Berlin time |
+
+### Reports (O)
+
+| ID | Steps | Expected |
+| --- | --- | --- |
+| O1 R | Report: a month with photos, Create PDF; open the file in a PDF viewer | Table (date, amount, rate, share, note), total with footnotes, "By category" block that adds up to the total, photos in pairs, caption "#7", comment under the photo, footer "<account> · <period>" and "Page X of Y"; the table header repeats on page 2 |
+| O2 | The same for a year, a custom period, a tag choice, Letter and A4, other margins; a custom period that ends before it starts | The header names the tag, the pages lay out on the paper chosen, the margins show; "The end is before the start." disables the buttons |
+| O3 | A bill with several pages, and a receipt with fine print (the owner's A4 bill) | Every page printed in order and captioned "#7, page 2 of 3"; the fine print gets a page of its own, ordinary slips pair up |
+| O4 | Create CSV with the comma and with the semicolon; then with photos (a ZIP). Open them in a spreadsheet; add an expense whose merchant is `=1+1` first | Umlauts read right; the merchant shows as text, not 2; the share is a decimal; the rows add up to the PDF's total; the ZIP has `expenses.csv` and `photos/<no>-<page>.jpg` |
+| O5 | Save a shorter report over a longer file of the same name | A clean PDF, no old tail |
+| O6 | A long period with many photos | A report, or the message "Not enough memory for the photos: try a shorter period, or none" and no crash |
+
+### Backup (B)
+
+| ID | Steps | Expected |
+| --- | --- | --- |
+| B1 | Create a backup without a password, uninstall nothing, restore it | "Restored" with counts; accounts, expenses, photos, categories, tags and pages are as before |
+| B2 R | Create an encrypted backup: type "abc", then a long phrase; repeat it wrongly; time the creation and the restore; restore it; try a wrong password; restore a plain backup too | The bars turn red, amber, green and "Weak. …" never blocks; "The passwords differ"; a wrong password says "Wrong password, or the backup is damaged" and changes nothing; the round trip restores the same data |
+| B3 | An account with an expense and no backup; make one; set the reminder to Never | The line "No backup yet" opens the backup screen, a backup removes it, Never hides it; a restore does not count as a backup |
+| B4 | Install the build over the one before it; restore a backup made by the one before; restore a v1.0 backup | Nothing is emptied; the backup restores; the v1.0 backup is refused with the older-version text |
+
+### Privacy and security (S)
+
+| ID | Steps | Expected |
+| --- | --- | --- |
+| S1 R | Settings, Block screenshots on; take a screenshot on a list, in the photo viewer; open Recents; switch it off | "Can't take screenshot"; Recents shows nothing of the app; off, both work; the choice survives a restart |
+| S2 R | Settings, App lock on (a screen lock is needed); leave for over a minute and return, with a scan open, then with the photo viewer open; unlock with the fingerprint, then with the PIN; press Back on the lock screen | The lock screen covers everything, Recents shows nothing; after the unlock the scan or the viewer is as it was; Back leaves the app; with no screen lock the switch says to set one |
+| S3 | App lock on, then switch the phone's screen lock off in Android's settings, return to the app | The lock switches itself off |
+| S4 | App lock on, share an image to SlipTrail from another app; choose an encrypted backup in the picker and spend a minute there | The share waits behind the lock; the backup's password dialog appears only after the unlock |
+| S5 | On GrapheneOS take the Network permission from SlipTrail; scan, save a EUR receipt, make a report | Everything works but the rate lookup, which stays pending; the helper has no network permission at all (the self-test flow) |
+
+### Apps and the system (A)
+
+| ID | Steps | Expected |
+| --- | --- | --- |
+| A1 R | From the gallery share an image, then three images, then a PDF to SlipTrail; pick an account | One image goes to the review, several to the Pages screen; Recents holds one SlipTrail task, and Back after the share does not reopen it |
+| A2 | Add expense, Choose a PDF: a one-page PDF with text, a scanned one, one of several pages, one of more than ten, a rotated one, an empty file, a password-protected one | On Android 15 a PDF with text is read without OCR (remove the helper to see it), otherwise by OCR; more than ten pages are cut with a message; the others give a message, no crash |
+| A3 | Install the two APKs in either order, then the next release over them | Android's prompt for installing from a file; the helper is found; nothing is lost on the update |
+| A4 | Switch the system to 24-hour time, dark mode, the largest font and a language other than English; open the lists, forms and the camera | Times follow the clock setting; no text is cut off; status bar icons stay light on the green bars and the camera |
+| A5 | The photo viewer: pinch, let go, double tap, swipe between pages, rotate, Close | The photo stays where it was after a pinch (no black screen), zoom resets on rotation, Back closes the viewer |
+| A6 | GrapheneOS: hardened malloc and exploit protection as shipped | Scanning, reports and backups work |
+
+## Release smoke list
+
+On the release APKs of the commit, in this order, about 20 minutes, after the flows have passed on them: **C1, C3, R1, A1, O1, B2, S1, S2.** The OCR self-test flow already covers the helper's binding, and the flows cover what R8 could break in the screens; these eight cover the camera, the network, other apps, the PDF writer, the cryptography and the system prompts, which only a phone shows.
+
+## Recording a run
+
+Comment the result on the PR of the release candidate, as a table:
+
+| ID | Result | Note |
+| --- | --- | --- |
+| flows (coverage build) | n of n | |
+| flows (release build) | n of n | |
+| C1 | pass, fail or skipped | what was seen, an issue number |
+
+Add the coverage table (the summary of `coverage.xml`) and the build that was tested. A failure becomes an issue; a misread becomes a fixture (see AGENTS.md); what is skipped is written beside the gate in `PLAN.md`.
+
+## Maintaining the flows
+
+- Selectors are the texts and descriptions the user sees, so a changed string in the app breaks the flows that name it: grep `maestro/` for the old text in the same PR. A text field is tapped by its label.
+- A system picker opens where it was last used, so a flow never assumes its start: it goes to the file through the picker's side menu (`maestro/subflows/open-downloads.yaml`).
+- Prefer a new flow to a new manual test. When a flow cannot be proven (a picker that differs between images), say why here and list the manual test.
+- The flows must pass on the emulator (CI) and the phone; avoid waits that only suit one, and use `extendedWaitUntil` with a timeout for anything that reads a photo.
+- Troubleshooting: a phone's USB connection may drop for a few seconds and fail the flow that runs (the kernel log, `dmesg -w`, shows "USB disconnect" and a new device): the runner waits for the phone and runs that flow again, up to three times in all; Maestro's driver may need longer to start on a slow emulator (`MAESTRO_DRIVER_STARTUP_TIMEOUT` in milliseconds); an animation scale above 0 makes taps miss (the runner sets them to 0); `--explore` shows what the screen offers.

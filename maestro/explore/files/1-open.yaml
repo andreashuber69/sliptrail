@@ -1,0 +1,12 @@
+# The file picker as the phone shows it, and its side menu with the way to the test files: `--explore` prints the screen after each of these four.
+appId: app.sliptrail
+---
+- runFlow: ../../subflows/start.yaml
+- runFlow:
+    file: ../../subflows/new-account.yaml
+    env:
+      NAME: Household
+- tapOn: "Household"
+- tapOn: "Add expense"
+- tapOn: "Choose a PDF"
+- waitForAnimationToEnd

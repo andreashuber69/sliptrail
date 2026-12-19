@@ -1,0 +1,22 @@
+# A photo from the photo picker is read by the OCR helper into the review form, and saved: an invented receipt, see maestro/data.
+appId: app.sliptrail
+---
+- runFlow: ../subflows/start.yaml
+- runFlow:
+    file: ../subflows/new-account.yaml
+    env:
+      NAME: Household
+- tapOn: "Household"
+- tapOn: "Add expense"
+- tapOn: "Choose a photo"
+- tapOn: ".*Photo taken on.*"
+- tapOn: "Done|Add \\(\\d+\\)"
+- runFlow: ../subflows/read-pages.yaml
+- assertVisible: "Review receipt"
+- assertVisible: "9.80"
+- assertVisible: "Nov 5, 2026"
+- assertVisible: "9:41.AM"
+- assertVisible: ".*FLUSSBLICK.*"
+- tapOn: "Save"
+- assertVisible: "1 expense"
+- assertVisible: "9.80 EUR.*"

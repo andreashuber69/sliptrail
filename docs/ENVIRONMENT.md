@@ -51,7 +51,7 @@ Refused by the proxy, and how the work gets by:
 ## Container
 
 - Ubuntu 24.04 with OpenJDK 21, a system Gradle 8.14 (only good for generating a wrapper; the build uses `./gradlew`), Python 3, Node 22, git, `gh` and poppler's `pdfimages`.
-- No Android SDK until `scripts/setup-android-sdk.sh` has run (it installs into `~/android-sdk` and writes `local.properties`, in about 11 seconds). No `/dev/kvm`, so no emulator: everything on the device is tested on the owner's phone.
+- No Android SDK until `scripts/setup-android-sdk.sh` has run (it installs into `~/android-sdk` and writes `local.properties`, in about 11 seconds). No `/dev/kvm`, so no emulator in the container: the Maestro flows run in CI (`maestro.yml`, on a GitHub runner with KVM, whose finished job logs `gh api` can read; its artifacts cannot be downloaded from here), and what no flow can do is tested on the owner's phone (`docs/TESTING.md`).
 - Every session starts in a fresh container. Anything outside the repository, such as the Gradle mirror script, a kotlinc download or scratch files, is gone in the next one.
 
 ## Setting up a new project

@@ -1,0 +1,38 @@
+# A backup is made through the file picker, the account is deleted, and the restore from that file brings it back.
+appId: app.sliptrail
+---
+- runFlow: ../subflows/start.yaml
+- runFlow:
+    file: ../subflows/new-account.yaml
+    env:
+      NAME: Household
+- tapOn: "Household"
+- runFlow:
+    file: ../subflows/add-by-hand.yaml
+    env:
+      MERCHANT: Corner Cafe
+      AMOUNT: "12.50"
+- tapOn: "Back"
+- tapOn: "Settings"
+- tapOn: "Backup and restore"
+- tapOn: "Create backup"
+- runFlow: ../subflows/save-in-downloads.yaml
+- assertVisible: "Backup saved: .*"
+- tapOn: "Back"
+- tapOn: "Back"
+- tapOn: "Options for Household"
+- tapOn: "Delete"
+- tapOn: "Delete"
+- assertVisible: "No accounts yet.*"
+- tapOn: "Settings"
+- tapOn: "Backup and restore"
+- tapOn: "Restore from backup"
+- tapOn: "Choose backup"
+- runFlow: ../subflows/open-downloads.yaml
+- tapOn: "sliptrail-.*"
+- assertVisible: "Restored .*"
+- tapOn: "Back"
+- tapOn: "Back"
+- tapOn: "Household"
+- assertVisible: "Corner Cafe"
+- assertVisible: "Total 12.50 EUR"

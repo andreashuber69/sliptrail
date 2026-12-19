@@ -1,0 +1,9 @@
+appId: app.sliptrail
+---
+- tapOn:
+    id: ".*:id/button_add"
+- extendedWaitUntil:
+    visible: "Done"
+    timeout: 60000
+    optional: true
+- waitForAnimationToEnd

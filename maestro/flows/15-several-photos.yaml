@@ -1,0 +1,29 @@
+# Two photos from the picker are the two pages of one receipt: the Pages screen lists them, and the review reads them as one (the total is on the second).
+appId: app.sliptrail
+---
+- runFlow: ../subflows/start.yaml
+- runFlow:
+    file: ../subflows/new-account.yaml
+    env:
+      NAME: Household
+- tapOn: "Household"
+- tapOn: "Add expense"
+- tapOn: "Choose a photo"
+- tapOn:
+    text: ".*Photo taken on.*"
+    index: 1
+- tapOn:
+    text: ".*Photo taken on.*"
+    index: 0
+- tapOn: "Done|Add \\(\\d+\\)"
+- extendedWaitUntil:
+    visible: "2 of 10 pages"
+    timeout: 60000
+- assertVisible: "Page 1"
+- assertVisible: "Page 2"
+- runFlow: ../subflows/read-pages.yaml
+- assertVisible: "Review receipt"
+- assertVisible: "456.00"
+- assertVisible: ".*SEEBLICK.*"
+- tapOn: "Save"
+- assertVisible: "456.00 EUR.*"

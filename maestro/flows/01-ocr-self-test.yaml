@@ -1,0 +1,12 @@
+# The OCR helper is installed, bound by the app, reads the bundled sample and cannot reach the network.
+appId: app.sliptrail
+---
+- runFlow: ../subflows/start.yaml
+- tapOn: "Settings"
+- tapOn: "OCR self-test"
+- extendedWaitUntil:
+    visible: "3 of 4 checks passed"
+    timeout: 120000
+- assertVisible: "PASS: OCR runs in .*"
+- assertVisible: "PASS: Blocked: .*"
+- assertVisible: "PASS: .* lines in .*"

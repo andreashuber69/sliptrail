@@ -1,0 +1,28 @@
+# Saving the same expense twice asks first; Cancel keeps one, Save anyway makes two.
+appId: app.sliptrail
+---
+- runFlow: ../subflows/start.yaml
+- runFlow:
+    file: ../subflows/new-account.yaml
+    env:
+      NAME: Household
+- tapOn: "Household"
+- runFlow:
+    file: ../subflows/add-by-hand.yaml
+    env:
+      MERCHANT: Twin Shop
+      AMOUNT: "7.50"
+- tapOn: "Add expense"
+- tapOn: "Enter by hand"
+- tapOn: "Merchant"
+- inputText: "Twin Shop"
+- tapOn: "Amount"
+- inputText: "7.50"
+- hideKeyboard
+- tapOn: "Save"
+- assertVisible: "Already saved?"
+- tapOn: "Cancel"
+- assertVisible: "New expense"
+- tapOn: "Save"
+- tapOn: "Save anyway"
+- assertVisible: "2 expenses"

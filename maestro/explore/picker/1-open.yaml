@@ -1,0 +1,12 @@
+# The photo picker as the phone shows it, with two photos in it: `--explore` prints the screen after each of these three.
+appId: app.sliptrail
+---
+- runFlow: ../../subflows/start.yaml
+- runFlow:
+    file: ../../subflows/new-account.yaml
+    env:
+      NAME: Household
+- tapOn: "Household"
+- tapOn: "Add expense"
+- tapOn: "Choose a photo"
+- waitForAnimationToEnd

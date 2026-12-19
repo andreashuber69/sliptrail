@@ -1,0 +1,30 @@
+# Creating, refusing a name twice, renaming and deleting an account.
+appId: app.sliptrail
+---
+- runFlow: ../subflows/start.yaml
+- assertVisible: "No accounts yet.*"
+- runFlow:
+    file: ../subflows/new-account.yaml
+    env:
+      NAME: Household
+- assertNotVisible: "No accounts yet.*"
+- assertVisible: "EUR"
+- tapOn: "New account"
+- tapOn: "Name"
+- inputText: "Household"
+- tapOn: "Save"
+- assertVisible: "Another account has this name"
+- tapOn: "Cancel"
+- tapOn: "Options for Household"
+- tapOn: "Rename"
+- tapOn: "Household"
+- eraseText: 20
+- inputText: "Travel"
+- tapOn: "Save"
+- assertVisible: "Travel"
+- assertNotVisible: "Household"
+- tapOn: "Options for Travel"
+- tapOn: "Delete"
+- assertVisible: "Delete Travel?"
+- tapOn: "Delete"
+- assertVisible: "No accounts yet.*"

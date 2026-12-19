@@ -1,0 +1,184 @@
+#!/usr/bin/env bash
+# Runs the Maestro flows of maestro/ on the one phone or emulator that adb sees (ANDROID_SERIAL picks one of several),
+# after installing both APKs of a build on it. The device is assumed pristine: the flows clear the app's data, and the
+# app and the OCR helper are uninstalled first, since the build may carry another key than the one installed.
+#
+# Usage: scripts/maestro-device.sh [--build coverage|release] [--apks DIR] [--no-install] [--explore] [flow.yaml...]
+#   --build   coverage (default): the debug build with JaCoCo counters, built as app/build/outputs/apk/coverage and
+#             ocr/build/outputs/apk/debug; the counters of every flow are pulled to app/build/coverage.
+#             release: app-release.apk and ocr-release.apk, from --apks DIR or the build outputs of both modules.
+#   --explore runs maestro/explore/ instead and prints the screen after every step, to find what a flow can tap.
+# Results and Maestro's own output go to build/maestro; the exit status is the number of failed flows, at most 125.
+# DUMP_UI=failed (default), all or none says after which flows the screen is printed (what a failed flow left).
+# The animation scales are 0 during the run and as before afterwards; maestro is found in ~/.maestro/bin without a PATH entry.
+# A flow that fails with the launcher or Android's not-responding dialog on screen instead of the app did not get to run,
+# which a slow emulator causes, or while the phone's USB connection dropped for a moment: it is run again, up to three times in all.
+set -uo pipefail
+
+root=$(cd "$(dirname "$0")/.." && pwd)
+build=coverage apks="" install=1 explore=0 flows=()
+while [ $# -gt 0 ]; do
+  case $1 in
+    --build) build=$2; shift 2 ;;
+    --apks) apks=$2; shift 2 ;;
+    --no-install) install=0; shift ;;
+    --explore) explore=1; shift ;;
+    -h|--help) sed -n '2,/^set /p' "$0" | sed '$d' | cut -c3-; exit 0 ;;
+    *) flows+=("$1"); shift ;;
+  esac
+done
+PATH=$PATH:$HOME/.maestro/bin # where Maestro's installer puts it
+command -v adb > /dev/null || { echo "adb is not on the PATH"; exit 2; }
+command -v maestro > /dev/null || { echo "maestro was not found (see docs/TESTING.md)"; exit 2; }
+[ "$(adb devices | grep -cw device)" -eq 1 ] || [ -n "${ANDROID_SERIAL:-}" ] || { echo "Connect exactly one device, or set ANDROID_SERIAL"; exit 2; }
+out=$root/build/maestro
+data=$root/maestro/data
+dump_ui=${DUMP_UI:-failed}
+mkdir -p "$out"
+
+if [ "$build" = coverage ]; then
+  app=${apks:-$root/app/build/outputs/apk/coverage}/app-coverage.apk
+  ocr=${apks:-$root/ocr/build/outputs/apk/debug}/ocr-debug.apk
+else
+  app=${apks:-$root/app/build/outputs/apk/release}/app-release.apk
+  ocr=${apks:-$root/ocr/build/outputs/apk/release}/ocr-release.apk
+fi
+
+if [ "$install" = 1 ]; then
+  for apk in "$app" "$ocr"; do [ -f "$apk" ] || { echo "Missing $apk"; exit 2; }; done
+  adb uninstall app.sliptrail > /dev/null 2>&1
+  adb uninstall app.sliptrail.ocr > /dev/null 2>&1
+  adb install "$ocr" > /dev/null && adb install "$app" > /dev/null || { echo "Installing the APKs failed"; exit 2; }
+  echo "Installed $(basename "$app") and $(basename "$ocr")"
+fi
+
+# What the flows pick from the photo picker and the file picker: a flow's <flow>.pre.sh, which runs before it, puts it on
+# the device, after the files of the flow before have been removed. A <flow>.post.sh runs after a flow that passed and
+# checks what it left on the device; its failure fails the flow. Both are bash scripts that can use the functions below.
+# Every file is touched after the one before, so that the picker, which lists the newest first, has a known order.
+push_media() {
+  local dir=$1; shift
+  adb shell "mkdir -p $dir"
+  for name in "$@"; do
+    adb push "$data/$name" "$dir/$name" > /dev/null
+    adb shell "touch $dir/$name"
+    adb shell am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE -d "file://$dir/$name" > /dev/null
+    sleep 1
+  done
+}
+# The files that the flows leave: what they push, and what the app saves (reports of the accounts that the flows name, backups).
+clear_media() {
+  adb shell "rm -rf /sdcard/Pictures/SlipTrailTest /sdcard/Download/SlipTrailTest /sdcard/Download/Household-* /sdcard/Download/Probe-* /sdcard/Download/sliptrail-*"
+}
+# Shares an image of maestro/data to the app, as another app's Share menu does. The share target takes content Uris only,
+# so the file goes through the media store; the app is started first, with an account, since a share needs one.
+share_image() {
+  push_media /sdcard/Pictures/SlipTrailTest "$1"
+  local id
+  id=$(adb shell content query --uri content://media/external/images/media --projection _id:_display_name | tr -d '\r' |
+    sed -n "s/.*_id=\([0-9]*\), _display_name=$1\$/\1/p" | head -1)
+  [ -n "$id" ] || { echo "$1 is not in the media store"; return 1; }
+  run_maestro "$root/maestro/setup/household.yaml" || return 1
+  # `am start` cannot set the clip data that makes Android grant access to the shared file, but it grants the data Uri.
+  adb shell am start -n app.sliptrail/.ShareActivity -a android.intent.action.SEND -t image/png \
+    -d "content://media/external/images/media/$id" --eu android.intent.extra.STREAM "content://media/external/images/media/$id" \
+    --grant-read-uri-permission
+}
+run_maestro() { maestro ${ANDROID_SERIAL:+--device "$ANDROID_SERIAL"} test "$@"; }
+export -f push_media clear_media share_image run_maestro
+export data root
+
+# The screen as Maestro's driver sees it (what a failed flow left, or what a step of --explore reached); the XML stays in
+# $out/screen.xml.
+print_screen() {
+  rm -f "$out/screen.xml"
+  adb shell uiautomator dump /sdcard/screen.xml > /dev/null 2>&1 && adb exec-out cat /sdcard/screen.xml > "$out/screen.xml" &&
+    python3 "$root/scripts/ui-screen.py" < "$out/screen.xml" || echo "  (no screen)"
+}
+
+# A freshly booted emulator's launcher is often not responding for a while, and Android's dialog for that covers every
+# app, so each flow would fail at its first step. Pressing Wait on it is all that is needed.
+dismiss_anr() {
+  local tap
+  tap=$(adb shell uiautomator dump /sdcard/screen.xml > /dev/null 2>&1 &&
+    adb exec-out cat /sdcard/screen.xml | python3 "$root/scripts/ui-screen.py" --tap android:id/aerr_wait) || return 1
+  echo "Pressing Wait on an app-not-responding dialog"
+  adb shell input tap $tap
+}
+
+# Whether the screen of a failed flow shows the launcher or that dialog instead of the app: the flow did not get to run,
+# because a slow emulator lost the app or the launcher stopped responding (a phone does neither).
+lost_the_app() { grep -qE 'aerr_wait|nexuslauncher' "$out/screen.xml" 2> /dev/null; }
+
+# No dialog for an app that crashes or does not respond: the flow's failure says enough, and the dialog hides the screen.
+[ "$(adb shell getprop ro.kernel.qemu | tr -d '\r')" = 1 ] && adb shell settings put global hide_error_dialogs 1
+
+# Animations make Maestro wait and its taps miss: they are off during the run and as they were before afterwards.
+scales=(window_animation_scale transition_animation_scale animator_duration_scale) saved=()
+for scale in "${scales[@]}"; do
+  saved+=("$(adb shell settings get global "$scale" | tr -d '\r')")
+  adb shell settings put global "$scale" 0
+done
+restore_scales() {
+  for i in "${!scales[@]}"; do
+    if [ "${saved[$i]}" = null ]; then adb shell settings delete global "${scales[$i]}" > /dev/null
+    else adb shell settings put global "${scales[$i]}" "${saved[$i]}"; fi
+  done
+}
+trap restore_scales EXIT
+
+# A phone's USB connection can drop for a few seconds and come back, which fails the flow that is running. adb numbers every
+# connection, so a changed number after a failed flow says that the connection dropped; the flow is then run again.
+transport_id() {
+  adb devices -l | awk -v serial="${ANDROID_SERIAL:-}" \
+    'NR > 1 && $2 == "device" && (serial == "" || $1 == serial) { for (i = 1; i <= NF; i++) if ($i ~ /^transport_id:/) { print $i; exit } }'
+}
+wait_for_device() { for _ in $(seq 30); do [ "$(adb get-state 2> /dev/null)" = device ] && return 0; sleep 2; done; return 1; }
+
+if [ "$explore" = 1 ]; then dump_ui=all; dir=$root/maestro/explore; else dir=$root/maestro/flows; fi
+[ ${#flows[@]} -gt 0 ] || flows=("$dir"/*.yaml)
+failed=0 results=()
+for flow in "${flows[@]}"; do
+  name=$(basename "$flow" .yaml)
+  wait_for_device
+  if [ "$(adb get-state 2> /dev/null)" != device ]; then
+    echo "The device is gone: $name and the flows after it were not run"
+    results+=("$(printf '%-8s %-32s' "NOT RUN" "$name")"); failed=$((failed + 1)); continue
+  fi
+  echo "::group::$name"
+  for attempt in 1 2 3; do
+    # A probe goes on where the one before it stopped, so only a probe that pushes files clears them first.
+    if [ "$explore" = 0 ] || [ -x "${flow%.yaml}.pre.sh" ]; then clear_media; fi
+    if [ -x "${flow%.yaml}.pre.sh" ]; then "${flow%.yaml}.pre.sh" || echo "Preparing $name failed"; fi
+    for _ in 1 2 3; do dismiss_anr || break; done
+    start=$SECONDS
+    connection=$(transport_id)
+    run_maestro --format junit --output "$out/$name.xml" --test-output-dir "$out/$name" --debug-output "$out/$name/debug" "$flow"
+    status=$?
+    dropped=0
+    if [ $status -ne 0 ] && wait_for_device && [ "$(transport_id)" != "$connection" ]; then
+      dropped=1
+      echo "The device dropped out. What the phone's log says about USB:"
+      adb logcat -b all -d | grep -iE "UsbDeviceManager|UsbPortManager|UsbHostManager|adbd|usb" | tail -30 | cut -c1-220
+    fi
+    if [ $status -eq 0 ] && [ -x "${flow%.yaml}.post.sh" ]; then
+      "${flow%.yaml}.post.sh" || { echo "Checking what $name left on the device failed"; status=1; }
+    fi
+    if [ "$dump_ui" = all ] || { [ "$dump_ui" = failed ] && [ $status -ne 0 ]; }; then echo "Screen after $name:"; print_screen; fi
+    [ $status -eq 0 ] && break
+    echo "Why the app's last process ended:"; adb shell dumpsys activity exit-info app.sliptrail | grep -E "reason|description|timestamp" | head -6
+    echo "End of Maestro's log:"; tail -n 12 "$out/$name/debug/maestro.log" 2> /dev/null | cut -c1-240
+    if [ $attempt -lt 3 ] && [ $dropped = 1 ]; then echo "The device dropped out: running $name again"; continue; fi
+    if [ $attempt -lt 3 ] && lost_the_app; then echo "The app was not on screen: running $name again"; continue; fi
+    break
+  done
+  [ $status -eq 0 ] && verdict=passed || { verdict=FAILED; failed=$((failed + 1)); }
+  results+=("$(printf '%-8s %-32s %4ss' "$verdict" "$name" $((SECONDS - start)))")
+  [ "$build" = coverage ] && [ "$explore" = 0 ] && { "$root/scripts/coverage-pull.sh" || true; }
+  echo "::endgroup::"
+done
+[ "$build" = coverage ] && [ "$explore" = 1 ] && { "$root/scripts/coverage-pull.sh" || true; }
+
+printf '%s\n' "${results[@]}"
+echo "$failed of ${#results[@]} flows failed"
+exit $((failed > 125 ? 125 : failed))

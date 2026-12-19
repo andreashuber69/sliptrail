@@ -1,0 +1,9 @@
+# An image shared from another app's Share menu asks for the account, and is read like a photo: the script puts the share there.
+appId: app.sliptrail
+---
+- assertVisible: "Add to which account?"
+- assertVisible: "1 file shared with SlipTrail"
+- tapOn: "Household"
+- runFlow: ../subflows/read-pages.yaml
+- assertVisible: "9.80"
+- assertVisible: "Nov 5, 2026"

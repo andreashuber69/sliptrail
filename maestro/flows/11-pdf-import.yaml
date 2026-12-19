@@ -1,0 +1,32 @@
+# PDFs from the file picker: a scanned one is read through the OCR helper, one with a text layer is read without it.
+appId: app.sliptrail
+---
+- runFlow: ../subflows/start.yaml
+- runFlow:
+    file: ../subflows/new-account.yaml
+    env:
+      NAME: Household
+- tapOn: "Household"
+- tapOn: "Add expense"
+- tapOn: "Choose a PDF"
+- runFlow:
+    file: ../subflows/pick-pdf.yaml
+    env:
+      FILE: cafe-scanned.pdf
+- runFlow: ../subflows/read-pages.yaml
+- assertVisible: "9.80"
+- assertVisible: "Nov 5, 2026"
+- tapOn: "Save"
+- assertVisible: "9.80 EUR.*"
+- tapOn: "Add expense"
+- tapOn: "Choose a PDF"
+- runFlow:
+    file: ../subflows/pick-pdf.yaml
+    env:
+      FILE: cafe-text.pdf
+- runFlow: ../subflows/read-pages.yaml
+- assertVisible: "9.80"
+- tapOn: "Back"
+- assertVisible: "Discard this scan?"
+- tapOn: "Discard"
+- assertVisible: "1 expense"

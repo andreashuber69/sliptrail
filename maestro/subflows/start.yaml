@@ -1,0 +1,6 @@
+# A pristine app: its data is cleared, it starts on the accounts screen.
+appId: app.sliptrail
+---
+- launchApp:
+    clearState: true
+- assertVisible: "Accounts"
