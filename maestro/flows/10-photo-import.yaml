@@ -9,11 +9,8 @@ appId: app.sliptrail
 - tapOn: "Household"
 - tapOn: "Add expense"
 - tapOn: "Choose a photo"
-- runFlow:
-    file: ../subflows/pick-photo.yaml
-    env:
-      INDEX: 0
-- runFlow: ../subflows/confirm-photos.yaml
+- tapOn: ".*Photo taken on.*"
+- tapOn: "Done|Add \\(\\d+\\)"
 - runFlow: ../subflows/read-pages.yaml
 - assertVisible: "Review receipt"
 - assertVisible: "9.80"
