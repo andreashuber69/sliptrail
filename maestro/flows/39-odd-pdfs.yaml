@@ -1,0 +1,46 @@
+# What the app says to PDFs that are not a receipt of one page: one that asks for a password, an empty file, one of twelve pages (ten is the most
+# a receipt holds) and one turned on its side. None of them crashes the app, and each leaves it on a screen that works.
+appId: app.sliptrail
+---
+- runFlow: ../subflows/start.yaml
+- runFlow:
+    file: ../subflows/new-account.yaml
+    env:
+      NAME: Household
+- tapOn: "Household"
+- tapOn: "Add expense"
+- tapOn: "Choose a PDF"
+- runFlow:
+    file: ../subflows/pick-file.yaml
+    env:
+      FILE: cafe-locked.pdf
+- assertVisible: "The PDF is protected by a password"
+- tapOn: "Add expense"
+- tapOn: "Choose a PDF"
+- runFlow:
+    file: ../subflows/pick-file.yaml
+    env:
+      FILE: empty.pdf
+- assertVisible: "The PDF is damaged and cannot be opened|The PDF has no pages|The file cannot be read"
+- tapOn: "Add expense"
+- tapOn: "Choose a PDF"
+- runFlow:
+    file: ../subflows/pick-file.yaml
+    env:
+      FILE: cafe-12-pages.pdf
+- extendedWaitUntil:
+    visible: "10 of 10 pages"
+    timeout: 120000
+- assertVisible: "2 more pages did not fit and were left out"
+- tapOn: "Back"
+- assertVisible: "Discard these photos?"
+- tapOn: "Discard"
+- assertVisible: "No expenses yet.*"
+- tapOn: "Add expense"
+- tapOn: "Choose a PDF"
+- runFlow:
+    file: ../subflows/pick-file.yaml
+    env:
+      FILE: cafe-turned.pdf
+- runFlow: ../subflows/read-pages.yaml
+- assertVisible: "Review receipt"

@@ -38,3 +38,5 @@
 35-dark-mode 120
 36-large-font 140
 37-large-report 200
+38-share-pdf 110
+39-odd-pdfs 220
