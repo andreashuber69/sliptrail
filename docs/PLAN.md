@@ -225,7 +225,7 @@ Starts after phase 8 was merged into `main` (2026-12-19). The owner asked to run
 
 | Decision | Choice |
 | --- | --- |
-| Which tests | Every manual test that adb and Maestro can do on an emulator: permissions (`pm revoke`), rotation and "Don't keep activities", airplane mode, the clock, dark mode and font size, removing and installing the helper, a share of several images, generated PDFs. What stays manual: the camera (C1 to C3, C8), the live rate (R1, R4), the photo viewer's pinch (A5), how a report looks and the owner's own bills (O1, O3, O6), GrapheneOS (S5, A6) and a real fingerprint |
+| Which tests | Every manual test that adb and Maestro can do on an emulator: permissions (`pm revoke`), rotation and "Don't keep activities", airplane mode, the clock, dark mode and font size, removing and installing the helper, a share of several images, generated PDFs. What stays manual: the camera (C1 to C3, C8), the live rate at 17:00 Berlin time (R4, 9.8 does R1 and the Sunday), the photo viewer's pinch (A5), how a report looks and the owner's own bills (O1, O3, O6), GrapheneOS (S5, A6) and a real fingerprint |
 | Parallel CI | The flows start from a clean app and do not depend on each other, so CI builds the APKs once per build type and runs every Nth flow on each of N emulators; the coverage counters of all shards go into one report. N is one number in `maestro.yml`: 8, which makes 16 emulator jobs for the two builds, below the 20 concurrent jobs of GitHub's free plan. The checks of a PR change their names (`flows (coverage, 3)` and so on) |
 | Settings of the phone | A flow that changes a setting of the phone puts it back, also when it fails, as the runner does for the animation scales and the PIN, since the owner runs the flows on their own phone |
 | Branches | `main` <- `phase-9` <- `wp/9-<slug>`; PR #180 is 9.1 and has a branch of its own. Work PRs may be merged into `phase-9` once CI is green (AGENTS.md); the owner merges `phase-9` into `main` after G9 |
@@ -237,11 +237,14 @@ Starts after phase 8 was merged into `main` (2026-12-19). The owner asked to run
 | 9.2 | Sharded CI: a build job per build type, the flows on N emulators each (`--shard I/N` in the runner), one coverage report from all shards | Sonnet, Extra | A PR's flows run in about 20 minutes instead of 50, the coverage table still sums all flows, and no flow runs twice or not at all |
 | 9.3 | Capture flows (PR #183, flows 25 to 32): the camera permission refused for good and then allowed (C4), eleven images from the picker (C5), rotation and "Don't keep activities" on the review and the Pages screen (C6), the OCR helper removed and installed again (C7); the same PR holds the flows of R2 and R3 (9.4) and of B3 and the order of A3 (9.5), which needed the same runner functions | Sonnet, Extra | Each flow passes in both CI jobs |
 | 9.4 | Rates and the system: 24-hour time, dark mode and the largest font (A4); airplane mode (R2) and a rate typed by hand (R3) came with 9.3 | Sonnet, Extra | Each flow passes in both CI jobs, and the phone's settings are back after a failed flow too |
-| 9.5 | Backup and install: the update over a build of the previous release made with the same key (B4); the backup reminder (B3) and the two APKs installed in either order (A3) came with 9.3 | Sonnet, Extra | Each flow passes in both CI jobs |
+| 9.5 | Backup and install: the upgrade check, `upgrade.yml` (B4, update and backup of the build before; the key of a real release stays A3); the backup reminder (B3) and the two APKs installed in either order (A3) came with 9.3 | Sonnet, Extra | Each flow passes in both CI jobs |
 | 9.6 | Share and PDFs: one image, several images and a PDF shared to the app (A1); invented PDFs of several pages, more than ten, rotated, empty and password-protected (A2); the fingerprint of the app lock on an emulator (S2), if one can be enrolled there | Sonnet, Extra | Each flow passes in both CI jobs, or `TESTING.md` says why one cannot |
 | 9.7 | README, NOTES.md, TESTING.md (the manual list and the release smoke list shrink to what is left) and AGENTS.md | Sonnet, Extra | They state nothing that phase 9 made false |
+| 9.8 | The live rate lookup (R1, and R4's Sunday): a workflow of its own, `rates.yml`, started by hand and once a week, never a check of a PR. A CHF receipt dated a fixed past working day and a Sunday are saved against api.frankfurter.dev, and the rate shown is the one the ECB published then (past rates do not change). The app's one request and its source stay as they are; the request carries only currency codes and a date | Sonnet, Extra | The workflow passes twice in a row; `TESTING.md` says that R1 and the Sunday are automated and that only "today before and after 17:00 Berlin" stays manual |
+| 9.9 | Other Android versions and a language: a workflow of its own, `compat.yml`, started by hand and once a week, runs the flows on API 33 (the minimum) and 36, and a set of flows with the system language German (the app has English strings only, so this checks number and date formats) | Sonnet, Extra | The flows pass on both versions, or `TESTING.md` lists the ones that differ and why; the German set passes |
+| 9.10 | A large report: a generated backup with hundreds of photos for O6, to see the report or the message "Not enough memory for the photos" | Sonnet, Extra | The expected result after at most three CI rounds; otherwise the package is dropped (owner, 2026-12-19) and O6 stays manual |
 
-Order: 9.1 is open already; 9.2 comes next, because it makes every later CI run shorter; 9.3 to 9.6 follow in any order, since a flow can be tried only in CI; 9.7 comes last. G9 follows 9.7: the phase PR into `main` with the gate's test steps as a comment; the owner runs the flows and the remaining manual tests on the phone. Phase 9 adds no app feature, so no release candidate is needed.
+Order: 9.1 is open already; 9.2 comes next, because it makes every later CI run shorter; 9.3 and 9.5 (the upgrade check) follow, then 9.8, 9.9 and 9.10 in that order (owner, 2026-12-19), then 9.4 and 9.6, since a flow can be tried only in CI; 9.7 comes last. G9 follows 9.7: the phase PR into `main` with the gate's test steps as a comment; the owner runs the flows and the remaining manual tests on the phone. Phase 9 adds no app feature, so no release candidate is needed.
 
 ## Coordinator operating rules
 
@@ -444,4 +447,7 @@ Not in 1.0: the receipt currency picker for receipts in several currencies (defe
 - [ ] 9.5 Backup and install
 - [ ] 9.6 Share and PDFs
 - [ ] 9.7 README, NOTES.md, TESTING.md, AGENTS.md
+- [ ] 9.8 Live rate lookup
+- [ ] 9.9 Other Android versions and a language
+- [ ] 9.10 A large report
 - [ ] G9 passed
