@@ -112,6 +112,20 @@ lost_the_app() { grep -qE 'aerr_wait|nexuslauncher' "$out/screen.xml" 2> /dev/nu
 # No dialog for an app that crashes or does not respond: the flow's failure says enough, and the dialog hides the screen.
 [ "$(adb shell getprop ro.kernel.qemu | tr -d '\r')" = 1 ] && adb shell settings put global hide_error_dialogs 1
 
+# Animations make Maestro wait and its taps miss: they are off during the run and as they were before afterwards.
+scales=(window_animation_scale transition_animation_scale animator_duration_scale) saved=()
+for scale in "${scales[@]}"; do
+  saved+=("$(adb shell settings get global "$scale" | tr -d '\r')")
+  adb shell settings put global "$scale" 0
+done
+restore_scales() {
+  for i in "${!scales[@]}"; do
+    if [ "${saved[$i]}" = null ]; then adb shell settings delete global "${scales[$i]}" > /dev/null
+    else adb shell settings put global "${scales[$i]}" "${saved[$i]}"; fi
+  done
+}
+trap restore_scales EXIT
+
 if [ "$explore" = 1 ]; then dump_ui=all; dir=$root/maestro/explore; else dir=$root/maestro/flows; fi
 [ ${#flows[@]} -gt 0 ] || flows=("$dir"/*.yaml)
 failed=0 results=()
