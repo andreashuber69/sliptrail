@@ -122,7 +122,8 @@ for flow in "${flows[@]}"; do
   fi
   echo "::group::$name"
   for attempt in 1 2 3; do
-    clear_media
+    # A probe goes on where the one before it stopped, so only a probe that pushes files clears them first.
+    if [ "$explore" = 0 ] || [ -x "${flow%.yaml}.pre.sh" ]; then clear_media; fi
     if [ -x "${flow%.yaml}.pre.sh" ]; then "${flow%.yaml}.pre.sh" || echo "Preparing $name failed"; fi
     for _ in 1 2 3; do dismiss_anr || break; done
     start=$SECONDS
