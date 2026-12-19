@@ -9,7 +9,9 @@ How SlipTrail is tested, from the JVM tests to the checks that only a person wit
 | Unit tests | `:core` (parser, money, report model, backup envelope, search, lock rules) and `:app` (DAOs on the JVM, state logic) | `./gradlew test`, on every PR (`test.yml`) |
 | Flows | Maestro flows in `maestro/flows`: YAML files that tap through the installed app over adb | An emulator in CI (`maestro.yml`), and any emulator or phone with `scripts/maestro-device.sh` |
 | Upgrade | The app of the PR's base updated to the PR's app, with data and a backup of the old build: `maestro/upgrade` | An emulator in CI (`upgrade.yml`), and any emulator or phone (below) |
-| Manual tests | The tests below that no flow can do: camera, fingerprint, real receipts, the live rate lookup, a spreadsheet, other apps | A phone, by a person |
+| Other Android versions | The flows of the release build on Android 33 and 36 (below) | Emulators in CI (`compat.yml`: weekly and by hand, not a check of a PR) |
+| Live rate | Two CHF receipts against what the live service answers: `maestro/rates` (below) | An emulator in CI (`rates.yml`: weekly and by hand, not a check of a PR) |
+| Manual tests | The tests below that no flow can do: camera, fingerprint, real receipts, the owner's own photos, a spreadsheet, other apps | A phone, by a person |
 
 Maestro runs on the host and sees the app from outside, so the same flow runs unchanged against the coverage build, the release build and any phone. It was chosen over Android's own UI tests (Espresso, Compose test), which give coverage out of the box but are awkward against a minified, signed release APK. The price is that coverage needs help from the build (below).
 
@@ -125,7 +127,7 @@ A flow that must act between two of its steps (wait a minute, take a screenshot,
 
 A flow may change the phone's settings (a PIN, airplane mode, rotation, "Don't keep activities", the camera permission, the clock, dark mode, the font size, the app's language) or remove the OCR helper: the runner puts every one back after the flow, also when it fails, and the settings when the run is interrupted.
 
-Not automated, and why: the camera and the live scan (no camera on the emulator, and a real receipt on a real surface is the test), the fingerprint (App lock), anything that needs the live rate lookup (the flows must not depend on a service), the hardware screenshot keys, the list of recent apps and the photo viewer (it has no text for a flow to find), other apps' Share menus, and the second phone. They are the manual tests below.
+Not automated, and why: the camera and the live scan (no camera on the emulator, and a real receipt on a real surface is the test), the fingerprint (App lock), the live rate lookup (a flow must not depend on a service; `rates.yml` asks it once a week, and only the rate of today before and after 17:00 Berlin time stays manual), the hardware screenshot keys, the list of recent apps and the photo viewer (it has no text for a flow to find), other apps' Share menus, and the second phone. They are the manual tests below.
 
 ## Manual tests
 
@@ -150,13 +152,13 @@ Each test has an ID, steps and the expected result. **R** marks the tests of the
 
 ### Reports (O)
 
-Flows 17 to 19 and 23 make the reports of the demo account and check what is in them (text, images and captions of every page, paper, margins, CSV cells, an overwritten file). What stays for a person is how a report looks, a spreadsheet, the owner's own bills, and a report too big for the phone.
+Flows 17 to 19 and 23 make the reports of the demo account and check what is in them (text, images and captions of every page, paper, margins, CSV cells, an overwritten file). Flow 37 makes the report of a month of 400 expenses with a large photo each. What stays for a person is how a report looks, a spreadsheet, the owner's own bills, and a report of the phone's own photos too big for its memory.
 
 | ID | Steps | Expected |
 | --- | --- | --- |
 | O1 R | Run flow 17 on its own and open `Download/Demo-2026-11.pdf` in a PDF viewer; run flow 18 on its own and open its three PDFs; run flow 19 on its own and open `Demo-2026-11.csv` (comma) and `Demo-2026-10.csv` (semicolon) in your spreadsheet (each flow clears the files of the one before) | The November PDF reads well: nothing overlaps or is cut off, the table's header repeats on page 2, the photos are sharp and in pairs, the bill with fine print is larger on a page of its own, the comment stands under its photo. The Letter and A4 PDFs lay out on their paper, the margins show, the header names the tag. In the spreadsheet umlauts read right, the merchant `=1+1` shows as text, not 2, the share is a decimal and the amounts add up |
 | O3 | A report with your own bills: a bill of several pages, and an A4 bill with fine print | Every page printed in order and captioned "#7, page 2 of 3"; the fine print gets a page of its own, ordinary slips pair up |
-| O6 | A long period with many photos | A report, or the message "Not enough memory for the photos: try a shorter period, or none" and no crash |
+| O6 | A long period of your own photos on the phone (flow 37 does 400 of them on an emulator) | A report, or the message "Not enough memory for the photos: try a shorter period, or none" and no crash |
 
 ### Backup (B)
 
@@ -208,6 +210,7 @@ Add the coverage table (the summary of `coverage.xml`) and the build that was te
 
 - Selectors are the texts and descriptions the user sees, so a changed string in the app breaks the flows that name it: grep `maestro/` for the old text in the same PR. A text field is tapped by its label.
 - A system picker opens where it was last used, so a flow never assumes its start: it goes to the file through the picker's side menu (`maestro/subflows/open-downloads.yaml`).
+- A pre or post script has to be executable (`chmod +x`, and `git update-index --chmod=+x` on a system that has no such bit); the runner stops when one is not, since it would be skipped without a word. A file that a picker has to list goes through `push_media`, which starts the media scan: after a plain `adb push` the picker shows "No items".
 - A new flow gets a line in `maestro/durations.txt` once CI has timed it (the "passed" lines of a flows job); until then it counts as 100 seconds.
 - Prefer a new flow to a new manual test. When a flow cannot be proven (a picker that differs between images), say why here and list the manual test.
 - The flows must pass on the emulator (CI) and the phone; avoid waits that only suit one, and use `extendedWaitUntil` with a timeout for anything that reads a photo.
