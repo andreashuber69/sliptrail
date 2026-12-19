@@ -33,3 +33,4 @@
 30-typed-rate 66
 31-backup-reminder 87
 32-install-order 17
+33-german 120

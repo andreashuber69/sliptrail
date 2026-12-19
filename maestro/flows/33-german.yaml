@@ -1,0 +1,8 @@
+# The app in German, for the app alone (the post script sets it, so that Android's pickers stay English): dates, amounts and the report follow
+# the language, and an amount typed with a comma is understood. Part 2 is parts/33-german-2.yaml; the post script reads the report back.
+appId: app.sliptrail
+---
+- runFlow: ../subflows/start.yaml
+- runFlow: ../subflows/restore-demo.yaml
+- tapOn: "Demo"
+- assertVisible: "Total .*"
