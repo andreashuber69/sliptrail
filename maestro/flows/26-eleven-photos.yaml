@@ -10,7 +10,8 @@ appId: app.sliptrail
 - tapOn: "Household"
 - tapOn: "Add expense"
 - tapOn: "Choose a photo"
-# Android 36's picker is a bottom sheet whose bar of the chosen photos covers the third row of the grid; the whole sheet has room for all rows.
+# Android 36's picker is a bottom sheet, and its bar of the chosen photos covers what lies at the bottom: pulled up and without the note on
+# access, the sheet has room for all rows above the bar.
 - runFlow:
     when:
       visible: "Drag handle"
@@ -18,6 +19,7 @@ appId: app.sliptrail
       - swipe:
           start: 50%, 25%
           end: 50%, 5%
+      - tapOn: "Dismiss"
 - tapOn:
     text: ".*Photo taken on.*"
     index: 0
