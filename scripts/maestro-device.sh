@@ -107,7 +107,7 @@ release_pin() {
   adb shell locksettings clear --old 1234 > /dev/null 2>&1
   rm -f "$pin_file"
 }
-# Settings that a flow changes (rotation, the clock, airplane mode): put_setting <namespace> <key> <value> remembers the value
+# Settings that a flow changes (rotation, the clock, airplane mode, the app's language): put_setting <namespace> <key> <value> remembers the value
 # before the first change, and the runner puts every remembered value back after each flow attempt and at the end.
 settings_file=$out/settings-saved
 put_setting() {
@@ -119,17 +119,23 @@ airplane() {
   grep -q "^global airplane_mode_on " "$settings_file" 2> /dev/null || echo "global airplane_mode_on $(adb shell settings get global airplane_mode_on | tr -d '\r')" >> "$settings_file"
   adb shell cmd connectivity airplane-mode "$([ "$1" = on ] && echo enable || echo disable)"
 }
+# The language of the app alone (Android 13 and later), so that Android's own pickers stay as they are: app_locale de-DE. The runner clears it again.
+app_locale() {
+  grep -q "^locale app_locale " "$settings_file" 2> /dev/null || echo "locale app_locale -" >> "$settings_file"
+  adb shell cmd locale set-app-locales app.sliptrail --locales "$1"
+}
 restore_settings() {
   [ -f "$settings_file" ] || return 0
   while read -r namespace key value; do
     # adb reads the standard input, which here is the list.
-    if [ "$key" = airplane_mode_on ]; then adb shell cmd connectivity airplane-mode "$([ "$value" = 1 ] && echo enable || echo disable)" < /dev/null
+    if [ "$key" = app_locale ]; then adb shell cmd locale set-app-locales app.sliptrail < /dev/null
+    elif [ "$key" = airplane_mode_on ]; then adb shell cmd connectivity airplane-mode "$([ "$value" = 1 ] && echo enable || echo disable)" < /dev/null
     elif [ "$value" = null ]; then adb shell settings delete "$namespace" "$key" < /dev/null > /dev/null
     else adb shell settings put "$namespace" "$key" "$value" < /dev/null; fi
   done < "$settings_file"
   rm -f "$settings_file"
 }
-export -f push_media clear_media send_share share_image run_maestro set_pin release_pin put_setting airplane restore_settings
+export -f push_media clear_media send_share share_image run_maestro set_pin release_pin put_setting airplane app_locale restore_settings
 export data root pin_file settings_file app ocr
 
 # The screen as Maestro's driver sees it (what a failed flow left, or what a step of --explore reached); the XML stays in
