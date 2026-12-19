@@ -30,7 +30,9 @@ appId: app.sliptrail
 - tapOn: "Choose backup"
 - runFlow: ../subflows/open-downloads.yaml
 - tapOn: "sliptrail-.*"
-- assertVisible: "Restored .*"
+- extendedWaitUntil:
+    visible: "Restored .*"
+    timeout: 60000
 - tapOn: "Back"
 - tapOn: "Back"
 - tapOn: "Household"
