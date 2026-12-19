@@ -445,7 +445,7 @@ Not in 1.0: the receipt currency picker for receipts in several currencies (defe
 - [x] 9.3 Capture flows (#183)
 - [x] 9.4 Rates and the system
 - [x] 9.5 Backup and install (#183, #185)
-- [ ] 9.6 Share and PDFs
+- [x] 9.6 Share and PDFs
 - [ ] 9.7 README, NOTES.md, TESTING.md, AGENTS.md
 - [x] 9.8 Live rate lookup (#186)
 - [ ] 9.9 Other Android versions and a language
