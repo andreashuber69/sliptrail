@@ -114,15 +114,22 @@ put_setting() {
   grep -q "^$1 $2 " "$settings_file" 2> /dev/null || echo "$1 $2 $(adb shell settings get "$1" "$2" | tr -d '\r')" >> "$settings_file"
   adb shell settings put "$1" "$2" "$3"
 }
+# Airplane mode needs the switch of connectivity, not only the setting: airplane on|off.
+airplane() {
+  grep -q "^global airplane_mode_on " "$settings_file" 2> /dev/null || echo "global airplane_mode_on $(adb shell settings get global airplane_mode_on | tr -d '\r')" >> "$settings_file"
+  adb shell cmd connectivity airplane-mode "$([ "$1" = on ] && echo enable || echo disable)"
+}
 restore_settings() {
   [ -f "$settings_file" ] || return 0
   while read -r namespace key value; do
     # adb reads the standard input, which here is the list.
-    if [ "$value" = null ]; then adb shell settings delete "$namespace" "$key" < /dev/null > /dev/null; else adb shell settings put "$namespace" "$key" "$value" < /dev/null; fi
+    if [ "$key" = airplane_mode_on ]; then adb shell cmd connectivity airplane-mode "$([ "$value" = 1 ] && echo enable || echo disable)" < /dev/null
+    elif [ "$value" = null ]; then adb shell settings delete "$namespace" "$key" < /dev/null > /dev/null
+    else adb shell settings put "$namespace" "$key" "$value" < /dev/null; fi
   done < "$settings_file"
   rm -f "$settings_file"
 }
-export -f push_media clear_media send_share share_image run_maestro set_pin release_pin put_setting restore_settings
+export -f push_media clear_media send_share share_image run_maestro set_pin release_pin put_setting airplane restore_settings
 export data root pin_file settings_file app ocr
 
 # The screen as Maestro's driver sees it (what a failed flow left, or what a step of --explore reached); the XML stays in
