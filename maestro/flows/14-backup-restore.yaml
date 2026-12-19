@@ -28,6 +28,7 @@ appId: app.sliptrail
 - tapOn: "Backup and restore"
 - tapOn: "Restore from backup"
 - tapOn: "Choose backup"
+- runFlow: ../subflows/open-downloads.yaml
 - tapOn: "sliptrail-.*"
 - assertVisible: "Restored .*"
 - tapOn: "Back"

@@ -1,14 +1,8 @@
-# In the open file picker: taps the file ${FILE}, after opening the folder SlipTrailTest if the picker lists it. A picker that starts
-# in "Recent files" (a pristine device) shows the file itself; one that starts in Downloads (where an earlier run left it) shows the folder.
+# In the open file picker: taps the file ${FILE}, which the flow's pre.sh put in the folder SlipTrailTest of Downloads.
 appId: app.sliptrail
 ---
-- runFlow:
-    when:
-      visible:
-        id: "android:id/title"
-        text: "SlipTrailTest"
-    commands:
-      - tapOn:
-          id: "android:id/title"
-          text: "SlipTrailTest"
+- runFlow: open-downloads.yaml
+- tapOn:
+    id: "android:id/title"
+    text: "SlipTrailTest"
 - tapOn: ${FILE}
