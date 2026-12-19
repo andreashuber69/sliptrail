@@ -1,10 +1,10 @@
-# The tenth image and what follows; 26-eleven-photos.post.sh runs it after the first nine are chosen.
+# The tenth photo and what follows; 26-eleven-photos.post.sh runs it after the first nine are chosen.
 appId: app.sliptrail
 ---
 - tapOn:
     text: ".*Photo taken on.*"
-    index: 7
+    index: 9
 - assertVisible: "Add \\(10\\)|10 photos or videos selected"
 - tapOn:
     text: ".*Photo taken on.*"
-    index: 8
+    index: 10

@@ -1,6 +1,5 @@
 # Eleven images in the photo picker: at most ten can be chosen, and the ten end on the Pages screen. The count is the button "Add (N)" of
-# the older picker or "N photos or videos selected" of the newer one (Android 36, the owner's phone). The last two images are chosen first:
-# the newer picker is a bottom sheet whose bar of the chosen images then covers its last row.
+# the older picker or "N photos or videos selected" of the newer one (Android 36, the owner's phone).
 appId: app.sliptrail
 ---
 - runFlow: ../subflows/start.yaml
@@ -11,7 +10,7 @@ appId: app.sliptrail
 - tapOn: "Household"
 - tapOn: "Add expense"
 - tapOn: "Choose a photo"
-# The sheet has room for all rows when it is pulled up.
+# Android 36's picker is a bottom sheet whose bar of the chosen photos covers the third row of the grid; the whole sheet has room for all rows.
 - runFlow:
     when:
       visible: "Drag handle"
@@ -21,37 +20,37 @@ appId: app.sliptrail
           end: 50%, 5%
 - tapOn:
     text: ".*Photo taken on.*"
-    index: 10
+    index: 0
 - assertVisible: "Add \\(1\\)|1 photos or videos selected"
 - tapOn:
     text: ".*Photo taken on.*"
-    index: 9
+    index: 1
 - assertVisible: "Add \\(2\\)|2 photos or videos selected"
 - tapOn:
     text: ".*Photo taken on.*"
-    index: 0
+    index: 2
 - assertVisible: "Add \\(3\\)|3 photos or videos selected"
 - tapOn:
     text: ".*Photo taken on.*"
-    index: 1
+    index: 3
 - assertVisible: "Add \\(4\\)|4 photos or videos selected"
 - tapOn:
     text: ".*Photo taken on.*"
-    index: 2
+    index: 4
 - assertVisible: "Add \\(5\\)|5 photos or videos selected"
 - tapOn:
     text: ".*Photo taken on.*"
-    index: 3
+    index: 5
 - assertVisible: "Add \\(6\\)|6 photos or videos selected"
 - tapOn:
     text: ".*Photo taken on.*"
-    index: 4
+    index: 6
 - assertVisible: "Add \\(7\\)|7 photos or videos selected"
 - tapOn:
     text: ".*Photo taken on.*"
-    index: 5
+    index: 7
 - assertVisible: "Add \\(8\\)|8 photos or videos selected"
 - tapOn:
     text: ".*Photo taken on.*"
-    index: 6
+    index: 8
 - assertVisible: "Add \\(9\\)|9 photos or videos selected"
