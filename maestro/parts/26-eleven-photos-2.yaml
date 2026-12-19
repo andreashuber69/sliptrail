@@ -4,7 +4,7 @@ appId: app.sliptrail
 - tapOn:
     text: ".*Photo taken on.*"
     index: 9
-- assertVisible: "Add \\(10\\)"
+- assertVisible: "Add \\(10\\)|10 photos or videos selected"
 - tapOn:
     text: ".*Photo taken on.*"
     index: 10
