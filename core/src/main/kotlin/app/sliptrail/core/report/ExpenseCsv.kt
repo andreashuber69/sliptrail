@@ -2,6 +2,7 @@ package app.sliptrail.core.report
 
 import app.sliptrail.core.Share
 import app.sliptrail.core.fractionDigits
+import app.sliptrail.core.putStored
 import java.io.File
 import java.io.OutputStream
 import java.io.OutputStreamWriter
@@ -9,7 +10,6 @@ import java.io.Writer
 import java.math.BigDecimal
 import java.math.RoundingMode
 import java.time.format.DateTimeFormatter
-import java.util.zip.Deflater
 import java.util.zip.ZipEntry
 import java.util.zip.ZipOutputStream
 
@@ -67,11 +67,7 @@ fun writeCsvZip(report: ExpenseReport, delimiter: CsvDelimiter, filesDir: File, 
         val writer = OutputStreamWriter(zip, Charsets.UTF_8)
         writeRows(report, delimiter, { row -> files.getValue(row).map { it.first } }, writer)
         writer.flush()
-        zip.setLevel(Deflater.NO_COMPRESSION) // JPEG does not shrink any more
-        for ((name, file) in files.values.flatten()) {
-            zip.putNextEntry(ZipEntry(name))
-            file.inputStream().use { it.copyTo(zip) }
-        }
+        for ((name, file) in files.values.flatten()) zip.putStored(name, file)
     }
     return CsvZipContents(files.values.sumOf { it.size }, missing)
 }

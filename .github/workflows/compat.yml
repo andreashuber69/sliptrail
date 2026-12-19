@@ -1,0 +1,114 @@
+name: compat
+
+# The flows of maestro/flows on other Android versions than the one that maestro.yml tests (35): the minimum, 33, and the newest, 36, with the
+# release build, on SHARDS emulators each. A flow that differs between versions (the pickers and settings pages are the system's) is listed in
+# docs/TESTING.md. It is not a check of an ordinary PR: it runs once a week, by hand and for a PR that changes it.
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "41 5 * * 2"
+  pull_request:
+    paths:
+      - ".github/workflows/compat.yml"
+
+concurrency:
+  group: compat-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  SHARDS: 8
+  MAESTRO_VERSION: 2.13.0
+  MAESTRO_SHA256: ccc536679ed35e3a84b7e9e5c364f2371204c291fb331fec8c00e3e496dda5ff
+  MAESTRO_CLI_NO_ANALYTICS: 1
+  MAESTRO_DISABLE_UPDATE_CHECK: true
+
+jobs:
+  shards:
+    runs-on: ubuntu-latest
+    outputs:
+      list: ${{ steps.list.outputs.list }}
+    steps:
+      - id: list
+        run: echo "list=[$(seq -s, 1 "$SHARDS")]" >> "$GITHUB_OUTPUT"
+
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: gradle
+      - run: scripts/setup-android-sdk.sh
+      - name: Build the release APKs for an x86_64 emulator
+        run: |
+          # Both APKs need one key, or the helper cannot be bound; nobody else needs this one.
+          keytool -genkeypair -keystore "$RUNNER_TEMP/test.jks" -storepass testpass -keypass testpass -alias test \
+            -keyalg RSA -keysize 2048 -validity 2 -dname "CN=SlipTrail test"
+          export KEYSTORE_FILE="$RUNNER_TEMP/test.jks" KEYSTORE_PASSWORD=testpass KEY_ALIAS=test KEY_PASSWORD=testpass
+          ./gradlew :app:assembleRelease :ocr:assembleRelease -Pabi=x86_64
+          mkdir "$RUNNER_TEMP/apks"
+          cp app/build/outputs/apk/release/app-release.apk ocr/build/outputs/apk/release/ocr-release.apk "$RUNNER_TEMP/apks"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: apks
+          path: ${{ runner.temp }}/apks
+          retention-days: 1
+
+  flows:
+    name: flows (api ${{ matrix.api }}, ${{ matrix.shard }})
+    needs: [shards, build]
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        api: [33, 36]
+        shard: ${{ fromJSON(needs.shards.outputs.list) }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: actions/download-artifact@v8
+        with:
+          name: apks
+          path: apks
+      - name: Install Maestro
+        run: |
+          curl -fsSL -o "$RUNNER_TEMP/maestro.zip" "https://github.com/mobile-dev-inc/maestro/releases/download/cli-$MAESTRO_VERSION/maestro.zip"
+          echo "$MAESTRO_SHA256  $RUNNER_TEMP/maestro.zip" | sha256sum -c
+          unzip -q "$RUNNER_TEMP/maestro.zip" -d "$HOME/maestro-cli"
+          dirname "$(find "$HOME/maestro-cli" -path '*/bin/maestro')" >> "$GITHUB_PATH"
+      # The flows read the PDFs that the app saved with pdftotext, pdfinfo and pdfimages (GPL, from Ubuntu).
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq poppler-utils
+      - name: Allow the emulator to use KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Run the flows on an emulator
+        # Apache 2.0, from outside GitHub: pinned to the commit that its tag v2 had on 2026-12-18.
+        uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d
+        env:
+          MAESTRO_DRIVER_STARTUP_TIMEOUT: 120000
+        with:
+          api-level: ${{ matrix.api }}
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          ram-size: 4096M
+          cores: 3
+          script: scripts/maestro-device.sh --build release --apks apks --shard ${{ matrix.shard }}/${{ env.SHARDS }}
+      - uses: actions/upload-artifact@v7
+        if: "!cancelled()"
+        with:
+          name: flows-api${{ matrix.api }}-${{ matrix.shard }}
+          path: build/maestro
+          retention-days: 14

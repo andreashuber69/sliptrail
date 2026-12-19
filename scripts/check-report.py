@@ -21,6 +21,7 @@ import sys
 import tempfile
 import unicodedata
 import zipfile
+import zlib
 from decimal import ROUND_HALF_UP, Decimal
 from fractions import Fraction
 from pathlib import Path
@@ -233,6 +234,12 @@ def check_csv(path: str, period: str, tag: str | None, semicolon: bool) -> None:
     if data.startswith(b"PK"):
         archive = zipfile.ZipFile(path)
         names = archive.namelist()
+        for info in archive.infolist():
+            try:
+                archive.read(info)
+            except (zipfile.BadZipFile, zlib.error) as e:
+                fail(f"{info.filename} cannot be read ({e}): method {info.compress_type}, {info.compress_size} bytes packed of {info.file_size}")
+                return
         data = archive.read("expenses.csv")
         wanted = ["expenses.csv"] + [f"photos/{row.number}-{i + 1}.jpg" for row in rows for i in range(len(row.photos))]
         if sorted(names) != sorted(wanted):
