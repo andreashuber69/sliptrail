@@ -54,6 +54,14 @@ jobs:
           ./gradlew :app:assembleRelease :ocr:assembleRelease -Pabi=x86_64
           mkdir "$RUNNER_TEMP/apks"
           cp app/build/outputs/apk/release/app-release.apk ocr/build/outputs/apk/release/ocr-release.apk "$RUNNER_TEMP/apks"
+      - name: Calls that need a newer Android than 33
+        continue-on-error: true
+        run: |
+          status=0
+          for apk in app/build/outputs/apk/release/app-release.apk ocr/build/outputs/apk/release/ocr-release.apk; do
+            scripts/check-apk-api.sh "$apk" || status=1
+          done
+          exit $status
       - uses: actions/upload-artifact@v7
         with:
           name: apks
