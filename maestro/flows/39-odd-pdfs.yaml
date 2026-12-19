@@ -15,6 +15,10 @@ appId: app.sliptrail
     env:
       FILE: cafe-locked.pdf
 - assertVisible: "The PDF is protected by a password"
+# The message stays for a few seconds, and covers the button of the next tap.
+- extendedWaitUntil:
+    notVisible: "The PDF is protected by a password"
+    timeout: 15000
 - tapOn: "Add expense"
 - tapOn: "Choose a PDF"
 - runFlow:
@@ -22,6 +26,9 @@ appId: app.sliptrail
     env:
       FILE: cafe-cut-off.pdf
 - assertVisible: "The PDF is damaged and cannot be opened|The PDF has no pages|The file cannot be read"
+- extendedWaitUntil:
+    notVisible: "The PDF is damaged and cannot be opened|The PDF has no pages|The file cannot be read"
+    timeout: 15000
 - tapOn: "Add expense"
 - tapOn: "Choose a PDF"
 - runFlow:
