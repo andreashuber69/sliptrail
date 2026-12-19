@@ -12,33 +12,43 @@ appId: app.sliptrail
 - tapOn:
     text: ".*Photo taken on.*"
     index: 0
+- assertVisible: "Add \\(1\\)"
 - tapOn:
     text: ".*Photo taken on.*"
     index: 1
+- assertVisible: "Add \\(2\\)"
 - tapOn:
     text: ".*Photo taken on.*"
     index: 2
+- assertVisible: "Add \\(3\\)"
 - tapOn:
     text: ".*Photo taken on.*"
     index: 3
+- assertVisible: "Add \\(4\\)"
 - tapOn:
     text: ".*Photo taken on.*"
     index: 4
+- assertVisible: "Add \\(5\\)"
 - tapOn:
     text: ".*Photo taken on.*"
     index: 5
+- assertVisible: "Add \\(6\\)"
 - tapOn:
     text: ".*Photo taken on.*"
     index: 6
+- assertVisible: "Add \\(7\\)"
 - tapOn:
     text: ".*Photo taken on.*"
     index: 7
+- assertVisible: "Add \\(8\\)"
 - tapOn:
     text: ".*Photo taken on.*"
     index: 8
+- assertVisible: "Add \\(9\\)"
 - tapOn:
     text: ".*Photo taken on.*"
     index: 9
+- assertVisible: "Add \\(10\\)"
 - tapOn:
     text: ".*Photo taken on.*"
     index: 10
