@@ -1,0 +1,33 @@
+# The new build, started without clearing anything: the account, its expenses and photos came through the update, and the backup that the
+# old build made restores into the new one.
+appId: app.sliptrail
+---
+- launchApp
+- assertVisible: "Demo"
+- tapOn: "Demo"
+- tapOn: "Report"
+- runFlow: ../subflows/a4-paper.yaml
+- assertVisible: "November 2026"
+- assertVisible: "69 expenses, 5 photos.*"
+- tapOn: "Back"
+- tapOn: "Back"
+- tapOn: "Options for Demo"
+- tapOn: "Delete"
+- tapOn: "Delete"
+- assertVisible: "No accounts yet.*"
+- tapOn: "Settings"
+- tapOn: "Backup and restore"
+- tapOn: "Restore from backup"
+- tapOn: "Choose backup"
+- runFlow: ../subflows/open-downloads.yaml
+- tapOn: "sliptrail-.*"
+- extendedWaitUntil:
+    visible: "Restored .*"
+    timeout: 60000
+- tapOn: "Back"
+- tapOn: "Back"
+- tapOn: "Demo"
+- tapOn: "Report"
+- runFlow: ../subflows/a4-paper.yaml
+- assertVisible: "November 2026"
+- assertVisible: "69 expenses, 5 photos.*"
