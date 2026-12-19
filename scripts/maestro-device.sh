@@ -169,7 +169,9 @@ restore_scales() {
     else adb shell settings put global "${scales[$i]}" "${saved[$i]}"; fi
   done
 }
-cleanup() { restore_scales; release_pin; restore_settings; }
+# Flow 28 removes the OCR helper and installs it again; if it fails in between, the flows after it still need the helper.
+ensure_helper() { adb shell pm path app.sliptrail.ocr < /dev/null | grep -q package || { [ ! -f "$ocr" ] || adb install "$ocr" > /dev/null; }; }
+cleanup() { restore_scales; release_pin; restore_settings; ensure_helper; }
 trap cleanup EXIT
 
 # A phone's USB connection can drop for a few seconds and come back, which fails the flow that is running. adb numbers every
@@ -225,7 +227,7 @@ for flow in "${flows[@]}"; do
     if [ $status -eq 0 ] && [ -x "${flow%.yaml}.post.sh" ]; then
       "${flow%.yaml}.post.sh" || { echo "Checking what $name left on the device failed"; status=1; }
     fi
-    release_pin; restore_settings
+    release_pin; restore_settings; ensure_helper
     if [ "$dump_ui" = all ] || { [ "$dump_ui" = failed ] && [ $status -ne 0 ]; }; then echo "Screen after $name:"; print_screen; fi
     [ $status -eq 0 ] && break
     echo "Why the app's last process ended:"; adb shell dumpsys activity exit-info app.sliptrail | grep -E "reason|description|timestamp" | head -6
