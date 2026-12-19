@@ -82,6 +82,7 @@ Every flow starts from a pristine app (`subflows/start.yaml`) and assumes EUR ac
 | 21-app-lock | App lock on with the phone's PIN: after more than a minute away Android's prompt covers the app, cancelling it leaves the app's own lock screen, Unlock asks again, the PIN brings Settings back as it was; the phone then loses its PIN and the lock switches itself off, and Settings says to set a screen lock |
 | 22-lock-share | A share (an image) that arrives while the app is locked waits behind the lock: the prompt first, the account question after the PIN |
 | 23-report-overwrite | A short report saved over a longer file of the same name, picked in the save dialog (which asks "Overwrite ...?"): one file, a clean PDF without the long one's tail |
+| 24-lock-backup | An encrypted backup picked in the file picker after more than a minute away: the app is locked when the file comes back, and its password dialog opens only after the PIN |
 
 The report flows restore `maestro/data/report-data.zip`, a format-3 backup of the invented account Demo (99 expenses over four months, five with photos, a CHF and an AED receipt, a split one, umlauts), so that nobody types a month in. `maestro/data/report_data.py` draws it from the schema JSON and the invented receipts, and `scripts/check-report.py` reads the same file to say what a report of it must hold. It restores like a backup of an older version once the schema moves on, which tests that too.
 
@@ -117,14 +118,12 @@ Each test has an ID, steps and the expected result. **R** marks the tests of the
 
 ### Reports (O)
 
-Flows 17 to 19 and 23 make the reports of the demo account and check what is in them (text, images and captions of every page, paper, margins, CSV cells). What stays for a person is how a report looks, and a spreadsheet.
+Flows 17 to 19 and 23 make the reports of the demo account and check what is in them (text, images and captions of every page, paper, margins, CSV cells, an overwritten file). What stays for a person is how a report looks, a spreadsheet, the owner's own bills, and a report too big for the phone.
 
 | ID | Steps | Expected |
 | --- | --- | --- |
-| O1 R | Run `scripts/maestro-device.sh maestro/flows/17-report-pdf.yaml`, then open `Download/Demo-2026-11.pdf` in a PDF viewer | It reads well: nothing overlaps or is cut off, the table's header repeats on page 2, the photos are sharp and in pairs, the bill with fine print is larger on a page of its own, the comment stands under its photo |
-| O2 | Run flow 18, open `Demo-2026-10.pdf` (Letter, margins 0.5 in and 0.75 in) and `Demo-2026-11-05_2026-11-20.pdf` (A4, 15 mm and 30 mm) | The pages lay out on the paper chosen, the margins show, the header names the tag |
+| O1 R | Run flow 17 on its own and open `Download/Demo-2026-11.pdf` in a PDF viewer; run flow 18 on its own and open its three PDFs; run flow 19 on its own and open `Demo-2026-11.csv` (comma) and `Demo-2026-10.csv` (semicolon) in your spreadsheet (each flow clears the files of the one before) | The November PDF reads well: nothing overlaps or is cut off, the table's header repeats on page 2, the photos are sharp and in pairs, the bill with fine print is larger on a page of its own, the comment stands under its photo. The Letter and A4 PDFs lay out on their paper, the margins show, the header names the tag. In the spreadsheet umlauts read right, the merchant `=1+1` shows as text, not 2, the share is a decimal and the amounts add up |
 | O3 | A report with your own bills: a bill of several pages, and an A4 bill with fine print | Every page printed in order and captioned "#7, page 2 of 3"; the fine print gets a page of its own, ordinary slips pair up |
-| O4 | Run flow 19, open `Demo-2026-11.csv` (comma) and `Demo-2026-10.csv` (semicolon) in your spreadsheet, and the ZIP | Umlauts read right; the merchant `=1+1` shows as text, not 2; the share is a decimal; the amounts add up to the PDF's total |
 | O6 | A long period with many photos | A report, or the message "Not enough memory for the photos: try a shorter period, or none" and no crash |
 
 ### Backup (B)
@@ -138,13 +137,12 @@ Flows 17 to 19 and 23 make the reports of the demo account and check what is in 
 
 ### Privacy and security (S)
 
-Flows 20 to 22 do the screenshot block, the app lock with the phone's PIN, a phone that loses its PIN (S3) and the share behind the lock (the first half of S4). What a flow cannot do stays here.
+Flows 20 to 22 and 24 do the screenshot block, the app lock with the phone's PIN, a phone that loses its PIN (S3) and what arrives behind the lock (S4: a share, and a picked backup). What a flow cannot do stays here.
 
 | ID | Steps | Expected |
 | --- | --- | --- |
 | S1 R | Settings, Block screenshots on; press the phone's screenshot keys on a list and in the photo viewer; open Recents; switch it off | "Can't take screenshot"; Recents shows nothing of the app; off, both work |
 | S2 R | Settings, App lock on (a screen lock and a fingerprint are needed); with a scan open, then with the photo viewer open, leave for over a minute and return; unlock with the fingerprint | The lock screen covers everything, Recents shows nothing; after the unlock the scan or the viewer is as it was |
-| S4 | App lock on; choose an encrypted backup in the picker (Backup and restore, Restore from backup) and spend a minute there | The backup's password dialog appears only after the unlock |
 | S5 | On GrapheneOS take the Network permission from SlipTrail; scan, save a EUR receipt, make a report | Everything works but the rate lookup, which stays pending; the helper has no network permission at all (the self-test flow) |
 
 ### Apps and the system (A)
