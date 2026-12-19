@@ -1,12 +1,13 @@
-# Part 2 of flow 21: back after more than a minute. Android's prompt covers the app, Back leaves the app's own lock screen, Unlock
-# opens the prompt again, and the PIN brings the Settings screen back as it was.
+# Part 2 of flow 21: back after more than a minute. Android's prompt covers the app, cancelling it leaves the app's own lock screen
+# (the first Back only closes the keyboard of the PIN field), Unlock opens the prompt again, and the PIN brings the Settings screen back
+# as it was.
 appId: app.sliptrail
 ---
 - launchApp:
     stopApp: false
 - assertVisible: "Unlock SlipTrail"
 - assertNotVisible: "Photos per scan"
-- pressKey: Back
+- tapOn: "Tap to cancel authentication"
 - assertVisible: "SlipTrail is locked"
 - assertNotVisible: "Photos per scan"
 - tapOn: "Unlock"
