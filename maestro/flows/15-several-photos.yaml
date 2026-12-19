@@ -9,14 +9,15 @@ appId: app.sliptrail
 - tapOn: "Household"
 - tapOn: "Add expense"
 - tapOn: "Choose a photo"
-- tapOn:
-    id: ".*:id/icon_thumbnail"
-    index: 1
-- tapOn:
-    id: ".*:id/icon_thumbnail"
-    index: 0
-- tapOn:
-    id: ".*:id/button_add"
+- runFlow:
+    file: ../subflows/pick-photo.yaml
+    env:
+      INDEX: 1
+- runFlow:
+    file: ../subflows/pick-photo.yaml
+    env:
+      INDEX: 0
+- runFlow: ../subflows/confirm-photos.yaml
 - extendedWaitUntil:
     visible: "2 of 10 pages"
     timeout: 60000
