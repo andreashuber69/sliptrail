@@ -1,0 +1,16 @@
+# The report of a month with photos, as a PDF; the post script reads the file back against the data it was made from.
+appId: app.sliptrail
+---
+- runFlow: ../subflows/start.yaml
+- runFlow: ../subflows/restore-demo.yaml
+- tapOn: "Demo"
+- tapOn: "Report"
+- assertVisible: "November 2026"
+- scrollUntilVisible:
+    element: "Create PDF"
+- assertVisible: "69 expenses, 5 photos.*"
+- tapOn: "Create PDF"
+- runFlow: ../subflows/save-in-downloads.yaml
+- extendedWaitUntil:
+    visible: "Saved \\d+ pages.*"
+    timeout: 60000

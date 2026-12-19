@@ -1,0 +1,85 @@
+# The report of a year on A4, of a month with one tag on Letter paper with other margins, and of days of one's own on A4 with others;
+# an end before the start is refused. The post script reads each PDF back against the data it was made from.
+# The form is taller than a phone's screen with all its fields: it scrolls up for the fields and down for the buttons.
+appId: app.sliptrail
+---
+- runFlow: ../subflows/start.yaml
+- runFlow: ../subflows/restore-demo.yaml
+- tapOn: "Demo"
+- tapOn: "Report"
+
+# The paper is Letter where the system language says so (English, United States), else A4: A4 it is from here on.
+- runFlow:
+    when:
+      visible: "Letter"
+    commands:
+      - tapOn: "Letter"
+      - tapOn: "A4"
+- tapOn: "Period"
+- tapOn: "Year"
+- scrollUntilVisible:
+    element: "Create PDF"
+- tapOn: "Create PDF"
+- runFlow: ../subflows/save-in-downloads.yaml
+- extendedWaitUntil:
+    visible: "Saved \\d+ pages.*"
+    timeout: 60000
+
+- scrollUntilVisible:
+    element: "Period"
+    direction: UP
+- tapOn: "Period"
+- tapOn: "Month"
+- tapOn: "November 2026"
+- tapOn: "October 2026"
+- tapOn: "All expenses"
+- tapOn: "Business"
+- tapOn: "A4"
+- tapOn: "Letter"
+- tapOn: "Left and right"
+- tapOn: "0.5 in"
+- tapOn: "Top and bottom"
+- tapOn: "0.75 in"
+- scrollUntilVisible:
+    element: "Create PDF"
+- assertVisible: "4 expenses, 0 photos.*"
+- tapOn: "Create PDF"
+- runFlow: ../subflows/save-in-downloads.yaml
+- extendedWaitUntil:
+    visible: "Saved \\d+ pages?.*"
+    timeout: 60000
+
+- scrollUntilVisible:
+    element: "Period"
+    direction: UP
+- tapOn: "Period"
+- tapOn: "Custom period"
+- tapOn: "Business"
+- tapOn: "All expenses"
+- tapOn: "From .*"
+- tapOn: ".*November 5, 2026.*"
+- tapOn: "OK"
+- tapOn: "To .*"
+- tapOn: ".*November 3, 2026.*"
+- tapOn: "OK"
+- assertVisible: "The end is before the start."
+- assertVisible:
+    text: "Create PDF"
+    enabled: false
+- tapOn: "To .*"
+- tapOn: ".*November 20, 2026.*"
+- tapOn: "OK"
+- assertNotVisible: "The end is before the start."
+- tapOn: "Letter"
+- tapOn: "A4"
+- tapOn: "Left and right"
+- tapOn: "15 mm"
+- tapOn: "Top and bottom"
+- tapOn: "30 mm"
+- scrollUntilVisible:
+    element: "Create PDF"
+- tapOn: "Create PDF"
+- runFlow: ../subflows/save-in-downloads.yaml
+- extendedWaitUntil:
+    visible: "Saved \\d+ pages.*"
+    timeout: 60000
