@@ -25,3 +25,11 @@
 22-lock-share 120
 23-report-overwrite 79
 24-lock-backup 177
+25-camera-permission 76
+26-eleven-photos 110
+27-rotation 109
+28-remove-helper 201
+29-offline-rate 55
+30-typed-rate 66
+31-backup-reminder 87
+32-install-order 17
