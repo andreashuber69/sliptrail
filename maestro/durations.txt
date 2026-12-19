@@ -33,10 +33,10 @@
 30-typed-rate 66
 31-backup-reminder 87
 32-install-order 17
-33-german 120
-34-clock 90
-35-dark-mode 120
-36-large-font 140
-37-large-report 200
-38-share-pdf 110
-39-odd-pdfs 220
+33-german 96
+34-clock 68
+35-dark-mode 97
+36-large-font 90
+37-large-report 96
+38-share-pdf 132
+39-odd-pdfs 228
