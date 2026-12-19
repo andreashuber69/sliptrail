@@ -37,3 +37,4 @@
 34-clock 90
 35-dark-mode 120
 36-large-font 140
+37-large-report 200
