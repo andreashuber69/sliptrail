@@ -18,7 +18,8 @@ appId: app.sliptrail
 - tapOn: "Currency"
 - inputText: "CHF"
 - tapOn: "CHF +Swiss.*"
-- assertVisible: "The rate is looked up after saving."
+- scrollUntilVisible:
+    element: "The rate is looked up after saving."
 - tapOn: "Save"
 - assertVisible: "Chocolatier"
 - assertVisible: "rate pending"
