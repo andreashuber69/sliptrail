@@ -71,22 +71,39 @@ clear_media() {
   adb shell "rm -rf /sdcard/Pictures/SlipTrailTest /sdcard/Download/SlipTrailTest /sdcard/Download/Household-* /sdcard/Download/Demo-* /sdcard/Download/Probe-* /sdcard/Download/sliptrail-*"
 }
 # Shares an image of maestro/data to the app, as another app's Share menu does. The share target takes content Uris only,
-# so the file goes through the media store; the app is started first, with an account, since a share needs one.
-share_image() {
+# so the file goes through the media store. send_share is the share itself; share_image first starts the app with an account,
+# since a share needs one.
+send_share() {
   push_media /sdcard/Pictures/SlipTrailTest "$1"
   local id
   id=$(adb shell content query --uri content://media/external/images/media --projection _id:_display_name | tr -d '\r' |
     sed -n "s/.*_id=\([0-9]*\), _display_name=$1\$/\1/p" | head -1)
   [ -n "$id" ] || { echo "$1 is not in the media store"; return 1; }
-  run_maestro "$root/maestro/setup/household.yaml" || return 1
   # `am start` cannot set the clip data that makes Android grant access to the shared file, but it grants the data Uri.
   adb shell am start -n app.sliptrail/.ShareActivity -a android.intent.action.SEND -t image/png \
     -d "content://media/external/images/media/$id" --eu android.intent.extra.STREAM "content://media/external/images/media/$id" \
     --grant-read-uri-permission
 }
+share_image() {
+  run_maestro "$root/maestro/setup/household.yaml" || return 1
+  send_share "$1"
+}
 run_maestro() { maestro ${ANDROID_SERIAL:+--device "$ANDROID_SERIAL"} test "$@"; }
-export -f push_media clear_media share_image run_maestro
-export data root
+# The app lock needs a screen lock: set_pin gives the phone the PIN 1234, and the runner takes it away after the flow, whatever
+# became of the flow. A phone that has a screen lock already is refused, so that the runner never removes one that is not its own.
+pin_file=$out/pin-set
+set_pin() {
+  release_pin
+  adb shell locksettings set-pin 1234 | grep -q "Pin set" || { echo "The phone has a screen lock already: remove it first (docs/TESTING.md)"; return 1; }
+  touch "$pin_file"
+}
+release_pin() {
+  [ -f "$pin_file" ] || return 0
+  adb shell locksettings clear --old 1234 > /dev/null 2>&1
+  rm -f "$pin_file"
+}
+export -f push_media clear_media send_share share_image run_maestro set_pin release_pin
+export data root pin_file
 
 # The screen as Maestro's driver sees it (what a failed flow left, or what a step of --explore reached); the XML stays in
 # $out/screen.xml.
@@ -125,7 +142,8 @@ restore_scales() {
     else adb shell settings put global "${scales[$i]}" "${saved[$i]}"; fi
   done
 }
-trap restore_scales EXIT
+cleanup() { restore_scales; release_pin; }
+trap cleanup EXIT
 
 # A phone's USB connection can drop for a few seconds and come back, which fails the flow that is running. adb numbers every
 # connection, so a changed number after a failed flow says that the connection dropped; the flow is then run again.
@@ -164,6 +182,7 @@ for flow in "${flows[@]}"; do
     if [ $status -eq 0 ] && [ -x "${flow%.yaml}.post.sh" ]; then
       "${flow%.yaml}.post.sh" || { echo "Checking what $name left on the device failed"; status=1; }
     fi
+    release_pin
     if [ "$dump_ui" = all ] || { [ "$dump_ui" = failed ] && [ $status -ne 0 ]; }; then echo "Screen after $name:"; print_screen; fi
     [ $status -eq 0 ] && break
     echo "Why the app's last process ended:"; adb shell dumpsys activity exit-info app.sliptrail | grep -E "reason|description|timestamp" | head -6

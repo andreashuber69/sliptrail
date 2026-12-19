@@ -1,0 +1,8 @@
+# Part 2 of flow 20: the block switched off again.
+appId: app.sliptrail
+---
+- tapOn: "Settings"
+- tapOn: "Block screenshots"
+- tapOn: "Back"
+- assertVisible: "Household"
+- waitForAnimationToEnd
