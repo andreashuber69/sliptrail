@@ -1,0 +1,25 @@
+# A receipt in another currency, saved while the phone is offline (airplane mode, set by the pre script): the rate stays pending, the row
+# says so and the total leaves the receipt out. The lookup itself needs the live service and stays a manual test (R1).
+appId: app.sliptrail
+---
+- runFlow: ../subflows/start.yaml
+- runFlow:
+    file: ../subflows/new-account.yaml
+    env:
+      NAME: Household
+- tapOn: "Household"
+- tapOn: "Add expense"
+- tapOn: "Enter by hand"
+- tapOn: "Merchant"
+- inputText: "Chocolatier"
+- tapOn: "Amount"
+- inputText: "10.00"
+- hideKeyboard
+- tapOn: "Currency"
+- inputText: "CHF"
+- tapOn: "CHF +Swiss.*"
+- assertVisible: "The rate is looked up after saving."
+- tapOn: "Save"
+- assertVisible: "Chocolatier"
+- assertVisible: "rate pending"
+- assertVisible: "1 without a rate yet, left out of the total"
