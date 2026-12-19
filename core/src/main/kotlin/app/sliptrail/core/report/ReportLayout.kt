@@ -325,7 +325,7 @@ private fun photoPages(groups: List<List<Photo>>): List<List<Photo>> {
         if (fresh.size < joined.size) {
             pages += fresh
         } else {
-            if (pages.isNotEmpty()) pages.removeLast()
+            if (pages.isNotEmpty()) pages.removeAt(pages.lastIndex)
             pages += joined
         }
     }
