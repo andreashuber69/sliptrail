@@ -197,6 +197,9 @@ transport_id() {
 wait_for_device() { for _ in $(seq 30); do [ "$(adb get-state 2> /dev/null)" = device ] && return 0; sleep 2; done; return 1; }
 
 if [ "$explore" = 1 ]; then dump_ui=all; dir=$root/maestro/explore; else dir=$root/maestro/flows; fi
+# A pre or post script without the executable bit would be skipped without a word.
+notexec=$(find "$dir" -name '*.sh' ! -perm -u+x)
+[ -z "$notexec" ] || { echo "Not executable: $notexec"; exit 2; }
 [ ${#flows[@]} -gt 0 ] || flows=("$dir"/*.yaml)
 if [ -n "$shard" ]; then
   [[ $shard =~ ^([1-9][0-9]*)/([1-9][0-9]*)$ ]] && [ "${BASH_REMATCH[1]}" -le "${BASH_REMATCH[2]}" ] || { echo "--shard takes I/N, with I from 1 to N"; exit 2; }
