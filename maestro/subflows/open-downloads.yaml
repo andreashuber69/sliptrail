@@ -1,0 +1,8 @@
+# In the open file picker: goes to the root of Downloads through the side menu, wherever the picker started (in "Recent files" on a
+# pristine device, where it was last on one that has been used). The picker lists the folder and the files of Downloads from there.
+appId: app.sliptrail
+---
+- tapOn: "Show roots"
+- tapOn:
+    id: "android:id/title"
+    text: "Downloads"

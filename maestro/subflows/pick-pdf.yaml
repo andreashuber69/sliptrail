@@ -1,0 +1,8 @@
+# In the open file picker: taps the file ${FILE}, which the flow's pre.sh put in the folder SlipTrailTest of Downloads.
+appId: app.sliptrail
+---
+- runFlow: open-downloads.yaml
+- tapOn:
+    id: "android:id/title"
+    text: "SlipTrailTest"
+- tapOn: ${FILE}
