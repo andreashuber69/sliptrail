@@ -26,7 +26,7 @@
 23-report-overwrite 79
 24-lock-backup 177
 25-camera-permission 76
-26-eleven-photos 110
+26-eleven-photos 87
 27-rotation 109
 28-remove-helper 201
 29-offline-rate 55
