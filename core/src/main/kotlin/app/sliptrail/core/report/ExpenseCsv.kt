@@ -67,6 +67,7 @@ fun writeCsvZip(report: ExpenseReport, delimiter: CsvDelimiter, filesDir: File, 
         val writer = OutputStreamWriter(zip, Charsets.UTF_8)
         writeRows(report, delimiter, { row -> files.getValue(row).map { it.first } }, writer)
         writer.flush()
+        zip.closeEntry()
         zip.setLevel(Deflater.NO_COMPRESSION) // JPEG does not shrink any more
         for ((name, file) in files.values.flatten()) {
             zip.putNextEntry(ZipEntry(name))
