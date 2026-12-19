@@ -156,8 +156,10 @@ for flow in "${flows[@]}"; do
     run_maestro --format junit --output "$out/$name.xml" --test-output-dir "$out/$name" --debug-output "$out/$name/debug" "$flow"
     status=$?
     dropped=0
-    if [ $status -ne 0 ]; then
-      wait_for_device && [ "$(transport_id)" != "$connection" ] && dropped=1
+    if [ $status -ne 0 ] && wait_for_device && [ "$(transport_id)" != "$connection" ]; then
+      dropped=1
+      echo "The device dropped out. What the phone's log says about USB:"
+      adb logcat -b all -d | grep -iE "UsbDeviceManager|UsbPortManager|UsbHostManager|adbd|usb" | tail -30 | cut -c1-220
     fi
     if [ $status -eq 0 ] && [ -x "${flow%.yaml}.post.sh" ]; then
       "${flow%.yaml}.post.sh" || { echo "Checking what $name left on the device failed"; status=1; }
