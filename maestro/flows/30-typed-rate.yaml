@@ -18,14 +18,19 @@ appId: app.sliptrail
 - tapOn: "Currency"
 - inputText: "AED"
 - tapOn: "AED +United Arab.*"
+- scrollUntilVisible:
+    element: "Rate: EUR per AED.*"
 - assertVisible: "Empty: the ECB rate is looked up. If the ECB has none for AED, type one"
 - tapOn: "Rate: EUR per AED.*"
 - inputText: "0.25"
 - hideKeyboard
+- scrollUntilVisible:
+    element: "1 AED = 0.25 EUR \\(typed\\).*"
 - assertVisible: "1 AED = 0.25 EUR \\(typed\\).*25.00 EUR.*"
 - tapOn: "Save"
 - assertVisible: "Souk"
 - assertVisible: "Total 25.00 EUR"
 - tapOn: "Souk"
+- scrollUntilVisible:
+    element: "1 AED = 0.25 EUR \\(typed\\).*"
 - assertVisible: "0.25"
-- assertVisible: "1 AED = 0.25 EUR \\(typed\\).*"
