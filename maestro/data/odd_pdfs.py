@@ -1,5 +1,5 @@
 """Draws the PDFs that the flows import to see what the app does with an odd one: twelve pages (ten is the most that the app takes),
-a page turned on its side, and a file that asks for a password. Made from the invented receipt of generate.py.
+a page turned on its side, a file that asks for a password and one that is cut off. Made from the invented receipt of generate.py.
 
 Usage: python3 maestro/data/odd_pdfs.py        (needs Pillow, pypdf and cryptography; the outputs are committed)
 """
@@ -23,3 +23,4 @@ if __name__ == "__main__":
     locked.add_page(page)
     locked.encrypt("invented", algorithm="AES-256")
     locked.write(HERE / "cafe-locked.pdf")
+    (HERE / "cafe-cut-off.pdf").write_bytes(b"%PDF-1.4\n1 0 obj\n<< /Type /Catalog")

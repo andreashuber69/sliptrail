@@ -1,4 +1,4 @@
-# What the app says to PDFs that are not a receipt of one page: one that asks for a password, an empty file, one of twelve pages (ten is the most
+# What the app says to PDFs that are not a receipt of one page: one that asks for a password, a file that is cut off, one of twelve pages (ten is the most
 # a receipt holds) and one turned on its side. None of them crashes the app, and each leaves it on a screen that works.
 appId: app.sliptrail
 ---
@@ -20,7 +20,7 @@ appId: app.sliptrail
 - runFlow:
     file: ../subflows/pick-file.yaml
     env:
-      FILE: empty.pdf
+      FILE: cafe-cut-off.pdf
 - assertVisible: "The PDF is damaged and cannot be opened|The PDF has no pages|The file cannot be read"
 - tapOn: "Add expense"
 - tapOn: "Choose a PDF"
