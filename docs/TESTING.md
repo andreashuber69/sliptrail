@@ -116,6 +116,8 @@ Every flow starts from a pristine app (`subflows/start.yaml`) and assumes EUR ac
 | 35-dark-mode | Flow 3 with dark mode on, then a look at the screen's pixels (dark), and again with dark mode off (light) |
 | 36-large-font | Flow 3 with the largest font (scale 2.0): every field and button it uses can be reached |
 | 37-large-report | A month of 400 expenses that each show the large A4 bill (`large_report.py` draws the backup, the pre script restores it): the PDF report is made or the app says "Not enough memory for the photos", and does not crash |
+| 38-share-pdf | A PDF shared from another app's Share menu (through the media store) asks for the account and goes the way of the image of flow 12 |
+| 39-odd-pdfs | Through the file picker: a PDF that asks for a password ("The PDF is protected by a password"), an empty file, one of twelve pages (ten are taken, "2 more pages did not fit and were left out") and one turned on its side (read like the others); none crashes the app |
 
 The report flows restore `maestro/data/report-data.zip`, a format-3 backup of the invented account Demo (99 expenses over four months, five with photos, a CHF and an AED receipt, a split one, umlauts), so that nobody types a month in. `maestro/data/report_data.py` draws it from the schema JSON and the invented receipts, and `scripts/check-report.py` reads the same file to say what a report of it must hold. It restores like a backup of an older version once the schema moves on, which tests that too.
 
@@ -179,8 +181,8 @@ Flows 20 to 22 and 24 do the screenshot block, the app lock with the phone's PIN
 
 | ID | Steps | Expected |
 | --- | --- | --- |
-| A1 R | From the gallery share an image, then three images, then a PDF to SlipTrail; pick an account | One image goes to the review, several to the Pages screen; Recents holds one SlipTrail task, and Back after the share does not reopen it |
-| A2 | Add expense, Choose a PDF: a one-page PDF with text, a scanned one, one of several pages, one of more than ten, a rotated one, an empty file, a password-protected one | On Android 15 a PDF with text is read without OCR (remove the helper to see it), otherwise by OCR; more than ten pages are cut with a message; the others give a message, no crash |
+| A1 R | From the gallery share three images to SlipTrail at once and pick an account (flows 12 and 38 share one image and one PDF; `am start` cannot send several) | They go to the Pages screen; Recents holds one SlipTrail task, and Back after the share does not reopen it |
+| A2 | On Android 15 or later remove the OCR helper (flow 28 does it), Add expense, Choose a PDF with text (flows 11 and 39 try the scanned one, one of several pages, one of twelve, a turned one, an empty file and a locked one) | The PDF with text is read without OCR |
 | A3 | Install the next release over the two APKs of the one before (flow 32 does the order of the two) | Android's prompt for installing from a file; the helper is found; nothing is lost on the update |
 | A4 | With dark mode and with the largest font, open the lists, forms, the photo viewer and the camera, on a phone (flows 33 to 36 do the clock, the German formats, and flow 3 in dark mode and with the largest font) | No text is cut off; status bar icons stay light on the green bars and the camera |
 | A5 | The photo viewer: pinch, let go, double tap, swipe between pages, rotate, Close | The photo stays where it was after a pinch (no black screen), zoom resets on rotation, Back closes the viewer |
