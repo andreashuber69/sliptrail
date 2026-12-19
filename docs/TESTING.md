@@ -86,10 +86,20 @@ Every flow starts from a pristine app (`subflows/start.yaml`) and assumes EUR ac
 | 22-lock-share | A share (an image) that arrives while the app is locked waits behind the lock: the prompt first, the account question after the PIN |
 | 23-report-overwrite | A short report saved over a longer file of the same name, picked in the save dialog (which asks "Overwrite ...?"): one file, a clean PDF without the long one's tail |
 | 24-lock-backup | An encrypted backup picked in the file picker after more than a minute away: the app is locked when the file comes back, and its password dialog opens only after the PIN |
+| 25-camera-permission | The camera permission denied: the camera app and the live camera each answer with the snackbar; once Android no longer asks, the snackbar offers Settings, which opens the app's permission page, and allowing it opens the live camera |
+| 26-eleven-photos | Eleven images in the picker: ten can be chosen, and the Pages screen lists ten; Back asks "Discard these photos?" |
+| 27-rotation | The phone turned on the Pages screen, the review and the form, and Android destroying the activity when the app is left: the pages, the fields and the comment are still there, and the expense saves |
+| 28-remove-helper | Settings, Remove OCR helper, Android's prompt; a scan then says that the helper is missing; installing it again brings scanning back |
+| 29-offline-rate | A CHF receipt saved in airplane mode: the row says "rate pending" and the summary leaves it out of the total |
+| 30-typed-rate | A receipt in AED, a currency the ECB does not publish: the rate typed in is shown, kept and counted in the total |
+| 31-backup-reminder | The "No backup yet" line: it opens the backup screen, Never hides it, an interval brings it back, a backup removes it |
+| 32-install-order | The app installed before the OCR helper (the runner installs the helper first): the helper is found and reads the sample |
 
 The report flows restore `maestro/data/report-data.zip`, a format-3 backup of the invented account Demo (99 expenses over four months, five with photos, a CHF and an AED receipt, a split one, umlauts), so that nobody types a month in. `maestro/data/report_data.py` draws it from the schema JSON and the invented receipts, and `scripts/check-report.py` reads the same file to say what a report of it must hold. It restores like a backup of an older version once the schema moves on, which tests that too.
 
 A flow that must act between two of its steps (wait a minute, take a screenshot, remove the PIN, send a share) ends where the action is due: its post script acts and runs the next part, a flow file in `maestro/parts`, with `run_maestro`. A part never clears the app's data, so the state carries on. The runner's functions for this are `set_pin`, `send_share`, `push_media` and `run_maestro` (see the top of `scripts/maestro-device.sh`).
+
+A flow may change the phone's settings (a PIN, airplane mode, rotation, "Don't keep activities", the camera permission) or remove the OCR helper: the runner puts every one back after the flow, also when it fails, and the settings when the run is interrupted.
 
 Not automated, and why: the camera and the live scan (no camera on the emulator, and a real receipt on a real surface is the test), the fingerprint (App lock), anything that needs the live rate lookup (the flows must not depend on a service), the hardware screenshot keys, the list of recent apps and the photo viewer (it has no text for a flow to find), other apps' Share menus, and the second phone. They are the manual tests below.
 
@@ -104,10 +114,6 @@ Each test has an ID, steps and the expected result. **R** marks the tests of the
 | C1 R | Account, Add expense, Scan a receipt (allow the camera permission). Lay a receipt on a darker surface and take the photo. Save | A live outline follows the receipt, the status reads "The photo will be cropped to the outline"; "Hold still: photo 1 of 2", then the review with date, time, total and currency read right; Save puts it in the list |
 | C2 | In the live camera switch Multi-page on, take two photos of a two-page bill (Add photo for the second), then Done | The Pages screen shows both ("2 of 10 pages"), Up, Down and Remove work, Back asks "Discard these photos?", the review shows one reading (total from the last page) |
 | C3 R | Add expense, Use the camera app, take a photo | The Pages screen follows; Done leads to the review |
-| C4 | Deny the camera permission; open Scan a receipt, Use the camera app and Add photo (in-app); on the second refusal Android stops asking | A message ("Taking photos needs the camera permission.") and no crash; once Android no longer asks, the snackbar has Settings, which opens SlipTrail's page, and allowing the camera there opens the live camera |
-| C5 | Add expense, Choose a photo with two, then eleven images | Two end on the Pages screen; at most 10 are taken |
-| C6 | Rotate the phone on the review and on the Pages screen; with Developer options "Don't keep activities" on, go to the camera app from Pages and back | Photos, fields and edits are still there, nothing is read twice |
-| C7 | Settings, Remove OCR helper, confirm Android's prompt; then try to scan | A message that scanning needs the helper, no crash; installing the helper again brings scanning back |
 | C8 | Scan 15 or more of your own receipts (shops, restaurants, fuel, hotels, trains, foreign currencies, thermal print that has faded, creased ones) in the live camera and keep a note of the fields that needed a correction | Each misread is reported with "Report misread" (masked text, no photo) in an issue, and becomes a fixture and a fix |
 
 ### Rates (R)
@@ -115,8 +121,7 @@ Each test has an ID, steps and the expected result. **R** marks the tests of the
 | ID | Steps | Expected |
 | --- | --- | --- |
 | R1 R | In a EUR account enter a CHF receipt dated a working day, save | The rate is looked up while the app is open ("rate pending" for a moment), the list shows the converted amount; the PDF shows the rate |
-| R2 | Airplane mode on, save a CHF receipt; leave airplane mode with the app open | The row says "rate pending" and the summary "1 without a rate yet, left out of the total"; within about a minute the rate fills in |
-| R3 | Enter a receipt in a currency the ECB does not publish (AED), without a rate | The form asks for a rate; a typed one is kept, and the PDF marks it `*` with "Rate entered by hand" |
+| R2 | Airplane mode on, save a CHF receipt (flow 29 does so); leave airplane mode with the app open | Within about a minute the rate fills in and the summary no longer leaves the receipt out |
 | R4 | A receipt dated a Sunday, and one dated today, before and after 17:00 in Berlin (deferred since G2) | The Friday rate for the Sunday; today's rate only from 17:00 Berlin time |
 
 ### Reports (O)
@@ -135,7 +140,7 @@ Flows 17 to 19 and 23 make the reports of the demo account and check what is in 
 | --- | --- | --- |
 | B1 | Create a backup without a password, uninstall nothing, restore it | "Restored" with counts; accounts, expenses, photos, categories, tags and pages are as before |
 | B2 R | Create an encrypted backup: type "abc", then a long phrase; repeat it wrongly; time the creation and the restore; restore it; try a wrong password; restore a plain backup too | The bars turn red, amber, green and "Weak. …" never blocks; "The passwords differ"; a wrong password says "Wrong password, or the backup is damaged" and changes nothing; the round trip restores the same data |
-| B3 | An account with an expense and no backup; make one; set the reminder to Never | The line "No backup yet" opens the backup screen, a backup removes it, Never hides it; a restore does not count as a backup |
+| B3 | An account with an expense and no backup (flow 31 does the reminder); restore a backup | The restore does not count as a backup: the line "No backup yet" stays |
 | B4 | Install the build over the one before it; restore a backup made by the one before; restore a v1.0 backup | Nothing is emptied; the backup restores; the v1.0 backup is refused with the older-version text |
 
 ### Privacy and security (S)
@@ -154,7 +159,7 @@ Flows 20 to 22 and 24 do the screenshot block, the app lock with the phone's PIN
 | --- | --- | --- |
 | A1 R | From the gallery share an image, then three images, then a PDF to SlipTrail; pick an account | One image goes to the review, several to the Pages screen; Recents holds one SlipTrail task, and Back after the share does not reopen it |
 | A2 | Add expense, Choose a PDF: a one-page PDF with text, a scanned one, one of several pages, one of more than ten, a rotated one, an empty file, a password-protected one | On Android 15 a PDF with text is read without OCR (remove the helper to see it), otherwise by OCR; more than ten pages are cut with a message; the others give a message, no crash |
-| A3 | Install the two APKs in either order, then the next release over them | Android's prompt for installing from a file; the helper is found; nothing is lost on the update |
+| A3 | Install the next release over the two APKs of the one before (flow 32 does the order of the two) | Android's prompt for installing from a file; the helper is found; nothing is lost on the update |
 | A4 | Switch the system to 24-hour time, dark mode, the largest font and a language other than English; open the lists, forms and the camera | Times follow the clock setting; no text is cut off; status bar icons stay light on the green bars and the camera |
 | A5 | The photo viewer: pinch, let go, double tap, swipe between pages, rotate, Close | The photo stays where it was after a pinch (no black screen), zoom resets on rotation, Back closes the viewer |
 | A6 | GrapheneOS: hardened malloc and exploit protection as shipped | Scanning, reports and backups work |
