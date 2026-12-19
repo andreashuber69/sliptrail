@@ -35,6 +35,7 @@ fun writeBackup(out: OutputStream, manifest: BackupManifest, database: File, pho
         zip.write(manifest.toText().toByteArray(Charsets.UTF_8))
         zip.putNextEntry(ZipEntry(DATABASE))
         database.inputStream().use { it.copyTo(zip) }
+        zip.closeEntry()
         zip.setLevel(Deflater.NO_COMPRESSION) // JPEG does not shrink any more
         for (path in photoPaths.distinct()) {
             val input = if (photoPath.matches(path)) runCatching { filesDir.resolve(path).inputStream() }.getOrNull() else null
