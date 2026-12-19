@@ -1,8 +1,0 @@
-appId: app.sliptrail
----
-- assertVisible: "Restored .*"
-- tapOn: "Back"
-- tapOn: "Back"
-- tapOn: "Household"
-- assertVisible: "Corner Cafe"
-- assertVisible: "Total 12.50 EUR"

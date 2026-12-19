@@ -30,3 +30,9 @@ appId: app.sliptrail
 - tapOn: "Choose backup"
 - runFlow: ../subflows/open-downloads.yaml
 - tapOn: "sliptrail-.*"
+- assertVisible: "Restored .*"
+- tapOn: "Back"
+- tapOn: "Back"
+- tapOn: "Household"
+- assertVisible: "Corner Cafe"
+- assertVisible: "Total 12.50 EUR"
