@@ -325,7 +325,7 @@ private fun photoPages(groups: List<List<Photo>>): List<List<Photo>> {
         if (fresh.size < joined.size) {
             pages += fresh
         } else {
-            if (pages.isNotEmpty()) pages.removeAt(pages.lastIndex)
+            if (pages.isNotEmpty()) pages.removeAt(pages.lastIndex) // not removeLast(): Android 13 and 14 lack the JDK 21 method that Kotlin picks
             pages += joined
         }
     }
