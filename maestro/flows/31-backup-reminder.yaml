@@ -1,0 +1,37 @@
+# The reminder line on the accounts screen: it shows for an account with an expense and no backup, opens the backup screen, goes away
+# with "Never" and comes back with an interval, and a backup removes it.
+appId: app.sliptrail
+---
+- runFlow: ../subflows/start.yaml
+- runFlow:
+    file: ../subflows/new-account.yaml
+    env:
+      NAME: Household
+- assertNotVisible: "No backup yet"
+- tapOn: "Household"
+- runFlow:
+    file: ../subflows/add-by-hand.yaml
+    env:
+      MERCHANT: Corner Cafe
+      AMOUNT: "12.50"
+- tapOn: "Back"
+- assertVisible: "No backup yet"
+- tapOn: "No backup yet"
+- assertVisible: "Create backup"
+- tapOn: "Remind me of a backup"
+- tapOn: "Never"
+- tapOn: "Back"
+- assertNotVisible: "No backup yet"
+- tapOn: "Settings"
+- tapOn: "Backup and restore"
+- tapOn: "Remind me of a backup"
+- tapOn: "After 7 days"
+- tapOn: "Back"
+- tapOn: "Back"
+- assertVisible: "No backup yet"
+- tapOn: "No backup yet"
+- tapOn: "Create backup"
+- runFlow: ../subflows/save-in-downloads.yaml
+- assertVisible: "Backup saved: .*"
+- tapOn: "Back"
+- assertNotVisible: "No backup yet"
