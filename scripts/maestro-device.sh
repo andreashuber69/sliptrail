@@ -12,7 +12,7 @@
 #   --explore runs maestro/explore/ instead and prints the screen after every step, to find what a flow can tap.
 # Results and Maestro's own output go to build/maestro; the exit status is the number of failed flows, at most 125.
 # DUMP_UI=failed (default), all or none says after which flows the screen is printed (what a failed flow left).
-# The animation scales are 0 during the run and as before afterwards; maestro is found in ~/.maestro/bin without a PATH entry.
+# The animation scales are 0 and "Stay awake" is on during the run, as before afterwards; maestro is found in ~/.maestro/bin without a PATH entry.
 # A flow that fails with the launcher or Android's not-responding dialog on screen instead of the app did not get to run,
 # which a slow emulator causes, or while the phone's USB connection dropped for a moment: it is run again, up to three times in all.
 set -uo pipefail
@@ -171,21 +171,23 @@ lost_the_app() { grep -qE 'aerr_wait|nexuslauncher' "$out/screen.xml" 2> /dev/nu
 # No dialog for an app that crashes or does not respond: the flow's failure says enough, and the dialog hides the screen.
 [ "$(adb shell getprop ro.kernel.qemu | tr -d '\r')" = 1 ] && adb shell settings put global hide_error_dialogs 1
 
-# Animations make Maestro wait and its taps miss: they are off during the run and as they were before afterwards.
-scales=(window_animation_scale transition_animation_scale animator_duration_scale) saved=()
-for scale in "${scales[@]}"; do
-  saved+=("$(adb shell settings get global "$scale" | tr -d '\r')")
-  adb shell settings put global "$scale" 0
+# Animations make Maestro wait and its taps miss, and a screen that goes dark fails every flow: during the run the animation scales are 0
+# and "Stay awake" of the developer options is on (the screen stays on while the phone is plugged in); afterwards they are as they were.
+changes=(window_animation_scale=0 transition_animation_scale=0 animator_duration_scale=0 stay_on_while_plugged_in=7) saved=()
+for change in "${changes[@]}"; do
+  saved+=("$(adb shell settings get global "${change%=*}" | tr -d '\r')")
+  adb shell settings put global "${change%=*}" "${change#*=}"
 done
-restore_scales() {
-  for i in "${!scales[@]}"; do
-    if [ "${saved[$i]}" = null ]; then adb shell settings delete global "${scales[$i]}" > /dev/null
-    else adb shell settings put global "${scales[$i]}" "${saved[$i]}"; fi
+restore_globals() {
+  for i in "${!changes[@]}"; do
+    key=${changes[$i]%=*}
+    if [ "${saved[$i]}" = null ]; then adb shell settings delete global "$key" > /dev/null
+    else adb shell settings put global "$key" "${saved[$i]}"; fi
   done
 }
 # Flow 28 removes the OCR helper and installs it again; if it fails in between, the flows after it still need the helper.
 ensure_helper() { adb shell pm path app.sliptrail.ocr < /dev/null | grep -q package || { [ ! -f "$ocr" ] || adb install "$ocr" > /dev/null; }; }
-cleanup() { restore_scales; release_pin; restore_settings; ensure_helper; }
+cleanup() { restore_globals; release_pin; restore_settings; ensure_helper; }
 trap cleanup EXIT
 
 # A phone's USB connection can drop for a few seconds and come back, which fails the flow that is running. adb numbers every
