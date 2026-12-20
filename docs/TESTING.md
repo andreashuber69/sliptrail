@@ -118,7 +118,7 @@ Every flow starts from a pristine app (`subflows/start.yaml`) and assumes EUR ac
 | 20-screenshots | Block screenshots on: the screen is black in an `adb screencap`, also after the app was started anew; off: the screenshot shows the app |
 | 21-app-lock | App lock on with the phone's PIN: after more than a minute away Android's prompt covers the app, cancelling it leaves the app's own lock screen, Unlock asks again, the PIN brings Settings back as it was; the phone then loses its PIN and the lock switches itself off, and Settings says to set a screen lock |
 | 22-lock-share | A share (an image) that arrives while the app is locked waits behind the lock: the prompt first, the account question after the PIN |
-| 23-report-overwrite | A short report saved over a longer file of the same name, picked in the save dialog (which asks "Overwrite ...?"): one file, a clean PDF without the long one's tail |
+| 23-report-overwrite | A short report saved over a longer file of the same name, picked in the save dialog (which asks "Overwrite ...?" or "Replace file?"): one file, a clean PDF without the long one's tail |
 | 24-lock-backup | An encrypted backup picked in the file picker after more than a minute away: the app is locked when the file comes back, and its password dialog opens only after the PIN |
 | 25-camera-permission | The camera permission denied: the camera app and the live camera each answer with the snackbar; once Android no longer asks, the snackbar offers Settings, which opens the app's permission page, and allowing it opens the live camera |
 | 26-eleven-photos | Eleven images in the picker: ten can be chosen, and the Pages screen lists ten; Back asks "Discard these photos?" |
@@ -226,6 +226,7 @@ Add the coverage table (the summary of `coverage.xml`) and the build that was te
 - Selectors are the texts and descriptions the user sees, so a changed string in the app breaks the flows that name it: grep `maestro/` for the old text in the same PR. A text field is tapped by its label.
 - A system picker opens where it was last used, so a flow never assumes its start: it goes to the file through the picker's side menu (`maestro/subflows/open-downloads.yaml`).
 - A pre or post script has to be executable (`chmod +x`, and `git update-index --chmod=+x` on a system that has no such bit); the runner stops when one is not, since it would be skipped without a word. A file that a picker has to list goes through `push_media`, which starts the media scan: after a plain `adb push` the picker shows "No items".
+- A message that stays for a few seconds (a snackbar) is waited for with `extendedWaitUntil` before anything that stays on the screen is asserted: a phone's slower screen reads can lose it between two commands. A button or a note that a system or version may not show is tapped with `optional: true`.
 - A new flow gets a line in `maestro/durations.txt` once CI has timed it (the "passed" lines of a flows job); until then it counts as 100 seconds.
 - Prefer a new flow to a new manual test. When a flow cannot be proven (a picker that differs between images), say why here and list the manual test.
 - The flows must pass on the emulator (CI) and the phone; avoid waits that only suit one, and use `extendedWaitUntil` with a timeout for anything that reads a photo.
