@@ -12,7 +12,7 @@
 #   --explore runs maestro/explore/ instead and prints the screen after every step, to find what a flow can tap.
 # Results and Maestro's own output go to build/maestro; the exit status is the number of failed flows, at most 125.
 # DUMP_UI=failed (default), all or none says after which flows the screen is printed (what a failed flow left).
-# The animation scales are 0 during the run and as before afterwards; maestro is found in ~/.maestro/bin without a PATH entry.
+# The animation scales are 0 and "Stay awake" is on during the run, as before afterwards; maestro is found in ~/.maestro/bin without a PATH entry.
 # A flow that fails with the launcher or Android's not-responding dialog on screen instead of the app did not get to run,
 # which a slow emulator causes, or while the phone's USB connection dropped for a moment: it is run again, up to three times in all.
 set -uo pipefail
@@ -171,8 +171,9 @@ lost_the_app() { grep -qE 'aerr_wait|nexuslauncher' "$out/screen.xml" 2> /dev/nu
 # No dialog for an app that crashes or does not respond: the flow's failure says enough, and the dialog hides the screen.
 [ "$(adb shell getprop ro.kernel.qemu | tr -d '\r')" = 1 ] && adb shell settings put global hide_error_dialogs 1
 
-# Animations make Maestro wait and its taps miss: they are off during the run and as they were before afterwards.
-changes=(window_animation_scale=0 transition_animation_scale=0 animator_duration_scale=0) saved=()
+# Animations make Maestro wait and its taps miss, and a screen that goes dark fails every flow: during the run the animation scales are 0
+# and "Stay awake" of the developer options is on (the screen stays on while the phone is plugged in); afterwards they are as they were.
+changes=(window_animation_scale=0 transition_animation_scale=0 animator_duration_scale=0 stay_on_while_plugged_in=7) saved=()
 for change in "${changes[@]}"; do
   saved+=("$(adb shell settings get global "${change%=*}" | tr -d '\r')")
   adb shell settings put global "${change%=*}" "${change#*=}"
