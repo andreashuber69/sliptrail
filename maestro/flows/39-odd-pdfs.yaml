@@ -35,10 +35,11 @@ appId: app.sliptrail
     file: ../subflows/pick-file.yaml
     env:
       FILE: cafe-12-pages.pdf
+# The note is a snackbar of a few seconds, which a slow screen read can lose, so it is waited for first; the count stays on the screen.
 - extendedWaitUntil:
-    visible: "10 of 10 pages"
+    visible: "2 more pages did not fit and were left out"
     timeout: 120000
-- assertVisible: "2 more pages did not fit and were left out"
+- assertVisible: "10 of 10 pages"
 - tapOn: "Back"
 - assertVisible: "Discard these photos?"
 - tapOn: "Discard"

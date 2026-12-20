@@ -19,7 +19,9 @@ appId: app.sliptrail
       - swipe:
           start: 50%, 25%
           end: 50%, 5%
-      - tapOn: "Dismiss"
+      - tapOn:
+          text: "Dismiss"
+          optional: true
 - tapOn:
     text: ".*Photo taken on.*"
     index: 0

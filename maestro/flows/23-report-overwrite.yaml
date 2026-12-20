@@ -25,8 +25,18 @@ appId: app.sliptrail
     text: "Demo-2026-11.pdf"
     index: 0
 - tapOn: "SAVE"
-- assertVisible: "Overwrite Demo-2026-11.pdf?"
-- tapOn: "OK"
+# The dialog is "Overwrite Demo-2026-11.pdf?" with OK on Android 33 to 36 emulators, and "Replace file?" with Replace on a newer system picker.
+- assertVisible: "Overwrite Demo-2026-11\\.pdf\\?|Replace file\\?"
+- runFlow:
+    when:
+      visible: "Replace file\\?"
+    commands:
+      - tapOn: "Replace"
+- runFlow:
+    when:
+      visible: "Overwrite Demo-2026-11\\.pdf\\?"
+    commands:
+      - tapOn: "OK"
 - extendedWaitUntil:
     visible: "Saved \\d+ pages?.*"
     timeout: 60000
