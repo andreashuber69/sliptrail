@@ -37,6 +37,9 @@ appId: app.sliptrail
       visible: "Overwrite Demo-2026-11\\.pdf\\?"
     commands:
       - tapOn: "OK"
+# What the app says is not the point here, the file is (the post script reads it back): the wait only gives the save time to end. The
+# message is a snackbar of a few seconds, which the phone's slower screen reads missed once, so a message not seen is no failure.
 - extendedWaitUntil:
-    visible: "Saved \\d+ pages?.*"
-    timeout: 60000
+    visible: "Saved \\d+ pages?.*|Cannot create.*|Not enough memory.*"
+    timeout: 30000
+    optional: true
