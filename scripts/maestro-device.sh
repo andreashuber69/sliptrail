@@ -172,20 +172,21 @@ lost_the_app() { grep -qE 'aerr_wait|nexuslauncher' "$out/screen.xml" 2> /dev/nu
 [ "$(adb shell getprop ro.kernel.qemu | tr -d '\r')" = 1 ] && adb shell settings put global hide_error_dialogs 1
 
 # Animations make Maestro wait and its taps miss: they are off during the run and as they were before afterwards.
-scales=(window_animation_scale transition_animation_scale animator_duration_scale) saved=()
-for scale in "${scales[@]}"; do
-  saved+=("$(adb shell settings get global "$scale" | tr -d '\r')")
-  adb shell settings put global "$scale" 0
+changes=(window_animation_scale=0 transition_animation_scale=0 animator_duration_scale=0) saved=()
+for change in "${changes[@]}"; do
+  saved+=("$(adb shell settings get global "${change%=*}" | tr -d '\r')")
+  adb shell settings put global "${change%=*}" "${change#*=}"
 done
-restore_scales() {
-  for i in "${!scales[@]}"; do
-    if [ "${saved[$i]}" = null ]; then adb shell settings delete global "${scales[$i]}" > /dev/null
-    else adb shell settings put global "${scales[$i]}" "${saved[$i]}"; fi
+restore_globals() {
+  for i in "${!changes[@]}"; do
+    key=${changes[$i]%=*}
+    if [ "${saved[$i]}" = null ]; then adb shell settings delete global "$key" > /dev/null
+    else adb shell settings put global "$key" "${saved[$i]}"; fi
   done
 }
 # Flow 28 removes the OCR helper and installs it again; if it fails in between, the flows after it still need the helper.
 ensure_helper() { adb shell pm path app.sliptrail.ocr < /dev/null | grep -q package || { [ ! -f "$ocr" ] || adb install "$ocr" > /dev/null; }; }
-cleanup() { restore_scales; release_pin; restore_settings; ensure_helper; }
+cleanup() { restore_globals; release_pin; restore_settings; ensure_helper; }
 trap cleanup EXIT
 
 # A phone's USB connection can drop for a few seconds and come back, which fails the flow that is running. adb numbers every
