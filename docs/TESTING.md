@@ -24,13 +24,28 @@ Maestro runs on the host and sees the app from outside, so the same flow runs un
 
 Neither build installs over the other, since they carry different keys: uninstall both apps first (`scripts/maestro-device.sh` does). The coverage build has the same application IDs as the release, so a phone holds one of them at a time. Coverage is registered only in the coverage build; the release carries no test code.
 
+## What the computer needs
+
+The runner, the flows' scripts and the build are bash and Python 3: a Linux computer, as in CI (Ubuntu); nothing else has been tried. The phone or emulator hangs off it with adb.
+
+| Needs | For | How |
+| --- | --- | --- |
+| `adb`, on the `PATH` | everything the runner does on the device | the Android platform tools |
+| A JDK 21, not only a JRE | the Gradle build, which wants exactly 21 (it looks in `JAVA_HOME`, the `PATH` and the usual install folders, and downloads none); Maestro alone needs 17 or later | `./gradlew -q javaToolchains` must list a 21 with `Is JDK: true`; after installing one, run `./gradlew --stop`, since a running daemon keeps the old answer |
+| The Android SDK | the build | `scripts/setup-android-sdk.sh`, once |
+| Maestro 2.13.0 | running the flows | `curl -fsSL https://get.maestro.mobile.dev \| MAESTRO_VERSION=2.13.0 bash`, the release `maestro.yml` downloads; the runner finds it in `~/.maestro/bin`, so it needs no `PATH` entry |
+| Python 3, the standard library only | the screen printer, the coverage summary, the screenshot checks (flows 20, 35), the report checks and the large report's backup (flow 37) | usually installed |
+| poppler's `pdftotext`, `pdfinfo` and `pdfimages` | the flows that read the PDFs the app saved (17, 18, 23, 33): `scripts/check-report.py` stops when one is missing | Ubuntu and Debian: `sudo apt-get install poppler-utils`; CI installs it |
+| `tar` and `curl`, and a network | `tar` pulls the coverage of the coverage build; `curl` asks the live rate service in the live rate check | usually installed |
+
+A flow that needs a tool the computer lacks fails in its post script, after the app part has passed: when only the flows that read PDFs fail, check poppler first. The invented receipts and PDFs in `maestro/data` are committed, so the flows need nothing to make them; only to draw them anew (`generate.py`, `report_data.py`, `odd_pdfs.py`) takes Pillow, pypdf, cryptography and the DejaVu Sans Mono font (`pip install pillow pypdf cryptography`).
+
 ## Setting up
 
 A **pristine** device is assumed: no SlipTrail data, no other receipts or PDFs in the picker, the system language English (United States), the screen kept awake while charging, and no screen lock. The runner sets the three animation scales to 0 for the run and puts them back, and gives the phone the PIN 1234 for the app-lock flows 21 and 22 and removes it after each flow; it refuses a phone that has a screen lock already, so as never to remove one that is not its own. If a run is killed hard (kill -9) the PIN stays: `adb shell locksettings clear --old 1234`.
 
 - **Emulator.** An API 35 `google_apis` x86_64 image (`sdkmanager "system-images;android-35;google_apis;x86_64"`, `avdmanager create avd -n sliptrail -k "system-images;android-35;google_apis;x86_64" -d pixel_6`), on a computer with KVM, HAXM or Hyper-V, with 4 GB of RAM and 3 cores or more for it (with less, CI's emulators went offline after 15 minutes). The APKs must contain x86_64: build with `-Pabi=x86_64`. CI does this; the cloud sessions have no KVM and cannot.
 - **Phone.** The dedicated test phone: developer options, USB debugging, the computer trusted. The default build is arm64-v8a, which the phones run. Maestro puts its driver app on the phone (`dev.mobile.maestro`) and may ask to allow it.
-- **Host.** `adb` from the platform tools, on the `PATH`. A JDK 21, not only a JRE: the Gradle build needs exactly that (Maestro alone 17 or later), looks in `JAVA_HOME`, the `PATH` and the usual install folders, and downloads none. `./gradlew -q javaToolchains` must list a 21 with `Is JDK: true`; after installing one, run `./gradlew --stop`, since a running daemon keeps the old answer. The Android SDK: run `scripts/setup-android-sdk.sh` once. Maestro 2.13.0 (`curl -fsSL https://get.maestro.mobile.dev | MAESTRO_VERSION=2.13.0 bash`; `maestro.yml` downloads the same release); the runner finds it in `~/.maestro/bin`, so it needs no `PATH` entry. Python 3, for the screen printer, the coverage summary and the report checks, which also need poppler's `pdftotext`, `pdfinfo` and `pdfimages` (Ubuntu and Debian: `poppler-utils`, usually installed; CI installs it).
 
 ## Running the flows
 
