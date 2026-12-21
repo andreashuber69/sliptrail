@@ -491,7 +491,7 @@ Not in 1.0: the receipt currency picker for receipts in several currencies (defe
 - [ ] 10.1 The unit tests of `:app` run again (#210)
 - [ ] 10.2 Lock screen over a restored dialog (#203)
 - [ ] 10.3 Labels at the largest font (#206)
-- [ ] 10.4 PDF with a text layer (#205)
+- [x] 10.4 PDF with a text layer (#205)
 - [ ] 10.5 Spelling of a known merchant, zeroes in a word (#201)
 - [x] 10.6 Masking of phone, tax and IBAN shapes (#173)
 - [ ] 10.7 Names of the APKs (#169)

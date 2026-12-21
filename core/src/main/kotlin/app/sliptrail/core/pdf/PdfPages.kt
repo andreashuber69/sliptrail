@@ -50,22 +50,26 @@ class TextRun(val text: String, val bounds: List<PageRect>)
  * (one rectangle for each line of it, or for a single line one or more that make up its box), an empty rectangle, or text
  * that [looksLikeText] rejects. A partial reading would be worse than OCR, so one bad run gives up the page. A PDF may
  * hold text outside its page: the drawn image is [width] by [height] pixels, a line outside it is left out as the photo
- * does not show it, and a box reaching over its edge is cut off there.
+ * does not show it, and a box reaching over its edge is cut off there. Android 15 gives the text of a page without any
+ * rectangles: with one run lacking them the page has no positions, and its lines are stacked in the order of the layer,
+ * as for [OcrLine.stack].
  */
 fun textLayerLines(runs: List<TextRun>, scale: Float, scaleY: Float = scale, width: Int = Int.MAX_VALUE, height: Int = Int.MAX_VALUE): List<OcrLine>? {
+    val texts = runs.map { run -> run to run.text.split(LINE_BREAKS).map { it.trim() }.filter { it.isNotEmpty() } }.filter { it.second.isNotEmpty() }
+    if (texts.any { (run, _) -> run.bounds.isEmpty() }) {
+        return OcrLine.stack(texts.flatMap { it.second }.joinToString("\n")).takeIf { looksLikeText(it) }
+    }
     val lines = mutableListOf<OcrLine>()
-    for (run in runs) {
-        val texts = run.text.split(LINE_BREAKS).map { it.trim() }.filter { it.isNotEmpty() }
-        if (texts.isEmpty()) continue
+    for ((run, lineTexts) in texts) {
         if (!run.bounds.all { it.valid }) return null
         val boxes = when {
-            run.bounds.size == texts.size -> run.bounds
-            texts.size == 1 && run.bounds.isNotEmpty() -> listOf(
+            run.bounds.size == lineTexts.size -> run.bounds
+            lineTexts.size == 1 -> listOf(
                 PageRect(run.bounds.minOf { it.left }, run.bounds.minOf { it.top }, run.bounds.maxOf { it.right }, run.bounds.maxOf { it.bottom }),
             )
             else -> return null
         }
-        texts.zip(boxes) { text, rect ->
+        lineTexts.zip(boxes) { text, rect ->
             val left = floor(rect.left * scale).toInt().coerceAtLeast(0)
             val top = floor(rect.top * scaleY).toInt().coerceAtLeast(0)
             val right = ceil(rect.right * scale).toInt().coerceAtMost(width)
