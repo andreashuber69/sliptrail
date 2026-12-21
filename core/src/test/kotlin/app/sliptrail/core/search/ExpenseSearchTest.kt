@@ -70,6 +70,14 @@ class ExpenseSearchTest {
     }
 
     @Test
+    fun takesAZeroBesideLettersForAnO() {
+        val misread = expense(5, "2026-12-02", 900, merchant = "Trattoria R0ma")
+        val typed = expense(6, "2026-12-03", 900, merchant = "Trattoria Roma")
+        assertEquals(listOf(5L, 6L), find(ExpenseFilter(query = "roma"), misread, typed).expenses.map { it.id })
+        assertEquals(listOf(5L, 6L), find(ExpenseFilter(query = "R0MA"), misread, typed).expenses.map { it.id })
+    }
+
+    @Test
     fun ignoresCaseAndAccentsOfBothSides() {
         assertEquals(listOf(1L), query("ärzte"))
         assertEquals(listOf(1L), query("Arzte"))

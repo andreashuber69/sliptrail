@@ -40,6 +40,20 @@ class FoldingTest {
     }
 
     @Test
+    fun readsZeroesBesideLettersAsO() {
+        assertEquals(folded("Roma"), folded("R0ma"))
+        assertEquals(folded("BOOKSHOP"), folded("B00KSHOP"))
+        assertEquals(folded("Bookshop"), folded("B00kshop"))
+        assertEquals(folded("Osteria"), folded("0steria"))
+        assertEquals(folded("BISTRO"), folded("BISTR0"))
+        assertEquals(folded("Zoo Beispiel"), folded("Z00 Beispiel"))
+        // A zero beside a digit, or with no letter beside it, is part of a number.
+        for (number in listOf("100g", "A100", "1000A", "Tisch 10", "12.50", "0 Bon", "A10B")) {
+            assertEquals(number.lowercase(), folded(number), number)
+        }
+    }
+
+    @Test
     fun ignoresTheSpacesAroundButNotInsideTheText() {
         assertEquals(folded("Migros"), folded("  Migros\n"))
         assertNotEquals(folded("Co Op"), folded("CoOp"))
