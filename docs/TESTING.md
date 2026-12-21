@@ -53,7 +53,7 @@ A **pristine** device is assumed: no SlipTrail data, no other receipts or PDFs i
 ./gradlew :app:assembleCoverage :ocr:assembleDebug            # add -Pabi=x86_64 for an emulator
 scripts/maestro-device.sh                                      # every flow, coverage build
 scripts/maestro-device.sh maestro/flows/03-expense-by-hand.yaml
-scripts/maestro-device.sh --build release --apks <folder with app-release.apk and ocr-release.apk>
+scripts/maestro-device.sh --build release --apks <folder with the app's and the helper's release APKs>
 scripts/maestro-device.sh --shard 2/8                          # the second of 8 shares of the flows: what one of CI's emulators runs
 ```
 
@@ -67,7 +67,7 @@ A flow that needs files on the device has a `<flow>.pre.sh` beside it; the scrip
 
 `upgrade.yml` runs on every PR that changes the app, `:core` or the build. It builds the app of the PR's base branch (the old build) and of the PR (the new one) with one key made for the run, and installs the old one next to the PR's OCR helper. `maestro/upgrade/update.yaml` restores the demo account and makes a backup; its post script installs the new build over the old one, as an update, and `update-2.yaml` checks that the account, its 69 expenses of November and the photos are still there, deletes the account and restores the old build's backup into the new build. A schema change without a Room migration, or a changed backup format that the new build cannot read, fails it. A PR that drops the data on purpose (owner's decision, as schema 4 did) gets the label `breaking-upgrade`, which skips the job.
 
-By hand, with any two builds that carry one key (a release's APKs and a build of your own signed with the same key): `NEW_APK=<new app-release.apk> scripts/maestro-device.sh --build release --apks <folder with the old app-release.apk and ocr-release.apk> maestro/upgrade/update.yaml`.
+By hand, with any two builds that carry one key (a release's APKs and a build of your own signed with the same key): `NEW_APK=<the new app's APK> scripts/maestro-device.sh --build release --apks <folder with the old app's and the helper's APKs> maestro/upgrade/update.yaml`.
 
 ## The live rate check
 
@@ -100,7 +100,7 @@ Every flow starts from a pristine app (`subflows/start.yaml`) and assumes EUR ac
 | 02-accounts | Create, refuse a second account of the same name, rename, delete with its confirmation |
 | 03-expense-by-hand | An expense typed in, list and total, back asks only when something would be lost, edit, delete |
 | 04-categories-and-tags | The four starter categories; add, rename, delete a category and a tag in Settings |
-| 05-category-and-tag-on-expense | Category and new tag chosen on the form, shown in the list, filter by category |
+| 05-category-and-tag-on-expense | A new category made on the form, a category and a new tag chosen on it, shown in the list, filter by category |
 | 06-search-and-filter | Search by a word, the total of what is shown, amount filter, clearing |
 | 07-duplicate-warning | The warning on a second identical save, Cancel and Save anyway |
 | 08-copy-and-move | Copy and Move to another account |
@@ -123,7 +123,7 @@ Every flow starts from a pristine app (`subflows/start.yaml`) and assumes EUR ac
 | 25-camera-permission | The camera permission denied: the camera app and the live camera each answer with the snackbar; once Android no longer asks, the snackbar offers Settings, which opens the app's permission page, and allowing it opens the live camera |
 | 26-eleven-photos | Eleven images in the picker: ten can be chosen, and the Pages screen lists ten; Back asks "Discard these photos?" |
 | 27-rotation | The phone turned on the Pages screen, the review and the form, and Android destroying the activity when the app is left: the pages, the fields and the comment are still there, and the expense saves |
-| 28-remove-helper | Settings, Remove OCR helper, Android's prompt; a scan then says that the helper is missing; installing it again brings scanning back |
+| 28-remove-helper | Settings, Remove OCR helper, Android's prompt; a scan then says that the helper is missing, but a PDF with a text layer is read without it; installing the helper again brings scanning back |
 | 29-offline-rate | A CHF receipt saved in airplane mode: the row says "rate pending" and the summary leaves it out of the total |
 | 30-typed-rate | A receipt in AED, a currency the ECB does not publish: the rate typed in is shown, kept and counted in the total |
 | 31-backup-reminder | The "No backup yet" line: it opens the backup screen, Never hides it, an interval brings it back, a backup removes it; a restore is no backup (every flow that restores the demo account sees the line) |
@@ -135,6 +135,7 @@ Every flow starts from a pristine app (`subflows/start.yaml`) and assumes EUR ac
 | 37-large-report | A month of 400 expenses that each show the large A4 bill (`large_report.py` draws the backup, the pre script restores it): the PDF report is made or the app says "Not enough memory for the photos", and does not crash |
 | 38-share-pdf | A PDF shared from another app's Share menu (through the media store) asks for the account and goes the way of the image of flow 12 |
 | 39-odd-pdfs | Through the file picker: a PDF that asks for a password ("The PDF is protected by a password"), a file that is cut off, one of twelve pages (ten are taken, "2 more pages did not fit and were left out") and one turned on its side (read like the others); none crashes the app |
+| 41-form-pickers | The date picker (a day of the month is picked) and the time picker (12:00, then "No time" again), a custom share (above 1/1 refused, 2/5 says what counts), and with two expenses in the account the swipe from one to the other ("Expense 1 of 2"), which an unsaved edit blocks with a note |
 
 The report flows restore `maestro/data/report-data.zip`, a format-3 backup of the invented account Demo (99 expenses over four months, five with photos, a CHF and an AED receipt, a split one, umlauts), so that nobody types a month in. `maestro/data/report_data.py` draws it from the schema JSON and the invented receipts, and `scripts/check-report.py` reads the same file to say what a report of it must hold. It restores like a backup of an older version once the schema moves on, which tests that too.
 
@@ -206,7 +207,7 @@ Flows 20 to 22 and 24 do the screenshot block, the app lock with the phone's PIN
 | ID | Steps | Expected |
 | --- | --- | --- |
 | A1 R | From the gallery share three images to SlipTrail at once and pick an account (flows 12 and 38 share one image and one PDF; `am start` cannot send several) | They go to the Pages screen; Recents holds one SlipTrail task (the share's own task with its spinner is not in it), and neither Back nor Recents brings the spinner or the three images back |
-| A2 | On Android 15 or later remove the OCR helper (Settings, Remove OCR helper), Add expense, Choose a PDF with text (`cafe-text.pdf`, or a PDF of your own with selectable text). Flows 11 and 39 try the other PDFs | The PDF with text is read without OCR (the API 35 emulator reads even the invented one by OCR, as flow 28 showed with the helper removed, so only a phone shows it) |
+| A2 | On Android 15 or later remove the OCR helper (Settings, Remove OCR helper), Add expense, Choose a PDF of your own with selectable text, such as a bill with columns (flow 28 does the invented `cafe-text.pdf`, flows 11 and 39 the other PDFs) | The PDF is read without OCR, and its date and total are right |
 | A3 | Install the next release over the two APKs of the one before (flow 32 does the order of the two) | Android's prompt for installing from a file; the helper is found; nothing is lost on the update |
 | A4 | With dark mode and with the largest font, open the lists, forms, the photo viewer and the camera, on a phone (flows 33 to 36 do the clock, the German formats, and flow 3 in dark mode and with the largest font) | No text is cut off; status bar icons stay light on the green bars and the camera |
 | A5 | The photo viewer: pinch, let go, double tap, swipe between pages, rotate, Close | The photo stays where it was after a pinch (no black screen), zoom resets on rotation, Back closes the viewer |
