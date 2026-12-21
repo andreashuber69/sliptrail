@@ -96,7 +96,7 @@ Every flow starts from a pristine app (`subflows/start.yaml`) and assumes EUR ac
 
 | Flow | What it checks |
 | --- | --- |
-| 01-ocr-self-test | The helper is installed, bound by the app (same signing key), reads the bundled sample, cannot open a socket |
+| 01-ocr-self-test | The helper is installed, bound by the app (same signing key), reads the bundled sample, cannot open a socket; a photo picked in the self-test is read, and its report is copied |
 | 02-accounts | Create, refuse a second account of the same name, rename, delete with its confirmation |
 | 03-expense-by-hand | An expense typed in, list and total, back asks only when something would be lost, edit, delete |
 | 04-categories-and-tags | The four starter categories; add, rename, delete a category and a tag in Settings |
@@ -123,7 +123,7 @@ Every flow starts from a pristine app (`subflows/start.yaml`) and assumes EUR ac
 | 25-camera-permission | The camera permission denied: the camera app and the live camera each answer with the snackbar; once Android no longer asks, the snackbar offers Settings, which opens the app's permission page, and allowing it opens the live camera |
 | 26-eleven-photos | Eleven images in the picker: ten can be chosen, and the Pages screen lists ten; Back asks "Discard these photos?" |
 | 27-rotation | The phone turned on the Pages screen, the review and the form, and Android destroying the activity when the app is left: the pages, the fields and the comment are still there, and the expense saves |
-| 28-remove-helper | Settings, Remove OCR helper, Android's prompt; a scan then says that the helper is missing; installing it again brings scanning back |
+| 28-remove-helper | Settings, Remove OCR helper, Android's prompt; the self-test and a scan then say that the helper is missing; installing it again brings scanning back |
 | 29-offline-rate | A CHF receipt saved in airplane mode: the row says "rate pending" and the summary leaves it out of the total |
 | 30-typed-rate | A receipt in AED, a currency the ECB does not publish: the rate typed in is shown, kept and counted in the total |
 | 31-backup-reminder | The "No backup yet" line: it opens the backup screen, Never hides it, an interval brings it back, a backup removes it; a restore is no backup (every flow that restores the demo account sees the line) |
