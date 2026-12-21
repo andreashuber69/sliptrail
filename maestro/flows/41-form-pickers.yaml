@@ -1,0 +1,70 @@
+# The form's pickers and the swipe between expenses, which no other flow uses: the date picker and the time picker (also "No time"), a custom
+# fraction of the amount (a fraction that is too large is refused), and, with two expenses in the account, the swipe from one to the other, which an
+# unsaved edit blocks with a note.
+appId: app.sliptrail
+---
+- runFlow: ../subflows/start.yaml
+- runFlow:
+    file: ../subflows/new-account.yaml
+    env:
+      NAME: Household
+- tapOn: "Household"
+- tapOn: "Add expense"
+- tapOn: "Enter by hand"
+- tapOn: "Merchant"
+- inputText: "Picker Shop"
+- tapOn: "Amount"
+- inputText: "40.00"
+- hideKeyboard
+# The date button shows today's date, as "Nov 5, 2026": the first of the month is picked.
+- tapOn: "[A-Z][a-z]{2} \\d{1,2}, \\d{4}"
+- assertVisible: "OK"
+- tapOn: "1"
+- tapOn: "OK"
+- assertVisible: "[A-Z][a-z]{2} 1, \\d{4}"
+# The time picker starts at 12:00 and picks a time, which "No time" takes away again.
+- tapOn: "No time"
+- assertVisible: "Time"
+- tapOn: "OK"
+- assertVisible: "12:00.*"
+- tapOn: "12:00.*"
+- tapOn: "No time"
+- assertVisible: "No time"
+# A share above 1/1 is refused; one of 2/5 says what counts.
+- tapOn: "Custom"
+- tapOn: "Fraction, for example 2/5"
+- eraseText: 10
+- inputText: "7/5"
+- hideKeyboard
+- assertVisible: "At most 1/1.*"
+- tapOn: "Fraction, for example 2/5"
+- eraseText: 10
+- inputText: "2/5"
+- hideKeyboard
+- assertVisible: "Counts 16.00.*of 40.00.*"
+- tapOn: "Save"
+- assertVisible: "Picker Shop"
+# Two expenses can be swiped through; the form says which one it shows.
+- runFlow:
+    file: ../subflows/add-by-hand.yaml
+    env:
+      MERCHANT: Second Shop
+      AMOUNT: "5.00"
+- tapOn: "Second Shop"
+- assertVisible: "Expense . of 2"
+- swipe:
+    start: 85%, 50%
+    end: 15%, 50%
+- assertVisible: "Expense . of 2"
+# With an edit that is not saved the swipe is off, and says so.
+- tapOn: "Comment"
+- inputText: "Unsaved"
+- hideKeyboard
+- swipe:
+    start: 85%, 30%
+    end: 15%, 30%
+- assertVisible: "Swiping is off while there are unsaved changes"
+- tapOn: "Back"
+- assertVisible: "Discard changes?"
+- tapOn: "Discard"
+- assertVisible: "2 expenses"
