@@ -131,7 +131,7 @@ Every flow starts from a pristine app (`subflows/start.yaml`) and assumes EUR ac
 | 33-german | The app's language set to German for the app alone (the pickers stay English): dates as 05.11.2026 and amounts as 1.234,50 EUR in the list and the PDF report (whose dates stay 2026-11-05), and an amount typed with a comma is read as one |
 | 34-clock | The system's clock setting: the time of an expense is "6:05 PM" with the 12-hour clock and "18:05" with the 24-hour clock, after the app starts again |
 | 35-dark-mode | Flow 3 with dark mode on, then a look at the screen's pixels (dark), and again with dark mode off (light) |
-| 36-large-font | Flow 3 with the largest font (scale 2.0): every field and button it uses can be reached |
+| 36-large-font | Flow 3 with the largest font (scale 2.0): every field and button it uses can be reached; the form puts the currency under the amount and the report screen the margins under each other, so that no label breaks (#206) |
 | 37-large-report | A month of 400 expenses that each show the large A4 bill (`large_report.py` draws the backup, the pre script restores it): the PDF report is made or the app says "Not enough memory for the photos", and does not crash |
 | 38-share-pdf | A PDF shared from another app's Share menu (through the media store) asks for the account and goes the way of the image of flow 12 |
 | 39-odd-pdfs | Through the file picker: a PDF that asks for a password ("The PDF is protected by a password"), a file that is cut off, one of twelve pages (ten are taken, "2 more pages did not fit and were left out") and one turned on its side (read like the others); none crashes the app |
