@@ -53,7 +53,7 @@ A **pristine** device is assumed: no SlipTrail data, no other receipts or PDFs i
 ./gradlew :app:assembleCoverage :ocr:assembleDebug            # add -Pabi=x86_64 for an emulator
 scripts/maestro-device.sh                                      # every flow, coverage build
 scripts/maestro-device.sh maestro/flows/03-expense-by-hand.yaml
-scripts/maestro-device.sh --build release --apks <folder with app-release.apk and ocr-release.apk>
+scripts/maestro-device.sh --build release --apks <folder with the app's and the helper's release APKs>
 scripts/maestro-device.sh --shard 2/8                          # the second of 8 shares of the flows: what one of CI's emulators runs
 ```
 
@@ -67,7 +67,7 @@ A flow that needs files on the device has a `<flow>.pre.sh` beside it; the scrip
 
 `upgrade.yml` runs on every PR that changes the app, `:core` or the build. It builds the app of the PR's base branch (the old build) and of the PR (the new one) with one key made for the run, and installs the old one next to the PR's OCR helper. `maestro/upgrade/update.yaml` restores the demo account and makes a backup; its post script installs the new build over the old one, as an update, and `update-2.yaml` checks that the account, its 69 expenses of November and the photos are still there, deletes the account and restores the old build's backup into the new build. A schema change without a Room migration, or a changed backup format that the new build cannot read, fails it. A PR that drops the data on purpose (owner's decision, as schema 4 did) gets the label `breaking-upgrade`, which skips the job.
 
-By hand, with any two builds that carry one key (a release's APKs and a build of your own signed with the same key): `NEW_APK=<new app-release.apk> scripts/maestro-device.sh --build release --apks <folder with the old app-release.apk and ocr-release.apk> maestro/upgrade/update.yaml`.
+By hand, with any two builds that carry one key (a release's APKs and a build of your own signed with the same key): `NEW_APK=<the new app's APK> scripts/maestro-device.sh --build release --apks <folder with the old app's and the helper's APKs> maestro/upgrade/update.yaml`.
 
 ## The live rate check
 
