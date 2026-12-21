@@ -88,6 +88,34 @@ class DraftTest {
     }
 
     @Test
+    fun takesTheSpellingOfAnEarlierExpenseAndSaysSo() {
+        val reason = "the first line at the top that looks like a name; none is printed larger"
+        fun merchant(read: String, confidence: Confidence) = ParsedReceipt(null, null, null, null, field(read, confidence, reason))
+
+        val misread = draftOf(merchant("cAfe Beispiel", Confidence.LOW), "EUR", "Café Beispiel")
+        assertEquals("Café Beispiel", misread.merchant)
+        assertEquals("Same name as an earlier expense, read as \"cAfe Beispiel\".", misread.checks[Part.MERCHANT])
+
+        val sureButSpelledOtherwise = draftOf(merchant("CAFÉ BEISPIEL", Confidence.MEDIUM), "EUR", "Café Beispiel")
+        assertEquals("Café Beispiel", sureButSpelledOtherwise.merchant)
+        assertEquals("Same name as an earlier expense, read as \"CAFÉ BEISPIEL\".", sureButSpelledOtherwise.checks[Part.MERCHANT])
+
+        // A guess spelled as before is still marked, with the earlier expense as the reason to trust it.
+        val guess = draftOf(merchant("Café Beispiel", Confidence.LOW), "EUR", "Café Beispiel")
+        assertEquals("Café Beispiel", guess.merchant)
+        assertEquals("Same name as an earlier expense.", guess.checks[Part.MERCHANT])
+
+        val sure = draftOf(merchant("Café Beispiel", Confidence.MEDIUM), "EUR", "Café Beispiel")
+        assertEquals("Café Beispiel", sure.merchant)
+        assertNull(sure.checks[Part.MERCHANT])
+
+        // Without a merchant read there is nothing to spell.
+        val none = draftOf(ParsedReceipt(null, null, null, null), "EUR", "Café Beispiel")
+        assertNull(none.merchant)
+        assertNull(none.checks[Part.MERCHANT])
+    }
+
+    @Test
     fun draftsAnUnreadableReceiptLikeAnEmptyOne() {
         val draft = draftOf(null, "EUR")
 

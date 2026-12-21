@@ -99,9 +99,9 @@ Every flow starts from a pristine app (`subflows/start.yaml`) and assumes EUR ac
 | 01-ocr-self-test | The helper is installed, bound by the app (same signing key), reads the bundled sample, cannot open a socket; a photo picked in the self-test is read, and its report is copied |
 | 02-accounts | Create, refuse a second account of the same name, rename, delete with its confirmation |
 | 03-expense-by-hand | An expense typed in, list and total, back asks only when something would be lost, edit, delete |
-| 04-categories-and-tags | The four starter categories; add, rename, delete a category and a tag in Settings |
+| 04-categories-and-tags | The four starter categories; add, rename, delete a category and a tag in Settings, and the empty screen once the last category is deleted |
 | 05-category-and-tag-on-expense | A new category made on the form, a category and a new tag chosen on it, shown in the list, filter by category |
-| 06-search-and-filter | Search by a word, the total of what is shown, amount filter, clearing |
+| 06-search-and-filter | Search by a word, the total of what is shown, the amount filters, the date filters (an end before the start is refused), a search that finds nothing, clearing |
 | 07-duplicate-warning | The warning on a second identical save, Cancel and Save anyway |
 | 08-copy-and-move | Copy and Move to another account |
 | 09-settings | The entries of Settings and the About lines; the backup screen opens and closes |
@@ -110,7 +110,7 @@ Every flow starts from a pristine app (`subflows/start.yaml`) and assumes EUR ac
 | 12-share | An image shared to the app asks for the account and is read like a photo (the script sends the share, as another app's Share menu would) |
 | 13-report-files | The report saved as a PDF, as a ZIP with photos and as a CSV through the file picker; the post script checks the three files on the device |
 | 14-backup-restore | A backup saved through the file picker, the account deleted, the restore from that file brings it back |
-| 15-several-photos | Two photos from the picker are the two pages of one receipt: the Pages screen lists "Page 1" and "Page 2", the review reads them as one (the total is on the second) |
+| 15-several-photos | Two photos from the picker are the two pages of one receipt: the Pages screen lists "Page 1" and "Page 2", a page opens in the photo viewer, Add photo adds a third and Remove takes it away, the review reads the two as one (the total is on the second), and Report misread asks which page and shows its masked text, which Close ends and Copy copies |
 | 16-encrypted-backup | A backup with a password, the account deleted, a wrong password is refused and changes nothing, the right one restores everything |
 | 17-report-pdf | The demo backup (below) restored, the PDF of November 2026 with photos; the post script reads the file back: every row with its amounts, the header on each table page, total, by-category block, footnotes, footers, an image and a caption for each photo, the bill with fine print on a page of its own, the comment below the photo |
 | 18-report-periods | A year on A4; a month with one tag on Letter paper with other margins; days of one's own on A4 with others; an end before the start is refused; the post script checks each PDF's paper size, margins, rows and totals |
@@ -125,17 +125,19 @@ Every flow starts from a pristine app (`subflows/start.yaml`) and assumes EUR ac
 | 27-rotation | The phone turned on the Pages screen, the review and the form, and Android destroying the activity when the app is left: the pages, the fields and the comment are still there, and the expense saves |
 | 28-remove-helper | Settings, Remove OCR helper, Android's prompt; the self-test and a scan then say that the helper is missing, but a PDF with a text layer is read without it; installing the helper again brings scanning back |
 | 29-offline-rate | A CHF receipt saved in airplane mode: the row says "rate pending" and the summary leaves it out of the total |
-| 30-typed-rate | A receipt in AED, a currency the ECB does not publish: the rate typed in is shown, kept and counted in the total |
+| 30-typed-rate | A receipt in AED, a currency the ECB does not publish: the rate typed in is shown, kept and counted in the total; with a second currency in the account the filter by receipt currency finds it |
 | 31-backup-reminder | The "No backup yet" line: it opens the backup screen, Never hides it, an interval brings it back, a backup removes it; a restore is no backup (every flow that restores the demo account sees the line) |
 | 32-install-order | The app installed before the OCR helper (the runner installs the helper first): the helper is found and reads the sample |
 | 33-german | The app's language set to German for the app alone (the pickers stay English): dates as 05.11.2026 and amounts as 1.234,50 EUR in the list and the PDF report (whose dates stay 2026-11-05), and an amount typed with a comma is read as one |
 | 34-clock | The system's clock setting: the time of an expense is "6:05 PM" with the 12-hour clock and "18:05" with the 24-hour clock, after the app starts again |
 | 35-dark-mode | Flow 3 with dark mode on, then a look at the screen's pixels (dark), and again with dark mode off (light) |
-| 36-large-font | Flow 3 with the largest font (scale 2.0): every field and button it uses can be reached |
+| 36-large-font | Flow 3 with the largest font (scale 2.0): every field and button it uses can be reached; the form puts the currency under the amount and the report screen the margins under each other, so that no label breaks (#206) |
 | 37-large-report | A month of 400 expenses that each show the large A4 bill (`large_report.py` draws the backup, the pre script restores it): the PDF report is made or the app says "Not enough memory for the photos", and does not crash |
 | 38-share-pdf | A PDF shared from another app's Share menu (through the media store) asks for the account and goes the way of the image of flow 12 |
 | 39-odd-pdfs | Through the file picker: a PDF that asks for a password ("The PDF is protected by a password"), a file that is cut off, one of twelve pages (ten are taken, "2 more pages did not fit and were left out") and one turned on its side (read like the others); none crashes the app |
+| 40-lock-restart | The review's photo viewer open and the app lock on; after more than a minute in the background the process is killed (`am kill`), and the task comes back locked: no restored dialog lies above the lock screen (#203); after the PIN the viewer is there again |
 | 41-form-pickers | The date picker (a day of the month is picked) and the time picker (12:00, then "No time" again), a custom share (above 1/1 refused, 2/5 says what counts), and with two expenses in the account the swipe from one to the other ("Expense 1 of 2"), which an unsaved edit blocks with a note |
+| 42-broken-files | A picture cut off in its data, shared from another app ("Cannot read this file") and chosen from the photo picker ("Cannot read this image"); a ZIP file that is no backup, chosen to restore ("This is not a SlipTrail backup, or it is damaged"); the backup's password switch turned on and off again; the post script shares a file without a content Uri, which the app refuses without a question (its toast is not in the screen dump) |
 
 The report flows restore `maestro/data/report-data.zip`, a format-3 backup of the invented account Demo (99 expenses over four months, five with photos, a CHF and an AED receipt, a split one, umlauts), so that nobody types a month in. `maestro/data/report_data.py` draws it from the schema JSON and the invented receipts, and `scripts/check-report.py` reads the same file to say what a report of it must hold. It restores like a backup of an older version once the schema moves on, which tests that too.
 
@@ -149,7 +151,7 @@ Not automated, and why: the camera and the live scan (no camera on the emulator,
 
 Each test has an ID, steps and the expected result. **R** marks the tests of the release smoke list. Use the coverage build for the full run, the release for the smoke run. Receipts for the tests are invented ones from `maestro/data` (print `cafe.png` or open it on a second screen) and the owner's real ones, which stay on the phone.
 
-**The invented files** are committed in `maestro/data`, so nothing has to be drawn: PDFs `cafe-text.pdf` (one page with a text layer), `cafe-scanned.pdf` (one page that is a picture), `hotel-scanned.pdf` (two pages, pictures), `cafe-12-pages.pdf` (twelve pages; ten is the most), `cafe-turned.pdf` (on its side), `cafe-locked.pdf` (asks for a password) and `cafe-cut-off.pdf` (ends too early), and the receipts `cafe.png`, `hotel-1.png`, `hotel-2.png` and `dates.png`. To use one on a phone, push it, tell the media scanner and pick it in the file picker through the side menu, Downloads:
+**The invented files** are committed in `maestro/data`, so nothing has to be drawn: PDFs `cafe-text.pdf` (one page with a text layer), `cafe-scanned.pdf` (one page that is a picture), `hotel-scanned.pdf` (two pages, pictures), `cafe-12-pages.pdf` (twelve pages; ten is the most), `cafe-turned.pdf` (on its side), `cafe-locked.pdf` (asks for a password) and `cafe-cut-off.pdf` (ends too early), the receipts `cafe.png`, `hotel-1.png`, `hotel-2.png` and `dates.png`, and two files that cannot be used: `cafe-damaged.png` (a picture cut off in its data) and `not-a-backup.zip` (a ZIP file without a manifest). To use one on a phone, push it, tell the media scanner and pick it in the file picker through the side menu, Downloads:
 
 ```
 adb push maestro/data/cafe-text.pdf /sdcard/Download/
@@ -199,7 +201,7 @@ Flows 20 to 22 and 24 do the screenshot block, the app lock with the phone's PIN
 | ID | Steps | Expected |
 | --- | --- | --- |
 | S1 R | Settings, Block screenshots on; press the phone's screenshot keys on a list and in the photo viewer; open Recents; switch it off | A black picture from the keys, "Can't take screenshot" from the screenshot button in Recents; Recents shows nothing of the app; off, all three work |
-| S2 R | Settings, App lock on (a screen lock and a fingerprint are needed); with a scan open, then with the photo viewer open, leave for two minutes (it locks after more than one, counted from when Android stops the app) and return; unlock with the fingerprint | The lock screen covers everything, Recents shows nothing; after the unlock the scan or the viewer is as it was. A viewer above the lock screen is #203: note whether the phone had killed the app |
+| S2 R | Settings, App lock on (a screen lock and a fingerprint are needed); with a scan open, then with the photo viewer open, leave for two minutes (it locks after more than one, counted from when Android stops the app) and return; unlock with the fingerprint | The lock screen covers everything, Recents shows nothing; after the unlock the scan or the viewer is as it was. Flow 40 checks the viewer above the lock screen after the phone killed the app (#203); note anything else that shows above it |
 | S5 | On GrapheneOS take the Network permission from SlipTrail; scan, save a EUR receipt, make a report | Everything works but the rate lookup, which stays pending; the helper has no network permission at all (the self-test flow) |
 
 ### Apps and the system (A)

@@ -130,6 +130,10 @@ class MaskingTest {
         assertEquals("** ** ** ** **", maskText("01 23 45 67 89"))
         assertEquals("**** ** *** ** **", maskText("0041 44 123 45 67"))
         assertEquals("XXX *** *** ** **", maskText("TEL O44 l23 45 67"))
+        assertEquals("Xxx (*)** *** ** **", maskText("Tel (0)44 123 45 67"))
+        assertEquals("Xxx (*) ** *** ** **", maskText("Tel (0) 44 123 45 67"))
+        assertEquals("**** **** ** **", maskText("0800 2034 56 78"))
+        assertEquals("*** ** ** ****", maskText("089 12 34 2045"))
     }
 
     @Test
@@ -168,7 +172,7 @@ class MaskingTest {
         for (text in listOf(
             "1 250 000", "1.250.000", "Összesen 1 250 000 Ft", "EUR 1 234 567", "USD 1 250 000", "CHF 1 234 567.80",
             "Summe 1 234 567,89", "1 250 137 1 387", "USD 1234 5678", "SUM 1 250 000", "0123 / 4567,50", "12/345", "Tel. 0123 / 45", "Konto 1234 5678 9012",
-            "Datum 08 12 2026 14:37", "12 990 -1 000", "12 500 / 25 000", "0.5 12 500", "0 1 250 000", "EUR 125 000 000",
+            "Datum 08 12 2026 14:37", "12 990 -1 000", "12 500 / 25 000", "0.5 12 500", "0 1 250 000", "EUR 125 000 000", "(1 250 000)",
         )) {
             assertEquals(text.filter(Char::isDigit), maskText(text).filter(Char::isDigit), text)
         }

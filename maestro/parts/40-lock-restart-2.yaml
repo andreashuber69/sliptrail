@@ -1,0 +1,30 @@
+# Part 2 of flow 40: the task comes back after its process was killed. The app starts locked; the review that the lock hides reads the
+# receipt again and would open the photo viewer above the lock screen, so the flow gives it time before it looks. After the PIN the review
+# and the viewer are there as they were.
+appId: app.sliptrail
+---
+- launchApp:
+    stopApp: false
+- assertVisible: "Unlock SlipTrail"
+# Time for the review behind the prompt to read the receipt and restore its dialogs, as long as the read of flow 10 takes at the most.
+- extendedWaitUntil:
+    visible: "A text that is never there"
+    timeout: 30000
+    optional: true
+# The first Back closes the PIN field's keyboard, if it is showing; the next cancels the prompt.
+- pressKey: Back
+- waitForAnimationToEnd
+- runFlow:
+    when:
+      visible: "Unlock SlipTrail"
+    commands:
+      - pressKey: Back
+- assertVisible: "SlipTrail is locked"
+- assertNotVisible: "Close"
+- tapOn: "Unlock"
+- assertVisible: "Unlock SlipTrail"
+- inputText: "1234"
+- pressKey: Enter
+- extendedWaitUntil:
+    visible: "Close"
+    timeout: 120000

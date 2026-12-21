@@ -5,6 +5,7 @@ Usage: python3 maestro/data/generate.py        (needs Pillow and DejaVu Sans Mon
 A row that starts with ^ is printed in double size, as in core/src/test/resources/receipts. The receipts read as the
 parser's fixtures say: every name and number is invented, and each ends with TESTBELEG - KEIN ECHTER KAUF.
 """
+import zipfile
 from pathlib import Path
 
 from PIL import Image, ImageDraw, ImageFont
@@ -56,6 +57,12 @@ if __name__ == "__main__":
     images = {name: slip(HERE / "receipts" / f"{name}.txt") for name in ("cafe", "hotel-1", "hotel-2", "dates")}
     for name, image in images.items():
         image.save(HERE / f"{name}.png")
+    # A picture cut off in the middle of its data: the header is whole, so the pickers list it, and nothing can decode it.
+    png = (HERE / "cafe.png").read_bytes()
+    (HERE / "cafe-damaged.png").write_bytes(png[: len(png) // 3])
+    # A ZIP file that is no backup: it holds no manifest.
+    with zipfile.ZipFile(HERE / "not-a-backup.zip", "w") as archive:
+        archive.writestr(zipfile.ZipInfo("readme.txt", date_time=(2026, 11, 5, 9, 41, 0)), "This ZIP file is not a SlipTrail backup.\n")
     # A scanned PDF has no text: the helper reads it. The hotel bill has two pages.
     images["cafe"].save(HERE / "cafe-scanned.pdf", resolution=150)
     images["hotel-1"].save(HERE / "hotel-scanned.pdf", resolution=150, save_all=True, append_images=[images["hotel-2"]])

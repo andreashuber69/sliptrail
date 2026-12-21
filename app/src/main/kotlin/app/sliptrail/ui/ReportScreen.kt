@@ -233,10 +233,10 @@ private fun ReportForm(account: Account, repository: ExpenseRepository, onBack: 
             val keep = { key: String, margin: Float ->
                 margin.takeIf { it != paper.defaultMargin }.also { preferences.edit().putMargin(key, it).apply() }
             }
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                MarginField("Left and right", paper, margins.horizontal, Modifier.weight(1f)) { horizontal = keep(HORIZONTAL, it) }
-                MarginField("Top and bottom", paper, margins.vertical, Modifier.weight(1f)) { vertical = keep(VERTICAL, it) }
-            }
+            FieldPair(
+                { MarginField("Left and right", paper, margins.horizontal, it) { margin -> horizontal = keep(HORIZONTAL, margin) } },
+                { MarginField("Top and bottom", paper, margins.vertical, it) { margin -> vertical = keep(VERTICAL, margin) } },
+            )
             Row(
                 Modifier.fillMaxWidth().toggleable(withPhotos, role = Role.Checkbox, onValueChange = { withPhotos = it }),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
