@@ -33,3 +33,21 @@ appId: app.sliptrail
 - extendedWaitUntil:
     visible: ".*(not installed|Could not be read).*"
     timeout: 60000
+# From Android 15 on the app reads the text layer of a PDF itself, so a PDF with text needs no helper.
+- runFlow:
+    when:
+      true: ${SDK >= 35}
+    commands:
+      - tapOn: "Back"
+      - tapOn:
+          text: "Discard"
+          optional: true
+      - assertVisible: "No expenses yet."
+      - tapOn: "Add expense"
+      - tapOn: "Choose a PDF"
+      - runFlow:
+          file: ../subflows/pick-file.yaml
+          env:
+            FILE: cafe-text.pdf
+      - runFlow: ../subflows/read-pages.yaml
+      - assertVisible: "9.80"
