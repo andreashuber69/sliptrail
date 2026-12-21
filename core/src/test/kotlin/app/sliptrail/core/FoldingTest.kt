@@ -6,6 +6,19 @@ import kotlin.test.assertNotEquals
 
 class FoldingTest {
     @Test
+    fun foldsToLowerCaseWithoutAccents() {
+        assertEquals("arzte", folded("Ärzte"))
+        assertEquals("arzte", folded("ÄRZTE"))
+        assertEquals("cafe muller", folded("Café Müller"))
+        // An accent written as a letter and a combining mark folds like the single letter.
+        assertEquals("arzte", folded("A\u0308rzte"))
+        assertEquals("strasse", folded("STRASSE"))
+        assertEquals("strasse", folded("Straße"))
+        assertEquals("lodz ol aeble", folded("Łódź Øl Æble"))
+        assertEquals("istanbul", folded("İstanbul"))
+    }
+
+    @Test
     fun ignoresCaseForEveryLetter() {
         assertEquals(folded("Ärzte"), folded("ärzte"))
         assertEquals(folded("BÄCKEREI Müller"), folded("Bäckerei müller"))
