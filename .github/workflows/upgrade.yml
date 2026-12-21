@@ -3,8 +3,25 @@ name: upgrade
 # Builds the app of the PR's base and of the PR (release builds, signed with one key made for the run), installs the old one on an
 # emulator, restores the demo account into it, installs the new one over it and checks that the data and the old build's backup
 # are still good (maestro/upgrade). A PR that is meant to drop the data gets the label breaking-upgrade, which skips the job.
+# It runs for a PR into main, for a PR into another branch that changes the schema or its migrations (the one failure that loses
+# data), and in the release run (release.yml), where the old build is the last release. By hand, `old` and `new` name the commits.
 # docs/TESTING.md has the protocol.
 on:
+  workflow_dispatch:
+    inputs:
+      old:
+        description: Commit or tag of the old build
+        required: true
+      new:
+        description: Commit of the new build; empty for the branch that the run is started on
+  workflow_call:
+    inputs:
+      old:
+        type: string
+        default: ""
+      new:
+        type: string
+        default: ""
   pull_request:
     types: [opened, synchronize, reopened, labeled, unlabeled]
     paths:
@@ -18,9 +35,10 @@ on:
       - "scripts/maestro-device.sh"
       - ".github/workflows/upgrade.yml"
 
+# A new push to a PR makes the run of the one before pointless; a release run is never cancelled.
 concurrency:
   group: upgrade-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions:
   contents: read
@@ -32,17 +50,40 @@ env:
   MAESTRO_DISABLE_UPDATE_CHECK: true
 
 jobs:
+  check:
+    runs-on: ubuntu-latest
+    permissions:
+      pull-requests: read
+    outputs:
+      run: ${{ steps.check.outputs.run }}
+    steps:
+      - id: check
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EVENT: ${{ github.event_name }}
+          BASE: ${{ github.base_ref }}
+          PR: ${{ github.event.pull_request.number }}
+        run: |
+          run=true
+          if [ "$EVENT" = pull_request ] && [ "$BASE" != main ]; then
+            files=$(gh api "repos/$GITHUB_REPOSITORY/pulls/$PR/files" --paginate --jq '.[].filename')
+            grep -qE '^app/schemas/|/LedgerDatabase\.kt$' <<< "$files" || run=false
+          fi
+          echo "run=$run" >> "$GITHUB_OUTPUT"
+
   build:
-    if: "!contains(github.event.pull_request.labels.*.name, 'breaking-upgrade')"
+    needs: check
+    if: "needs.check.outputs.run == 'true' && !contains(github.event.pull_request.labels.*.name, 'breaking-upgrade')"
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7
         with:
+          ref: ${{ inputs.new }}
           path: new
       - uses: actions/checkout@v7
         with:
-          ref: ${{ github.event.pull_request.base.sha }}
+          ref: ${{ inputs.old || github.event.pull_request.base.sha }}
           path: old
       - uses: actions/setup-java@v6
         with:
@@ -74,6 +115,8 @@ jobs:
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.new }}
       - uses: actions/setup-java@v6
         with:
           distribution: temurin
