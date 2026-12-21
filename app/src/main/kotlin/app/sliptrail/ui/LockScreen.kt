@@ -15,10 +15,12 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -46,12 +48,17 @@ val LocalAppLocked = compositionLocalOf { false }
  * The lock window also holds the keyboard focus, which is what keeps keys away from the screens under it.
  *
  * A window that opens later lies above the lock screen, so no screen may open a dialog on its own while
- * [LocalAppLocked] is true, such as when a task of the screen ends; it waits for the unlock instead.
+ * [LocalAppLocked] is true, such as when a task of the screen ends; it waits for the unlock instead. For the same
+ * reason an activity that starts locked, after a restart of the process or of the activity, composes [content] only
+ * after the first unlock: the screens that load late would restore their dialogs, and those would open above the lock
+ * screen. Their saved state waits for the unlock.
  */
 @Composable
 fun Locked(lock: AppLock, content: @Composable () -> Unit) {
     val locked = lock.state.collectAsState().value.locked
-    CompositionLocalProvider(LocalAppLocked provides locked) {
+    var opened by remember { mutableStateOf(!locked) }
+    if (!locked) SideEffect { opened = true }
+    if (opened || !locked) CompositionLocalProvider(LocalAppLocked provides locked) {
         Box(Modifier.fillMaxSize().then(if (locked) Modifier.alpha(0f).clearAndSetSemantics {}.focusProperties { canFocus = false } else Modifier)) { content() }
     }
     if (locked) LockScreen(lock::unlocked)

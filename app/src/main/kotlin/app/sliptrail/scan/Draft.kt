@@ -25,8 +25,12 @@ class Draft(
     val otherDates: List<LocalDate> = emptyList(),
 )
 
-/** The draft for [parsed], or an empty one when the receipt could not be read. */
-fun draftOf(parsed: ParsedReceipt?, accountCurrency: String): Draft {
+/**
+ * The draft for [parsed], or an empty one when the receipt could not be read. [storedMerchant] is how an earlier expense
+ * spells the merchant that was read, if one does; the draft takes it, and says so when it spells the name otherwise or
+ * the reading was not sure of it.
+ */
+fun draftOf(parsed: ParsedReceipt?, accountCurrency: String, storedMerchant: String? = null): Draft {
     val checks = linkedMapOf<Part, String>()
 
     fun <T> value(part: Part, field: Field<T>?, missing: String?): T? {
@@ -46,6 +50,10 @@ fun draftOf(parsed: ParsedReceipt?, accountCurrency: String): Draft {
     if (total != null && amountMinor == null) {
         checks[Part.AMOUNT] = "Read ${total.toPlainString()}, which does not fit $currency."
     }
-    val merchant = value(Part.MERCHANT, parsed?.merchant, null)
-    return Draft(date, time, amountMinor, currency, merchant, checks, parsed?.date?.alternatives.orEmpty())
+    val read = value(Part.MERCHANT, parsed?.merchant, null)
+    val stored = storedMerchant?.takeIf { read != null }
+    if (stored != null && (stored != read || Part.MERCHANT in checks)) {
+        checks[Part.MERCHANT] = if (stored == read) "Same name as an earlier expense." else "Same name as an earlier expense, read as \"$read\"."
+    }
+    return Draft(date, time, amountMinor, currency, stored ?: read, checks, parsed?.date?.alternatives.orEmpty())
 }

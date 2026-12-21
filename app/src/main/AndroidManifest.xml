@@ -62,6 +62,13 @@
             </intent-filter>
         </activity>
 
+        <!-- Draws the pages of a PDF. The process is isolated: no permissions, no access to the app's files or database, so a
+             PDF that breaks the renderer gets nothing, and a crash of the renderer does not end the app. -->
+        <service
+            android:name=".scan.PdfRenderService"
+            android:exported="false"
+            android:isolatedProcess="true" />
+
         <!-- Where the camera app writes the photo that the user takes: a file in the cache, which only that
              app can open, and only for that one photo. -->
         <provider
