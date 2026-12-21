@@ -18,8 +18,10 @@ import app.sliptrail.core.pdf.textLayerLines
 import java.io.File
 import java.io.IOException
 import java.util.UUID
+import java.util.concurrent.Callable
 import java.util.concurrent.CompletableFuture
 import java.util.concurrent.ExecutionException
+import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.TimeoutException
 
@@ -82,6 +84,9 @@ class PdfPages(private val context: Context, file: File) : AutoCloseable {
     private val service: IPdfRenderService
     private var bound = false
 
+    /** Runs the calls to the renderer, so that one that never returns can be given up. */
+    private val calls = Executors.newSingleThreadExecutor()
+
     /** The number of pages. */
     val count: Int
 
@@ -100,7 +105,7 @@ class PdfPages(private val context: Context, file: File) : AutoCloseable {
             }
             count = ParcelFileDescriptor.open(file, ParcelFileDescriptor.MODE_READ_ONLY).use { descriptor ->
                 try {
-                    service.open(descriptor)
+                    call(START_SECONDS) { service.open(descriptor) }
                 } catch (e: SecurityException) {
                     throw ImportProblem("The PDF is protected by a password", e)
                 } catch (e: IllegalArgumentException) {
@@ -123,7 +128,7 @@ class PdfPages(private val context: Context, file: File) : AutoCloseable {
      */
     fun draw(index: Int, maxEdge: Int): PdfPage {
         val page = try {
-            service.draw(index, maxEdge)
+            call(PAGE_SECONDS) { service.draw(index, maxEdge) }
         } catch (e: RemoteException) {
             throw ImportProblem("The PDF could not be read", e)
         } catch (e: RuntimeException) {
@@ -165,14 +170,32 @@ class PdfPages(private val context: Context, file: File) : AutoCloseable {
 
     override fun close() {
         try {
-            service.close()
+            call(CLOSE_SECONDS) { service.close() }
         } catch (e: Exception) {
             // The renderer may be gone already.
         }
         unbind()
     }
 
+    /**
+     * Calls the renderer and waits [seconds] for it. A renderer that does not answer is given up by unbinding it, which ends its
+     * process, and the call is an [ImportProblem]. Exceptions of the call are thrown as they are.
+     */
+    private fun <T> call(seconds: Long, block: () -> T): T {
+        val task = calls.submit(Callable(block))
+        try {
+            return task.get(seconds, TimeUnit.SECONDS)
+        } catch (e: TimeoutException) {
+            task.cancel(true)
+            unbind()
+            throw ImportProblem("The PDF took too long to read", e)
+        } catch (e: ExecutionException) {
+            throw e.cause ?: e
+        }
+    }
+
     private fun unbind() {
+        calls.shutdown()
         if (bound) context.unbindService(connection)
         bound = false
     }
@@ -183,8 +206,12 @@ class PdfPages(private val context: Context, file: File) : AutoCloseable {
     }
 
     private companion object {
-        /** How long the renderer may take to start. */
+        /** How long the renderer may take to start, and to open a PDF. */
         const val START_SECONDS = 20L
+
+        /** … to draw a page, and to close. */
+        const val PAGE_SECONDS = 60L
+        const val CLOSE_SECONDS = 5L
 
         /** A page's text layer is taken for at most this many runs: a receipt has a few hundred. */
         const val MAX_RUNS = 20_000
