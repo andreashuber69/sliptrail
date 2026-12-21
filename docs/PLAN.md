@@ -494,12 +494,12 @@ Not in 1.0: the receipt currency picker for receipts in several currencies (defe
 - [x] 10.4 PDF with a text layer (#205)
 - [x] 10.5 Spelling of a known merchant, zeroes in a word (#201)
 - [x] 10.6 Masking of phone, tax and IBAN shapes (#173)
-- [ ] 10.7 Names of the APKs (#169)
+- [x] 10.7 Names of the APKs (#169)
 - [x] 10.8 Pages and the misread report
 - [x] 10.9 The form and its pickers
 - [x] 10.10 The filter and the labels
 - [x] 10.11 Broken files
 - [x] 10.12 The self-test
 - [x] 10.13 PDFs in an isolated process (#167)
-- [ ] 10.14 README, NOTES.md, TESTING.md, AGENTS.md
+- [x] 10.14 README, NOTES.md, TESTING.md, AGENTS.md
 - [ ] G10 passed
