@@ -450,4 +450,4 @@ Not in 1.0: the receipt currency picker for receipts in several currencies (defe
 - [x] 9.8 Live rate lookup (#186)
 - [x] 9.9 Other Android versions and a language (#187, #188)
 - [x] 9.10 A large report (#190)
-- [ ] G9 passed
+- [ ] G9 passed (not ticked until the second half of R4 is reported and the owner merges the phase). On the owner's phone, 2026-12-21: all 39 flows pass; manual tests that pass: C1 to C3, C8, R1, R2, R4's first half, O1, B1, B2, S1, S5, A1, A4 (two cosmetic label glitches at the largest font, #206), A5, A6; S2 passes, except that the lock screen once did not cover the photo viewer of an unsaved receipt and could not be reproduced (suspected cause #203); failed: A2, a PDF with a text layer is read by OCR on Android 15 and later (#205); open: R4's second half (a receipt dated today, after 17:00 Berlin time); deferred by the owner, not failed: A3, until the next release. The three issues are fixed in PRs into `main` after the phase is merged
