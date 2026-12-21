@@ -2,7 +2,8 @@ name: maestro
 
 # Builds the APKs once for the coverage build and once for a release build (signed with a key made for the run), runs the
 # Maestro flows of maestro/ on SHARDS emulators per build, each with every SHARDS-th flow, and reports what the coverage
-# build executed. docs/TESTING.md has the protocol.
+# build executed. The flows of a build start as soon as that build is done (the release build takes twice as long), and
+# the report waits only for the coverage flows. docs/TESTING.md has the protocol.
 on:
   pull_request:
     paths-ignore: ["docs/**", "**.md"]
@@ -32,13 +33,10 @@ jobs:
       - id: list
         run: echo "list=[$(seq -s, 1 "$SHARDS")]" >> "$GITHUB_OUTPUT"
 
-  build:
-    name: build (${{ matrix.build }})
+  build-coverage:
+    name: build (coverage)
     runs-on: ubuntu-latest
     timeout-minutes: 30
-    strategy:
-      matrix:
-        build: [coverage, release]
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-java@v6
@@ -49,35 +47,55 @@ jobs:
       - run: scripts/setup-android-sdk.sh
       - name: Build the APKs for an x86_64 emulator
         run: |
+          ./gradlew :app:assembleCoverage :ocr:assembleDebug -Pabi=x86_64
           mkdir "$RUNNER_TEMP/apks"
-          if [ "${{ matrix.build }}" = coverage ]; then
-            ./gradlew :app:assembleCoverage :ocr:assembleDebug -Pabi=x86_64
-            cp app/build/outputs/apk/coverage/sliptrail-*.apk ocr/build/outputs/apk/debug/sliptrail-ocr-*.apk "$RUNNER_TEMP/apks"
-          else
-            # Both APKs need one key, or the helper cannot be bound; nobody else needs this one.
-            keytool -genkeypair -keystore "$RUNNER_TEMP/test.jks" -storepass testpass -keypass testpass -alias test \
-              -keyalg RSA -keysize 2048 -validity 2 -dname "CN=SlipTrail test"
-            export KEYSTORE_FILE="$RUNNER_TEMP/test.jks" KEYSTORE_PASSWORD=testpass KEY_ALIAS=test KEY_PASSWORD=testpass
-            ./gradlew :app:assembleRelease :ocr:assembleRelease -Pabi=x86_64
-            scripts/check-ocr-apk.sh ocr/build/outputs/apk/release/sliptrail-ocr-*.apk
-            cp app/build/outputs/apk/release/sliptrail-*.apk ocr/build/outputs/apk/release/sliptrail-ocr-*.apk "$RUNNER_TEMP/apks"
-          fi
+          cp app/build/outputs/apk/coverage/sliptrail-*.apk ocr/build/outputs/apk/debug/sliptrail-ocr-*.apk "$RUNNER_TEMP/apks"
       - uses: actions/upload-artifact@v7
         with:
-          name: apks-${{ matrix.build }}
+          name: apks-coverage
           path: ${{ runner.temp }}/apks
           retention-days: 1
 
-  flows:
-    needs: [shards, build]
+  build-release:
+    name: build (release)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: gradle
+      - run: scripts/setup-android-sdk.sh
+      - name: Build the APKs for an x86_64 emulator
+        run: |
+          # Both APKs need one key, or the helper cannot be bound; nobody else needs this one.
+          keytool -genkeypair -keystore "$RUNNER_TEMP/test.jks" -storepass testpass -keypass testpass -alias test \
+            -keyalg RSA -keysize 2048 -validity 2 -dname "CN=SlipTrail test"
+          export KEYSTORE_FILE="$RUNNER_TEMP/test.jks" KEYSTORE_PASSWORD=testpass KEY_ALIAS=test KEY_PASSWORD=testpass
+          ./gradlew :app:assembleRelease :ocr:assembleRelease -Pabi=x86_64
+          scripts/check-ocr-apk.sh ocr/build/outputs/apk/release/sliptrail-ocr-*.apk
+          mkdir "$RUNNER_TEMP/apks"
+          cp app/build/outputs/apk/release/sliptrail-*.apk ocr/build/outputs/apk/release/sliptrail-ocr-*.apk "$RUNNER_TEMP/apks"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: apks-release
+          path: ${{ runner.temp }}/apks
+          retention-days: 1
+
+  # The two jobs share their steps (a YAML anchor) and differ in the build that they wait for and run.
+  flows-coverage:
+    name: flows (${{ matrix.build }}, ${{ matrix.shard }})
+    needs: [shards, build-coverage]
     runs-on: ubuntu-latest
     timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
-        build: [coverage, release]
+        build: [coverage]
         shard: ${{ fromJSON(needs.shards.outputs.list) }}
-    steps:
+    steps: &flow-steps
       - uses: actions/checkout@v7
       - uses: actions/setup-java@v6
         with:
@@ -126,8 +144,20 @@ jobs:
           path: app/build/coverage
           retention-days: 1
 
+  flows-release:
+    name: flows (${{ matrix.build }}, ${{ matrix.shard }})
+    needs: [shards, build-release]
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        build: [release]
+        shard: ${{ fromJSON(needs.shards.outputs.list) }}
+    steps: *flow-steps
+
   coverage:
-    needs: flows
+    needs: flows-coverage
     if: "!cancelled()"
     runs-on: ubuntu-latest
     timeout-minutes: 30
