@@ -44,7 +44,7 @@ To update, install both APKs of the newer release over the old ones. Your data s
 - **CSV.** The report screen also makes a CSV file of the same expenses (comma or semicolon as the separator, UTF-8, opens in a spreadsheet). With "Include the receipt photos" it becomes a ZIP with the CSV and the photos.
 - **Backup.** Settings has backup and restore to a ZIP with the database and the photos of every page. You can protect a backup with a password (AES-256); a lost password cannot be recovered. The accounts screen reminds you of a backup after 7, 30 (the default) or 90 days, or never.
 - **Screenshots and lock.** Two switches in Settings, both off by default. "Block screenshots" hides the app in screenshots, screen recordings and the recent-apps view. "App lock" asks for your fingerprint, face or screen lock when the app opens and after more than a minute away. It hides the screens only: your data is not encrypted by it.
-- **Misreads.** "Report misread" on an expense copies a text-only report in which long digit runs and IBANs are masked. Paste it into a GitHub issue; each one becomes a test fixture.
+- **Misreads.** "Report misread" on an expense copies a text-only report in which long digit runs, phone and tax numbers and IBANs are masked. Paste it into a GitHub issue; each one becomes a test fixture.
 
 ## Build
 
