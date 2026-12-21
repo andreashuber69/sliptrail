@@ -148,6 +148,15 @@ Not automated, and why: the camera and the live scan (no camera on the emulator,
 
 Each test has an ID, steps and the expected result. **R** marks the tests of the release smoke list. Use the coverage build for the full run, the release for the smoke run. Receipts for the tests are invented ones from `maestro/data` (print `cafe.png` or open it on a second screen) and the owner's real ones, which stay on the phone.
 
+**The invented files** are committed in `maestro/data`, so nothing has to be drawn: PDFs `cafe-text.pdf` (one page with a text layer), `cafe-scanned.pdf` (one page that is a picture), `hotel-scanned.pdf` (two pages, pictures), `cafe-12-pages.pdf` (twelve pages; ten is the most), `cafe-turned.pdf` (on its side), `cafe-locked.pdf` (asks for a password) and `cafe-cut-off.pdf` (ends too early), and the receipts `cafe.png`, `hotel-1.png`, `hotel-2.png` and `dates.png`. To use one on a phone, push it, tell the media scanner and pick it in the file picker through the side menu, Downloads:
+
+```
+adb push maestro/data/cafe-text.pdf /sdcard/Download/
+adb shell am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE -d file:///sdcard/Download/cafe-text.pdf
+```
+
+A file copied over USB shows too. To draw them anew: `python3 maestro/data/generate.py` (Pillow and the font DejaVu Sans Mono) for the receipts, `cafe-text.pdf`, `cafe-scanned.pdf` and `hotel-scanned.pdf`, and `python3 maestro/data/odd_pdfs.py` (also pypdf and cryptography) for the four odd ones.
+
 ### Capture (C)
 
 | ID | Steps | Expected |
@@ -197,7 +206,7 @@ Flows 20 to 22 and 24 do the screenshot block, the app lock with the phone's PIN
 | ID | Steps | Expected |
 | --- | --- | --- |
 | A1 R | From the gallery share three images to SlipTrail at once and pick an account (flows 12 and 38 share one image and one PDF; `am start` cannot send several) | They go to the Pages screen; Recents holds one SlipTrail task, and Back after the share does not reopen it |
-| A2 | On Android 15 or later remove the OCR helper (flow 28 does it), Add expense, Choose a PDF with text (flows 11 and 39 try the scanned one, one of several pages, one of twelve, a turned one, a file that is cut off and a locked one) | The PDF with text is read without OCR (the API 35 emulator reads even the invented one by OCR, as flow 28 showed with the helper removed, so only a phone shows it) |
+| A2 | On Android 15 or later remove the OCR helper (Settings, Remove OCR helper), Add expense, Choose a PDF with text (`cafe-text.pdf`, or a PDF of your own with selectable text). Flows 11 and 39 try the other PDFs | The PDF with text is read without OCR (the API 35 emulator reads even the invented one by OCR, as flow 28 showed with the helper removed, so only a phone shows it) |
 | A3 | Install the next release over the two APKs of the one before (flow 32 does the order of the two) | Android's prompt for installing from a file; the helper is found; nothing is lost on the update |
 | A4 | With dark mode and with the largest font, open the lists, forms, the photo viewer and the camera, on a phone (flows 33 to 36 do the clock, the German formats, and flow 3 in dark mode and with the largest font) | No text is cut off; status bar icons stay light on the green bars and the camera |
 | A5 | The photo viewer: pinch, let go, double tap, swipe between pages, rotate, Close | The photo stays where it was after a pinch (no black screen), zoom resets on rotation, Back closes the viewer |
