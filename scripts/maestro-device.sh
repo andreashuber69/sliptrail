@@ -95,7 +95,8 @@ share_image() {
   run_maestro "$root/maestro/setup/household.yaml" || return 1
   send_share "$1"
 }
-run_maestro() { maestro ${ANDROID_SERIAL:+--device "$ANDROID_SERIAL"} test "$@"; }
+# A flow knows the phone's Android version (SDK, such as 35) for what only some versions do.
+run_maestro() { maestro ${ANDROID_SERIAL:+--device "$ANDROID_SERIAL"} test -e "SDK=$(adb shell getprop ro.build.version.sdk | tr -d '\r')" "$@"; }
 # The app lock needs a screen lock: set_pin gives the phone the PIN 1234, and the runner takes it away after the flow, whatever
 # became of the flow. A phone that has a screen lock already is refused, so that the runner never removes one that is not its own.
 pin_file=$out/pin-set
