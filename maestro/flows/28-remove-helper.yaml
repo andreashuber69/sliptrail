@@ -1,4 +1,4 @@
-# Settings, Remove OCR helper, confirmed in Android's prompt: the helper is gone, a scan says so and nothing crashes. The post script
+# Settings, Remove OCR helper, confirmed in Android's prompt: the helper is gone, the self-test and a scan say so and nothing crashes. The post script
 # installs the helper again, and then a scan reads the receipt (parts/28-remove-helper-2.yaml).
 appId: app.sliptrail
 ---
@@ -24,6 +24,15 @@ appId: app.sliptrail
 - scrollUntilVisible:
     element: "OCR helper not installed"
 - assertNotVisible: "Remove OCR helper"
+- scrollUntilVisible:
+    element: "OCR self-test"
+    direction: UP
+- tapOn: "OCR self-test"
+- extendedWaitUntil:
+    visible: "0 of 4 checks passed"
+    timeout: 120000
+- assertVisible: "FAIL: The OCR helper app .* is not installed"
+- tapOn: "Back"
 - tapOn: "Back"
 - tapOn: "Household"
 - tapOn: "Add expense"
