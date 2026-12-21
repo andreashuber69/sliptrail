@@ -1,4 +1,5 @@
-# Search by a word, the total of what is shown, an amount filter, and clearing both.
+# Search by a word, the total of what is shown, the amount filters, the date filters (an end before the start is refused), a search that finds
+# nothing, and clearing them.
 appId: app.sliptrail
 ---
 - runFlow: ../subflows/start.yaml
@@ -44,4 +45,33 @@ appId: app.sliptrail
 - tapOn: "Filter · 1"
 - tapOn: "Clear filters"
 - tapOn: "Done"
+- assertVisible: "3 expenses"
+- tapOn: "Filter"
+- tapOn: "Amount to"
+- inputText: "50"
+- hideKeyboard
+- tapOn: "Done"
+- assertVisible: "2 of 3 expenses"
+- assertVisible: "Total 25.00 EUR"
+- assertNotVisible: "Gamma Garage"
+- tapOn: "Filter · 1"
+- tapOn: "Clear filters"
+# The end that lies before the start is refused whatever today is: the 28th to the 1st of one month.
+- tapOn: "From any date"
+- tapOn: "28"
+- tapOn: "OK"
+- assertVisible: "From [A-Z][a-z]{2} 28, \\d{4}"
+- tapOn: "To any date"
+- tapOn: "1"
+- tapOn: "OK"
+- assertVisible: "The end is before the start."
+- tapOn: "Any date"
+- assertVisible: "From any date"
+- assertVisible: "To any date"
+- tapOn: "Done"
+- tapOn: "Search expenses"
+- inputText: "nothing like this"
+- hideKeyboard
+- assertVisible: "No expense matches."
+- tapOn: "Clear search and filters"
 - assertVisible: "3 expenses"
