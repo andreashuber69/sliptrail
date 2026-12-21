@@ -132,6 +132,8 @@ class MaskingTest {
         assertEquals("XXX *** *** ** **", maskText("TEL O44 l23 45 67"))
         assertEquals("Xxx (*)** *** ** **", maskText("Tel (0)44 123 45 67"))
         assertEquals("Xxx (*) ** *** ** **", maskText("Tel (0) 44 123 45 67"))
+        assertEquals("**** **** ** **", maskText("0800 2034 56 78"))
+        assertEquals("*** ** ** ****", maskText("089 12 34 2045"))
     }
 
     @Test
