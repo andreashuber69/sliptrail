@@ -497,7 +497,7 @@ Not in 1.0: the receipt currency picker for receipts in several currencies (defe
 - [ ] 10.7 Names of the APKs (#169)
 - [x] 10.8 Pages and the misread report
 - [x] 10.9 The form and its pickers
-- [ ] 10.10 The filter and the labels
+- [x] 10.10 The filter and the labels
 - [x] 10.11 Broken files
 - [ ] 10.12 The self-test
 - [x] 10.13 PDFs in an isolated process (#167)
