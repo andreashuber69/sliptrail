@@ -16,10 +16,10 @@ appId: app.sliptrail
 - tapOn: "Amount"
 - inputText: "40.00"
 - hideKeyboard
-# The date button shows today's date, as "Nov 5, 2026": the first of the month is picked.
+# The date button shows today's date, as "Nov 5, 2026": the first of the month is picked (a day's text says its whole date).
 - tapOn: "[A-Z][a-z]{2} \\d{1,2}, \\d{4}"
 - assertVisible: "OK"
-- tapOn: "1"
+- tapOn: ".* 1, \\d{4}"
 - tapOn: "OK"
 - assertVisible: "[A-Z][a-z]{2} 1, \\d{4}"
 # The time picker starts at 12:00 and picks a time, which "No time" takes away again.
