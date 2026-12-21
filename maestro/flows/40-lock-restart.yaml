@@ -1,0 +1,28 @@
+# A restart behind the app lock: the receipt's photo viewer is open on the review, the lock is on and the app waits more than a minute
+# in the background, where the phone kills its process. When the task comes back, the app starts locked, and the screens that load late
+# restore their dialogs: none may open above the lock screen (#203). This part leaves the app with the viewer open; the post script
+# waits, kills the process and runs the second part. The pre script sets the phone's PIN and pushes the receipt.
+appId: app.sliptrail
+---
+- runFlow: ../subflows/start.yaml
+- runFlow:
+    file: ../subflows/new-account.yaml
+    env:
+      NAME: Household
+- tapOn: "Settings"
+- tapOn: "App lock"
+- assertVisible: "Switch the app lock on"
+- inputText: "1234"
+- pressKey: Enter
+- assertVisible:
+    checked: true
+- tapOn: "Back"
+- tapOn: "Household"
+- tapOn: "Add expense"
+- tapOn: "Choose a photo"
+- tapOn: ".*Photo taken on.*"
+- tapOn: "Done|Add \\(\\d+\\)"
+- runFlow: ../subflows/read-pages.yaml
+- tapOn: "Receipt photo"
+- assertVisible: "Close"
+- pressKey: home
