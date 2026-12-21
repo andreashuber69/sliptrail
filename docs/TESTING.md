@@ -19,7 +19,7 @@ Maestro runs on the host and sees the app from outside, so the same flow runs un
 
 | Build | What it is | Tested with |
 | --- | --- | --- |
-| Coverage | `:app:assembleCoverage` with `:ocr:assembleDebug`: the debug build with JaCoCo counters in the classes of `:app` and `:core`, signed with the debug key; the `CoverageProvider` writes the counters to the app's files | The full run: every flow and every manual test |
+| Coverage | `:app:assembleCoverage` with `:ocr:assembleDebug`: the debug build with JaCoCo counters in the classes of `:app` and `:core`, signed with the debug key; the `CoverageProvider` writes the counters to the app's files. The draft release carries this pair too (arm64, the release's version, one debug key), so a phone needs no local build | The full run: every flow and every manual test |
 | Release | The two signed APKs of a release (the draft that `release.yml` makes), R8-shrunk | Every flow and the smoke list below, to see that shrinking and signing broke nothing |
 
 The lines of `PdfRenderService` count as uncovered: it runs in an isolated process that has no file to write counters to, though flows 11, 28, 38 and 39 run it. Neither build installs over the other, since they carry different keys: uninstall both apps first (`scripts/maestro-device.sh` does). The coverage build has the same application IDs as the release, so a phone holds one of them at a time. Coverage is registered only in the coverage build; the release carries no test code.
@@ -53,7 +53,8 @@ A **pristine** device is assumed: no SlipTrail data, no other receipts or PDFs i
 ./gradlew :app:assembleCoverage :ocr:assembleDebug            # add -Pabi=x86_64 for an emulator
 scripts/maestro-device.sh                                      # every flow, coverage build
 scripts/maestro-device.sh maestro/flows/03-expense-by-hand.yaml
-scripts/maestro-device.sh --build release --apks <folder with the app's and the helper's release APKs>
+scripts/maestro-device.sh --apks <folder with the draft release's four APKs>               # its coverage pair
+scripts/maestro-device.sh --build release --apks <folder with the draft release's four APKs>  # its release pair
 scripts/maestro-device.sh --shard 2/8                          # the second of 8 shares of the flows: what one of CI's emulators runs
 ```
 
