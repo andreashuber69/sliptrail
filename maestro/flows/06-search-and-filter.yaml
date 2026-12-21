@@ -58,11 +58,11 @@ appId: app.sliptrail
 - tapOn: "Clear filters"
 # The end that lies before the start is refused whatever today is: the 28th to the 1st of one month.
 - tapOn: "From any date"
-- tapOn: "28"
+- tapOn: ".* 28, \\d{4}"
 - tapOn: "OK"
 - assertVisible: "From [A-Z][a-z]{2} 28, \\d{4}"
 - tapOn: "To any date"
-- tapOn: "1"
+- tapOn: ".* 1, \\d{4}"
 - tapOn: "OK"
 - assertVisible: "The end is before the start."
 - tapOn: "Any date"
