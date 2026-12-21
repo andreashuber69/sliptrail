@@ -59,6 +59,8 @@ The modules are `:core` (parser, money and report model, no Android), `:app`, `:
 
 [`docs/TESTING.md`](docs/TESTING.md) describes the tests: the unit tests, the Maestro flows that run on an emulator or a phone (in CI also on Android 33 and 36), the checks of an update and of the live exchange rate, a build that records code coverage, and the manual tests.
 
+[`docs/WORKFLOWS.md`](docs/WORKFLOWS.md) lists the GitHub workflows with their triggers, inputs and artifacts.
+
 [`AGENTS.md`](AGENTS.md) has the rules for contributing, [`docs/PLAN.md`](docs/PLAN.md) the plan and status up to 1.0 and of the phases planned after it, and [`docs/NOTES.md`](docs/NOTES.md) the decisions and facts behind the app.
 
 ## Licence

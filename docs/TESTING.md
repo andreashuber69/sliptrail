@@ -1,6 +1,6 @@
 # Test protocol
 
-How SlipTrail is tested, from the JVM tests to the checks that only a person with a phone can do. [`PLAN.md`](PLAN.md) has phase 8, which built this protocol, and its gate G8; [`NOTES.md`](NOTES.md) has what was learned about the tools; [`ENVIRONMENT.md`](ENVIRONMENT.md) says what the cloud sessions can and cannot run.
+How SlipTrail is tested, from the JVM tests to the checks that only a person with a phone can do. [`PLAN.md`](PLAN.md) has phase 8, which built this protocol, and its gate G8; [`NOTES.md`](NOTES.md) has what was learned about the tools; [`ENVIRONMENT.md`](ENVIRONMENT.md) says what the cloud sessions can and cannot run. [`WORKFLOWS.md`](WORKFLOWS.md) says when each GitHub workflow runs and what it takes.
 
 ## Levels
 
