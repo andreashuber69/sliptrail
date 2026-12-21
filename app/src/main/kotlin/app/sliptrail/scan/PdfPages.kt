@@ -179,7 +179,8 @@ class PdfPages(private val context: Context, file: File) : AutoCloseable {
 
     /**
      * Calls the renderer and waits [seconds] for it. A renderer that does not answer is given up by unbinding it, which ends its
-     * process, and the call is an [ImportProblem]. Exceptions of the call are thrown as they are.
+     * process, and the call is an [ImportProblem]. Exceptions of the call are thrown as they are, and an error is an
+     * [ImportProblem]: a reply can make one, such as an array whose length Android 13 and 14 allocate before they read it.
      */
     private fun <T> call(seconds: Long, block: () -> T): T {
         val task = calls.submit(Callable(block))
@@ -190,7 +191,7 @@ class PdfPages(private val context: Context, file: File) : AutoCloseable {
             unbind()
             throw ImportProblem("The PDF took too long to read", e)
         } catch (e: ExecutionException) {
-            throw e.cause ?: e
+            throw e.cause as? Exception ?: ImportProblem("The PDF could not be read", e.cause)
         }
     }
 
