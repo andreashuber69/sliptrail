@@ -14,8 +14,8 @@ SlipTrail is an Android app for keeping receipts. Photograph a paper receipt and
 
 SlipTrail needs Android 13 or newer. A release on the [Releases page](https://github.com/andreashuber69/sliptrail/releases) has two APKs:
 
-- `app-release.apk` is SlipTrail.
-- `ocr-release.apk` is SlipTrail OCR, the helper that reads the text. It has no launcher icon. Scanning needs it; entering expenses by hand, the reports and backups do not.
+- `sliptrail-<version>.apk` is SlipTrail.
+- `sliptrail-ocr-<version>.apk` is SlipTrail OCR, the helper that reads the text. It has no launcher icon. Scanning needs it; entering expenses by hand, the reports and backups do not.
 
 1. Download both APKs to the phone.
 2. Open each one and install it. The first time, Android asks you to allow installs from the app that opened the file (browser or file manager).
