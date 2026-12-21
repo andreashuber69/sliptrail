@@ -3,11 +3,13 @@
 # after installing both APKs of a build on it. The device is assumed pristine: the flows clear the app's data, and the
 # app and the OCR helper are uninstalled first, since the build may carry another key than the one installed.
 #
-# Usage: scripts/maestro-device.sh [--build coverage|release] [--apks DIR] [--shard I/N] [--no-install] [--explore] [flow.yaml...]
+# Usage: scripts/maestro-device.sh [--build coverage|release] [--apks DIR | --release TAG] [--shard I/N] [--no-install] [--explore] [flow.yaml...]
 #   --build   coverage (default): the debug build with JaCoCo counters, built as app/build/outputs/apk/coverage and
 #             ocr/build/outputs/apk/debug; the counters of every flow are pulled to app/build/coverage.
 #             release: the signed APKs of the app and of the helper (sliptrail-<version>.apk and sliptrail-ocr-<version>.apk, or
 #             app-release.apk and ocr-release.apk of an older build), from --apks DIR or the build outputs of both modules.
+#   --release downloads the APKs of the build from the release TAG (a draft too) with gh, into build/release-apks/TAG, and installs
+#             those: scripts/fetch-release-apks.sh. Files that are there already are kept.
 #   --shard   runs the Ith of N shares of the flows, so that N emulators share them (CI does this); the flows do not depend on each
 #             other, and maestro/durations.txt lets the shares take about the same time. Flows named on the command line are shared out too.
 #   --explore runs maestro/explore/ instead and prints the screen after every step, to find what a flow can tap.
