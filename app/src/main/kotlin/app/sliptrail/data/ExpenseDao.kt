@@ -80,8 +80,8 @@ abstract class ExpenseDao {
 
     /**
      * The earliest expense of the account that is the same receipt as the one described: the same date, total and
-     * currency, found by the query, and the same time (none equals none) and merchant, compared here, ignoring case
-     * and accents, with an empty merchant equal to an empty one. [exceptId] is the expense that is being edited, which
+     * currency, found by the query, and the same time (none equals none) and merchant, compared here by [folded],
+     * with an empty merchant equal to an empty one. [exceptId] is the expense that is being edited, which
      * is not its own duplicate.
      */
     suspend fun duplicateOf(accountId: Long, date: LocalDate, time: LocalTime?, amountMinor: Long, currency: String, merchant: String, exceptId: Long = 0): Expense? {

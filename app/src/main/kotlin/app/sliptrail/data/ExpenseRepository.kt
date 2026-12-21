@@ -49,7 +49,7 @@ class ExpenseRepository(private val dao: ExpenseDao, private val filesDir: File)
 
     /**
      * The earliest other expense of the account that [edit] would make a duplicate, or null: also null when the edit
-     * leaves date, time, total, currency and merchant (ignoring case and accents) as they are, since it then adds no
+     * leaves date, time, total, currency and merchant (compared by [folded]) as they are, since it then adds no
      * duplicate, and when the expense is gone.
      */
     suspend fun duplicateAfter(edit: ExpenseEdit): Expense? {
