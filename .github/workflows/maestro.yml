@@ -52,15 +52,15 @@ jobs:
           mkdir "$RUNNER_TEMP/apks"
           if [ "${{ matrix.build }}" = coverage ]; then
             ./gradlew :app:assembleCoverage :ocr:assembleDebug -Pabi=x86_64
-            cp app/build/outputs/apk/coverage/app-coverage.apk ocr/build/outputs/apk/debug/ocr-debug.apk "$RUNNER_TEMP/apks"
+            cp app/build/outputs/apk/coverage/sliptrail-*.apk ocr/build/outputs/apk/debug/sliptrail-ocr-*.apk "$RUNNER_TEMP/apks"
           else
             # Both APKs need one key, or the helper cannot be bound; nobody else needs this one.
             keytool -genkeypair -keystore "$RUNNER_TEMP/test.jks" -storepass testpass -keypass testpass -alias test \
               -keyalg RSA -keysize 2048 -validity 2 -dname "CN=SlipTrail test"
             export KEYSTORE_FILE="$RUNNER_TEMP/test.jks" KEYSTORE_PASSWORD=testpass KEY_ALIAS=test KEY_PASSWORD=testpass
             ./gradlew :app:assembleRelease :ocr:assembleRelease -Pabi=x86_64
-            scripts/check-ocr-apk.sh ocr/build/outputs/apk/release/ocr-release.apk
-            cp app/build/outputs/apk/release/app-release.apk ocr/build/outputs/apk/release/ocr-release.apk "$RUNNER_TEMP/apks"
+            scripts/check-ocr-apk.sh ocr/build/outputs/apk/release/sliptrail-ocr-*.apk
+            cp app/build/outputs/apk/release/sliptrail-*.apk ocr/build/outputs/apk/release/sliptrail-ocr-*.apk "$RUNNER_TEMP/apks"
           fi
       - uses: actions/upload-artifact@v7
         with:
