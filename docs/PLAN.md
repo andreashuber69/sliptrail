@@ -277,8 +277,9 @@ Starts after phase 9 was merged into `main` (2026-12-21). At G9 the owner ran ev
 | 10.12 | The self-test: flow 1 checks a picked photo and copies its report, and flow 28 runs it without the helper | Sonnet, Extra | The flows pass in both CI jobs |
 | 10.13 | #167: PDFs open in an isolated process, behind the existing `PdfPages` seam | Sonnet, Extra | The "Done when" of the issue; an Opus review, since it adds a bound service like the helper's. Dropped, and the issue stays open, if it does not pass after at most three CI rounds (as 9.10) |
 | 10.14 | README, NOTES.md, TESTING.md (the flows table and the coverage steps) and AGENTS.md | Sonnet, Extra | They state nothing that phase 10 made false |
+| 10.15 | CI: the flows of each build start as soon as that build is done, and the coverage report waits only for the coverage flows (owner's idea, 2026-12-21) | Sonnet, Extra | The run of the PR is shorter than the 20 to 21 minutes before, and the names of the checks are the same |
 
-Order: 10.1 first, so that every later PR runs the unit tests of `:app`; then the bugs 10.2 to 10.4, the enhancements 10.5 and 10.6, and the rest, 10.7 to 10.13, where 10.13, the biggest, comes last; 10.14 comes after them. A flow can be tried only in CI, so a flow that fails must not hold the others back: one PR each. G10 follows 10.14: the phase PR into `main` lists `Closes #N` for every issue the phase fixed and carries the gate's test steps as a comment; the owner runs the flows, tries the fixes on the phone, pulls the coverage and reads it, and does A3 on the draft.
+Order: 10.1 first, so that every later PR runs the unit tests of `:app`; then the bugs 10.2 to 10.4, the enhancements 10.5 and 10.6, and the rest, 10.7 to 10.13, where 10.13, the biggest, comes last; 10.14 comes after them, and 10.15 after that, so that the draft release has it. A flow can be tried only in CI, so a flow that fails must not hold the others back: one PR each. G10 follows 10.14: the phase PR into `main` lists `Closes #N` for every issue the phase fixed and carries the gate's test steps as a comment; the owner runs the flows, tries the fixes on the phone, pulls the coverage and reads it, and does A3 on the draft.
 
 ## Coordinator operating rules
 
@@ -502,4 +503,5 @@ Not in 1.0: the receipt currency picker for receipts in several currencies (defe
 - [x] 10.12 The self-test
 - [x] 10.13 PDFs in an isolated process (#167)
 - [x] 10.14 README, NOTES.md, TESTING.md, AGENTS.md
+- [x] 10.15 CI: the flows start when their build is done
 - [ ] G10 passed
