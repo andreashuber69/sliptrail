@@ -68,6 +68,9 @@ private val looseDate = Regex(
 /** What joins the parts of a number at a dash or slash, as in "0123 / 456789". */
 private val dashOrSlash = Regex(" ?[-/] ?")
 
+/** The trunk prefix of a phone number in parentheses, as in "(0)44 123 45 67". */
+private val trunkZero = Regex("\\([0Oo]\\)")
+
 /** The words that the parser looks for. A phrase's words may run together ("zuzahlen"), so the whole phrase counts too. */
 private val known: Set<String> = (keywordWords + currencyWords + units).flatMapTo(mutableSetOf()) { phrase ->
     phrase.split(' ') + phrase.replace(" ", "")
@@ -117,12 +120,12 @@ internal fun maskText(text: String): String {
 
 /**
  * Whether a grouped number of [LONG_NUMBER] or more digits is a phone, fax, tax or other ID number rather than amounts
- * such as "1 250 000" or "12 990 -1 000", which a currency without cents prints. A country code (+41), a first group of
- * two or more digits that starts with 0 ("044 123 45 67"), a slash or dash between parts that are no groups of thousands
- * ("12/345/67890", "556123-4567") or a code of two or three capitals in front ("GB 123 4567 89") marks it. A currency
- * code ("USD 1234 5678"), or a code in front of groups of thousands ("SUM 1 250 000"), counts only with a dash between
- * it and the number, as in "CHE-123.456.789", or in front of 9 or more digits if it is no word the parser looks for, as
- * in "CHE 123.456.789".
+ * such as "1 250 000" or "12 990 -1 000", which a currency without cents prints. A country code (+41), a 0 in
+ * parentheses ("(0)44 123 45 67"), a first group of two or more digits that starts with 0 ("044 123 45 67"), a slash or
+ * dash between parts that are no groups of thousands ("12/345/67890", "556123-4567") or a code of two or three capitals
+ * in front ("GB 123 4567 89") marks it. A currency code ("USD 1234 5678"), or a code in front of groups of thousands
+ * ("SUM 1 250 000"), counts only with a dash between it and the number, as in "CHE-123.456.789", or in front of 9 or
+ * more digits if it is no word the parser looks for, as in "CHE 123.456.789".
  */
 private fun isIdNumber(text: String, number: MatchResult): Boolean {
     val value = number.value
@@ -135,7 +138,7 @@ private fun isIdNumber(text: String, number: MatchResult): Boolean {
         prefix[2] == "-" ||
             prefix[1] !in isoCurrencies && (!thousands.matches(value) || digits >= 9 && normalize(prefix[1]) !in known)
         )
-    return value.startsWith('+') || first.length >= 2 && first[0] in "0Oo" ||
+    return value.startsWith('+') || trunkZero.containsMatchIn(value) || first.length >= 2 && first[0] in "0Oo" ||
         parts.size > 1 && parts.none { thousands.matches(it) } || vatId
 }
 
