@@ -63,6 +63,20 @@ android {
     }
 }
 
+// The APK files say what they are and which version (#169): sliptrail-1.2.0.35.apk, sliptrail-1.2.0.35-debug.apk.
+androidComponents {
+    onVariants { variant ->
+        val suffix = when {
+            variant.buildType != "release" -> "-${variant.buildType}"
+            System.getenv("KEYSTORE_FILE") == null -> "-unsigned"
+            else -> ""
+        }
+        for (output in variant.outputs) {
+            output.outputFileName = output.versionName.zip(output.versionCode) { name, code -> "sliptrail-$name.$code$suffix.apk" }
+        }
+    }
+}
+
 // The report of what a test run executed in the coverage build: scripts/maestro-device.sh and scripts/coverage-pull.sh
 // put the counters of the device into build/coverage. The classes are those that AGP instrumented, before it did.
 tasks.register<JacocoReport>("coverageReport") {

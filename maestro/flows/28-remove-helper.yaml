@@ -1,5 +1,6 @@
-# Settings, Remove OCR helper, confirmed in Android's prompt: the helper is gone, the self-test and a scan say so and nothing crashes. The post script
-# installs the helper again, and then a scan reads the receipt (parts/28-remove-helper-2.yaml).
+# Settings, Remove OCR helper, confirmed in Android's prompt: the helper is gone, the self-test and a scan say so and nothing crashes, and a
+# PDF with a text layer is read without it. The post script installs the helper again, and then a scan reads the receipt
+# (parts/28-remove-helper-2.yaml).
 appId: app.sliptrail
 ---
 - runFlow: ../subflows/start.yaml
@@ -42,3 +43,17 @@ appId: app.sliptrail
 - extendedWaitUntil:
     visible: ".*(not installed|Could not be read).*"
     timeout: 60000
+# A PDF with text needs no OCR: the API 35 emulator gives its text layer without rectangles, and the page is read from that.
+- tapOn: "Back"
+- tapOn:
+    text: "Discard"
+    optional: true
+- tapOn: "Add expense"
+- tapOn: "Choose a PDF"
+- runFlow:
+    file: ../subflows/pick-file.yaml
+    env:
+      FILE: cafe-text.pdf
+- runFlow: ../subflows/read-pages.yaml
+- assertVisible: "Review receipt"
+- assertVisible: "9.80"
