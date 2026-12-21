@@ -8,8 +8,6 @@ import android.graphics.pdf.PdfRenderer
 import android.net.Uri
 import android.os.Build
 import android.os.ParcelFileDescriptor
-import android.os.ext.SdkExtensions
-import android.util.Log
 import androidx.annotation.RequiresApi
 import app.sliptrail.core.parser.OcrLine
 import app.sliptrail.core.pdf.PageRect
@@ -89,7 +87,6 @@ class PdfPages(file: File) : AutoCloseable {
             } else {
                 null
             }
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.VANILLA_ICE_CREAM) diagnose(page, scale, scaleY, size.width, size.height)
             PdfPage(image, lines)
         } catch (e: Throwable) {
             image.recycle()
@@ -100,27 +97,6 @@ class PdfPages(file: File) : AutoCloseable {
     override fun close() {
         renderer.close()
         descriptor.close()
-    }
-
-    /** Throwaway probe for #205: what the phone's text layer looks like. */
-    @RequiresApi(Build.VERSION_CODES.VANILLA_ICE_CREAM)
-    private fun diagnose(page: PdfRenderer.Page, scale: Float, scaleY: Float, width: Int, height: Int) {
-        val tag = "PdfDiag"
-        try {
-            Log.w(tag, "sdk=${Build.VERSION.SDK_INT} extR=${SdkExtensions.getExtensionVersion(Build.VERSION_CODES.R)} extS=${SdkExtensions.getExtensionVersion(Build.VERSION_CODES.S)} page=${page.width}x${page.height}")
-            val contents = page.textContents
-            Log.w(tag, "runs=${contents.size}")
-            contents.take(60).forEachIndexed { i, c ->
-                val lines = c.text.split(Regex("[\r\n]+")).filter { it.isNotBlank() }.size
-                val valid = c.bounds.count { it.width() > 0 && it.height() > 0 }
-                Log.w(tag, "run $i chars=${c.text.length} lines=$lines bounds=${c.bounds.size} valid=$valid first=${c.bounds.firstOrNull()} text=${c.text.take(50).replace('\n', '|')}")
-            }
-            val runs = runsOf(page)
-            val result = textLayerLines(runs, scale, scaleY, width, height)
-            Log.w(tag, "textLayerLines=${result?.size}")
-        } catch (t: Throwable) {
-            Log.w(tag, "threw $t", t)
-        }
     }
 
     /** Android 15 and later give a page's text with the rectangles it covers; earlier versions have no text layer. */
