@@ -96,12 +96,12 @@ Every flow starts from a pristine app (`subflows/start.yaml`) and assumes EUR ac
 
 | Flow | What it checks |
 | --- | --- |
-| 01-ocr-self-test | The helper is installed, bound by the app (same signing key), reads the bundled sample, cannot open a socket |
+| 01-ocr-self-test | The helper is installed, bound by the app (same signing key), reads the bundled sample, cannot open a socket; a photo picked in the self-test is read, and its report is copied |
 | 02-accounts | Create, refuse a second account of the same name, rename, delete with its confirmation |
 | 03-expense-by-hand | An expense typed in, list and total, back asks only when something would be lost, edit, delete |
-| 04-categories-and-tags | The four starter categories; add, rename, delete a category and a tag in Settings |
+| 04-categories-and-tags | The four starter categories; add, rename, delete a category and a tag in Settings, and the empty screen once the last category is deleted |
 | 05-category-and-tag-on-expense | A new category made on the form, a category and a new tag chosen on it, shown in the list, filter by category |
-| 06-search-and-filter | Search by a word, the total of what is shown, amount filter, clearing |
+| 06-search-and-filter | Search by a word, the total of what is shown, the amount filters, the date filters (an end before the start is refused), a search that finds nothing, clearing |
 | 07-duplicate-warning | The warning on a second identical save, Cancel and Save anyway |
 | 08-copy-and-move | Copy and Move to another account |
 | 09-settings | The entries of Settings and the About lines; the backup screen opens and closes |
@@ -123,9 +123,9 @@ Every flow starts from a pristine app (`subflows/start.yaml`) and assumes EUR ac
 | 25-camera-permission | The camera permission denied: the camera app and the live camera each answer with the snackbar; once Android no longer asks, the snackbar offers Settings, which opens the app's permission page, and allowing it opens the live camera |
 | 26-eleven-photos | Eleven images in the picker: ten can be chosen, and the Pages screen lists ten; Back asks "Discard these photos?" |
 | 27-rotation | The phone turned on the Pages screen, the review and the form, and Android destroying the activity when the app is left: the pages, the fields and the comment are still there, and the expense saves |
-| 28-remove-helper | Settings, Remove OCR helper, Android's prompt; a scan then says that the helper is missing, but on Android 15 and later a PDF with a text layer is read without it; installing the helper again brings scanning back |
+| 28-remove-helper | Settings, Remove OCR helper, Android's prompt; the self-test and a scan then say that the helper is missing, but on Android 15 and later a PDF with a text layer is read without it; installing the helper again brings scanning back |
 | 29-offline-rate | A CHF receipt saved in airplane mode: the row says "rate pending" and the summary leaves it out of the total |
-| 30-typed-rate | A receipt in AED, a currency the ECB does not publish: the rate typed in is shown, kept and counted in the total |
+| 30-typed-rate | A receipt in AED, a currency the ECB does not publish: the rate typed in is shown, kept and counted in the total; with a second currency in the account the filter by receipt currency finds it |
 | 31-backup-reminder | The "No backup yet" line: it opens the backup screen, Never hides it, an interval brings it back, a backup removes it; a restore is no backup (every flow that restores the demo account sees the line) |
 | 32-install-order | The app installed before the OCR helper (the runner installs the helper first): the helper is found and reads the sample |
 | 33-german | The app's language set to German for the app alone (the pickers stay English): dates as 05.11.2026 and amounts as 1.234,50 EUR in the list and the PDF report (whose dates stay 2026-11-05), and an amount typed with a comma is read as one |

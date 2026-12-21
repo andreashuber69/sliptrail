@@ -1,4 +1,5 @@
-# The OCR helper is installed, bound by the app, reads the bundled sample and cannot reach the network.
+# The OCR helper is installed, bound by the app, reads the bundled sample and cannot reach the network; then it reads a photo that is picked, and the
+# report of the checks is copied.
 appId: app.sliptrail
 ---
 - runFlow: ../subflows/start.yaml
@@ -10,3 +11,10 @@ appId: app.sliptrail
 - assertVisible: "PASS: OCR runs in .*"
 - assertVisible: "PASS: Blocked: .*"
 - assertVisible: "PASS: .* lines in .*"
+- tapOn: "Pick a photo"
+# Android 36's picker is a bottom sheet; the one photo is in its first row.
+- tapOn: ".*Photo taken on.*"
+- extendedWaitUntil:
+    visible: "4 of 4 checks passed"
+    timeout: 120000
+- tapOn: "Copy report"

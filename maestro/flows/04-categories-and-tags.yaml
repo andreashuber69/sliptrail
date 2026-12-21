@@ -1,4 +1,4 @@
-# The starter categories, and adding, renaming and deleting a category and a tag in Settings.
+# The starter categories, and adding, renaming and deleting a category and a tag in Settings; with no category left the screen says so.
 appId: app.sliptrail
 ---
 - runFlow: ../subflows/start.yaml
@@ -25,6 +25,23 @@ appId: app.sliptrail
 - assertVisible: "Delete Reading?"
 - tapOn: "Delete"
 - assertNotVisible: "Reading"
+- tapOn: "Options for Meals"
+- tapOn: "Delete"
+- assertVisible: "Delete Meals?"
+- tapOn: "Delete"
+- tapOn: "Options for Lodging"
+- tapOn: "Delete"
+- assertVisible: "Delete Lodging?"
+- tapOn: "Delete"
+- tapOn: "Options for Transport"
+- tapOn: "Delete"
+- assertVisible: "Delete Transport?"
+- tapOn: "Delete"
+- tapOn: "Options for Other"
+- tapOn: "Delete"
+- assertVisible: "Delete Other?"
+- tapOn: "Delete"
+- assertVisible: "No categories yet.*"
 - tapOn: "Back"
 - tapOn: "Tags"
 - assertVisible: "No tags yet.*"
@@ -33,3 +50,15 @@ appId: app.sliptrail
 - inputText: "Trip"
 - tapOn: "Save"
 - assertVisible: "Trip"
+- tapOn: "Options for Trip"
+- tapOn: "Rename"
+- tapOn: "Trip"
+- eraseText: 20
+- inputText: "Voyage"
+- tapOn: "Save"
+- assertVisible: "Voyage"
+- tapOn: "Options for Voyage"
+- tapOn: "Delete"
+- assertVisible: "Delete Voyage?"
+- tapOn: "Delete"
+- assertVisible: "No tags yet.*"
