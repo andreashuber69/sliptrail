@@ -1,0 +1,9 @@
+# Part 2 of flow 24: the backup is picked; the app is locked, and its password dialog comes after the PIN.
+appId: app.sliptrail
+---
+- tapOn: "sliptrail-.*"
+- assertVisible: "Unlock SlipTrail"
+- assertNotVisible: "This backup is encrypted.*"
+- inputText: "1234"
+- pressKey: Enter
+- assertVisible: "This backup is encrypted.*"

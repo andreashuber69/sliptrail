@@ -1,0 +1,54 @@
+# What the app says to PDFs that are not a receipt of one page: one that asks for a password, a file that is cut off, one of twelve pages (ten is the most
+# a receipt holds) and one turned on its side. None of them crashes the app, and each leaves it on a screen that works.
+appId: app.sliptrail
+---
+- runFlow: ../subflows/start.yaml
+- runFlow:
+    file: ../subflows/new-account.yaml
+    env:
+      NAME: Household
+- tapOn: "Household"
+- tapOn: "Add expense"
+- tapOn: "Choose a PDF"
+- runFlow:
+    file: ../subflows/pick-file.yaml
+    env:
+      FILE: cafe-locked.pdf
+- assertVisible: "The PDF is protected by a password"
+# The message stays for a few seconds, and covers the button of the next tap.
+- extendedWaitUntil:
+    notVisible: "The PDF is protected by a password"
+    timeout: 15000
+- tapOn: "Add expense"
+- tapOn: "Choose a PDF"
+- runFlow:
+    file: ../subflows/pick-file.yaml
+    env:
+      FILE: cafe-cut-off.pdf
+- assertVisible: "The PDF is damaged and cannot be opened|The PDF has no pages|The file cannot be read"
+- extendedWaitUntil:
+    notVisible: "The PDF is damaged and cannot be opened|The PDF has no pages|The file cannot be read"
+    timeout: 15000
+- tapOn: "Add expense"
+- tapOn: "Choose a PDF"
+- runFlow:
+    file: ../subflows/pick-file.yaml
+    env:
+      FILE: cafe-12-pages.pdf
+# The note is a snackbar of a few seconds, which a slow screen read can lose, so it is waited for first; the count stays on the screen.
+- extendedWaitUntil:
+    visible: "2 more pages did not fit and were left out"
+    timeout: 120000
+- assertVisible: "10 of 10 pages"
+- tapOn: "Back"
+- assertVisible: "Discard these photos?"
+- tapOn: "Discard"
+- assertVisible: "No expenses yet.*"
+- tapOn: "Add expense"
+- tapOn: "Choose a PDF"
+- runFlow:
+    file: ../subflows/pick-file.yaml
+    env:
+      FILE: cafe-turned.pdf
+- runFlow: ../subflows/read-pages.yaml
+- assertVisible: "Review receipt"

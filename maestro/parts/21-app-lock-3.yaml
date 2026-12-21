@@ -1,0 +1,7 @@
+# Part 3 of flow 21: the phone has lost its PIN while the app was away: the lock has switched itself off, and Settings says why it cannot be on.
+appId: app.sliptrail
+---
+- launchApp:
+    stopApp: false
+- assertNotVisible: "SlipTrail is locked"
+- assertVisible: ".*Set a screen lock.*"

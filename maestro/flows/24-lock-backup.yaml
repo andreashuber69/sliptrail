@@ -1,0 +1,33 @@
+# A file that the picker returns after more than a minute does not open its dialog before the unlock. This part makes an encrypted
+# backup, switches the app lock on (the pre script sets the phone's PIN) and opens the picker for the restore; the post script waits
+# more than a minute and runs the second part, which picks the backup.
+appId: app.sliptrail
+---
+- runFlow: ../subflows/start.yaml
+- runFlow:
+    file: ../subflows/new-account.yaml
+    env:
+      NAME: Household
+- tapOn: "Settings"
+- tapOn: "Backup and restore"
+- tapOn: "Protect with a password"
+- tapOn: "Password"
+- inputText: "correct horse battery staple"
+- hideKeyboard
+- tapOn: "Repeat password"
+- inputText: "correct horse battery staple"
+- hideKeyboard
+- tapOn: "Create encrypted backup"
+- runFlow: ../subflows/save-in-downloads.yaml
+- assertVisible: "Encrypted backup saved: .*"
+- tapOn: "Back"
+- tapOn: "App lock"
+- assertVisible: "Switch the app lock on"
+- inputText: "1234"
+- pressKey: Enter
+- assertVisible:
+    checked: true
+- tapOn: "Backup and restore"
+- tapOn: "Restore from backup"
+- tapOn: "Choose backup"
+- runFlow: ../subflows/open-downloads.yaml

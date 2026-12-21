@@ -1,0 +1,15 @@
+# Part 2 of flow 28: with the helper installed again, the photo is read as in flow 10.
+appId: app.sliptrail
+---
+- tapOn: "Back"
+- tapOn:
+    text: "Discard"
+    optional: true
+- assertVisible: "No expenses yet."
+- tapOn: "Add expense"
+- tapOn: "Choose a photo"
+- tapOn: ".*Photo taken on.*"
+- tapOn: "Done|Add \\(\\d+\\)"
+- runFlow: ../subflows/read-pages.yaml
+- assertVisible: "Review receipt"
+- assertVisible: "9.80"

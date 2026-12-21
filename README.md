@@ -57,7 +57,9 @@ You need JDK 21 and the Android SDK (platform 37.1, build tools 36.0.0). `script
 
 The modules are `:core` (parser, money and report model, no Android), `:app`, `:ocr` (the helper) and `:ocr-api` (the AIDL interface they share). Debug builds carry the debug key and cannot update an installed release. `assembleRelease` signs with the keystore named by the environment variables `KEYSTORE_FILE`, `KEYSTORE_PASSWORD`, `KEY_ALIAS` and `KEY_PASSWORD`, and leaves the APKs unsigned without them.
 
-[`docs/TESTING.md`](docs/TESTING.md) describes the tests: the unit tests, the Maestro flows that run on an emulator or a phone, a build that records code coverage, and the manual tests.
+[`docs/TESTING.md`](docs/TESTING.md) describes the tests: the unit tests, the Maestro flows that run on an emulator or a phone (in CI also on Android 33 and 36), the checks of an update and of the live exchange rate, a build that records code coverage, and the manual tests.
+
+[`docs/WORKFLOWS.md`](docs/WORKFLOWS.md) lists the GitHub workflows with their triggers, inputs and artifacts.
 
 [`AGENTS.md`](AGENTS.md) has the rules for contributing, [`docs/PLAN.md`](docs/PLAN.md) the plan and status up to 1.0 and of the phases planned after it, and [`docs/NOTES.md`](docs/NOTES.md) the decisions and facts behind the app.
 

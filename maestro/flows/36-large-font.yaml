@@ -1,0 +1,4 @@
+# With the largest font (the system's scale 2.0), flow 3 runs as it does with the normal one: every field and button it uses can be reached.
+appId: app.sliptrail
+---
+- runFlow: 03-expense-by-hand.yaml

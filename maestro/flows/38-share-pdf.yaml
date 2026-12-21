@@ -1,0 +1,4 @@
+# A PDF shared from another app's Share menu goes the way of an image of flow 12: the account, the pages, the review.
+appId: app.sliptrail
+---
+- runFlow: 12-share.yaml

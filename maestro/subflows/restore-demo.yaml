@@ -1,0 +1,20 @@
+# From the accounts screen of a pristine app: restores the backup that the flow's pre.sh put in Downloads, the account Demo with
+# its expenses and photos (maestro/data/report_data.py draws it), and returns to the accounts screen.
+appId: app.sliptrail
+---
+- tapOn: "Settings"
+- tapOn: "Backup and restore"
+- tapOn: "Restore from backup"
+- tapOn: "Choose backup"
+- runFlow:
+    file: pick-file.yaml
+    env:
+      FILE: report-data.zip
+- extendedWaitUntil:
+    visible: "Restored .*"
+    timeout: 60000
+- tapOn: "Back"
+- tapOn: "Back"
+- assertVisible: "Demo"
+# A restore is no backup: the account has expenses and no backup was made, so the reminder is there.
+- assertVisible: "No backup yet"

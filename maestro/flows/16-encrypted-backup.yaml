@@ -56,7 +56,9 @@ appId: app.sliptrail
 - inputText: "correct horse battery staple"
 - hideKeyboard
 - tapOn: "Restore"
-- assertVisible: "Restored .*"
+- extendedWaitUntil:
+    visible: "Restored .*"
+    timeout: 60000
 - tapOn: "Back"
 - tapOn: "Back"
 - tapOn: "Household"

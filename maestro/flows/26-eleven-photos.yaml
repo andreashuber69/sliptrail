@@ -1,0 +1,60 @@
+# Eleven images in the photo picker: at most ten can be chosen, and the ten end on the Pages screen. The count is the button "Add (N)" of
+# the older picker or "N photos or videos selected" of the newer one (Android 36, the owner's phone).
+appId: app.sliptrail
+---
+- runFlow: ../subflows/start.yaml
+- runFlow:
+    file: ../subflows/new-account.yaml
+    env:
+      NAME: Household
+- tapOn: "Household"
+- tapOn: "Add expense"
+- tapOn: "Choose a photo"
+# Android 36's picker is a bottom sheet, and its bar of the chosen photos covers what lies at the bottom: pulled up and without the note on
+# access, the sheet has room for all rows above the bar.
+- runFlow:
+    when:
+      visible: "Drag handle"
+    commands:
+      - swipe:
+          start: 50%, 25%
+          end: 50%, 5%
+      - tapOn:
+          text: "Dismiss"
+          optional: true
+- tapOn:
+    text: ".*Photo taken on.*"
+    index: 0
+- assertVisible: "Add \\(1\\)|1 photos or videos selected"
+- tapOn:
+    text: ".*Photo taken on.*"
+    index: 1
+- assertVisible: "Add \\(2\\)|2 photos or videos selected"
+- tapOn:
+    text: ".*Photo taken on.*"
+    index: 2
+- assertVisible: "Add \\(3\\)|3 photos or videos selected"
+- tapOn:
+    text: ".*Photo taken on.*"
+    index: 3
+- assertVisible: "Add \\(4\\)|4 photos or videos selected"
+- tapOn:
+    text: ".*Photo taken on.*"
+    index: 4
+- assertVisible: "Add \\(5\\)|5 photos or videos selected"
+- tapOn:
+    text: ".*Photo taken on.*"
+    index: 5
+- assertVisible: "Add \\(6\\)|6 photos or videos selected"
+- tapOn:
+    text: ".*Photo taken on.*"
+    index: 6
+- assertVisible: "Add \\(7\\)|7 photos or videos selected"
+- tapOn:
+    text: ".*Photo taken on.*"
+    index: 7
+- assertVisible: "Add \\(8\\)|8 photos or videos selected"
+- tapOn:
+    text: ".*Photo taken on.*"
+    index: 8
+- assertVisible: "Add \\(9\\)|9 photos or videos selected"

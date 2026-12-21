@@ -1,0 +1,42 @@
+# The camera permission, refused: a message and no crash. Refused twice, Android stops asking, and the message offers Android's settings,
+# where allowing the camera makes the live camera open.
+appId: app.sliptrail
+---
+- launchApp:
+    clearState: true
+    permissions:
+      android.permission.CAMERA: deny
+- assertVisible: "Accounts"
+- runFlow:
+    file: ../subflows/new-account.yaml
+    env:
+      NAME: Household
+- tapOn: "Household"
+- tapOn: "Add expense"
+- tapOn: "Use the camera app"
+- tapOn: "Don.t allow"
+- assertVisible: "Taking photos needs the camera permission."
+- tapOn: "Add expense"
+- tapOn: "Scan a receipt"
+- tapOn: "Don.t allow"
+- assertVisible: "Taking photos needs the camera permission, and Android no longer asks for it."
+- assertVisible: "Settings"
+# Android shows no prompt any more: the message comes at once, and its button opens SlipTrail's page in Android's settings.
+- tapOn: "Add expense"
+- tapOn: "Use the camera app"
+- assertVisible: "Taking photos needs the camera permission, and Android no longer asks for it."
+- tapOn: "Settings"
+- tapOn: "Permissions"
+- tapOn: "Camera"
+- tapOn: "Allow only while using the app"
+# Android's settings opened in SlipTrail's own task: Back leads from the permission through App info to the app.
+- repeat:
+    times: 5
+    while:
+      notVisible: "Add expense"
+    commands:
+      - pressKey: Back
+- tapOn: "Add expense"
+- tapOn: "Scan a receipt"
+- assertVisible: "Multi-page"
+- assertVisible: "Take photo"

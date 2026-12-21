@@ -178,12 +178,12 @@ private fun hull(points: List<Point>): List<Point> {
     if (sorted.size < 3) return sorted
     val chain = mutableListOf<Point>()
     for (p in sorted) {
-        while (chain.size >= 2 && cross(chain[chain.size - 2], chain.last(), p) <= 0) chain.removeLast()
+        while (chain.size >= 2 && cross(chain[chain.size - 2], chain.last(), p) <= 0) chain.removeAt(chain.lastIndex)
         chain += p
     }
     val lower = chain.size + 1
     for (p in sorted.asReversed().drop(1)) {
-        while (chain.size >= lower && cross(chain[chain.size - 2], chain.last(), p) <= 0) chain.removeLast()
+        while (chain.size >= lower && cross(chain[chain.size - 2], chain.last(), p) <= 0) chain.removeAt(chain.lastIndex)
         chain += p
     }
     return chain.dropLast(1)

@@ -1,0 +1,25 @@
+# The tenth photo and what follows; 26-eleven-photos.post.sh runs it after the first nine are chosen.
+appId: app.sliptrail
+---
+# After some other flows the tenth tap opened the picker's preview, as if the row of the tenth photo lay under the bar of the chosen photos.
+# A swipe up lifts the row (or the sheet) clear of it.
+- swipe:
+    start: 50%, 60%
+    end: 50%, 35%
+- tapOn:
+    text: ".*Photo taken on.*"
+    index: 9
+# If it opens the picker's preview of the chosen photos all the same, back out of it, and tap again.
+- runFlow:
+    when:
+      visible:
+        id: ".*preview_viewPager"
+    commands:
+      - tapOn: "Navigate up"
+      - tapOn:
+          text: ".*Photo taken on.*"
+          index: 9
+- assertVisible: "Add \\(10\\)|10 photos or videos selected"
+- tapOn:
+    text: ".*Photo taken on.*"
+    index: 10

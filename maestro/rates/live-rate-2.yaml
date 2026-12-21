@@ -1,0 +1,8 @@
+# The list after the lookup: both receipts are in EUR at the rate of the Friday, nothing waits, and the total adds them up.
+appId: app.sliptrail
+---
+- extendedWaitUntil:
+    visible: "Total ${TOTAL} EUR"
+    timeout: 90000
+- assertVisible: "${AMOUNT} EUR"
+- assertNotVisible: "rate pending"

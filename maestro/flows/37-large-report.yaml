@@ -1,0 +1,30 @@
+# A month of 400 expenses that each show a large photo (maestro/data/large_report.py draws the backup; the pre script restores it
+# through the file picker). The report of it is either made, or the app says "Not enough memory for the photos"; it does not crash.
+appId: app.sliptrail
+---
+- runFlow: ../subflows/start.yaml
+- tapOn: "Settings"
+- tapOn: "Backup and restore"
+- tapOn: "Restore from backup"
+- tapOn: "Choose backup"
+- runFlow:
+    file: ../subflows/pick-file.yaml
+    env:
+      FILE: large-report.zip
+- extendedWaitUntil:
+    visible: "Restored 400 expenses.*"
+    timeout: 120000
+- tapOn: "Back"
+- tapOn: "Back"
+- tapOn: "Demo"
+- tapOn: "Report"
+- runFlow: ../subflows/a4-paper.yaml
+- assertVisible: "November 2026"
+- scrollUntilVisible:
+    element: "Create PDF"
+- assertVisible: "400 expenses, 400 photos.*"
+- tapOn: "Create PDF"
+- runFlow: ../subflows/save-in-downloads.yaml
+- extendedWaitUntil:
+    visible: "Saved \\d+ pages.*|Not enough memory for the photos.*"
+    timeout: 300000

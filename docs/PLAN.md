@@ -4,7 +4,7 @@ Dec 4, 2026 · @Andreas
 
 ## Summary
 
-The project in Claude Code built the app in phases 0 to 5: its coordinator (Opus 5.5) started threads that wrote the code, mostly on Sonnet 5.5, and the owner tested on the phone at each gate. Version 1.0.0 was published on 2026-12-13. This plan is the record of that build; since 1.0, work goes as small PRs straight into `main` without rows here (see [`NOTES.md`](NOTES.md), "After 1.0"), except for the batches planned on 2026-12-16 and 2026-12-18, phases 6, 7 and 8 below.
+The project in Claude Code built the app in phases 0 to 5: its coordinator (Opus 5.5) started threads that wrote the code, mostly on Sonnet 5.5, and the owner tested on the phone at each gate. Version 1.0.0 was published on 2026-12-13. This plan is the record of that build; since 1.0, work goes as small PRs straight into `main` without rows here (see [`NOTES.md`](NOTES.md), "After 1.0"), except for the batches planned on 2026-12-16, 2026-12-18 and 2026-12-19, phases 6 to 9 below.
 
 The app:
 
@@ -42,6 +42,7 @@ The owner tested on the phone at each gate, and the coordinator stopped there un
 | G6, end of Phase 6 (release candidate) | Before installing, make PDF reports with photos of what is worth keeping, and keep a backup ZIP from v1.0.0 (only v1.0.0 can restore it). Install the two APKs of the draft over v1.0.0 without clearing storage: the app starts empty with the four starter categories, and a v1.0 backup is refused with the older-version text. Then scan receipts and check the merchant, set categories and tags, add pages to a bill, copy and move it, delete a page, make a report with category subtotals, a tag choice and a multi-page receipt, and back up and restore in the new format | 45–60 min |
 | G7, end of Phase 7 (release candidate) | Install the two APKs of the draft over the G6 build; nothing is emptied and G6 backups still restore. Make a CSV, with and without photos, and open it in a spreadsheet; search and filter the list and check the total shown; add receipts from the file picker (one- and several-page PDFs, one with text, a scanned one, a rotated one) and from another app's Share menu (an image, a PDF), then check the app's task and Recents after the share; scan a receipt twice and see the duplicate warning; make a backup with a password (the bars under the field turn red, amber and green as you type, and a weak password is still accepted), time how long creating and restoring it take, restore it, try a wrong password, and check that a backup without one still restores; check the backup reminder and its "Never"; switch screenshot blocking on and take a screenshot; switch the app lock on, leave the app for a minute and come back, with a scan open and with the photo viewer open, and unlock with the PIN; choose an encrypted backup, spend a minute in the picker, and check that its password dialog shows only after the unlock | 45–60 min |
 | G8, end of Phase 8 (release candidate) | The protocol of [`TESTING.md`](TESTING.md) on the phone: install the coverage build, run the automated flows with `scripts/maestro-device.sh`, do the manual tests, pull the coverage and read its report; then install the two APKs of the draft release over a pristine phone, run the flows again and do the release smoke list | 90–120 min |
+| G9, end of Phase 9 | `scripts/maestro-device.sh` on the phone with the coverage build, the new flows included (they change the phone's settings during the run and put them back), and the manual tests of [`TESTING.md`](TESTING.md) that are left | 45–60 min |
 
 On GrapheneOS the Network permission stays on for the main app, which needs it for exchange rates. The OCR helper can't use the network either way.
 
@@ -114,9 +115,9 @@ G0 changed the plan's shape: ML Kit would not run in an isolated process, so pac
 
 - Gate results arrive as PR comments and issues; each phase's coordinator reads them before anything else.
 
-## After 1.0: phases 6, 7 and 8
+## After 1.0: phases 6 to 9
 
-On 2026-12-16 the owner compared SlipTrail with other receipt apps (the report "SlipTrail: features to take from competing receipt apps", a document in the project's claude.ai workspace, ranked for private use) and planned two batches of work. Phase 6 holds every feature that changes the database schema, so that the schema changes only once; phase 7 holds the other must-haves, which build on the new fields, and (2026-12-18) the should-haves. Both follow the coordinator rules below, with `phase-6` and `phase-7` branches and a status list at the end of this file. The report's other ideas wait. On 2026-12-18, after v1.2.0, the owner asked for phase 8: a complete test protocol (below).
+On 2026-12-16 the owner compared SlipTrail with other receipt apps (the report "SlipTrail: features to take from competing receipt apps", a document in the project's claude.ai workspace, ranked for private use) and planned two batches of work. Phase 6 holds every feature that changes the database schema, so that the schema changes only once; phase 7 holds the other must-haves, which build on the new fields, and (2026-12-18) the should-haves. Both follow the coordinator rules below, with `phase-6` and `phase-7` branches and a status list at the end of this file. The report's other ideas wait. On 2026-12-18, after v1.2.0, the owner asked for phase 8: a complete test protocol (below). On 2026-12-19, once phase 8 was merged, the owner asked for phase 9: more of its manual tests as flows.
 
 ### Phase 6: merchant, categories, tags and several photos
 
@@ -217,6 +218,33 @@ Starts after v1.2.0. The owner asked for a complete test protocol: automated tes
 | 8.6 | README, NOTES.md, ENVIRONMENT.md and AGENTS.md: the "no emulator" lines say where an emulator runs (CI only), how to run the flows, what the new scripts and the `coverage` build are, the status list of this plan | Sonnet, Extra | NOTES.md and ENVIRONMENT.md state nothing that phase 8 made false |
 
 Order: 8.1 and 8.2 first, then 8.3, which needs both; 8.4 follows 8.3, because a flow can be tried only in CI; 8.5 may run beside 8.4; 8.6 comes last. G8 follows 8.6: the phase PR into `main` with the gate's test steps as a comment; the owner runs the protocol on the phone. G8 tests a release candidate, the draft that the usual release run makes from the phase's last commit; phase 8 adds no app feature, so publishing it is the owner's choice.
+
+### Phase 9: more of the manual tests as flows (planned 2026-12-19)
+
+Starts after phase 8 was merged into `main` (2026-12-19). The owner asked to run by machine what the protocol leaves to a person, wherever an emulator can do it: first the reports and the privacy tests (9.1, PR #180), then the rest of the list. Phase 9 adds no app feature; the one change of the app is the fix of two bugs that its Android 13 run found (9.9).
+
+| Decision | Choice |
+| --- | --- |
+| Which tests | Every manual test that adb and Maestro can do on an emulator: permissions (`pm revoke`), rotation and "Don't keep activities", airplane mode, the clock, dark mode and font size, removing and installing the helper, a share of several images, generated PDFs. What stays manual: the camera (C1 to C3, C8), the live rate at 17:00 Berlin time (R4, 9.8 does R1 and the Sunday), the photo viewer's pinch (A5), how a report looks and the owner's own bills (O1, O3, O6), GrapheneOS (S5, A6) and a real fingerprint |
+| Parallel CI | The flows start from a clean app and do not depend on each other, so CI builds the APKs once per build type and runs every Nth flow on each of N emulators; the coverage counters of all shards go into one report. N is one number in `maestro.yml`: 8, which makes 16 emulator jobs for the two builds, below the 20 concurrent jobs of GitHub's free plan. The checks of a PR change their names (`flows (coverage, 3)` and so on) |
+| Settings of the phone | A flow that changes a setting of the phone puts it back, also when it fails, as the runner does for the animation scales and the PIN, since the owner runs the flows on their own phone |
+| Branches | `main` <- `phase-9` <- `wp/9-<slug>`; PR #180 is 9.1 and has a branch of its own. Work PRs may be merged into `phase-9` once CI is green (AGENTS.md); the owner merges `phase-9` into `main` after G9 |
+| Unchanged | The app, its permissions, dependencies and network use, the OCR service and the schema. A package that finds it must change one stops and asks (the owner allowed the two fixes of 9.9, 2026-12-19) |
+
+| ID | Work package | Model, effort | Done when |
+| --- | --- | --- | --- |
+| 9.1 | Report and privacy flows (PR #180): the demo backup, `scripts/check-report.py`, flows 17 to 24 (reports, screenshot block, app lock, a share and a backup behind the lock), the runner's parts, PIN and share functions | Sonnet, Extra | Every flow passes in both CI jobs; the tests they replace are gone from `TESTING.md` |
+| 9.2 | Sharded CI: a build job per build type, the flows on N emulators each (`--shard I/N` in the runner), one coverage report from all shards | Sonnet, Extra | A PR's flows run in about 20 minutes instead of 50, the coverage table still sums all flows, and no flow runs twice or not at all |
+| 9.3 | Capture flows (PR #183, flows 25 to 32): the camera permission refused for good and then allowed (C4), eleven images from the picker (C5), rotation and "Don't keep activities" on the review and the Pages screen (C6), the OCR helper removed and installed again (C7); the same PR holds the flows of R2 and R3 (9.4) and of B3 and the order of A3 (9.5), which needed the same runner functions | Sonnet, Extra | Each flow passes in both CI jobs |
+| 9.4 | Rates and the system: 24-hour time, dark mode and the largest font (A4); airplane mode (R2) and a rate typed by hand (R3) came with 9.3 | Sonnet, Extra | Each flow passes in both CI jobs, and the phone's settings are back after a failed flow too |
+| 9.5 | Backup and install: the upgrade check, `upgrade.yml` (B4, update and backup of the build before; the key of a real release stays A3); the backup reminder (B3) and the two APKs installed in either order (A3) came with 9.3 | Sonnet, Extra | Each flow passes in both CI jobs |
+| 9.6 | Share and PDFs: a PDF shared to the app (A1; several images cannot be sent with `am start`, so they stay manual); invented PDFs of several pages, more than ten, rotated, empty and password-protected (A2); the fingerprint of the app lock (S2) stays manual: an emulator needs the Settings app driven to enrol one, and the PIN flows 21 to 24 use the same system prompt | Sonnet, Extra | Each flow passes in both CI jobs, or `TESTING.md` says why one cannot |
+| 9.7 | README, NOTES.md, TESTING.md (the manual list and the release smoke list shrink to what is left) and AGENTS.md | Sonnet, Extra | They state nothing that phase 9 made false |
+| 9.8 | The live rate lookup (R1, and R4's Sunday): a workflow of its own, `rates.yml`, started by hand and once a week, never a check of a PR. A CHF receipt dated a fixed past working day and a Sunday are saved against api.frankfurter.dev, and the rate shown is the one the ECB published then (past rates do not change). The app's one request and its source stay as they are; the request carries only currency codes and a date | Sonnet, Extra | The workflow passes twice in a row; `TESTING.md` says that R1 and the Sunday are automated and that only "today before and after 17:00 Berlin" stays manual |
+| 9.9 | Other Android versions and a language: a workflow of its own, `compat.yml`, started by hand and once a week, runs the flows on API 33 (the minimum) and 36, and a set of flows with the system language German (the app has English strings only, so this checks number and date formats) | Sonnet, Extra | The flows pass on both versions, or `TESTING.md` lists the ones that differ and why; the German set passes |
+| 9.10 | A large report: a generated backup with hundreds of photos for O6, to see the report or the message "Not enough memory for the photos" | Sonnet, Extra | The expected result after at most three CI rounds; otherwise the package is dropped (owner, 2026-12-19) and O6 stays manual |
+
+Order: 9.1 is open already; 9.2 comes next, because it makes every later CI run shorter; 9.3 and 9.5 (the upgrade check) follow, then 9.8, 9.9 and 9.10 in that order (owner, 2026-12-19), then 9.4 and 9.6, since a flow can be tried only in CI; 9.7 comes last. G9 follows 9.7: the phase PR into `main` with the gate's test steps as a comment; the owner runs the flows and the remaining manual tests on the phone. Phase 9 adds no app feature, so no release candidate is needed; the next release carries the two fixes for Android 13 and 14.
 
 ## Coordinator operating rules
 
@@ -408,4 +436,18 @@ Not in 1.0: the receipt currency picker for receipts in several currencies (defe
 - [x] 8.4 Flows
 - [x] 8.5 `docs/TESTING.md`
 - [x] 8.6 README, NOTES.md, ENVIRONMENT.md, AGENTS.md
-- [ ] G8 passed
+- [x] G8 passed (phase 8 was merged into `main` on 2026-12-19; ticked on 2026-12-21 at the owner's word)
+
+### Phase 9: more of the manual tests as flows (planned 2026-12-19)
+
+- [x] 9.1 Report and privacy flows (#180)
+- [x] 9.2 Sharded CI
+- [x] 9.3 Capture flows (#183)
+- [x] 9.4 Rates and the system
+- [x] 9.5 Backup and install (#183, #185)
+- [x] 9.6 Share and PDFs
+- [x] 9.7 README, NOTES.md, TESTING.md, AGENTS.md
+- [x] 9.8 Live rate lookup (#186)
+- [x] 9.9 Other Android versions and a language (#187, #188)
+- [x] 9.10 A large report (#190)
+- [ ] G9 passed (not ticked until the second half of R4 is reported and the owner merges the phase). On the owner's phone, 2026-12-21: all 39 flows pass; manual tests that pass: C1 to C3, C8, R1, R2, R4's first half, O1, B1, B2, S1, S5, A1, A4 (two cosmetic label glitches at the largest font, #206), A5, A6; S2 passes, except that the lock screen once did not cover the photo viewer of an unsaved receipt and could not be reproduced (suspected cause #203); failed: A2, a PDF with a text layer is read by OCR on Android 15 and later (#205); open: R4's second half (a receipt dated today, after 17:00 Berlin time); deferred by the owner, not failed: A3, until the next release. The three issues are fixed in PRs into `main` after the phase is merged

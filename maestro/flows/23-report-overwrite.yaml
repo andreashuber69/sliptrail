@@ -1,0 +1,45 @@
+# A short report saved over a longer file of the same name, chosen in the save dialog, which asks "Overwrite ...?": the file is the short
+# report and nothing is left of the long one. The post script reads it back.
+appId: app.sliptrail
+---
+- runFlow: ../subflows/start.yaml
+- runFlow: ../subflows/restore-demo.yaml
+- tapOn: "Demo"
+- tapOn: "Report"
+- runFlow: ../subflows/a4-paper.yaml
+- scrollUntilVisible:
+    element: "Create PDF"
+- tapOn: "Create PDF"
+- runFlow: ../subflows/save-in-downloads.yaml
+- extendedWaitUntil:
+    visible: "Saved \\d+ pages.*"
+    timeout: 60000
+- scrollUntilVisible:
+    element: "Include the receipt photos"
+- tapOn: "Include the receipt photos"
+- tapOn: "Create PDF"
+- runFlow: ../subflows/open-downloads.yaml
+# The picker lists the file saved before, and the name field below it; the list comes first. SAVE with the same name would make "Demo-2026-11 (1).pdf".
+- tapOn:
+    id: "android:id/title"
+    text: "Demo-2026-11.pdf"
+    index: 0
+- tapOn: "SAVE"
+# The dialog is "Overwrite Demo-2026-11.pdf?" with OK on Android 33 to 36 emulators, and "Replace file?" with Replace on a newer system picker.
+- assertVisible: "Overwrite Demo-2026-11\\.pdf\\?|Replace file\\?"
+- runFlow:
+    when:
+      visible: "Replace file\\?"
+    commands:
+      - tapOn: "Replace"
+- runFlow:
+    when:
+      visible: "Overwrite Demo-2026-11\\.pdf\\?"
+    commands:
+      - tapOn: "OK"
+# What the app says is not the point here, the file is (the post script reads it back): the wait only gives the save time to end. The
+# message is a snackbar of a few seconds, which the phone's slower screen reads missed once, so a message not seen is no failure.
+- extendedWaitUntil:
+    visible: "Saved \\d+ pages?.*|Cannot create.*|Not enough memory.*"
+    timeout: 30000
+    optional: true

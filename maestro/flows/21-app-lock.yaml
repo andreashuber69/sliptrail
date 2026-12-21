@@ -1,0 +1,15 @@
+# App lock with the phone's PIN (the pre script sets it; the runner takes it away again): switched on, the app locks after more than a
+# minute away, covers everything, and asks for the PIN again after Back on the prompt; the PIN opens the app as it was; and when the
+# phone loses its PIN, the lock switches itself off. This part switches the lock on and leaves the app; the post script waits and
+# runs the other two.
+appId: app.sliptrail
+---
+- runFlow: ../subflows/start.yaml
+- tapOn: "Settings"
+- tapOn: "App lock"
+- assertVisible: "Switch the app lock on"
+- inputText: "1234"
+- pressKey: Enter
+- assertVisible:
+    checked: true
+- pressKey: home

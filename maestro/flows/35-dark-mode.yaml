@@ -1,0 +1,4 @@
+# With dark mode on, flow 3 runs as it does in light mode; the post script looks at the screen's pixels (dark), and again after dark mode is off (light).
+appId: app.sliptrail
+---
+- runFlow: 03-expense-by-hand.yaml
