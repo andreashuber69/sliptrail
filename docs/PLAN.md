@@ -488,8 +488,8 @@ Not in 1.0: the receipt currency picker for receipts in several currencies (defe
 
 ### Phase 10: flows for the lines that are still uncovered, and the open issues (planned 2026-12-21)
 
-- [ ] 10.1 The unit tests of `:app` run again (#210)
-- [ ] 10.2 Lock screen over a restored dialog (#203)
+- [x] 10.1 The unit tests of `:app` run again (#210)
+- [x] 10.2 Lock screen over a restored dialog (#203)
 - [ ] 10.3 Labels at the largest font (#206)
 - [ ] 10.4 PDF with a text layer (#205)
 - [ ] 10.5 Spelling of a known merchant, zeroes in a word (#201)
