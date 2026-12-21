@@ -1,7 +1,10 @@
 package app.sliptrail.ui
 
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.width
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.DropdownMenuItem
@@ -23,6 +26,9 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
 import app.sliptrail.core.isoCurrencies
 import app.sliptrail.data.Account
 import java.time.Instant
@@ -35,6 +41,28 @@ import java.util.Currency
 @Composable
 fun AccountLabel(account: Account) {
     Text("Account: ${account.name} (${account.currency})", style = MaterialTheme.typography.bodyLarge)
+}
+
+/** From this font scale on, a label no longer fits a field of half the width without breaking inside a word (#206). */
+private const val STACK_FROM_FONT_SCALE = 1.5f
+
+/**
+ * Two fields side by side: [first] takes what [second] leaves, which is [secondWidth] wide, or half of the row. At a very large
+ * font the two stack instead, each as wide as the screen. Each field gets the modifier that places it.
+ */
+@Composable
+fun FieldPair(first: @Composable (Modifier) -> Unit, second: @Composable (Modifier) -> Unit, secondWidth: Dp? = null) {
+    if (LocalDensity.current.fontScale > STACK_FROM_FONT_SCALE) {
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            first(Modifier.fillMaxWidth())
+            second(Modifier.fillMaxWidth())
+        }
+    } else {
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            first(Modifier.weight(1f))
+            second(if (secondWidth == null) Modifier.weight(1f) else Modifier.width(secondWidth))
+        }
+    }
 }
 
 /** A read-only field that opens a menu of [options]; [text] says how an option reads. */
