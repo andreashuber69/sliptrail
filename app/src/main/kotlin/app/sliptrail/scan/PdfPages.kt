@@ -202,9 +202,13 @@ class PdfPages(private val context: Context, file: File) : AutoCloseable {
         bound = false
     }
 
-    private fun runsOf(page: RenderedPage): List<TextRun> = page.textRuns.take(MAX_RUNS).map { run ->
-        val bounds = run.bounds ?: floatArrayOf()
-        TextRun(run.text.orEmpty(), (0 until bounds.size / 4).map { PageRect(bounds[4 * it], bounds[4 * it + 1], bounds[4 * it + 2], bounds[4 * it + 3]) })
+    /** The runs of [page]'s text layer. A layer cut short would read worse than OCR, so one with too many runs is refused. */
+    private fun runsOf(page: RenderedPage): List<TextRun> {
+        check(page.textRuns.size <= MAX_RUNS) { "${page.textRuns.size} text runs" }
+        return page.textRuns.map { run ->
+            val bounds = run.bounds ?: floatArrayOf()
+            TextRun(run.text.orEmpty(), (0 until bounds.size / 4).map { PageRect(bounds[4 * it], bounds[4 * it + 1], bounds[4 * it + 2], bounds[4 * it + 3]) })
+        }
     }
 
     private companion object {
@@ -215,7 +219,7 @@ class PdfPages(private val context: Context, file: File) : AutoCloseable {
         const val PAGE_SECONDS = 60L
         const val CLOSE_SECONDS = 5L
 
-        /** A page's text layer is taken for at most this many runs: a receipt has a few hundred. */
+        /** A page whose text layer has more runs than this is read by OCR: a receipt has a few hundred. */
         const val MAX_RUNS = 20_000
     }
 }
