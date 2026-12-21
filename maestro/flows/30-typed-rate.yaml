@@ -1,5 +1,5 @@
 # A currency that the ECB does not publish (AED): the form takes a rate typed in, shows what it makes of the amount, keeps it after saving,
-# and the total counts the receipt at that rate.
+# and the total counts the receipt at that rate; the filter by receipt currency, which shows once two currencies are in the account, finds it.
 appId: app.sliptrail
 ---
 - runFlow: ../subflows/start.yaml
@@ -35,3 +35,16 @@ appId: app.sliptrail
 - scrollUntilVisible:
     element: "1 AED = 0.25 EUR \\(typed\\).*"
 - assertVisible: "0.25"
+- tapOn: "Back"
+- runFlow:
+    file: ../subflows/add-by-hand.yaml
+    env:
+      MERCHANT: Bakery
+      AMOUNT: "3.00"
+- tapOn: "Filter"
+- tapOn: "Receipt currency"
+- tapOn: "AED"
+- tapOn: "Done"
+- assertVisible: "1 of 2 expenses"
+- assertVisible: "Souk"
+- assertNotVisible: "Bakery"
