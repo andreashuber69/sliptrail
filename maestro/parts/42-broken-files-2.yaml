@@ -1,0 +1,6 @@
+# Part 2 of flow 42: a share without a content Uri was refused (with a toast, which Maestro cannot see); the Backup screen is still there and no
+# question about an account has come.
+appId: app.sliptrail
+---
+- assertNotVisible: "Add to which account?"
+- assertVisible: "Restore from backup"

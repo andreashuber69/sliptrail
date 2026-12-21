@@ -1,6 +1,6 @@
 # Files that cannot be used: a picture cut off in its data, shared from another app (the account question comes, then the message) and chosen
 # from the photo picker, and a ZIP file that is no backup, chosen to restore. The backup's password switch, turned on and off again, takes the
-# fields with it. The pre script shares the picture; the post script shares what has no content Uri, which ends in a toast.
+# fields with it. The pre script shares the picture; the post script shares what has no content Uri, which the app refuses.
 appId: app.sliptrail
 ---
 - assertVisible: "Add to which account?"
