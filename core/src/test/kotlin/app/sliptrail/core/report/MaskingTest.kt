@@ -8,6 +8,7 @@ import app.sliptrail.core.parser.testToday
 import kotlin.test.Test
 import kotlin.test.assertContains
 import kotlin.test.assertEquals
+import org.junit.jupiter.api.Timeout
 
 class MaskingTest {
     @Test
@@ -98,6 +99,14 @@ class MaskingTest {
         assertEquals("**** **** **** **** **** **", maskText("DE89 37O4 OO44 O532 Ol30 B0"))
         assertEquals("**** **** **** **** **** *", maskText("CH9S 0076 2Z11 6238 52g5 7"))
         assertEquals("**** **** **** **** **** * TOTAL 12.50", maskText("CH93 0076 2011 6238 S295 7 TOTAL 12.50"))
+    }
+
+    // A line of look-alikes that is too long for an IBAN once took seconds, as each O, o, I and l could match two ways.
+    @Test
+    @Timeout(1)
+    fun aLongLineOfLookAlikesIsMaskedFast() {
+        val line = "II" + "1l".repeat(17)
+        assertEquals(line.length, maskText(line).length)
     }
 
     @Test

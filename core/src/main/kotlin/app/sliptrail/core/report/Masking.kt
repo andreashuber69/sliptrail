@@ -22,8 +22,11 @@ private val numberFollows = Regex("[ -]?[0-9*]")
 private const val DIGITS = "0123456789OoIl|"
 private const val DIGIT = "[$DIGITS]"
 
-/** In an IBAN, a [DIGIT], or a letter next to a real digit, which OCR may read for a digit, as S for 5 in "S295". */
-private const val IBAN_DIGIT = "(?:$DIGIT|(?<=[0-9])\\p{L}|\\p{L}(?=[0-9]))"
+/**
+ * In an IBAN, a [DIGIT], or a letter next to a real digit, which OCR may read for a digit, as S for 5 in "S295". Atomic, since
+ * O, o, I and l match more than one branch, and trying each on a long line that is no IBAN takes seconds.
+ */
+private const val IBAN_DIGIT = "(?>$DIGIT|(?<=[0-9])\\p{L}|\\p{L}(?=[0-9]))"
 
 /**
  * An IBAN as printed: country code, two check digits, then the account in groups, as in "CH93 0076 2011 6238 5295 7", and
