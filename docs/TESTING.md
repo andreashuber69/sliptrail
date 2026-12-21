@@ -100,7 +100,7 @@ Every flow starts from a pristine app (`subflows/start.yaml`) and assumes EUR ac
 | 02-accounts | Create, refuse a second account of the same name, rename, delete with its confirmation |
 | 03-expense-by-hand | An expense typed in, list and total, back asks only when something would be lost, edit, delete |
 | 04-categories-and-tags | The four starter categories; add, rename, delete a category and a tag in Settings |
-| 05-category-and-tag-on-expense | Category and new tag chosen on the form, shown in the list, filter by category |
+| 05-category-and-tag-on-expense | A new category made on the form, a category and a new tag chosen on it, shown in the list, filter by category |
 | 06-search-and-filter | Search by a word, the total of what is shown, amount filter, clearing |
 | 07-duplicate-warning | The warning on a second identical save, Cancel and Save anyway |
 | 08-copy-and-move | Copy and Move to another account |
@@ -135,6 +135,7 @@ Every flow starts from a pristine app (`subflows/start.yaml`) and assumes EUR ac
 | 37-large-report | A month of 400 expenses that each show the large A4 bill (`large_report.py` draws the backup, the pre script restores it): the PDF report is made or the app says "Not enough memory for the photos", and does not crash |
 | 38-share-pdf | A PDF shared from another app's Share menu (through the media store) asks for the account and goes the way of the image of flow 12 |
 | 39-odd-pdfs | Through the file picker: a PDF that asks for a password ("The PDF is protected by a password"), a file that is cut off, one of twelve pages (ten are taken, "2 more pages did not fit and were left out") and one turned on its side (read like the others); none crashes the app |
+| 41-form-pickers | The date picker (a day of the month is picked) and the time picker (12:00, then "No time" again), a custom share (above 1/1 refused, 2/5 says what counts), and with two expenses in the account the swipe from one to the other ("Expense 1 of 2"), which an unsaved edit blocks with a note |
 
 The report flows restore `maestro/data/report-data.zip`, a format-3 backup of the invented account Demo (99 expenses over four months, five with photos, a CHF and an AED receipt, a split one, umlauts), so that nobody types a month in. `maestro/data/report_data.py` draws it from the schema JSON and the invented receipts, and `scripts/check-report.py` reads the same file to say what a report of it must hold. It restores like a backup of an older version once the schema moves on, which tests that too.
 
