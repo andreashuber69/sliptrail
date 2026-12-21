@@ -16,3 +16,5 @@ appId: app.sliptrail
 - tapOn: "Back"
 - tapOn: "Back"
 - assertVisible: "Demo"
+# A restore is no backup: the account has expenses and no backup was made, so the reminder is there.
+- assertVisible: "No backup yet"
