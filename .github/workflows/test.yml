@@ -17,17 +17,17 @@ jobs:
           cache: gradle
       - run: scripts/setup-android-sdk.sh
       - run: ./gradlew test assembleDebug assembleRelease
-      - run: scripts/check-ocr-apk.sh ocr/build/outputs/apk/release/ocr-release-unsigned.apk
+      - run: scripts/check-ocr-apk.sh ocr/build/outputs/apk/release/sliptrail-ocr-*-unsigned.apk
       - run: |
-          scripts/check-apk-api.sh app/build/outputs/apk/release/app-release-unsigned.apk
-          scripts/check-apk-api.sh ocr/build/outputs/apk/release/ocr-release-unsigned.apk
+          scripts/check-apk-api.sh app/build/outputs/apk/release/sliptrail-*-unsigned.apk
+          scripts/check-apk-api.sh ocr/build/outputs/apk/release/sliptrail-ocr-*-unsigned.apk
       - uses: actions/upload-artifact@v7
         with:
-          path: app/build/outputs/apk/debug/app-debug.apk
+          path: app/build/outputs/apk/debug/sliptrail-*-debug.apk
           archive: false
           retention-days: 1
       - uses: actions/upload-artifact@v7
         with:
-          path: ocr/build/outputs/apk/debug/ocr-debug.apk
+          path: ocr/build/outputs/apk/debug/sliptrail-ocr-*-debug.apk
           archive: false
           retention-days: 1

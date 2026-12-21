@@ -14,8 +14,8 @@ SlipTrail is an Android app for keeping receipts. Photograph a paper receipt and
 
 SlipTrail needs Android 13 or newer. A release on the [Releases page](https://github.com/andreashuber69/sliptrail/releases) has two APKs:
 
-- `app-release.apk` is SlipTrail.
-- `ocr-release.apk` is SlipTrail OCR, the helper that reads the text. It has no launcher icon. Scanning needs it; entering expenses by hand, the reports and backups do not.
+- `sliptrail-<version>.apk` is SlipTrail.
+- `sliptrail-ocr-<version>.apk` is SlipTrail OCR, the helper that reads the text. It has no launcher icon. Scanning needs it; entering expenses by hand, the reports and backups do not.
 
 1. Download both APKs to the phone.
 2. Open each one and install it. The first time, Android asks you to allow installs from the app that opened the file (browser or file manager).
@@ -44,7 +44,7 @@ To update, install both APKs of the newer release over the old ones. Your data s
 - **CSV.** The report screen also makes a CSV file of the same expenses (comma or semicolon as the separator, UTF-8, opens in a spreadsheet). With "Include the receipt photos" it becomes a ZIP with the CSV and the photos.
 - **Backup.** Settings has backup and restore to a ZIP with the database and the photos of every page. You can protect a backup with a password (AES-256); a lost password cannot be recovered. The accounts screen reminds you of a backup after 7, 30 (the default) or 90 days, or never.
 - **Screenshots and lock.** Two switches in Settings, both off by default. "Block screenshots" hides the app in screenshots, screen recordings and the recent-apps view. "App lock" asks for your fingerprint, face or screen lock when the app opens and after more than a minute away. It hides the screens only: your data is not encrypted by it.
-- **Misreads.** "Report misread" on an expense copies a text-only report in which long digit runs and IBANs are masked. Paste it into a GitHub issue; each one becomes a test fixture.
+- **Misreads.** "Report misread" on an expense copies a text-only report in which long digit runs, phone and tax numbers and IBANs are masked. Paste it into a GitHub issue; each one becomes a test fixture.
 
 ## Build
 

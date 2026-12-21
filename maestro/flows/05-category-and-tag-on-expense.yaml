@@ -1,4 +1,4 @@
-# A category and a new tag chosen on the form show in the list, and the filter finds the expense by them.
+# A new category made on the form, a category and a new tag chosen on it show in the list, and the filter finds the expense by them.
 appId: app.sliptrail
 ---
 - runFlow: ../subflows/start.yaml
@@ -14,6 +14,12 @@ appId: app.sliptrail
 - tapOn: "Amount"
 - inputText: "99.00"
 - hideKeyboard
+- tapOn: "Category"
+- tapOn: "Add category…"
+- tapOn: "Name"
+- inputText: "Groceries"
+- tapOn: "Save"
+- assertVisible: "Groceries"
 - tapOn: "Category"
 - tapOn: "Lodging"
 - tapOn: "Add tag…"
