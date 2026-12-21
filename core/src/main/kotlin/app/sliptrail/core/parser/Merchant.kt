@@ -2,6 +2,7 @@ package app.sliptrail.core.parser
 
 import app.sliptrail.core.parser.Confidence.LOW
 import app.sliptrail.core.parser.Confidence.MEDIUM
+import app.sliptrail.core.zeroesForO
 import kotlin.math.abs
 
 /** How many rows at the top of the receipt may hold the shop's name. */
@@ -81,18 +82,16 @@ private fun Row.largestPrint(layout: Layout, large: Double): Row {
 }
 
 /**
- * The name as printed: OCR's 0 for O, which [mayBeName] lets through, is a capital O at the start of a word, as a 0 is
- * as tall as a capital, and otherwise an O in the case of the letter after it, or else of the one before it; and the
- * space that OCR puts before the apostrophe of "Beispiel's" is gone.
+ * The name as printed: OCR's 0 for O ([zeroesForO]), which [mayBeName] lets through, is O's in the case of the letter
+ * after the run, or else of the one before it, except that the first is a capital at the start of a word, as a 0 is as
+ * tall as a capital; and the space that OCR puts before the apostrophe of "Beispiel's" is gone.
  */
-private fun cleaned(name: String) = zero.replace(name) { match ->
+private fun cleaned(name: String) = zeroesForO.replace(name) { match ->
     val before = name.getOrNull(match.range.first - 1)?.takeIf { it.isLetter() }
     val after = name.getOrNull(match.range.last + 1)?.takeIf { it.isLetter() }
-    if (before == null || (after ?: before).isUpperCase()) "O" else "o"
+    val o = if ((after ?: before ?: 'O').isUpperCase()) "O" else "o"
+    (if (before == null) "O" else o) + o.repeat(match.value.length - 1)
 }.replace(spacedApostrophe, "$1")
-
-// A 0 beside a letter, with no digit beside it.
-private val zero = Regex("(?<=\\p{L})0(?!\\d)|(?<!\\d)0(?=\\p{L})")
 
 // "Beispiel 's", but not "Fish 'n' Chips" or "Hotel 's-Hertogenbosch".
 private val spacedApostrophe = Regex("(?<=\\p{L})\\s+(['’][sS])(?![\\p{L}-])")
@@ -101,16 +100,20 @@ private val spacedApostrophe = Regex("(?<=\\p{L})\\s+(['’][sS])(?![\\p{L}-])")
  * Whether the row may be a name: letters, with no number, as an address, a phone, VAT or slip number, a date or a
  * time has, no quantity in front, as an item has, no comma, as "Street, Town" has, no web or mail address, no
  * currency, and none of the words that label a total, tax, card payment or opening hours, or name the kind of
- * receipt, a greeting, the staff or take-away. One digit glued to letters is OCR's 0 for O, as in "0STERIA"; a `*`
- * or `#` is a digit masked in a misread report.
+ * receipt, a greeting, the staff or take-away. Zeroes beside letters are OCR's 0 for O ([zeroesForO]), as in
+ * "0STERIA" or "B00KSHOP", and count as letters; one more digit glued to letters may be another misread letter. A
+ * `*` or `#` is a digit masked in a misread report.
  */
 private fun Row.mayBeName(): Boolean {
+    val text = zeroesForO.replace(text) { "O".repeat(it.value.length) }
+    // The words with those O's, so that "ST0RN0" is the stop word "storno"; a quantity "0x" keeps its digit.
+    val words = normalize(text)
     val letters = text.count { it.isLetter() }
     return letters >= 2 && 2 * letters >= text.count { !it.isWhitespace() } &&
         text.count { it.isDigit() } <= 1 && !number.containsMatchIn(text) && ',' !in text &&
         !quantity.containsMatchIn(normalized) && !web.containsMatchIn(normalized) &&
-        !receiptWord.containsMatchIn(normalized) && !hasCurrencySign() &&
-        listOf(strongTotal, total, subtotal, tax, card, openingHours, notName).none { normalized in it }
+        !receiptWord.containsMatchIn(words) && !hasCurrencySign() &&
+        listOf(strongTotal, total, subtotal, tax, card, openingHours, notName).none { words in it }
 }
 
 // A digit masked as a star or hash, or one with letters on neither side.

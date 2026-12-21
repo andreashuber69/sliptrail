@@ -1,0 +1,21 @@
+# Germany, bookshop: OCR read both O's of the name as zeroes ("B00KSHOP"), which made the row no name (#201).
+date: 2026-12-19 HIGH
+time: 16:05 HIGH
+total: 27.80 HIGH
+currency: EUR HIGH
+merchant: BOOKSHOP BEISPIEL LOW
+skew: 0.8
+---
+        B00KSHOP BEISPIEL
+  Musterweg 2, 12345 Musterstadt
+      Tel. 030 ******* **
+
+1 Roman Taschenbuch      14,90
+1 Kinderbuch              9,90
+1 Lesezeichen             3,00
+Summe EUR                27,80
+Bar                      30,00
+Rückgeld                  2,20
+MwSt 7%   Netto 23,18     1,62
+MwSt 19%  Netto 2,52      0,48
+19.12.2026 16:05

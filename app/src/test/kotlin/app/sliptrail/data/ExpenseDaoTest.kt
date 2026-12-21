@@ -571,7 +571,7 @@ class ExpenseDaoTest {
     }
 
     @Test
-    fun findsTheCategoryOfTheLatestExpenseOfAMerchant() = runTest {
+    fun findsTheLatestExpenseOfAMerchant() = runTest {
         val account = db.newAccount()
         val (meals, lodging) = db.categories().observeAll().first().let { all -> listOf("Meals", "Lodging").map { name -> all.first { it.name == name }.id } }
         val day = LocalDate.of(2026, 12, 1)
@@ -582,15 +582,17 @@ class ExpenseDaoTest {
         save(expense(account, day.plusDays(2)).copy(categoryId = lodging))
 
         save(expense(account, day).copy(merchant = "BÄCKEREI MÜLLER ", categoryId = meals))
-        assertEquals(lodging, dao.latestCategoryOf("hotel alpenblick"))
-        // Letters beyond A to Z and spaces around the name count as the same name.
-        assertEquals(meals, dao.latestCategoryOf(" Bäckerei Müller"))
-        // The latest expense of the merchant has none.
-        assertNull(dao.latestCategoryOf("Café"))
-        assertNull(dao.latestCategoryOf("Bakery"))
+        assertEquals(MerchantCategory("Hotel Alpenblick", lodging), dao.latestOf("hotel alpenblick"))
+        // Letters beyond A to Z, accents, OCR's 0 for O and the spaces around the name count as the same name.
+        assertEquals(MerchantCategory("BÄCKEREI MÜLLER ", meals), dao.latestOf(" Bäckerei Müller"))
+        assertEquals(meals, dao.latestOf("Backerei Muller")?.categoryId)
+        assertEquals(lodging, dao.latestOf("H0TEL ALPENBLICK")?.categoryId)
+        // The latest expense of the merchant has no category.
+        assertEquals(MerchantCategory("Café", null), dao.latestOf("Cafe"))
+        assertNull(dao.latestOf("Bakery"))
         // An empty merchant is no merchant.
-        assertNull(dao.latestCategoryOf(""))
-        assertNull(dao.latestCategoryOf("  "))
+        assertNull(dao.latestOf(""))
+        assertNull(dao.latestOf("  "))
     }
 
     @Test

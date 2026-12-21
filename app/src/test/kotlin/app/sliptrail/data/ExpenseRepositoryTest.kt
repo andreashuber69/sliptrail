@@ -249,6 +249,21 @@ class ExpenseRepositoryTest {
     }
 
     @Test
+    fun aMerchantReadAgainIsSpelledAsItsLatestExpenseSpellsIt() = runTest {
+        val account = db.newAccount()
+        assertNull(repository.storedSpellingOf("Café Beispiel"))
+        repository.add(expense(account, LocalDate.of(2026, 12, 1)).copy(merchant = "CAFE BEISPIEL"))
+        repository.add(expense(account, LocalDate.of(2026, 12, 2)).copy(merchant = "Café Beispiel"))
+        repository.add(expense(account, LocalDate.of(2026, 12, 3)).copy(merchant = "Bookshop Beispiel"))
+
+        assertEquals("Café Beispiel", repository.storedSpellingOf("cAfe Beispiel"))
+        assertEquals("Café Beispiel", repository.storedSpellingOf(" CAFE BEISPIEL "))
+        assertEquals("Bookshop Beispiel", repository.storedSpellingOf("B00KSHOP BEISPIEL"))
+        assertNull(repository.storedSpellingOf("Café"))
+        assertNull(repository.storedSpellingOf(" "))
+    }
+
+    @Test
     fun aSecondReceiptOfTheSameMerchantGetsTheEarlierCategory() = runTest {
         val account = db.newAccount()
         val categories = CategoryRepository(db.categories())

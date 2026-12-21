@@ -1,9 +1,9 @@
 package app.sliptrail.core.search
 
+import app.sliptrail.core.folded
 import app.sliptrail.core.report.ReportExpense
 import app.sliptrail.core.report.convertedMinor
 import java.io.Serializable
-import java.text.Normalizer
 import java.time.LocalDate
 
 /**
@@ -34,7 +34,7 @@ data class ExpenseFilter(
 class SearchableExpense(val expense: ReportExpense) {
     private val text: String by lazy {
         val pages = expense.pages.mapNotNull { it.ocrText }.map(::textOfOcrLines)
-        fold((listOf(expense.merchant, expense.comment, expense.category.orEmpty()) + expense.tags + pages).joinToString("\n"))
+        folded((listOf(expense.merchant, expense.comment, expense.category.orEmpty()) + expense.tags + pages).joinToString("\n"))
     }
 
     internal fun contains(words: List<String>) = words.all { it in text }
@@ -52,7 +52,7 @@ class SearchResult(val expenses: List<ReportExpense>, val totalMinor: Long, val 
  * out while an amount range is set.
  */
 fun search(expenses: List<SearchableExpense>, filter: ExpenseFilter, currency: String): SearchResult {
-    val words = fold(filter.query).split(WHITESPACE).filter { it.isNotEmpty() }
+    val words = folded(filter.query).split(WHITESPACE).filter { it.isNotEmpty() }
     val amounts = ArrayList<Long?>()
     val passed = expenses.filter { searchable ->
         val amount = searchable.expense.convertedMinor(currency)
@@ -70,25 +70,6 @@ private fun ExpenseFilter.allows(expense: ReportExpense, amount: Long?): Boolean
         (category == null || expense.category.equals(category, ignoreCase = true)) &&
         (tag == null || expense.tags.any { it.equals(tag, ignoreCase = true) }) &&
         (currency == null || expense.currency == currency)
-
-/**
- * [text] for comparing: without accents, and in lower case for every letter, as "Ärzte" and "arzte" are the same word.
- * Letters that do not decompose, such as ø and ß, are spelled out.
- */
-fun fold(text: String): String {
-    val out = StringBuilder(text.length)
-    for (c in Normalizer.normalize(text, Normalizer.Form.NFD)) {
-        if (Character.getType(c) == Character.NON_SPACING_MARK.toInt()) continue
-        val lower = c.lowercaseChar()
-        val spelled = SPELLED[lower]
-        if (spelled != null) out.append(spelled) else out.append(lower)
-    }
-    return out.toString()
-}
-
-private val SPELLED = mapOf(
-    'ß' to "ss", 'æ' to "ae", 'œ' to "oe", 'ø' to "o", 'ł' to "l", 'đ' to "d", 'ð' to "d", 'þ' to "th", 'ı' to "i",
-)
 
 /**
  * The text of stored OCR lines, one per row: each line is `left top right bottom angle|text` (`OcrLine.format`), and
