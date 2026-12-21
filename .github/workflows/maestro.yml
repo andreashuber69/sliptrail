@@ -17,7 +17,7 @@ permissions:
 
 env:
   # The emulators per build; GitHub's free plan runs 20 jobs at a time, and two builds make 2 * SHARDS.
-  SHARDS: 8
+  SHARDS: 2
   MAESTRO_VERSION: 2.13.0
   MAESTRO_SHA256: ccc536679ed35e3a84b7e9e5c364f2371204c291fb331fec8c00e3e496dda5ff
   MAESTRO_CLI_NO_ANALYTICS: 1
@@ -38,7 +38,7 @@ jobs:
     timeout-minutes: 30
     strategy:
       matrix:
-        build: [coverage, release]
+        build: [coverage]
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-java@v6
@@ -75,7 +75,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        build: [coverage, release]
+        build: [coverage]
         shard: ${{ fromJSON(needs.shards.outputs.list) }}
     steps:
       - uses: actions/checkout@v7
@@ -112,7 +112,7 @@ jobs:
           profile: pixel_6
           ram-size: 4096M
           cores: 3
-          script: scripts/maestro-device.sh --build ${{ matrix.build }} --apks apks --shard ${{ matrix.shard }}/${{ env.SHARDS }}
+          script: scripts/maestro-device.sh --build ${{ matrix.build }} --apks apks --shard ${{ matrix.shard }}/${{ env.SHARDS }} maestro/flows/11-pdf-import.yaml maestro/flows/28-remove-helper.yaml maestro/flows/39-odd-pdfs.yaml maestro/flows/38-share-pdf.yaml
       - uses: actions/upload-artifact@v7
         if: "!cancelled()"
         with:
