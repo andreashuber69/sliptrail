@@ -5,7 +5,7 @@ SlipTrail (the sliptrail repository) is a personal Android app that scans paper 
 ## Layout
 
 - `:core`: pure Kotlin/JVM, no Android. Receipt parser, currency detection, money and rate arithmetic, report model. Its tests run in seconds without the Android SDK.
-- `:app`: Android (application ID `app.sliptrail`, minSdk 33). Compose UI, Room, PDF rendering, backup.
+- `:app`: Android (application ID `app.sliptrail`, minSdk 33). Compose UI, Room, PDF rendering (in the isolated process of `PdfRenderService`), backup.
 - `:ocr`: the OCR helper app (application ID `app.sliptrail.ocr`). ML Kit text recognition in a service that only apps signed with the same key may bind, without the INTERNET permission.
 - `:ocr-api`: the OCR service's AIDL interface, shared by `:app` and `:ocr`.
 - `LICENSE`: the GNU GPL v3; the project is free software under GPL-3.0-or-later. `LICENSE-EXCEPTION`: the copyright notice and the GPL section 7 permission to link the proprietary ML Kit libraries of the OCR helper.
