@@ -116,6 +116,7 @@ class PdfPages(private val context: Context, file: File) : AutoCloseable {
                     throw ImportProblem("The PDF could not be read", e)
                 }
             }
+            if (count < 0) throw ImportProblem("The PDF could not be read")
         } catch (e: Throwable) {
             unbind()
             throw e
