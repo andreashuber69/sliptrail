@@ -34,6 +34,13 @@ class ExpenseRepository(private val dao: ExpenseDao, private val filesDir: File)
     suspend fun latestCategoryOf(merchant: String): Long? = dao.latestOf(merchant)?.categoryId
 
     /**
+     * How the latest expense of [merchant] spells it, compared as by [latestCategoryOf]; null when there is none, or
+     * [merchant] is blank. A scan starts with it, so that a name that OCR misread in case, accents or a 0 for an O
+     * becomes the one saved before.
+     */
+    suspend fun storedSpellingOf(merchant: String): String? = dao.latestOf(merchant)?.merchant?.trim()
+
+    /**
      * The earliest expense of the account [accountId] that is the same receipt as one with this date, time, total,
      * currency and merchant, or null; see [ExpenseDao.duplicateOf]. For the form of a new expense, before it is saved.
      */
