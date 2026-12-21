@@ -436,7 +436,7 @@ Not in 1.0: the receipt currency picker for receipts in several currencies (defe
 - [x] 8.4 Flows
 - [x] 8.5 `docs/TESTING.md`
 - [x] 8.6 README, NOTES.md, ENVIRONMENT.md, AGENTS.md
-- [ ] G8 passed
+- [x] G8 passed (phase 8 was merged into `main` on 2026-12-19; ticked on 2026-12-21 at the owner's word)
 
 ### Phase 9: more of the manual tests as flows (planned 2026-12-19)
 
