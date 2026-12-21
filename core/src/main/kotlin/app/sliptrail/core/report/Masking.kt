@@ -20,12 +20,17 @@ private val numberFollows = Regex("[ -]?[0-9*]")
 /** A digit, or a character ML Kit reads in a digit's place, as the parser takes them. */
 private const val DIGIT = "[0-9OoIl|]"
 
+/** In an IBAN, a [DIGIT], or a letter next to a real digit, which OCR may read for a digit, as S for 5 in "S295". */
+private const val IBAN_DIGIT = "(?:$DIGIT|(?<=[0-9])\\p{L}|\\p{L}(?=[0-9]))"
+
 /**
  * An IBAN as printed: country code, two check digits, then the account in groups, as in "CH93 0076 2011 6238 5295 7", and
  * "GB29 NWBK 6016 1331 9268 19" for a bank code of letters. OCR may split the groups elsewhere. A date or amount right
  * behind it ("... 5295 7 07.12.2026", "... 5295 7 12.50") is not part of it.
  */
-private val iban = Regex("(?<![\\p{L}\\p{N}])\\p{Lu}{2} ?$DIGIT{2}(?: ?\\p{Lu}{4})?(?: ?$DIGIT){10,30}(?![\\p{L}\\p{N}]|[.,:/-]$DIGIT)")
+private val iban = Regex(
+    "(?<![\\p{L}\\p{N}])\\p{Lu}{2} ?$IBAN_DIGIT{2}(?: ?\\p{Lu}{4})?(?: ?$IBAN_DIGIT){10,30}(?![\\p{L}\\p{N}]|[.,:/-]$DIGIT)",
+)
 
 /** The words that the parser looks for. A phrase's words may run together ("zuzahlen"), so the whole phrase counts too. */
 private val known: Set<String> = (keywordWords + currencyWords + units).flatMapTo(mutableSetOf()) { phrase ->

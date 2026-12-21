@@ -92,6 +92,15 @@ class MaskingTest {
     }
 
     @Test
+    fun ibansMaskedAfterADigitReadAsALetter() {
+        assertEquals("**** **** **** **** **** *", maskText("CH93 0076 2011 6238 S295 7"))
+        assertEquals("XXXX **** **** **** **** **** *", maskText("IBAN CH93 0076 2011 6238 S295 7"))
+        assertEquals("**** **** **** **** **** **", maskText("DE89 37O4 OO44 O532 Ol30 B0"))
+        assertEquals("**** **** **** **** **** *", maskText("CH9S 0076 2Z11 6238 52g5 7"))
+        assertEquals("**** **** **** **** **** * TOTAL 12.50", maskText("CH93 0076 2011 6238 S295 7 TOTAL 12.50"))
+    }
+
+    @Test
     fun numbersThatAreNoIbansStay() {
         assertEquals("NR 12 3456 7890", maskText("NR 12 3456 7890"))
         assertEquals("GB 123 4567 89", maskText("GB 123 4567 89"))
