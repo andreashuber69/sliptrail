@@ -112,7 +112,7 @@ jobs:
           profile: pixel_6
           ram-size: 4096M
           cores: 3
-          script: scripts/maestro-device.sh --build ${{ matrix.build }} --apks apks --shard ${{ matrix.shard }}/${{ env.SHARDS }} maestro/flows/11-pdf-import.yaml
+          script: scripts/maestro-device.sh --build ${{ matrix.build }} --apks apks --shard ${{ matrix.shard }}/${{ env.SHARDS }} maestro/flows/11-pdf-import.yaml maestro/flows/28-remove-helper.yaml
       - uses: actions/upload-artifact@v7
         if: "!cancelled()"
         with:
