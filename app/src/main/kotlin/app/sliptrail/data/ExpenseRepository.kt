@@ -27,8 +27,11 @@ class ExpenseRepository(private val dao: ExpenseDao, private val filesDir: File)
 
     suspend fun tagIds(id: Long) = dao.tagIds(id)
 
-    /** The category of the latest expense of [merchant], ignoring case; null when there is none, or [merchant] is blank. */
-    suspend fun latestCategoryOf(merchant: String): Long? = dao.latestCategoryOf(merchant)
+    /**
+     * The category of the latest expense of [merchant], ignoring case, accents and OCR's 0 for O ([folded]); null when
+     * there is none, or [merchant] is blank. The default for a new expense of that merchant.
+     */
+    suspend fun latestCategoryOf(merchant: String): Long? = dao.latestOf(merchant)?.categoryId
 
     /**
      * The earliest expense of the account [accountId] that is the same receipt as one with this date, time, total,

@@ -65,13 +65,13 @@ abstract class ExpenseDao {
     abstract suspend fun tagIds(id: Long): List<Long>
 
     /**
-     * The category of the latest expense of [merchant], ignoring case and the spaces around it, or null when there is
-     * none or it has no category; the default for a new expense of that merchant. The names are compared here, as
-     * SQLite's NOCASE folds only the letters A to Z, and receipts print names such as BÄCKEREI in capitals.
+     * The merchant and category of the latest expense of [merchant], compared by [folded], or null when there is none
+     * or [merchant] is blank. The names are compared here, as SQLite's NOCASE folds only the letters A to Z, and
+     * receipts print names such as BÄCKEREI in capitals.
      */
-    suspend fun latestCategoryOf(merchant: String): Long? {
-        val name = merchant.trim().takeIf { it.isNotEmpty() } ?: return null
-        return merchants().firstOrNull { it.merchant.trim().equals(name, ignoreCase = true) }?.categoryId
+    suspend fun latestOf(merchant: String): MerchantCategory? {
+        val name = folded(merchant).takeIf { it.isNotEmpty() } ?: return null
+        return merchants().firstOrNull { folded(it.merchant) == name }
     }
 
     /** The merchant and category of every expense with a merchant, the latest first. */
