@@ -8,6 +8,7 @@ import app.sliptrail.core.parser.testToday
 import kotlin.test.Test
 import kotlin.test.assertContains
 import kotlin.test.assertEquals
+import org.junit.jupiter.api.Timeout
 
 class MaskingTest {
     @Test
@@ -57,9 +58,9 @@ class MaskingTest {
 
     @Test
     fun taxIdsKeepTheirCountryPrefix() {
-        assertEquals("GB 123 4567 89", maskText("GB 123 4567 89"))
+        assertEquals("GB *** **** **", maskText("GB 123 4567 89"))
         assertEquals("GB *** **** **", maskText("GB *** **** **"))
-        assertEquals("CHE-123.456.789 MWST", maskText("CHE-123.456.789 MWST"))
+        assertEquals("CHE-***.***.*** MWST", maskText("CHE-123.456.789 MWST"))
         assertEquals("DE*********", maskText("DE123456789"))
         assertEquals("ATU********", maskText("ATU12345678"))
     }
@@ -92,12 +93,85 @@ class MaskingTest {
     }
 
     @Test
-    fun numbersThatAreNoIbansStay() {
-        assertEquals("NR 12 3456 7890", maskText("NR 12 3456 7890"))
-        assertEquals("GB 123 4567 89", maskText("GB 123 4567 89"))
-        assertEquals("Xxx 044 123 45 67", maskText("Tel 044 123 45 67"))
+    fun ibansMaskedAfterADigitReadAsALetter() {
+        assertEquals("**** **** **** **** **** *", maskText("CH93 0076 2011 6238 S295 7"))
+        assertEquals("XXXX **** **** **** **** **** *", maskText("IBAN CH93 0076 2011 6238 S295 7"))
+        assertEquals("**** **** **** **** **** **", maskText("DE89 37O4 OO44 O532 Ol30 B0"))
+        assertEquals("**** **** **** **** **** *", maskText("CH9S 0076 2Z11 6238 52g5 7"))
+        assertEquals("**** **** **** **** **** * TOTAL 12.50", maskText("CH93 0076 2011 6238 S295 7 TOTAL 12.50"))
+    }
+
+    // A line of look-alikes that is too long for an IBAN once took seconds, as each O, o, I and l could match two ways.
+    @Test
+    @Timeout(1)
+    fun aLongLineOfLookAlikesIsMaskedFast() {
+        val line = "II" + "1l".repeat(17)
+        assertEquals(line.length, maskText(line).length)
+    }
+
+    @Test
+    fun numbersThatAreNoIbansKeepTheirLetters() {
+        assertEquals("NR ** **** ****", maskText("NR 12 3456 7890"))
+        assertEquals("GB *** **** **", maskText("GB 123 4567 89"))
+        assertEquals("Xxx *** *** ** **", maskText("Tel 044 123 45 67"))
         assertEquals("CHF 1 234 567.80", maskText("CHF 1 234 567.80"))
-        assertEquals("CHE-123.456.789 MWST", maskText("CHE-123.456.789 MWST"))
+        assertEquals("CHE-***.***.*** MWST", maskText("CHE-123.456.789 MWST"))
+    }
+
+    @Test
+    fun phoneNumbersBecomeStars() {
+        assertEquals("Xxx. +** (*)** *** ** **", maskText("Tel. +41 (0)44 123 45 67"))
+        assertEquals("Xxx: +** (*) *** **** ***", maskText("Tel: +44 (0) 203 6950 999"))
+        assertEquals("Xxx +** (*) ****/******", maskText("Fax +49 (0) 1234/567890"))
+        assertEquals("Xxx. **** / ******", maskText("Tel. 0123 / 456789"))
+        assertEquals("(***) *** ** **", maskText("(044) 123 45 67"))
+        assertEquals("***.***.**.**", maskText("044.123.45.67"))
+        assertEquals("****-******", maskText("0123-456789"))
+        assertEquals("** ** ** ** **", maskText("01 23 45 67 89"))
+        assertEquals("**** ** *** ** **", maskText("0041 44 123 45 67"))
+        assertEquals("XXX *** *** ** **", maskText("TEL O44 l23 45 67"))
+    }
+
+    @Test
+    fun taxNumbersInSlashGroupsBecomeStars() {
+        assertEquals("St.-Nr. **/***/*****", maskText("St.-Nr. 12/345/67890"))
+        assertEquals("Xxxxxxxxxxxx ***/***/*****", maskText("Steuernummer 123/456/78901"))
+        assertEquals("Xxxxx-Nr. ****/****", maskText("Beleg-Nr. 1234/5678"))
+        assertEquals("NIP ***-***-**-**", maskText("NIP 123-456-78-90"))
+        assertEquals("Org.nr ******-****", maskText("Org.nr 556123-4567"))
+    }
+
+    @Test
+    fun aDateTimeOrAmountBesideAGroupedNumberStays() {
+        assertEquals("Xxx. **** / ****** 08.12.2026 14:37", maskText("Tel. 0123 / 456789 08.12.2026 14:37"))
+        assertEquals("08/12/2026 **** / ******", maskText("08/12/2026 0123 / 456789"))
+        assertEquals("**** *** ** ** 12,50", maskText("0761 123 45 67 12,50"))
+        assertEquals("12.50 *** *** ** **", maskText("12.50 044 123 45 67"))
+        assertEquals("08 12 2026 **** / ******", maskText("08 12 2026 0123 / 456789"))
+    }
+
+    @Test
+    fun aDateThatOcrLostTheSeparatorsOfStays() {
+        for (text in listOf("08 12 2026 14 37", "Datum 08 12 2026 1437", "31/11/2026", "2026 12 08", "2O26 l2 O8 0123 45")) {
+            assertEquals(text.filter(Char::isDigit), maskText(text).filter(Char::isDigit), text)
+        }
+    }
+
+    @Test
+    fun vatIdsInGroupsOfThousandsAfterASpace() {
+        assertEquals("CHE ***.***.*** MWST", maskText("CHE 123.456.789 MWST"))
+        assertEquals("XXX: CHE *** *** ***", maskText("UID: CHE 123 456 789"))
+    }
+
+    @Test
+    fun digitsOfGroupedNumbersThatMayBeAmountsStay() {
+        for (text in listOf(
+            "1 250 000", "1.250.000", "Összesen 1 250 000 Ft", "EUR 1 234 567", "USD 1 250 000", "CHF 1 234 567.80",
+            "Summe 1 234 567,89", "1 250 137 1 387", "USD 1234 5678", "SUM 1 250 000", "0123 / 4567,50", "12/345", "Tel. 0123 / 45", "Konto 1234 5678 9012",
+            "Datum 08 12 2026 14:37", "12 990 -1 000", "12 500 / 25 000", "0.5 12 500", "0 1 250 000", "EUR 125 000 000",
+        )) {
+            assertEquals(text.filter(Char::isDigit), maskText(text).filter(Char::isDigit), text)
+        }
     }
 
     @Test

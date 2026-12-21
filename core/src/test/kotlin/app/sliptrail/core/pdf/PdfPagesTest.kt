@@ -111,11 +111,22 @@ class PdfPagesTest {
     @Test
     fun givesUpThePageWhenARunDoesNotFitItsRectangles() {
         val good = TextRun(receipt, listOf(rect(0f, 0f, 100f, 10f)))
-        // Two lines but one rectangle, three rectangles for two lines, a line without any.
+        // Two lines but one rectangle, three rectangles for two lines.
         assertNull(textLayerLines(listOf(good, TextRun("one\ntwo", listOf(rect(0f, 20f, 100f, 30f)))), 1f))
         assertNull(textLayerLines(listOf(good, TextRun("one\ntwo", List(3) { rect(0f, 20f, 100f, 30f) })), 1f))
-        assertNull(textLayerLines(listOf(good, TextRun("one line", emptyList())), 1f))
         assertNotNull(textLayerLines(listOf(good, TextRun("   \n ", emptyList())), 1f))
+    }
+
+    @Test
+    fun stacksTheLinesOfALayerWithoutRectangles() {
+        // What Android 15 gives for a page: its whole text in one run, without a single rectangle.
+        val text = "Cafe Beispiel Wien\r\n\nSumme EUR 12,60\n08.12.2026 Bar 20,00"
+        val expected = OcrLine.stack("Cafe Beispiel Wien\nSumme EUR 12,60\n08.12.2026 Bar 20,00")
+        assertEquals(expected, textLayerLines(listOf(TextRun(text, emptyList())), scale = 2f, width = 50, height = 50))
+        // Runs follow one another; an empty one is nothing; one run lacking rectangles takes the positions of all.
+        val runs = listOf(TextRun("Cafe Beispiel Wien", listOf(rect(0f, 90f, 100f, 100f))), TextRun("  ", emptyList()), TextRun("Summe EUR 12,60\n08.12.2026 Bar 20,00", emptyList()))
+        assertEquals(expected, textLayerLines(runs, 1f))
+        assertNull(textLayerLines(listOf(TextRun("Summe 12,60", emptyList())), 1f), "too little text")
     }
 
     @Test
