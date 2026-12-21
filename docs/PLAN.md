@@ -325,7 +325,7 @@ Run Phase <N> of docs/PLAN.md following its coordinator rules. I explicitly ask 
 | Risk | Fallback |
 | --- | --- |
 | The parser misreads some receipt layouts | Every misread becomes a fixture plus a fix; the review screen always allows corrections before saving |
-| Receipt text exposed in a public repo (the repository has been public since 2026-12-16) | The misread export masks long digit runs, IBANs and the letters of words the parser does not look for; phone and VAT numbers can pass through, so each fixture is masked again by hand |
+| Receipt text exposed in a public repo (the repository has been public since 2026-12-16) | The misread export masks long digit runs, IBANs, phone, fax and tax numbers in groups and the letters of words the parser does not look for; a grouped number without the mark of a phone or ID number can pass through, so each fixture is masked again by hand |
 | Frankfurter is unreachable or shuts down | The rate stays pending and can be typed in; the rate client is one small class to swap |
 | Signing keystore lost | No more updates over the installed app; restore a ZIP backup into a fresh install signed with a new key |
 | Updating from v1.0.x empties the app's data, because schema 4 has no migration (the owner's choice, 2026-12-16) | PDF reports of what is worth keeping, and a v1.0 backup ZIP, which v1.0.0 restores after the new build is uninstalled; the README says so |
@@ -491,14 +491,14 @@ Not in 1.0: the receipt currency picker for receipts in several currencies (defe
 - [ ] 10.1 The unit tests of `:app` run again (#210)
 - [ ] 10.2 Lock screen over a restored dialog (#203)
 - [ ] 10.3 Labels at the largest font (#206)
-- [ ] 10.4 PDF with a text layer (#205)
+- [x] 10.4 PDF with a text layer (#205)
 - [ ] 10.5 Spelling of a known merchant, zeroes in a word (#201)
-- [ ] 10.6 Masking of phone, tax and IBAN shapes (#173)
+- [x] 10.6 Masking of phone, tax and IBAN shapes (#173)
 - [ ] 10.7 Names of the APKs (#169)
 - [ ] 10.8 Pages and the misread report
-- [ ] 10.9 The form and its pickers
+- [x] 10.9 The form and its pickers
 - [ ] 10.10 The filter and the labels
-- [ ] 10.11 Broken files
+- [x] 10.11 Broken files
 - [ ] 10.12 The self-test
 - [ ] 10.13 PDFs in an isolated process (#167)
 - [ ] 10.14 README, NOTES.md, TESTING.md, AGENTS.md
