@@ -121,7 +121,8 @@ internal fun maskText(text: String): String {
  * two or more digits that starts with 0 ("044 123 45 67"), a slash or dash between parts that are no groups of thousands
  * ("12/345/67890", "556123-4567") or a code of two or three capitals in front ("GB 123 4567 89") marks it. A currency
  * code ("USD 1234 5678"), or a code in front of groups of thousands ("SUM 1 250 000"), counts only with a dash between
- * it and the number, as in "CHE-123.456.789".
+ * it and the number, as in "CHE-123.456.789", or in front of 9 or more digits if it is no word the parser looks for, as
+ * in "CHE 123.456.789".
  */
 private fun isIdNumber(text: String, number: MatchResult): Boolean {
     val value = number.value
@@ -130,7 +131,10 @@ private fun isIdNumber(text: String, number: MatchResult): Boolean {
     val first = value.trimStart('+', '(').takeWhile { it in DIGITS }
     val parts = value.split(dashOrSlash)
     val prefix = idPrefix.find(text.substring(0, number.range.first))?.groupValues
-    val vatId = prefix != null && (prefix[2] == "-" || prefix[1] !in isoCurrencies && !thousands.matches(value))
+    val vatId = prefix != null && (
+        prefix[2] == "-" ||
+            prefix[1] !in isoCurrencies && (!thousands.matches(value) || digits >= 9 && normalize(prefix[1]) !in known)
+        )
     return value.startsWith('+') || first.length >= 2 && first[0] in "0Oo" ||
         parts.size > 1 && parts.none { thousands.matches(it) } || vatId
 }

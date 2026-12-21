@@ -158,11 +158,17 @@ class MaskingTest {
     }
 
     @Test
+    fun vatIdsInGroupsOfThousandsAfterASpace() {
+        assertEquals("CHE ***.***.*** MWST", maskText("CHE 123.456.789 MWST"))
+        assertEquals("XXX: CHE *** *** ***", maskText("UID: CHE 123 456 789"))
+    }
+
+    @Test
     fun digitsOfGroupedNumbersThatMayBeAmountsStay() {
         for (text in listOf(
             "1 250 000", "1.250.000", "Összesen 1 250 000 Ft", "EUR 1 234 567", "USD 1 250 000", "CHF 1 234 567.80",
             "Summe 1 234 567,89", "1 250 137 1 387", "USD 1234 5678", "SUM 1 250 000", "0123 / 4567,50", "12/345", "Tel. 0123 / 45", "Konto 1234 5678 9012",
-            "Datum 08 12 2026 14:37", "12 990 -1 000", "12 500 / 25 000", "0.5 12 500", "0 1 250 000",
+            "Datum 08 12 2026 14:37", "12 990 -1 000", "12 500 / 25 000", "0.5 12 500", "0 1 250 000", "EUR 125 000 000",
         )) {
             assertEquals(text.filter(Char::isDigit), maskText(text).filter(Char::isDigit), text)
         }
