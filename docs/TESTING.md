@@ -84,7 +84,7 @@ Where the versions differ, the flows cover both: the photo picker of 33 to 35 li
 1. Install the coverage build and run the flows and/or do the manual tests on it. Do not clear the app's storage or uninstall it before the next step.
 2. `scripts/coverage-pull.sh` pulls the counters (`maestro-device.sh` already does after every flow) into `app/build/coverage/*.exec`. The files from several sessions and devices can lie together: the report adds them up.
 3. `./gradlew :app:coverageReport` writes `app/build/reports/coverage/html/index.html` and `coverage.xml` (JaCoCo's XML, which IntelliJ, Android Studio, Codecov, SonarQube and most CI tools read). The report covers `:app` and `:core`; generated Room code and the `CoverageProvider` are left out.
-4. To add what the unit tests cover, run `./gradlew :core:test` and copy `core/build/jacoco/test.exec` into `app/build/coverage/`; `./gradlew :core:jacocoTestReport` reports it alone.
+4. To add what the unit tests cover, run `./gradlew test` and copy `core/build/jacoco/test.exec` and `app/build/outputs/unit_test_code_coverage/coverageUnitTest/testCoverageUnitTest.exec` into `app/build/coverage/`; `./gradlew :core:jacocoTestReport` reports the first alone.
 
 In CI the `coverage` job collects the counters of the coverage build's shards, prints the table of the run to its summary and keeps the files as an artifact for 14 days.
 

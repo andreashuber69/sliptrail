@@ -1,5 +1,3 @@
-import com.android.build.api.variant.HostTestBuilder
-
 plugins {
     jacoco
     alias(libs.plugins.android.application)
@@ -63,11 +61,6 @@ android {
         // The Compose runtime that a test runs logs through android.util.Log.
         unitTests.isReturnDefaultValues = true
     }
-}
-
-// No unit tests of the coverage build: it is the debug build again, and debug has them.
-androidComponents {
-    beforeVariants(selector().withBuildType("coverage")) { it.hostTests[HostTestBuilder.UNIT_TEST_TYPE]?.enable = false }
 }
 
 // The report of what a test run executed in the coverage build: scripts/maestro-device.sh and scripts/coverage-pull.sh
