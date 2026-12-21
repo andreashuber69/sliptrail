@@ -19,11 +19,12 @@
 set -uo pipefail
 
 root=$(cd "$(dirname "$0")/.." && pwd)
-build=coverage apks="" shard="" install=1 explore=0 flows=()
+build=coverage apks="" release="" shard="" install=1 explore=0 flows=()
 while [ $# -gt 0 ]; do
   case $1 in
     --build) build=$2; shift 2 ;;
     --apks) apks=$2; shift 2 ;;
+    --release) release=$2; shift 2 ;;
     --shard) shard=$2; shift 2 ;;
     --no-install) install=0; shift ;;
     --explore) explore=1; shift ;;
@@ -40,6 +41,10 @@ data=$root/maestro/data
 dump_ui=${DUMP_UI:-failed}
 mkdir -p "$out"
 
+if [ -n "$release" ]; then
+  apks=$root/build/release-apks/$release
+  "$root/scripts/fetch-release-apks.sh" "$release" "$build" "$apks" || exit 2
+fi
 [ -z "$apks" ] || apks=$(cd "$apks" && pwd) || { echo "No folder $apks"; exit 2; }
 # The first file of a folder that matches one of the patterns: the APKs are named after their version, those of older builds after their module.
 find_apk() {
