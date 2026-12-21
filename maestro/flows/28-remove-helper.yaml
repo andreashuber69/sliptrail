@@ -33,17 +33,4 @@ appId: app.sliptrail
 - extendedWaitUntil:
     visible: ".*(not installed|Could not be read).*"
     timeout: 60000
-# A PDF with text needs no OCR: the API 35 emulator gives its text layer without rectangles, and the page is read from that.
-- tapOn: "Back"
-- tapOn:
-    text: "Discard"
-    optional: true
-- tapOn: "Add expense"
-- tapOn: "Choose a PDF"
-- runFlow:
-    file: ../subflows/pick-file.yaml
-    env:
-      FILE: cafe-text.pdf
-- runFlow: ../subflows/read-pages.yaml
-- assertVisible: "Review receipt"
-- assertVisible: "9.80"
+# A PDF with a text layer needs no OCR, but only Android 15 and later give one: the post script reads it there (parts/28-remove-helper-pdf.yaml).
