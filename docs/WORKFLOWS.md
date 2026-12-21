@@ -35,11 +35,11 @@ A new push to a PR cancels the running `maestro.yml`, `upgrade.yml`, `rates.yml`
 
 **`compat.yml`** builds the release APKs once (`build`) and runs the flows like `maestro.yml` on Android 33 and 36 (`flows`, 2 × 8 jobs, 40 minutes each).
 
-**`release.yml`** builds and publishes both signed APKs of one commit.
+**`release.yml`** builds and publishes both signed APKs of one commit, and the coverage build for the phone.
 
 - Inputs of a manual run: `tag` (a version such as `v1.0.1`, which must match `v<major>.<minor>.<patch>` and must not exist yet) and `commit` (the full SHA to build). Agents start it with `gh workflow run release.yml --ref main -f tag=vX.Y.Z -f commit=<full SHA>`. A pushed `v0.*` tag takes the tag from the push and builds its commit.
 - Secrets: `KEYSTORE_BASE64`, `KEYSTORE_PASSWORD`, `KEY_ALIAS`, `KEY_PASSWORD`. The run stops when they are missing. The version name is the tag without the `v`.
-- It runs `./gradlew test assembleRelease`, the two APK checks, and creates the release with both APKs and generated notes. A `v0.*` tag publishes a pre-release (and creates the tag when it does not exist). Any other tag leaves a draft without a tag, and the owner's publishing creates the tag at the built commit; a new run for the same tag first deletes the old draft.
+- It runs `./gradlew test assembleRelease`, the two APK checks and `./gradlew :app:assembleCoverage :ocr:assembleDebug` (arm64, the version of the release, both signed with the debug key that the run makes), and creates the release with the four APKs and generated notes. The coverage pair is `sliptrail-<version>.<code>-coverage.apk` and `sliptrail-ocr-<version>.<code>-debug.apk`. A `v0.*` tag publishes a pre-release (and creates the tag when it does not exist). Any other tag leaves a draft without a tag, and the owner's publishing creates the tag at the built commit; a new run for the same tag first deletes the old draft.
 - It needs `contents: write`; every other workflow has `contents: read`.
 
 ## What they leave
