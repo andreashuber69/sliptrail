@@ -36,6 +36,7 @@ The runner, the flows' scripts and the build are bash and Python 3: a Linux comp
 | Maestro 2.13.0 | running the flows | `curl -fsSL https://get.maestro.mobile.dev \| MAESTRO_VERSION=2.13.0 bash`, the release `maestro.yml` downloads; the runner finds it in `~/.maestro/bin`, so it needs no `PATH` entry |
 | Python 3, the standard library only | the screen printer, the coverage summary, the screenshot checks (flows 20, 35), the report checks and the large report's backup (flow 37) | usually installed |
 | poppler's `pdftotext`, `pdfinfo` and `pdfimages` | the flows that read the PDFs the app saved (17, 18, 23, 33): `scripts/check-report.py` stops when one is missing | Ubuntu and Debian: `sudo apt-get install poppler-utils`; CI installs it |
+| `gh`, signed in to an account that can read the repository | `--release` of the runner downloads the APKs of a release, a draft too | <https://cli.github.com>, `gh auth login` |
 | `tar` and `curl`, and a network | `tar` pulls the coverage of the coverage build; `curl` asks the live rate service in the live rate check | usually installed |
 
 A flow that needs a tool the computer lacks fails in its post script, after the app part has passed: when only the flows that read PDFs fail, check poppler first. The invented receipts and PDFs in `maestro/data` are committed, so the flows need nothing to make them; only to draw them anew (`generate.py`, `report_data.py`, `odd_pdfs.py`) takes Pillow, pypdf, cryptography and the DejaVu Sans Mono font (`pip install pillow pypdf cryptography`).
@@ -53,8 +54,9 @@ A **pristine** device is assumed: no SlipTrail data, no other receipts or PDFs i
 ./gradlew :app:assembleCoverage :ocr:assembleDebug            # add -Pabi=x86_64 for an emulator
 scripts/maestro-device.sh                                      # every flow, coverage build
 scripts/maestro-device.sh maestro/flows/03-expense-by-hand.yaml
-scripts/maestro-device.sh --apks <folder with the draft release's four APKs>               # its coverage pair
-scripts/maestro-device.sh --build release --apks <folder with the draft release's four APKs>  # its release pair
+scripts/maestro-device.sh --release v1.3.0                                                   # the coverage pair of a release, a draft too (needs gh)
+scripts/maestro-device.sh --build release --release v1.3.0                                   # its release pair
+scripts/maestro-device.sh --apks <folder with the APKs of a release>                         # the same from a folder
 scripts/maestro-device.sh --shard 2/8                          # the second of 8 shares of the flows: what one of CI's emulators runs
 ```
 
