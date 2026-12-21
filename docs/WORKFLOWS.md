@@ -4,24 +4,26 @@ All of them are in `.github/workflows`. [`TESTING.md`](TESTING.md) says what the
 
 | Workflow | Runs | Checks of a PR | Needs |
 | --- | --- | --- | --- |
-| `test.yml` | Every PR | `test` | Nothing |
-| `maestro.yml` | Every PR that changes more than docs | `shards`, `build (coverage)`, `build (release)`, `flows (<build>, <1 to 8>)`, `coverage` | An emulator with KVM (GitHub's runner has it) |
-| `upgrade.yml` | A PR that changes the app, `:core` or the build | `build`, `update` | Skipped by the label `breaking-upgrade` |
+| `test.yml` | Every PR, a push to `main` or `phase-*` | `test` | Nothing |
+| `maestro.yml` | Every PR that changes more than docs, such a push to `main` or `phase-*` | `shards`, `build (coverage)`, `build (release)`, `flows (<build>, <1 to 8>)`, `coverage` | An emulator with KVM (GitHub's runner has it) |
+| `upgrade.yml` | A PR into `main` that changes the app, `:core` or the build; a PR into another branch that changes the schema or its migrations; the release run | `check`, `build`, `update` | Skipped by the label `breaking-upgrade` |
 | `rates.yml` | Once a week, by hand, a PR that changes it | `lookup` (only on such a PR) | The live service api.frankfurter.dev |
-| `compat.yml` | Once a week, by hand, a PR that changes it | `shards`, `build`, `flows (api <33 or 36>, <1 to 8>)` (only on such a PR) | An emulator with KVM |
-| `release.yml` | A pushed tag `v0.*`, by hand | None | The four signing secrets |
+| `compat.yml` | A PR into `main` that changes more than docs, the release run, once a week, by hand | `shards`, `build`, `flows (api <33 or 36>, <1 to 8>)` (only on a PR into `main`) | An emulator with KVM |
+| `release.yml` | A pushed tag `v0.*`, by hand | None | The four signing secrets; `compat.yml` and `upgrade.yml` must pass on the commit |
 
 ## What starts a workflow
 
-- **A PR** (`pull_request`, into any branch): `test.yml`, `maestro.yml`, `upgrade.yml`, and `rates.yml` and `compat.yml` when the PR changes their files. The paths are those of the whole PR against its base: a PR from `phase-9` into `main` includes `compat.yml` and so runs it, a small PR into `phase-9` does not.
-  - `maestro.yml` skips a PR whose changes are all under `docs/` or end in `.md`.
-  - `upgrade.yml` also runs when the label `breaking-upgrade` is added or removed, and when the PR changes `app/`, `core/`, `gradle/`, a root `*.gradle.kts`, `maestro/upgrade`, `maestro/subflows`, `maestro/data`, `scripts/maestro-device.sh` or the workflow itself.
-  - `rates.yml` runs for `maestro/rates/**` and itself, `compat.yml` for itself only.
+- **A PR** (`pull_request`): `test.yml` and `maestro.yml` for a PR into any branch; `compat.yml` and `upgrade.yml` for a PR into `main`, so that a work PR into a phase branch does not wait for them and the phase PR does not skip them; `rates.yml` when the PR changes its files. The paths are those of the whole PR against its base.
+  - `maestro.yml` and `compat.yml` skip a PR whose changes are all under `docs/` or end in `.md`.
+  - `upgrade.yml` also runs when the label `breaking-upgrade` is added or removed, and when the PR changes `app/`, `core/`, `gradle/`, a root `*.gradle.kts`, `maestro/upgrade`, `maestro/subflows`, `maestro/data`, `scripts/maestro-device.sh` or the workflow itself. For a PR into another branch than `main` its job `check` lets the run go on only if the PR changes `app/schemas` or `LedgerDatabase.kt`: a broken migration is the one failure that loses data.
+  - `rates.yml` runs for `maestro/rates/**` and itself.
+- **A push** to `main` or `phase-*`: `test.yml` and `maestro.yml`, so that what was merged into the branch is tested as it is (a PR's run only saw the branch as it was).
 - **A schedule** (`rates.yml` Mondays 05:23 UTC, `compat.yml` Tuesdays 05:41 UTC): GitHub fires schedules only for the default branch, so they start once `main` has the files.
-- **By hand** (`workflow_dispatch`): `rates.yml` and `compat.yml` take no input. In the browser: Actions, the workflow, Run workflow. With `gh`: `gh workflow run rates.yml --ref <branch>`. GitHub offers a manual run only for a workflow that is on the default branch.
+- **By hand** (`workflow_dispatch`): `rates.yml` takes no input, `compat.yml` an optional commit `ref`, `upgrade.yml` the commits `old` and `new` (`new` may be empty). In the browser: Actions, the workflow, Run workflow. With `gh`: `gh workflow run rates.yml --ref <branch>`. GitHub offers a manual run only for a workflow that is on the default branch.
 - **A tag**: `release.yml` runs for every pushed `v0.*` tag.
+- **The release run**: `release.yml` calls `compat.yml` and `upgrade.yml` (`workflow_call`) on the commit to build, and `upgrade.yml` takes the latest published release as the old build.
 
-A new push to a PR cancels the running `maestro.yml`, `upgrade.yml`, `rates.yml` and `compat.yml` runs of that branch (`concurrency`, `cancel-in-progress`); `test.yml` and `release.yml` have none.
+A new push to a PR cancels the running `maestro.yml`, `upgrade.yml`, `rates.yml` and `compat.yml` runs of that PR (`concurrency`, `cancel-in-progress`, only for `pull_request`: a release or a run by hand is never cancelled); `test.yml` and `release.yml` have none.
 
 ## The workflows
 
@@ -29,17 +31,17 @@ A new push to a PR cancels the running `maestro.yml`, `upgrade.yml`, `rates.yml`
 
 **`maestro.yml`** builds the APKs of the coverage build and of a release build, signed with a key made for the run, once each (`build (coverage)` and `build (release)`, two jobs), then runs the flows of `maestro/flows` on `SHARDS` emulators per build (`flows`, 2 × 8 jobs, `fail-fast: false`; each runs `scripts/maestro-device.sh --build <build> --apks apks --shard <n>/8`) and adds up the coverage counters of the coverage build (`coverage`, runs unless cancelled, writes its table to the run's summary). The emulator is Android 35, `google_apis`, x86_64, Pixel 6 profile, 4 GB and 3 cores; every job but `shards` has a 30 minute limit. The flows of a build start when that build is done, and `coverage` waits only for the coverage flows. A run takes about 19 minutes.
 
-**`upgrade.yml`** builds the app of the PR's base commit and the PR's app with one key (`build`; skipped with the label `breaking-upgrade`), installs the old one on an emulator with `scripts/maestro-device.sh --build release --apks apks/old maestro/upgrade/update.yaml` and installs the new one over it (`NEW_APK`, `update`).
+**`upgrade.yml`** builds the app of the PR's base commit (in the release run: the last release; by hand: `old`) and the PR's app with one key (`build`, after `check`; skipped with the label `breaking-upgrade`), installs the old one on an emulator with `scripts/maestro-device.sh --build release --apks apks/old maestro/upgrade/update.yaml` and installs the new one over it (`NEW_APK`, `update`).
 
 **`rates.yml`** builds the release APKs and runs `maestro/rates/live-rate.yaml` on one emulator (`lookup`, 40 minutes). It is the only workflow whose result depends on a service outside the repository.
 
-**`compat.yml`** builds the release APKs once (`build`) and runs the flows like `maestro.yml` on Android 33 and 36 (`flows`, 2 × 8 jobs, 40 minutes each).
+**`compat.yml`** builds the release APKs once (`build`, of `ref` or the commit that started the run) and runs the flows like `maestro.yml` on Android 33 and 36 (`flows`, 2 × 8 jobs, 40 minutes each).
 
 **`release.yml`** builds and publishes both signed APKs of one commit, and the coverage build for the phone.
 
 - Inputs of a manual run: `tag` (a version such as `v1.0.1`, which must match `v<major>.<minor>.<patch>` and must not exist yet) and `commit` (the full SHA to build). Agents start it with `gh workflow run release.yml --ref main -f tag=vX.Y.Z -f commit=<full SHA>`. A pushed `v0.*` tag takes the tag from the push and builds its commit.
 - Secrets: `KEYSTORE_BASE64`, `KEYSTORE_PASSWORD`, `KEY_ALIAS`, `KEY_PASSWORD`. The run stops when they are missing. The version name is the tag without the `v`.
-- It runs `./gradlew test assembleRelease`, the two APK checks and `./gradlew :app:assembleCoverage :ocr:assembleDebug` (arm64, the version of the release, both signed with the debug key that the run makes), and creates the release with the four APKs and generated notes. The coverage pair is `sliptrail-<version>.<code>-coverage.apk` and `sliptrail-ocr-<version>.<code>-debug.apk`. A `v0.*` tag publishes a pre-release (and creates the tag when it does not exist). Any other tag leaves a draft without a tag, and the owner's publishing creates the tag at the built commit; a new run for the same tag first deletes the old draft.
+- It first needs `compat.yml` and `upgrade.yml` to pass on the commit (a pushed `v0.*` tag skips them); when one fails, fix the cause and start the run again, or re-run its failed jobs. Then it runs `./gradlew test assembleRelease`, the two APK checks and `./gradlew :app:assembleCoverage :ocr:assembleDebug` (arm64, the version of the release, both signed with the debug key that the run makes), and creates the release with the four APKs and generated notes. The coverage pair is `sliptrail-<version>.<code>-coverage.apk` and `sliptrail-ocr-<version>.<code>-debug.apk`. A `v0.*` tag publishes a pre-release (and creates the tag when it does not exist). Any other tag leaves a draft without a tag, and the owner's publishing creates the tag at the built commit; a new run for the same tag first deletes the old draft.
 - It needs `contents: write`; every other workflow has `contents: read`.
 
 ## What they leave
