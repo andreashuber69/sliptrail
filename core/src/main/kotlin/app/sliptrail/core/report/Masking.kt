@@ -57,8 +57,16 @@ private val idPrefix = Regex("(?<!\\p{L})(\\p{Lu}{2,3})([ -]?)\\z")
 /** A whole number in groups of thousands, which the parser reads as one amount: "1 250 000", "1.250.000". */
 private val thousands = Regex("$DIGIT{1,3}(?:[ .]$DIGIT{3})+")
 
+/** Between the day, month and year of a [looseDate]. */
+private const val LOOSE = "[ ./-]{1,3}"
+
 /** A date whose separators OCR lost or garbled, as "08 12 2026", which the parser doesn't read as a date. */
-private val looseDate = Regex("$DIGIT{1,2}[ ./-]+$DIGIT{1,2}[ ./-]+2[0Oo]$DIGIT{2}|2[0Oo]$DIGIT{2}[ ./-]+$DIGIT{1,2}[ ./-]+$DIGIT{1,2}")
+private val looseDate = Regex(
+    "(?<![\\p{N}|])(?:$DIGIT{1,2}$LOOSE$DIGIT{1,2}${LOOSE}2[0Oo]$DIGIT{2}|2[0Oo]$DIGIT{2}$LOOSE$DIGIT{1,2}$LOOSE$DIGIT{1,2})(?![\\p{N}|])",
+)
+
+/** What joins the parts of a number at a dash or slash, as in "0123 / 456789". */
+private val dashOrSlash = Regex(" ?[-/] ?")
 
 /** The words that the parser looks for. A phrase's words may run together ("zuzahlen"), so the whole phrase counts too. */
 private val known: Set<String> = (keywordWords + currencyWords + units).flatMapTo(mutableSetOf()) { phrase ->
@@ -96,9 +104,11 @@ internal fun maskText(text: String): String {
     for (account in iban.findAll(text)) {
         account.range.filter { text[it] != ' ' && dateTimes.none { range -> it in range } }.forEach { masked[it] = '*' }
     }
-    // Dates, times and amounts with cents can't be part of a grouped number: "Tel. 0123 / 456789 08.12.2026".
+    // Dates, times and amounts with cents can't be part of a grouped number: "Tel. 0123 / 456789 08.12.2026". Nor can a
+    // date that the parser missed, so that the report still shows the misread: "08 12 2026 14 37".
     val rest = StringBuilder(text)
     (dateTimes + tokens.amounts.filter { it.hasCents }.map { it.range }).forEach { range -> range.forEach { rest[it] = 'x' } }
+    looseDate.findAll(rest.toString()).forEach { date -> date.range.forEach { rest[it] = 'x' } }
     for (number in groupedNumber.findAll(rest)) {
         if (isIdNumber(text, number)) number.range.filter { text[it] in DIGITS }.forEach { masked[it] = '*' }
     }
@@ -106,19 +116,23 @@ internal fun maskText(text: String): String {
 }
 
 /**
- * Whether a grouped number of [LONG_NUMBER] or more digits is a phone, fax, tax or other ID number rather than an amount
- * such as "1 250 000", which a currency without cents prints. A country code (+41), a leading 0 ("044 123 45 67"), a
- * slash or dash between groups ("12/345/67890", "556123-4567") or a code of two or three capitals in front
- * ("GB 123 4567 89") marks it. A currency code ("USD 1234 5678"), or a code in front of groups of thousands
- * ("SUM 1 250 000"), counts only with a dash between it and the number, as in "CHE-123.456.789".
+ * Whether a grouped number of [LONG_NUMBER] or more digits is a phone, fax, tax or other ID number rather than amounts
+ * such as "1 250 000" or "12 990 -1 000", which a currency without cents prints. A country code (+41), a first group of
+ * two or more digits that starts with 0 ("044 123 45 67"), a slash or dash between parts that are no groups of thousands
+ * ("12/345/67890", "556123-4567") or a code of two or three capitals in front ("GB 123 4567 89") marks it. A currency
+ * code ("USD 1234 5678"), or a code in front of groups of thousands ("SUM 1 250 000"), counts only with a dash between
+ * it and the number, as in "CHE-123.456.789".
  */
 private fun isIdNumber(text: String, number: MatchResult): Boolean {
     val value = number.value
-    // A date that the parser missed stays, so that the report still shows the misread.
-    if (value.count { it in DIGITS } < LONG_NUMBER || looseDate.matches(value)) return false
+    val digits = value.count { it in DIGITS }
+    if (digits < LONG_NUMBER) return false
+    val first = value.trimStart('+', '(').takeWhile { it in DIGITS }
+    val parts = value.split(dashOrSlash)
     val prefix = idPrefix.find(text.substring(0, number.range.first))?.groupValues
     val vatId = prefix != null && (prefix[2] == "-" || prefix[1] !in isoCurrencies && !thousands.matches(value))
-    return value.startsWith('+') || value.trimStart('(')[0] in "0Oo" || '/' in value || '-' in value || vatId
+    return value.startsWith('+') || first.length >= 2 && first[0] in "0Oo" ||
+        parts.size > 1 && parts.none { thousands.matches(it) } || vatId
 }
 
 // The parser takes Icelandic letters as a sign of the Icelandic krona.

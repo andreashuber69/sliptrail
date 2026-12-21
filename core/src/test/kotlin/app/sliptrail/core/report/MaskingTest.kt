@@ -147,6 +147,14 @@ class MaskingTest {
         assertEquals("08/12/2026 **** / ******", maskText("08/12/2026 0123 / 456789"))
         assertEquals("**** *** ** ** 12,50", maskText("0761 123 45 67 12,50"))
         assertEquals("12.50 *** *** ** **", maskText("12.50 044 123 45 67"))
+        assertEquals("08 12 2026 **** / ******", maskText("08 12 2026 0123 / 456789"))
+    }
+
+    @Test
+    fun aDateThatOcrLostTheSeparatorsOfStays() {
+        for (text in listOf("08 12 2026 14 37", "Datum 08 12 2026 1437", "31/11/2026", "2026 12 08", "2O26 l2 O8 0123 45")) {
+            assertEquals(text.filter(Char::isDigit), maskText(text).filter(Char::isDigit), text)
+        }
     }
 
     @Test
@@ -154,7 +162,7 @@ class MaskingTest {
         for (text in listOf(
             "1 250 000", "1.250.000", "Összesen 1 250 000 Ft", "EUR 1 234 567", "USD 1 250 000", "CHF 1 234 567.80",
             "Summe 1 234 567,89", "1 250 137 1 387", "USD 1234 5678", "SUM 1 250 000", "0123 / 4567,50", "12/345", "Tel. 0123 / 45", "Konto 1234 5678 9012",
-            "Datum 08 12 2026 14:37", "31/11/2026", "2026 12 08",
+            "Datum 08 12 2026 14:37", "12 990 -1 000", "12 500 / 25 000", "0.5 12 500", "0 1 250 000",
         )) {
             assertEquals(text.filter(Char::isDigit), maskText(text).filter(Char::isDigit), text)
         }
