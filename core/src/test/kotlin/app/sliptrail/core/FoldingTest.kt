@@ -19,6 +19,14 @@ class FoldingTest {
     }
 
     @Test
+    fun spellsOutLettersThatDoNotDecompose() {
+        assertEquals(folded("Straße"), folded("STRASSE"))
+        assertEquals(folded("Ørsted"), folded("Orsted"))
+        assertEquals(folded("Łódź Æble"), folded("Lodz Aeble"))
+        assertEquals(folded("İstanbul"), folded("istanbul"))
+    }
+
+    @Test
     fun ignoresTheSpacesAroundButNotInsideTheText() {
         assertEquals(folded("Migros"), folded("  Migros\n"))
         assertNotEquals(folded("Co Op"), folded("CoOp"))
@@ -33,6 +41,6 @@ class FoldingTest {
     @Test
     fun otherLettersStayApart() {
         assertNotEquals(folded("Migros"), folded("Coop"))
-        assertNotEquals(folded("Ørsted"), folded("Orsted"))
+        assertNotEquals(folded("Strase"), folded("Straße"))
     }
 }
