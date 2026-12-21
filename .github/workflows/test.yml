@@ -31,3 +31,12 @@ jobs:
           path: ocr/build/outputs/apk/debug/sliptrail-ocr-*-debug.apk
           archive: false
           retention-days: 1
+      # The counters of the unit tests, which docs/TESTING.md adds to those of the flows for the full coverage report.
+      - uses: actions/upload-artifact@v7
+        if: "!cancelled()"
+        with:
+          name: unit-test-counters
+          path: |
+            core/build/jacoco/test.exec
+            app/build/outputs/unit_test_code_coverage/coverageUnitTest/testCoverageUnitTest.exec
+          retention-days: 14
