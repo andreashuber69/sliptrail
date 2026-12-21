@@ -1,0 +1,45 @@
+# Files that cannot be used: a picture cut off in its data, shared from another app (the account question comes, then the message) and chosen
+# from the photo picker, and a ZIP file that is no backup, chosen to restore. The backup's password switch, turned on and off again, takes the
+# fields with it. The pre script shares the picture; the post script shares what has no content Uri, which the app refuses.
+appId: app.sliptrail
+---
+- assertVisible: "Add to which account?"
+- tapOn: "Household"
+- assertVisible: "Cannot read this file"
+- tapOn: "Back"
+- tapOn: "Household"
+- tapOn: "Add expense"
+- tapOn: "Choose a photo"
+- runFlow:
+    when:
+      visible: "Drag handle"
+    commands:
+      - swipe:
+          start: 50%, 25%
+          end: 50%, 5%
+      - tapOn:
+          text: "Dismiss"
+          optional: true
+- tapOn:
+    text: ".*Photo taken on.*"
+    index: 0
+- tapOn: "Done|Add \\(\\d+\\)"
+- assertVisible: "Cannot read this image"
+- tapOn: "Back"
+- tapOn: "Settings"
+- tapOn: "Backup and restore"
+- tapOn: "Protect with a password"
+- assertVisible: "Repeat password"
+- tapOn: "Password"
+- inputText: "secret words"
+- hideKeyboard
+- tapOn: "Protect with a password"
+- assertNotVisible: "Repeat password"
+- assertVisible: "Create backup"
+- tapOn: "Restore from backup"
+- tapOn: "Choose backup"
+- runFlow:
+    file: ../subflows/pick-file.yaml
+    env:
+      FILE: not-a-backup.zip
+- assertVisible: "This is not a SlipTrail backup.*"
