@@ -279,8 +279,9 @@ Starts after phase 9 was merged into `main` (2026-12-21). At G9 the owner ran ev
 | 10.14 | README, NOTES.md, TESTING.md (the flows table and the coverage steps) and AGENTS.md | Sonnet, Extra | They state nothing that phase 10 made false |
 | 10.15 | CI: the flows of each build start as soon as that build is done, and the coverage report waits only for the coverage flows (owner's idea, 2026-12-21) | Sonnet, Extra | The run of the PR is shorter than the 20 to 21 minutes before, and the names of the checks are the same |
 | 10.16 | The release run also builds the coverage app and the helper for the phone (arm64, one debug key) and attaches them to the release (owner, 2026-12-21) | Sonnet, Extra | The draft of the phase lists four APKs, the coverage pair among them |
+| 10.17 | The counters of the unit tests are kept as a CI artifact, and `TESTING.md` says how to add CI's counters to those of a phone (owner, 2026-12-21) | Sonnet, Extra | The `test` run lists `unit-test-counters`, and the steps name what the report needs |
 
-Order: 10.1 first, so that every later PR runs the unit tests of `:app`; then the bugs 10.2 to 10.4, the enhancements 10.5 and 10.6, and the rest, 10.7 to 10.13, where 10.13, the biggest, comes last; 10.14 comes after them, and 10.15 and 10.16 after that, so that the draft release has them. A flow can be tried only in CI, so a flow that fails must not hold the others back: one PR each. G10 follows 10.14: the phase PR into `main` lists `Closes #N` for every issue the phase fixed and carries the gate's test steps as a comment; the owner runs the flows, tries the fixes on the phone, pulls the coverage and reads it, and does A3 on the draft.
+Order: 10.1 first, so that every later PR runs the unit tests of `:app`; then the bugs 10.2 to 10.4, the enhancements 10.5 and 10.6, and the rest, 10.7 to 10.13, where 10.13, the biggest, comes last; 10.14 comes after them, and 10.15 to 10.17 after that, so that the draft release has them. A flow can be tried only in CI, so a flow that fails must not hold the others back: one PR each. G10 follows 10.14: the phase PR into `main` lists `Closes #N` for every issue the phase fixed and carries the gate's test steps as a comment; the owner runs the flows, tries the fixes on the phone, pulls the coverage and reads it, and does A3 on the draft.
 
 ## Coordinator operating rules
 
@@ -506,4 +507,5 @@ Not in 1.0: the receipt currency picker for receipts in several currencies (defe
 - [x] 10.14 README, NOTES.md, TESTING.md, AGENTS.md
 - [x] 10.15 CI: the flows start when their build is done
 - [x] 10.16 The coverage pair in the release
+- [x] 10.17 The counters of the unit tests and the full coverage report
 - [ ] G10 passed
