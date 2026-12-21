@@ -496,7 +496,7 @@ Not in 1.0: the receipt currency picker for receipts in several currencies (defe
 - [x] 10.6 Masking of phone, tax and IBAN shapes (#173)
 - [ ] 10.7 Names of the APKs (#169)
 - [ ] 10.8 Pages and the misread report
-- [ ] 10.9 The form and its pickers
+- [x] 10.9 The form and its pickers
 - [ ] 10.10 The filter and the labels
 - [ ] 10.11 Broken files
 - [ ] 10.12 The self-test
