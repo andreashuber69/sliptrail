@@ -6,7 +6,8 @@
 # Usage: scripts/maestro-device.sh [--build coverage|release] [--apks DIR] [--shard I/N] [--no-install] [--explore] [flow.yaml...]
 #   --build   coverage (default): the debug build with JaCoCo counters, built as app/build/outputs/apk/coverage and
 #             ocr/build/outputs/apk/debug; the counters of every flow are pulled to app/build/coverage.
-#             release: app-release.apk and ocr-release.apk, from --apks DIR or the build outputs of both modules.
+#             release: the signed APKs of the app and of the helper (sliptrail-<version>.apk and sliptrail-ocr-<version>.apk, or
+#             app-release.apk and ocr-release.apk of an older build), from --apks DIR or the build outputs of both modules.
 #   --shard   runs the Ith of N shares of the flows, so that N emulators share them (CI does this); the flows do not depend on each
 #             other, and maestro/durations.txt lets the shares take about the same time. Flows named on the command line are shared out too.
 #   --explore runs maestro/explore/ instead and prints the screen after every step, to find what a flow can tap.
@@ -40,12 +41,20 @@ dump_ui=${DUMP_UI:-failed}
 mkdir -p "$out"
 
 [ -z "$apks" ] || apks=$(cd "$apks" && pwd) || { echo "No folder $apks"; exit 2; }
+# The first file of a folder that matches one of the patterns: the APKs are named after their version, those of older builds after their module.
+find_apk() {
+  local dir=$1 pattern file; shift
+  for pattern; do
+    for file in "$dir"/$pattern; do [ -f "$file" ] && { echo "$file"; return; }; done
+  done
+  echo "$dir/$1"
+}
 if [ "$build" = coverage ]; then
-  app=${apks:-$root/app/build/outputs/apk/coverage}/app-coverage.apk
-  ocr=${apks:-$root/ocr/build/outputs/apk/debug}/ocr-debug.apk
+  app=$(find_apk "${apks:-$root/app/build/outputs/apk/coverage}" 'sliptrail-[0-9]*-coverage.apk' app-coverage.apk)
+  ocr=$(find_apk "${apks:-$root/ocr/build/outputs/apk/debug}" 'sliptrail-ocr-[0-9]*-debug.apk' ocr-debug.apk)
 else
-  app=${apks:-$root/app/build/outputs/apk/release}/app-release.apk
-  ocr=${apks:-$root/ocr/build/outputs/apk/release}/ocr-release.apk
+  app=$(find_apk "${apks:-$root/app/build/outputs/apk/release}" 'sliptrail-[0-9]*[0-9].apk' app-release.apk)
+  ocr=$(find_apk "${apks:-$root/ocr/build/outputs/apk/release}" 'sliptrail-ocr-[0-9]*[0-9].apk' ocr-release.apk)
 fi
 
 if [ "$install" = 1 ]; then
