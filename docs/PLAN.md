@@ -500,6 +500,6 @@ Not in 1.0: the receipt currency picker for receipts in several currencies (defe
 - [ ] 10.10 The filter and the labels
 - [x] 10.11 Broken files
 - [ ] 10.12 The self-test
-- [ ] 10.13 PDFs in an isolated process (#167)
+- [x] 10.13 PDFs in an isolated process (#167)
 - [ ] 10.14 README, NOTES.md, TESTING.md, AGENTS.md
 - [ ] G10 passed
