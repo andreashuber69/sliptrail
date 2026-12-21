@@ -255,7 +255,7 @@ Starts after phase 9 was merged into `main` (2026-12-21). At G9 the owner ran ev
 | --- | --- |
 | Which issues | The bugs #203 (a dialog or the viewer restored after the app was restarted lies above the lock screen), #206 (two labels at the largest font) and #205 (a PDF with a text layer is read by OCR on Android 15 and later); the enhancements #201 (the spelling of a known merchant, zeroes in a word) and #173 (masking more digit shapes in the misread report); the rest: #169 (names of the APKs) and #167 (PDFs in an isolated process). Left out: #76 (languages), which needs the owner's decisions on the languages and real receipts of some of them; moving the texts into string resources, its first step, may be a phase of its own |
 | Which lines | The pages of a bill (Add photo, Remove, the viewer from the Pages screen), the misread report, the form and its pickers (date, time, the fractions of a share, the swipe hint), the filter and the labels (tag and category rename and delete, the empty states, a new category from the form, the amount and date filters, a search without a match, the currency filter), a broken file (a damaged picture, a picture chosen as a backup, the backup password switched off) and the self-test (its photo check and its report). Left out: the unit-test lines, the PDF that cannot be drawn and the text layer of a PDF (#205 has its own package) |
-| Where | A step goes into the flow that already has the screen, so that no flow runs the same path twice; a new flow only for what has no home: the form and its pickers (flow 40) and the broken files (flow 41) |
+| Where | A step goes into the flow that already has the screen, so that no flow runs the same path twice; a new flow only for what has no home: the restart behind the lock (flow 40, 10.2), the form and its pickers (flow 41) and the broken files (flow 42) |
 | Invented data | Like the other flows: pictures and PDFs drawn from invented text by `maestro/data/generate.py`, and text-only fixtures with invented names; no receipt of the owner's |
 | Branches | `main` <- `phase-10` <- `wp/10-<slug>`. Work PRs may be merged into `phase-10` once CI is green (AGENTS.md); the owner merges `phase-10` into `main` after G10 |
 | Release | The phase changes the app, so it ends as a release candidate: the draft that the release run makes from the phase's last commit. The owner decides after G10 whether to publish it; A3 (the two APKs in either order) is done on it |
@@ -264,16 +264,16 @@ Starts after phase 9 was merged into `main` (2026-12-21). At G9 the owner ran ev
 | ID | Work package | Model, effort | Done when |
 | --- | --- | --- | --- |
 | 10.1 | The unit tests of `:app` run again: the block that disabled them for the coverage build goes, and `TESTING.md` says how to add their coverage | Sonnet, Extra | `./gradlew test` runs `:app:testCoverageUnitTest` in CI (233 tests) |
-| 10.2 | #203: a dialog or the viewer that the system restores after a restart no longer lies above the lock screen | Sonnet, Extra | A flow starts the app locked with a restored dialog open and sees only the lock screen; the lock flows still pass |
+| 10.2 | #203: a dialog or the viewer that the system restores after a restart no longer lies above the lock screen | Sonnet, Extra | Flow 40 starts the app locked with the photo viewer restored and sees only the lock screen; the lock flows still pass |
 | 10.3 | #206: the labels "Currency" and "Top and bottom" at the largest font | Sonnet, Extra | Both read whole at the largest font; flow 36 checks what it can |
 | 10.4 | #205: find why the owner's PDF is read by OCR, then fix it | Sonnet, Extra | An invented PDF of that kind (real text, embedded fonts mapped to Unicode, hundreds of letters and digits a page) is read from its text layer on Android 15 and later; if the cause is the device, the issue says so |
 | 10.5 | #201: the form starts with the stored spelling of a known merchant, and a run of zeroes beside letters is read as O | Opus, Extra | A fixture with an invented name and a targeted fix; `:core:test` passes; an Opus review before the merge |
 | 10.6 | #173: mask phone, tax and garbled IBAN shapes in the misread report | Opus, Extra | The shapes are masked and `MaskingTest.maskedFixturesParseAsBefore` still holds; an Opus review before the merge |
 | 10.7 | #169: name the APKs `sliptrail-<versionName>.<versionCode>.apk` and `sliptrail-ocr-<versionName>.<versionCode>.apk` (`-debug` for debug builds) | Sonnet, Extra | The workflows, `check-ocr-apk.sh` and the docs follow, and the release run attaches the new names |
 | 10.8 | Pages and the misread report: flow 15 opens a page in the viewer, adds a photo, removes one, and opens the report from the review, with the question of which page when several were read | Sonnet, Extra | The flow passes in both CI jobs |
-| 10.9 | The form and its pickers: flow 40 (the date and the time picker, a custom fraction, the swipe hint while a change is unsaved), and a new category made from the form in flow 5 | Sonnet, Extra | The flows pass in both CI jobs |
+| 10.9 | The form and its pickers: flow 41 (the date and the time picker, a custom fraction, the swipe hint while a change is unsaved), and a new category made from the form in flow 5 | Sonnet, Extra | The flows pass in both CI jobs |
 | 10.10 | The filter and the labels: rename and delete a tag and a category and their empty states (flow 4), the amount and date filters and a search without a match (flow 6), the filter by receipt currency (flow 30) | Sonnet, Extra | The flows pass in both CI jobs |
-| 10.11 | Broken files: flow 41 chooses a damaged picture and a picture as a backup, shares a damaged picture, and switches the backup password off | Sonnet, Extra | The flow passes in both CI jobs |
+| 10.11 | Broken files: flow 42 chooses a damaged picture and a picture as a backup, shares a damaged picture, and switches the backup password off | Sonnet, Extra | The flow passes in both CI jobs |
 | 10.12 | The self-test: flow 1 checks a picked photo and copies its report, and flow 28 runs it without the helper | Sonnet, Extra | The flows pass in both CI jobs |
 | 10.13 | #167: PDFs open in an isolated process, behind the existing `PdfPages` seam | Sonnet, Extra | The "Done when" of the issue; an Opus review, since it adds a bound service like the helper's. Dropped, and the issue stays open, if it does not pass after at most three CI rounds (as 9.10) |
 | 10.14 | README, NOTES.md, TESTING.md (the flows table and the coverage steps) and AGENTS.md | Sonnet, Extra | They state nothing that phase 10 made false |
@@ -488,8 +488,8 @@ Not in 1.0: the receipt currency picker for receipts in several currencies (defe
 
 ### Phase 10: flows for the lines that are still uncovered, and the open issues (planned 2026-12-21)
 
-- [ ] 10.1 The unit tests of `:app` run again (#210)
-- [ ] 10.2 Lock screen over a restored dialog (#203)
+- [x] 10.1 The unit tests of `:app` run again (#210)
+- [x] 10.2 Lock screen over a restored dialog (#203)
 - [ ] 10.3 Labels at the largest font (#206)
 - [x] 10.4 PDF with a text layer (#205)
 - [ ] 10.5 Spelling of a known merchant, zeroes in a word (#201)
