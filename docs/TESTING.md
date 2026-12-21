@@ -126,7 +126,7 @@ Every flow starts from a pristine app (`subflows/start.yaml`) and assumes EUR ac
 | 28-remove-helper | Settings, Remove OCR helper, Android's prompt; a scan then says that the helper is missing; installing it again brings scanning back |
 | 29-offline-rate | A CHF receipt saved in airplane mode: the row says "rate pending" and the summary leaves it out of the total |
 | 30-typed-rate | A receipt in AED, a currency the ECB does not publish: the rate typed in is shown, kept and counted in the total |
-| 31-backup-reminder | The "No backup yet" line: it opens the backup screen, Never hides it, an interval brings it back, a backup removes it |
+| 31-backup-reminder | The "No backup yet" line: it opens the backup screen, Never hides it, an interval brings it back, a backup removes it; a restore is no backup (every flow that restores the demo account sees the line) |
 | 32-install-order | The app installed before the OCR helper (the runner installs the helper first): the helper is found and reads the sample |
 | 33-german | The app's language set to German for the app alone (the pickers stay English): dates as 05.11.2026 and amounts as 1.234,50 EUR in the list and the PDF report (whose dates stay 2026-11-05), and an amount typed with a comma is read as one |
 | 34-clock | The system's clock setting: the time of an expense is "6:05 PM" with the 12-hour clock and "18:05" with the 24-hour clock, after the app starts again |
@@ -167,22 +167,20 @@ Each test has an ID, steps and the expected result. **R** marks the tests of the
 
 ### Reports (O)
 
-Flows 17 to 19 and 23 make the reports of the demo account and check what is in them (text, images and captions of every page, paper, margins, CSV cells, an overwritten file). Flow 37 makes the report of a month of 400 expenses with a large photo each. What stays for a person is how a report looks, a spreadsheet, the owner's own bills, and a report of the phone's own photos too big for its memory.
+Flows 17 to 19 and 23 make the reports of the demo account and check what is in them (text, images and captions of every page, paper, margins, CSV cells, an overwritten file). Flow 37 makes the report of a month of 400 expenses with a large photo each. Flow 17 also checks that a bill of several pages is captioned "#7, page 2 of 3", that the photos follow the table's order, pair up and that the bill with fine print has a page of its own. What stays for a person is how a report looks and a spreadsheet.
 
 | ID | Steps | Expected |
 | --- | --- | --- |
 | O1 R | Run flow 17 on its own and open `Download/Demo-2026-11.pdf` in a PDF viewer; run flow 18 on its own and open its three PDFs; run flow 19 on its own and open `Demo-2026-11.csv` (comma) and `Demo-2026-10.csv` (semicolon) in your spreadsheet (each flow clears the files of the one before) | The November PDF reads well: nothing overlaps or is cut off, the table's header repeats on page 2, the photos are sharp and in pairs, the bill with fine print is larger on a page of its own, the comment stands under its photo. The Letter and A4 PDFs lay out on their paper, the margins show, the header names the tag. In the spreadsheet umlauts read right, the merchant `=1+1` shows as text, not 2, the share is a decimal and the amounts add up |
-| O3 | A report with your own bills: a bill of several pages, and an A4 bill with fine print | Every page printed in order and captioned "#7, page 2 of 3"; the fine print gets a page of its own, ordinary slips pair up |
-| O6 | A long period of your own photos on the phone (flow 37 does 400 of them on an emulator) | A report, or the message "Not enough memory for the photos: try a shorter period, or none" and no crash |
 
 ### Backup (B)
+
+That a restore is no backup is a check of every flow that restores the demo account; that a backup of v1.0 is refused with the older-version text is `BackupArchiveTest`'s.
 
 | ID | Steps | Expected |
 | --- | --- | --- |
 | B1 | Create a backup without a password, uninstall nothing, restore it | "Restored" with counts; accounts, expenses, photos, categories, tags and pages are as before |
 | B2 R | Create an encrypted backup: type "abc", then a long phrase; repeat it wrongly; time the creation and the restore; restore it; try a wrong password; restore a plain backup too | The bars turn red, amber, green and "Weak. …" never blocks; "The passwords differ"; a wrong password says "Wrong password, or the backup is damaged" and changes nothing; the round trip restores the same data |
-| B3 | An account with an expense and no backup (flow 31 does the reminder); restore a backup | The restore does not count as a backup: the line "No backup yet" stays |
-| B4 | Restore a v1.0 backup (the upgrade check does the update and the backup of the build before) | The v1.0 backup is refused with the older-version text |
 
 ### Privacy and security (S)
 
@@ -199,7 +197,7 @@ Flows 20 to 22 and 24 do the screenshot block, the app lock with the phone's PIN
 | ID | Steps | Expected |
 | --- | --- | --- |
 | A1 R | From the gallery share three images to SlipTrail at once and pick an account (flows 12 and 38 share one image and one PDF; `am start` cannot send several) | They go to the Pages screen; Recents holds one SlipTrail task, and Back after the share does not reopen it |
-| A2 | On Android 15 or later remove the OCR helper (flow 28 does it), Add expense, Choose a PDF with text (flows 11 and 39 try the scanned one, one of several pages, one of twelve, a turned one, a file that is cut off and a locked one) | The PDF with text is read without OCR |
+| A2 | On Android 15 or later remove the OCR helper (flow 28 does it), Add expense, Choose a PDF with text (flows 11 and 39 try the scanned one, one of several pages, one of twelve, a turned one, a file that is cut off and a locked one) | The PDF with text is read without OCR (the API 35 emulator reads even the invented one by OCR, as flow 28 showed with the helper removed, so only a phone shows it) |
 | A3 | Install the next release over the two APKs of the one before (flow 32 does the order of the two) | Android's prompt for installing from a file; the helper is found; nothing is lost on the update |
 | A4 | With dark mode and with the largest font, open the lists, forms, the photo viewer and the camera, on a phone (flows 33 to 36 do the clock, the German formats, and flow 3 in dark mode and with the largest font) | No text is cut off; status bar icons stay light on the green bars and the camera |
 | A5 | The photo viewer: pinch, let go, double tap, swipe between pages, rotate, Close | The photo stays where it was after a pinch (no black screen), zoom resets on rotation, Back closes the viewer |
@@ -207,7 +205,7 @@ Flows 20 to 22 and 24 do the screenshot block, the app lock with the phone's PIN
 
 ## Release smoke list
 
-On the release APKs of the commit, in this order, about 20 minutes, after the flows have passed on them: **C1, C3, R1, A1, O1, B2, S1, S2.** The OCR self-test flow already covers the helper's binding, and the flows cover what R8 could break in the screens; these eight cover the camera, the network, other apps, the PDF writer, the cryptography and the system prompts, which only a phone shows.
+On the release APKs of the commit, in this order, about 20 minutes, after the flows have passed on them: **C1, C3, R1, A1, O1, B2, S1, S2.** The OCR self-test flow already covers the helper's binding, and the flows cover what R8 could break in the screens; these eight cover the camera, the network, other apps, the PDF writer, the cryptography and the system prompts, which only a phone shows. A smoke test stays manual even where a flow covers it: the flows run on emulators and on the coverage build, the smoke list on the release APKs on the phone.
 
 ## Recording a run
 

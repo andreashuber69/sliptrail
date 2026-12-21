@@ -189,16 +189,20 @@ def check_pdf(path: str, period: str, tag: str | None, paper: str, margins: tupl
     if len(images) != len(wanted):
         fail(f"{len(images)} images, {len(wanted)} expected")
     captions: dict[int, int] = {}
+    order: list[int] = []
     for row, index, name in wanted:
         where = [n for n, text in enumerate(texts, 1) if row.caption(index) in squash(text)]
         if len(where) != 1 or where[0] <= last_table_page + 1:
             fail(f"The caption of page {index + 1} of #{row.number} ({row.date}) should be on one photo page, it is on {where}")
             continue
         captions[where[0]] = captions.get(where[0], 0) + 1
+        order.append(where[0])
         if index == 0 and row.comment and squash(row.comment) not in squash(texts[where[0] - 1]):
             fail(f"The comment “{row.comment}” is not on the photo page {where[0]} of #{row.number}, which reads: {squash(texts[where[0] - 1])[:300]}")
         if name.endswith("bill.jpg") and images.count(where[0]) != 1:
             fail(f"The bill with the fine print should have a page of its own, but page {where[0]} has {images.count(where[0])} images")
+    if order != sorted(order):
+        fail(f"The photos are not in the order of the table: their pages are {order}")
     for number, count in captions.items():
         if images.count(number) != count:
             fail(f"Page {number} has {images.count(number)} images for {count} captions")
