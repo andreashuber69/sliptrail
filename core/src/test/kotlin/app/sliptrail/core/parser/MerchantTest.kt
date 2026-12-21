@@ -202,6 +202,13 @@ class MerchantTest {
     }
 
     @Test
+    fun wordsThatAreNoNameStayNoNameWithZeroesForO() {
+        for (row in listOf("ST0RN0", "D0CUMENT0 C0MMERCIALE", "P0KLADNI D0KLAD", "B0NJ0UR", "KASSENB0N", "C0PY", "T0TAL")) {
+            assertEquals("Bäckerei Beispiel", merchant(row, "Bäckerei Beispiel", *items)?.value, row)
+        }
+    }
+
+    @Test
     fun aZeroBesideADigitIsNoO() {
         // Zeroes after a digit are part of a number, which no name has.
         for (read in listOf("Filiale 100A", "B100 Beispiel", "Kasse A1000")) {

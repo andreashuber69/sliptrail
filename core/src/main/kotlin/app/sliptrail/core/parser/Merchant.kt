@@ -106,12 +106,14 @@ private val spacedApostrophe = Regex("(?<=\\p{L})\\s+(['’][sS])(?![\\p{L}-])")
  */
 private fun Row.mayBeName(): Boolean {
     val text = zeroesForO.replace(text) { "O".repeat(it.value.length) }
+    // The words with those O's, so that "ST0RN0" is the stop word "storno"; a quantity "0x" keeps its digit.
+    val words = normalize(text)
     val letters = text.count { it.isLetter() }
     return letters >= 2 && 2 * letters >= text.count { !it.isWhitespace() } &&
         text.count { it.isDigit() } <= 1 && !number.containsMatchIn(text) && ',' !in text &&
         !quantity.containsMatchIn(normalized) && !web.containsMatchIn(normalized) &&
-        !receiptWord.containsMatchIn(normalized) && !hasCurrencySign() &&
-        listOf(strongTotal, total, subtotal, tax, card, openingHours, notName).none { normalized in it }
+        !receiptWord.containsMatchIn(words) && !hasCurrencySign() &&
+        listOf(strongTotal, total, subtotal, tax, card, openingHours, notName).none { words in it }
 }
 
 // A digit masked as a star or hash, or one with letters on neither side.
