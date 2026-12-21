@@ -15,7 +15,7 @@
 12-share 132
 13-report-files 82
 14-backup-restore 98
-15-several-photos 50
+15-several-photos 110
 16-encrypted-backup 172
 17-report-pdf 58
 18-report-periods 170
