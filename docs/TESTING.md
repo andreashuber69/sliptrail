@@ -123,7 +123,7 @@ Every flow starts from a pristine app (`subflows/start.yaml`) and assumes EUR ac
 | 25-camera-permission | The camera permission denied: the camera app and the live camera each answer with the snackbar; once Android no longer asks, the snackbar offers Settings, which opens the app's permission page, and allowing it opens the live camera |
 | 26-eleven-photos | Eleven images in the picker: ten can be chosen, and the Pages screen lists ten; Back asks "Discard these photos?" |
 | 27-rotation | The phone turned on the Pages screen, the review and the form, and Android destroying the activity when the app is left: the pages, the fields and the comment are still there, and the expense saves |
-| 28-remove-helper | Settings, Remove OCR helper, Android's prompt; a scan then says that the helper is missing; installing it again brings scanning back |
+| 28-remove-helper | Settings, Remove OCR helper, Android's prompt; a scan then says that the helper is missing, but a PDF with a text layer is read without it; installing the helper again brings scanning back |
 | 29-offline-rate | A CHF receipt saved in airplane mode: the row says "rate pending" and the summary leaves it out of the total |
 | 30-typed-rate | A receipt in AED, a currency the ECB does not publish: the rate typed in is shown, kept and counted in the total |
 | 31-backup-reminder | The "No backup yet" line: it opens the backup screen, Never hides it, an interval brings it back, a backup removes it; a restore is no backup (every flow that restores the demo account sees the line) |
@@ -206,7 +206,7 @@ Flows 20 to 22 and 24 do the screenshot block, the app lock with the phone's PIN
 | ID | Steps | Expected |
 | --- | --- | --- |
 | A1 R | From the gallery share three images to SlipTrail at once and pick an account (flows 12 and 38 share one image and one PDF; `am start` cannot send several) | They go to the Pages screen; Recents holds one SlipTrail task (the share's own task with its spinner is not in it), and neither Back nor Recents brings the spinner or the three images back |
-| A2 | On Android 15 or later remove the OCR helper (Settings, Remove OCR helper), Add expense, Choose a PDF with text (`cafe-text.pdf`, or a PDF of your own with selectable text). Flows 11 and 39 try the other PDFs | The PDF with text is read without OCR (the API 35 emulator reads even the invented one by OCR, as flow 28 showed with the helper removed, so only a phone shows it) |
+| A2 | On Android 15 or later remove the OCR helper (Settings, Remove OCR helper), Add expense, Choose a PDF of your own with selectable text, such as a bill with columns (flow 28 does the invented `cafe-text.pdf`, flows 11 and 39 the other PDFs) | The PDF is read without OCR, and its date and total are right |
 | A3 | Install the next release over the two APKs of the one before (flow 32 does the order of the two) | Android's prompt for installing from a file; the helper is found; nothing is lost on the update |
 | A4 | With dark mode and with the largest font, open the lists, forms, the photo viewer and the camera, on a phone (flows 33 to 36 do the clock, the German formats, and flow 3 in dark mode and with the largest font) | No text is cut off; status bar icons stay light on the green bars and the camera |
 | A5 | The photo viewer: pinch, let go, double tap, swipe between pages, rotate, Close | The photo stays where it was after a pinch (no black screen), zoom resets on rotation, Back closes the viewer |
