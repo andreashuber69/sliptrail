@@ -48,7 +48,8 @@ A new push to a PR cancels the running `maestro.yml`, `upgrade.yml`, `rates.yml`
 | --- | --- | --- | --- |
 | `flows-<build>-<shard>`, `flows-api<33 or 36>-<shard>` | `maestro.yml`, `compat.yml` | `build/maestro`: JUnit files and Maestro's own output | 14 days |
 | `update`, `rates` | `upgrade.yml`, `rates.yml` | The same, of that run | 14 days |
-| `coverage` | `maestro.yml` | The counters and the JaCoCo report | 14 days |
+| `coverage` | `maestro.yml` | The counters of the flows and the JaCoCo report | 14 days |
+| `unit-test-counters` | `test.yml` | The two `.exec` files of the unit tests of `:core` and `:app` | 14 days |
 | `apks-<build>`, `apks`, `counters-<shard>`, the debug APKs | all of them | Hand-overs between jobs | 1 day |
 
 An agent cannot download an artifact: it reads a job's log with `gh api repos/andreashuber69/sliptrail/actions/jobs/<id>/logs`, where a failed flow ends with the screen it left.
