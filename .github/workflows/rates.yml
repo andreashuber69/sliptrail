@@ -46,7 +46,7 @@ jobs:
           export KEYSTORE_FILE="$RUNNER_TEMP/test.jks" KEYSTORE_PASSWORD=testpass KEY_ALIAS=test KEY_PASSWORD=testpass
           ./gradlew :app:assembleRelease :ocr:assembleRelease -Pabi=x86_64
           mkdir apks
-          cp app/build/outputs/apk/release/app-release.apk ocr/build/outputs/apk/release/ocr-release.apk apks
+          cp app/build/outputs/apk/release/sliptrail-*.apk ocr/build/outputs/apk/release/sliptrail-ocr-*.apk apks
       - name: Install Maestro
         run: |
           curl -fsSL -o "$RUNNER_TEMP/maestro.zip" "https://github.com/mobile-dev-inc/maestro/releases/download/cli-$MAESTRO_VERSION/maestro.zip"

@@ -42,6 +42,20 @@ android {
     }
 }
 
+// The APK files say what they are and which version (#169): sliptrail-1.2.0.35.apk, sliptrail-1.2.0.35-debug.apk.
+androidComponents {
+    onVariants { variant ->
+        val suffix = when {
+            variant.buildType != "release" -> "-${variant.buildType}"
+            System.getenv("KEYSTORE_FILE") == null -> "-unsigned"
+            else -> ""
+        }
+        for (output in variant.outputs) {
+            output.outputFileName = output.versionName.zip(output.versionCode) { name, code -> "sliptrail-ocr-$name.$code$suffix.apk" }
+        }
+    }
+}
+
 dependencies {
     implementation(project(":ocr-api"))
     implementation(libs.mlkit.text.recognition)

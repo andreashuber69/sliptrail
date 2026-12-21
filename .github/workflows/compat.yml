@@ -53,7 +53,7 @@ jobs:
           export KEYSTORE_FILE="$RUNNER_TEMP/test.jks" KEYSTORE_PASSWORD=testpass KEY_ALIAS=test KEY_PASSWORD=testpass
           ./gradlew :app:assembleRelease :ocr:assembleRelease -Pabi=x86_64
           mkdir "$RUNNER_TEMP/apks"
-          cp app/build/outputs/apk/release/app-release.apk ocr/build/outputs/apk/release/ocr-release.apk "$RUNNER_TEMP/apks"
+          cp app/build/outputs/apk/release/sliptrail-*.apk ocr/build/outputs/apk/release/sliptrail-ocr-*.apk "$RUNNER_TEMP/apks"
       - uses: actions/upload-artifact@v7
         with:
           name: apks

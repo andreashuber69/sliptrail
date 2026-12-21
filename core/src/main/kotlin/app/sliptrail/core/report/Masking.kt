@@ -1,5 +1,6 @@
 package app.sliptrail.core.report
 
+import app.sliptrail.core.isoCurrencies
 import app.sliptrail.core.parser.OcrLine
 import app.sliptrail.core.parser.currencyWords
 import app.sliptrail.core.parser.keywordWords
@@ -18,14 +19,54 @@ private val letters = Regex("[\\p{L}\\p{M}]+")
 private val numberFollows = Regex("[ -]?[0-9*]")
 
 /** A digit, or a character ML Kit reads in a digit's place, as the parser takes them. */
-private const val DIGIT = "[0-9OoIl|]"
+private const val DIGITS = "0123456789OoIl|"
+private const val DIGIT = "[$DIGITS]"
+
+/**
+ * In an IBAN, a [DIGIT], or a letter next to a real digit, which OCR may read for a digit, as S for 5 in "S295". Atomic, since
+ * O, o, I and l match more than one branch, and trying each on a long line that is no IBAN takes seconds.
+ */
+private const val IBAN_DIGIT = "(?>$DIGIT|(?<=[0-9])\\p{L}|\\p{L}(?=[0-9]))"
 
 /**
  * An IBAN as printed: country code, two check digits, then the account in groups, as in "CH93 0076 2011 6238 5295 7", and
  * "GB29 NWBK 6016 1331 9268 19" for a bank code of letters. OCR may split the groups elsewhere. A date or amount right
  * behind it ("... 5295 7 07.12.2026", "... 5295 7 12.50") is not part of it.
  */
-private val iban = Regex("(?<![\\p{L}\\p{N}])\\p{Lu}{2} ?$DIGIT{2}(?: ?\\p{Lu}{4})?(?: ?$DIGIT){10,30}(?![\\p{L}\\p{N}]|[.,:/-]$DIGIT)")
+private val iban = Regex(
+    "(?<![\\p{L}\\p{N}])\\p{Lu}{2} ?$IBAN_DIGIT{2}(?: ?\\p{Lu}{4})?(?: ?$IBAN_DIGIT){10,30}(?![\\p{L}\\p{N}]|[.,:/-]$DIGIT)",
+)
+
+/** A group of a [groupedNumber]: [DIGIT]s with at least one real digit, maybe in parentheses, as "(0)". */
+private const val GROUP = "(?>\\(?(?=$DIGIT*[0-9])$DIGIT+\\)?)"
+
+/** Between two groups: a space, or a dash, slash or dot with or without spaces, or nothing after a parenthesis, as in "(0)44". */
+private const val GAP = "(?: ?[-/.] ?| |(?<=\\)))"
+
+/**
+ * Digits in groups, as phone, fax and tax numbers are printed: "+41 (0)44 123 45 67", "0123 / 456789", "12/345/67890",
+ * "GB 123 4567 89". Not part of a longer number or word, and not followed by decimals.
+ */
+private val groupedNumber = Regex(
+    "(?<![\\p{L}\\p{N}|])(?<!\\p{N}[.,'’:])\\+?$GROUP(?:$GAP$GROUP)+(?![\\p{L}\\p{N}|%]|[.,'’:]$DIGIT)",
+)
+
+/** A VAT ID's country code right before its number, as "GB " or "CHE-". */
+private val idPrefix = Regex("(?<!\\p{L})(\\p{Lu}{2,3})([ -]?)\\z")
+
+/** A whole number in groups of thousands, which the parser reads as one amount: "1 250 000", "1.250.000". */
+private val thousands = Regex("$DIGIT{1,3}(?:[ .]$DIGIT{3})+")
+
+/** Between the day, month and year of a [looseDate]. */
+private const val LOOSE = "[ ./-]{1,3}"
+
+/** A date whose separators OCR lost or garbled, as "08 12 2026", which the parser doesn't read as a date. */
+private val looseDate = Regex(
+    "(?<![\\p{N}|])(?:$DIGIT{1,2}$LOOSE$DIGIT{1,2}${LOOSE}2[0Oo]$DIGIT{2}|2[0Oo]$DIGIT{2}$LOOSE$DIGIT{1,2}$LOOSE$DIGIT{1,2})(?![\\p{N}|])",
+)
+
+/** What joins the parts of a number at a dash or slash, as in "0123 / 456789". */
+private val dashOrSlash = Regex(" ?[-/] ?")
 
 /** The words that the parser looks for. A phrase's words may run together ("zuzahlen"), so the whole phrase counts too. */
 private val known: Set<String> = (keywordWords + currencyWords + units).flatMapTo(mutableSetOf()) { phrase ->
@@ -38,11 +79,11 @@ internal fun maskLines(lines: List<OcrLine>) = lines.map { it.copy(text = maskTe
 /**
  * Hides what could identify the shop or the customer while the parser still reads the receipt the same way.
  * Letters of any word the parser doesn't look for become x (X for capitals), and runs of [LONG_NUMBER] or
- * more digits and whole IBANs become * (spaces stay), which keeps the text's length. Single letters, dates,
- * times and amounts stay.
+ * more digits, whole IBANs and the digits of phone, fax and tax numbers (see [isIdNumber]) become * (spaces
+ * and other signs stay), which keeps the text's length. Single letters, dates, times and amounts stay.
  *
- * Other grouped numbers such as "030 12 34 56" stay, and so does a word that the parser looks for, such as
- * a shop called "Total".
+ * Other grouped numbers such as "1 250 000" stay, since they may be amounts, and so does a word that the
+ * parser looks for, such as a shop called "Total".
  */
 internal fun maskText(text: String): String {
     val tokens = tokenize(text)
@@ -63,7 +104,39 @@ internal fun maskText(text: String): String {
     for (account in iban.findAll(text)) {
         account.range.filter { text[it] != ' ' && dateTimes.none { range -> it in range } }.forEach { masked[it] = '*' }
     }
+    // Dates, times and amounts with cents can't be part of a grouped number: "Tel. 0123 / 456789 08.12.2026". Nor can a
+    // date that the parser missed, so that the report still shows the misread: "08 12 2026 14 37".
+    val rest = StringBuilder(text)
+    (dateTimes + tokens.amounts.filter { it.hasCents }.map { it.range }).forEach { range -> range.forEach { rest[it] = 'x' } }
+    looseDate.findAll(rest.toString()).forEach { date -> date.range.forEach { rest[it] = 'x' } }
+    for (number in groupedNumber.findAll(rest)) {
+        if (isIdNumber(text, number)) number.range.filter { text[it] in DIGITS }.forEach { masked[it] = '*' }
+    }
     return masked.toString()
+}
+
+/**
+ * Whether a grouped number of [LONG_NUMBER] or more digits is a phone, fax, tax or other ID number rather than amounts
+ * such as "1 250 000" or "12 990 -1 000", which a currency without cents prints. A country code (+41), a first group of
+ * two or more digits that starts with 0 ("044 123 45 67"), a slash or dash between parts that are no groups of thousands
+ * ("12/345/67890", "556123-4567") or a code of two or three capitals in front ("GB 123 4567 89") marks it. A currency
+ * code ("USD 1234 5678"), or a code in front of groups of thousands ("SUM 1 250 000"), counts only with a dash between
+ * it and the number, as in "CHE-123.456.789", or in front of 9 or more digits if it is no word the parser looks for, as
+ * in "CHE 123.456.789".
+ */
+private fun isIdNumber(text: String, number: MatchResult): Boolean {
+    val value = number.value
+    val digits = value.count { it in DIGITS }
+    if (digits < LONG_NUMBER) return false
+    val first = value.trimStart('+', '(').takeWhile { it in DIGITS }
+    val parts = value.split(dashOrSlash)
+    val prefix = idPrefix.find(text.substring(0, number.range.first))?.groupValues
+    val vatId = prefix != null && (
+        prefix[2] == "-" ||
+            prefix[1] !in isoCurrencies && (!thousands.matches(value) || digits >= 9 && normalize(prefix[1]) !in known)
+        )
+    return value.startsWith('+') || first.length >= 2 && first[0] in "0Oo" ||
+        parts.size > 1 && parts.none { thousands.matches(it) } || vatId
 }
 
 // The parser takes Icelandic letters as a sign of the Icelandic krona.
