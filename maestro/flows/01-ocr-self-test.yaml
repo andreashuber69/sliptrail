@@ -14,6 +14,12 @@ appId: app.sliptrail
 - tapOn: "Pick a photo"
 # Android 36's picker is a bottom sheet; the one photo is in its first row.
 - tapOn: ".*Photo taken on.*"
+# The emulators' picker returns the photo at once; the phone's keeps it selected until Done is pressed.
+- runFlow:
+    when:
+      visible: "Done|Add \\(\\d+\\)"
+    commands:
+      - tapOn: "Done|Add \\(\\d+\\)"
 - extendedWaitUntil:
     visible: "4 of 4 checks passed"
     timeout: 120000
