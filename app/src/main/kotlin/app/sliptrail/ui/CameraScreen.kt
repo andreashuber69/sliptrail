@@ -50,15 +50,20 @@ import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.LifecycleOwner
+import app.sliptrail.R
 import app.sliptrail.core.outline.Luma
 import app.sliptrail.core.outline.OutlineTracker
 import app.sliptrail.core.outline.Quad
 import app.sliptrail.core.outline.findReceipt
 import app.sliptrail.scan.MultiShot
 import app.sliptrail.scan.Shot
+import app.sliptrail.text.UiText
+import app.sliptrail.text.asString
+import app.sliptrail.text.uiPlural
 import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicBoolean
 import kotlin.coroutines.cancellation.CancellationException
@@ -108,13 +113,15 @@ private fun LiveCamera(
     val lifecycleOwner = LocalActivity.current as LifecycleOwner
     val scope = rememberCoroutineScope()
     val snackbar = remember { SnackbarHostState() }
+    val cannotOpen = stringResource(R.string.camera_cannot_open)
+    val cannotTake = stringResource(R.string.camera_cannot_take)
     var request by remember { mutableStateOf<SurfaceRequest?>(null) }
     var outline by remember { mutableStateOf<Quad?>(null) }
     // The outline changes with every frame, but what it says only when it appears or goes.
     val outlined by remember { derivedStateOf { outline != null } }
     var aspect by remember { mutableFloatStateOf(3f / 4f) }
     // What the shutter is doing while the photos are taken, which is the whole time that this is not null.
-    var status by remember { mutableStateOf<String?>(null) }
+    var status by remember { mutableStateOf<UiText?>(null) }
     val working = status != null
     val visible = remember { AtomicBoolean(true) }
     val executor = remember { Executors.newSingleThreadExecutor() }
@@ -155,7 +162,7 @@ private fun LiveCamera(
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
-            snackbar.showSnackbar("Cannot open the camera")
+            snackbar.showSnackbar(cannotOpen)
         } finally {
             executor.shutdown()
         }
@@ -163,14 +170,14 @@ private fun LiveCamera(
 
     fun shoot() {
         val count = multiShot.count
-        status = if (count == 1) "Taking the photo" else "Hold still: photo 1 of $count"
+        status = uiPlural(R.plurals.camera_status, count, 1)
         scope.launch {
             val shots = mutableListOf<Shot>()
             try {
                 for (n in 1..count) {
                     // The user left the camera: nobody wants the photos any more.
                     if (!visible.get()) return@launch
-                    if (n > 1) status = "Hold still: photo $n of $count"
+                    if (n > 1) status = uiPlural(R.plurals.camera_status, count, n)
                     val target = newCapture()
                     val shown = outline
                     // A photo that fails ends the series, with those taken so far.
@@ -179,7 +186,7 @@ private fun LiveCamera(
                 }
                 if (shots.isEmpty()) {
                     status = null
-                    snackbar.showSnackbar("Cannot take the photo")
+                    snackbar.showSnackbar(cannotTake)
                 } else {
                     val taken = shots.toList()
                     shots.clear()
@@ -211,17 +218,17 @@ private fun LiveCamera(
         BackButton(onBack, Modifier.align(Alignment.TopStart).padding(4.dp), tint = Color.White)
         Column(Modifier.align(Alignment.TopCenter).padding(start = 56.dp, top = 16.dp, end = 56.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             Text(
-                status ?: if (outlined) "The photo will be cropped to the outline" else "No outline: the whole photo is kept. A receipt on a darker surface works best.",
+                status?.asString() ?: stringResource(if (outlined) R.string.camera_outline else R.string.camera_no_outline),
                 color = Color.White,
             )
             if (onMultiPage != null) {
                 Row(Modifier.padding(top = 8.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
-                    Text("Multi-page", color = Color.White)
+                    Text(stringResource(R.string.camera_multi_page), color = Color.White)
                     Switch(multiPage, onMultiPage, enabled = !working)
                 }
             }
         }
-        BrandButton(onClick = ::shoot, Modifier.align(Alignment.BottomCenter).padding(16.dp), enabled = !working && request != null) { Text("Take photo") }
+        BrandButton(onClick = ::shoot, Modifier.align(Alignment.BottomCenter).padding(16.dp), enabled = !working && request != null) { Text(stringResource(R.string.camera_take)) }
         if (working) CircularProgressIndicator(Modifier.align(Alignment.Center))
         SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter).padding(bottom = 72.dp))
     }
