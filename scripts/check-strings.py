@@ -4,12 +4,13 @@
 Every text goes into app/src/main/res/values/strings.xml (and its translations) and is read with stringResource,
 pluralStringResource or, where no composable is at hand, UiText. This reads the sources, not an APK, and flags:
 - a string literal with a letter in the text argument of Text(, Check(, showSnackbar(, Toast.makeText(, DropdownField(,
-  MarginField(, OverflowButton(, LabelDialog(, AccountDialog( and AmountField(, and in the named arguments contentDescription, label,
-  title, placeholder, supportingText, text, message and description (a lambda is read as the code it holds);
+  MarginField(, OverflowButton(, LabelDialog(, AccountDialog( and AmountField(, in the description of Image(, and in the named
+  arguments contentDescription, onClickLabel, label, title, placeholder, supportingText, text, message and description (a lambda
+  is read as the code it holds);
 - a choice between literals on a count: `if (n == 1) "photo" else "photos"`, `== 1 -> "photo"`;
 - Locale.getDefault( anywhere but in ui/AppLocale.kt, the one source of the app's locale.
-A new composable with a text parameter goes into SINKS. Phase 11 moves the files in PENDING one package at a time: a file there
-may still have literals, and the check fails when one of them has none left, so that the list only gets shorter.
+A new composable with a text parameter goes into SINKS. A text that stays English on purpose (the body of the misread report,
+which is pasted into an issue) carries the comment `// stays English` on its line or the line above.
 Usage: scripts/check-strings.py [source directory]"""
 import re
 import sys
@@ -17,15 +18,10 @@ from pathlib import Path
 
 SINKS = {
     "Text": [0], "Check": [0], "showSnackbar": [0], "makeText": [1], "DropdownField": [0], "MarginField": [0],
-    "OverflowButton": [0], "LabelDialog": [0, 1], "AccountDialog": [0], "AmountField": [0],
+    "OverflowButton": [0], "LabelDialog": [0, 1], "AccountDialog": [0], "AmountField": [0], "Image": [1],
 }
-NAMED = {"contentDescription", "label", "title", "placeholder", "supportingText", "text", "message", "description"}
-PENDING = {
-    "app/sliptrail/selftest/SelfTestScreen.kt",
-    "app/sliptrail/ui/BackupScreen.kt",
-    "app/sliptrail/ui/MisreadReport.kt",
-    "app/sliptrail/ui/ReportScreen.kt",
-}
+NAMED = {"contentDescription", "onClickLabel", "label", "title", "placeholder", "supportingText", "text", "message", "description"}
+STAYS = "// stays English"
 
 PLURAL = re.compile(r'(?:[=!]=|>)\s*1L?\s*\)\s*\{?\s*"|[=!]=\s*1L?\s*->\s*"')
 LETTER = re.compile(r"[^\W\d_]")
@@ -135,17 +131,18 @@ def has_text(expression):
 
 
 def problems(code, name):
+    raw = code.splitlines()
     code = blank(code)
     line = lambda offset: code.count("\n", 0, offset) + 1
     found = {}
     for m in re.finditer(r"(?<!\w)(" + "|".join(SINKS) + r")\(", code):
-        name = m.group(1)
+        sink = m.group(1)
         if re.match(r"\s*(?:private |internal |inline )*fun\b", code[max(0, m.start() - 20):m.start()]):
             continue
         for index, (offset, argument) in enumerate(arguments(code, m.end() - 1)):
             named = re.match(r"\s*(\w+)\s*=(?!=)\s*", argument)
-            if (index in SINKS[name] if not named else named.group(1) == "text") and has_text(argument[named.end():] if named else argument):
-                found[line(offset)] = "a text literal in " + name + "("
+            if (index in SINKS[sink] if not named else named.group(1) == "text") and has_text(argument[named.end():] if named else argument):
+                found[line(offset)] = "a text literal in " + sink + "("
     for m in re.finditer(r"[(,]\s*(" + "|".join(NAMED) + r")\s*=(?!=)\s*", code):
         value = code[m.end():end_of_argument(code, m.end())]
         if not value.lstrip().startswith("{") and has_text(value):
@@ -155,7 +152,7 @@ def problems(code, name):
     if name != "app/sliptrail/ui/AppLocale.kt":
         for m in re.finditer(r"Locale\.getDefault\(", code):
             found[line(m.start())] = "Locale.getDefault(: the locale comes from AppLocale"
-    return found
+    return {n: what for n, what in found.items() if not any(STAYS in raw[i] for i in (n - 1, n - 2) if 0 <= i < len(raw))}
 
 
 def main():
@@ -163,14 +160,7 @@ def main():
     failures = []
     for path in sorted(root.rglob("*.kt")):
         name = str(path.relative_to(root))
-        found = problems(path.read_text(), name)
-        if name in PENDING:
-            if not found:
-                failures.append(f"{name}: no literal text left; take it out of PENDING in scripts/check-strings.py")
-        else:
-            failures += [f"{name}:{n}: {what}" for n, what in sorted(found.items())]
-    for name in sorted(PENDING - {str(p.relative_to(root)) for p in root.rglob("*.kt")}):
-        failures.append(f"{name}: in PENDING, but there is no such file")
+        failures += [f"{name}:{n}: {what}" for n, what in sorted(problems(path.read_text(), name).items())]
     if failures:
         print("\n".join(failures))
         print("Texts belong in app/src/main/res/values/strings.xml; see scripts/check-strings.py")
