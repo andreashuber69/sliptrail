@@ -1,5 +1,5 @@
 # Part 2 of flow 33: the app has been set to German; it starts again, the account Demo shows its dates and amounts the German way, the report of
-# November is made, and an expense typed with a comma is understood.
+# November is made, and an expense typed with a comma is understood and listed the German way.
 appId: app.sliptrail
 ---
 - launchApp
@@ -26,5 +26,6 @@ appId: app.sliptrail
 - hideKeyboard
 - tapOn: "Save"
 - assertVisible: "Kasehof"
-# The app has gone back to English by now, so only the value counts: the comma was taken as the decimal separator.
-- assertVisible: "1[.,]234[.,]50 EUR.*"
+# The comma was taken as the decimal separator, and the list still reads the German formats (the app took its locale from the process's
+# default before, which had gone back to English by now).
+- assertVisible: "1\\.234,50 EUR · \\d{2}\\.\\d{2}\\.\\d{4}.*"
