@@ -25,6 +25,10 @@
     <string name="field_time_title">Time</string>
     <string name="delete_title">Delete %1$s?</string>
 
+    <!-- The languages, each named in itself -->
+    <string name="language_english">English</string>
+    <string name="language_german">Deutsch</string>
+
     <!-- Accounts -->
     <string name="accounts_title">Accounts</string>
     <string name="accounts_settings">Settings</string>
