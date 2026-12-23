@@ -2,7 +2,7 @@ name: maestro
 
 # Builds the APKs once for the coverage build and once for a release build (signed with a key made for the run), runs the
 # Maestro flows of maestro/ on SHARDS emulators per build, each with every SHARDS-th flow, and reports what the coverage
-# build executed. The flows of a build start as soon as that build is done (the release build takes twice as long), and
+# build and the unit tests executed. The flows of a build start as soon as that build is done (the release build takes twice as long), and
 # the report waits only for the coverage flows. docs/TESTING.md has the protocol.
 on:
   pull_request:
@@ -164,6 +164,9 @@ jobs:
     if: "!cancelled()"
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    permissions:
+      contents: read
+      actions: read
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-java@v6
@@ -177,6 +180,20 @@ jobs:
           pattern: counters-*
           path: app/build/coverage
           merge-multiple: true
+      # The unit tests count too: test.yml runs beside this workflow and leaves its counters long before the flows are
+      # done. When it left none (it failed, or the run is gone), the report is of the flows alone and says so.
+      - name: Add the counters of the unit tests
+        env:
+          GH_TOKEN: ${{ github.token }}
+          COMMIT: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          mkdir -p app/build/coverage
+          if scripts/fetch-artifact.sh test.yml "$COMMIT" unit-test-counters "$RUNNER_TEMP/unit" "$GITHUB_EVENT_NAME"; then
+            find "$RUNNER_TEMP/unit" -name '*.exec' -exec cp -t app/build/coverage {} +
+            echo "Counted: the flows and the unit tests." >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "Counted: the flows alone, the unit tests left no counters." >> "$GITHUB_STEP_SUMMARY"
+          fi
       - name: Report the coverage
         run: |
           ./gradlew :app:coverageReport
