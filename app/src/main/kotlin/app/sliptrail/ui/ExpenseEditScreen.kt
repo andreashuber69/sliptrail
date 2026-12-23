@@ -50,8 +50,10 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.ClipEntry
 import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import app.sliptrail.R
 import app.sliptrail.core.Share
 import app.sliptrail.core.convertMinor
 import app.sliptrail.core.formatMoney
@@ -477,13 +479,13 @@ internal fun ExpenseForm(
     BackHandler(enabled = askBeforeLeaving) { confirmingDiscard = true }
     viewing?.let { start -> if (pages.isNotEmpty()) PhotoViewer(pages.map { it.photo }, start, onClose = { viewing = null }) }
     if (addingCategory) {
-        LabelDialog("New category", "category", null, onDismiss = { addingCategory = false }) { name ->
+        LabelDialog(stringResource(R.string.categories_new), stringResource(R.string.categories_name_taken), null, onDismiss = { addingCategory = false }) { name ->
             categories.create(name)?.also { categoryId = it; categoryPicked = true } != null
         }
     }
     if (addingTag) {
         // A name that is taken picks the tag that has it.
-        LabelDialog("New tag", "tag", null, onDismiss = { addingTag = false }) { name -> tags.idOf(name).let { tagIds = chosenTags + it }; true }
+        LabelDialog(stringResource(R.string.tags_new), stringResource(R.string.tags_name_taken), null, onDismiss = { addingTag = false }) { name -> tags.idOf(name).let { tagIds = chosenTags + it }; true }
     }
     if (pickingDate) {
         DatePickerDialogFor(date, onPick = { date = it; edited += Part.DATE; pickingDate = false }, onDismiss = { pickingDate = false })
