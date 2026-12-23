@@ -1,4 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!--
+  Every text of the app, English, which is the source of the others (docs/NOTES.md, "Languages"). Keys read
+  <screen>_<what>, shared ones action_* and field_*. A text that counts something is a <plurals> with a form for every
+  quantity of every language, not an "if (n == 1)"; a text with two or more placeholders numbers them (%1$s, %2$d), so that
+  a language may put them in another order. No sentence is built from pieces: a part that varies is a placeholder.
+-->
 <resources>
-    <string name="app_name">SlipTrail</string>
+    <string name="app_name" translatable="false">SlipTrail</string>
+
 </resources>
