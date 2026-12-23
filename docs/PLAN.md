@@ -559,8 +559,8 @@ Not in 1.0: the receipt currency picker for receipts in several currencies (defe
 
 Stage 1: English in resources, code made language-neutral
 
-- [ ] 11.1 One source for the app's locale
-- [ ] 11.2 Strings I: `UiText`, the test, the CI check, the first screens
+- [x] 11.1 One source for the app's locale
+- [x] 11.2 Strings I: `UiText`, the test, the CI check, the first screens
 - [ ] 11.3 Strings II: form, review, list, filter, starter categories
 - [ ] 11.4 Strings III: camera, pages, viewer, imports
 - [ ] 11.5 Strings IV: backup, report screen, the rest, plurals
