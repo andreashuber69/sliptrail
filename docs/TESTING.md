@@ -192,7 +192,7 @@ A file copied over USB shows too. To draw them anew: `python3 maestro/data/gener
 
 ### Reports (O)
 
-Flows 17 to 19 and 23 make the reports of the demo account and check what is in them (text, images and captions of every page, paper, margins, CSV cells, an overwritten file). Flow 37 makes the report of a month of 400 expenses with a large photo each. Flow 17 also checks that a bill of several pages is captioned "#7, page 2 of 3", that the photos follow the table's order, pair up and that the bill with fine print has a page of its own. What stays for a person is how a report looks and a spreadsheet.
+Flows 17 to 19, 23, 33 and 43 make the reports of the demo account (33 and 43 in German as well, 43 in the language that the app is not in) and check what is in them (text, images and captions of every page, paper, margins, CSV cells, an overwritten file). Flow 37 makes the report of a month of 400 expenses with a large photo each. Flow 17 also checks that a bill of several pages is captioned "#7, page 2 of 3", that the photos follow the table's order, pair up and that the bill with fine print has a page of its own. What stays for a person is how a report looks and a spreadsheet.
 
 | ID | Steps | Expected |
 | --- | --- | --- |
@@ -227,6 +227,19 @@ Flows 20 to 22 and 24 do the screenshot block, the app lock with the phone's PIN
 | A4 | With dark mode and with the largest font, open the lists, forms, the photo viewer and the camera, on a phone (flows 33 to 36 do the clock, the German words and formats, and flow 3 in dark mode and with the largest font) | No text is cut off; status bar icons stay light on the green bars and the camera |
 | A5 | The photo viewer: pinch, let go, double tap, swipe between pages, rotate, Close | The photo stays where it was after a pinch (no black screen), zoom resets on rotation, Back closes the viewer |
 | A6 | GrapheneOS: hardened malloc and exploit protection as shipped | Scanning, reports and backups work |
+
+### Languages (L)
+
+The German is written by Claude and read at G11 by the owner, who corrects it in `app/src/main/res/values-de/strings.xml` and `GermanReportTexts.kt`. The terms are in NOTES.md, "Languages (phase 11)". Flows 9, 33 and 43 check that the words and formats are there; whether they read well is for a person.
+
+| ID | Steps | Expected |
+| --- | --- | --- |
+| L1 | In Settings choose Language, Deutsch. Open every screen in turn (accounts, list, form, review with a "Nicht sicher" hint, pages, viewer, search and filter, categories, tags, report, backup, app lock, self-test, Settings), then once more at the largest font, with the English next to it on a second phone or after switching back | Everything is German and in "du"; nothing is cut off at the largest font; the only English left is the app's name, the self-test's output, the licence texts and what a misread report holds; the German reads naturally and uses the terms Konto, Auslage, Beleg, Kategorie, Label, Anteil, Seite, Bericht |
+| L2 | Open an expense form, type a merchant, then change the app's language on Android's own page (Settings, Apps, SlipTrail, Language) and return | The form is still there with its text, now in the other language, as after a rotation |
+| L3 | With the app in English, make the report of a month with photos in German (Language of the report, Deutsch) as a PDF on A4 and on Letter and as a CSV and a ZIP | The title is "Auslagenabrechnung", the headings, notes under the total, "Seite 1 von 3" and the captions are German and fit; the month is spelled in German, amounts read 1.234,50 EUR, dates stay 2026-11-05; the CSV headings are German, its values have dots |
+| L4 | With the app in German, make the same report in English (Sprache des Berichts, English), as a PDF and a CSV | The words are English and fit; the amounts read the German region's way (1.234,50 EUR); the choice stays until it is changed |
+| L5 | On a phone whose Android language for the app is set before the first start (or after clearing the data), start SlipTrail in German | The starter categories are Essen, Unterkunft, Transport and Sonstiges; the database of an existing install is not touched |
+| L6 | Have a category and a tag of your own and make a report in each language | They print as typed in both |
 
 ## Release smoke list
 
