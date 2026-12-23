@@ -570,7 +570,7 @@ Stage 1: English in resources, code made language-neutral
 Stage 2: German and the choice of language
 
 - [ ] 11.8 German texts of the app
-- [ ] 11.9 German report texts
+- [x] 11.9 German report texts
 - [ ] 11.10 Language choices: Settings and the report screen
 - [ ] 11.11 Flows
 - [ ] 11.12 README, NOTES.md, TESTING.md
