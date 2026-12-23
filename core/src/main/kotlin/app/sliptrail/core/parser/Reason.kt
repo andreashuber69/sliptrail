@@ -13,15 +13,15 @@ data class Reason(val key: Key, val args: List<Any> = emptyList()) {
     val english: String
         get() {
             val count = args.firstOrNull() as? Int
-            val text = if (key.plural != null && count == 1) key.plural else key.text
+            val text = if (key.one != null && count == 1) key.one else key.text
             return String.format(Locale.ROOT, text, *args.map { (it as? Reason)?.english ?: it }.toTypedArray())
         }
 
     /**
-     * The reasons the parser gives, with their English: [text], and for a key that counts something, [plural] for a
-     * count of one. The app has a resource for each, named after the key.
+     * The reasons the parser gives, with their English: [text], and for a key that counts something, [one] for a count
+     * of one. The app has a resource for each, named after the key.
      */
-    enum class Key(internal val text: String, internal val plural: String? = null) {
+    enum class Key(internal val text: String, internal val one: String? = null) {
         // Clauses joined: two reasons one after the other, the page that a value was read on, and a list.
         AND("%1\$s; %2\$s"),
         ON_PAGE("%1\$s (page %2\$d)"),
@@ -86,7 +86,7 @@ data class Reason(val key: Key, val args: List<Any> = emptyList()) {
         ;
 
         /** Whether the key counts something, so that its text is a plural. */
-        val counts: Boolean get() = plural != null
+        val counts: Boolean get() = one != null
     }
 }
 
