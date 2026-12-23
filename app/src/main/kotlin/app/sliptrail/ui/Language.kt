@@ -5,6 +5,10 @@ import android.content.Context
 import android.os.LocaleList
 import androidx.annotation.StringRes
 import app.sliptrail.R
+import app.sliptrail.core.report.ReportTexts
+import app.sliptrail.core.report.reportLocale
+import app.sliptrail.core.report.reportTexts
+import java.util.Locale
 
 /**
  * A language that the app has texts in: a `values-xx` folder, an entry in `locales_config.xml` and one in `reportTexts` of
@@ -26,3 +30,10 @@ fun Context.setAppLanguage(language: Language?) {
     getSystemService(LocaleManager::class.java).applicationLocales =
         if (language == null) LocaleList.getEmptyLocaleList() else LocaleList.forLanguageTags(language.tag)
 }
+
+/** How a report writes its numbers and months ([locale]) and what its headings and notes say ([texts]). */
+class ReportWords(val locale: Locale, val texts: ReportTexts)
+
+/** The words of a report in [language], or in the app's own language, whose locale is [app], if [language] is null. */
+fun reportWords(language: Language?, app: Locale) =
+    if (language == null) ReportWords(app, reportTexts(app.language)) else ReportWords(reportLocale(language.tag, app), reportTexts(language.tag))

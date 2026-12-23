@@ -86,10 +86,14 @@ private const val PAPER = "paper"
 private const val HORIZONTAL = "horizontal"
 private const val VERTICAL = "vertical"
 private const val DELIMITER = "delimiter"
+private const val LANGUAGE = "language"
 
 /** The paper chosen last time, or the usual one where the user lives. */
 private fun SharedPreferences.paper(locale: Locale) =
     PaperSize.entries.firstOrNull { it.name == getString(PAPER, null) } ?: PaperSize.defaultFor(locale)
+
+/** The language of the report chosen last time, or null for the app's own. */
+private fun SharedPreferences.language() = Language.entries.firstOrNull { it.tag == getString(LANGUAGE, null) }
 
 /** The CSV separator chosen last time, or the comma. */
 private fun SharedPreferences.delimiter() = CsvDelimiter.entries.firstOrNull { it.name == getString(DELIMITER, null) } ?: CsvDelimiter.COMMA
@@ -128,6 +132,8 @@ private fun ReportForm(account: Account, repository: ExpenseRepository, onBack: 
     var vertical by rememberSaveable { mutableStateOf(preferences.margin(VERTICAL)) }
     val margins = Margins(horizontal ?: paper.defaultMargin, vertical ?: paper.defaultMargin)
     var delimiter by rememberSaveable { mutableStateOf(preferences.delimiter()) }
+    var reportLanguage by rememberSaveable { mutableStateOf(preferences.language()) }
+    val words = reportWords(reportLanguage, locale)
     var withPhotos by rememberSaveable { mutableStateOf(true) }
     // The picked file, kept as text so that it survives the app being ended while the picker is open, and what it is for.
     var target by rememberSaveable { mutableStateOf<String?>(null) }
@@ -159,20 +165,21 @@ private fun ReportForm(account: Account, repository: ExpenseRepository, onBack: 
         val chosenPaper = paper
         val chosenMargins = margins
         val chosenDelimiter = delimiter
+        val chosenWords = words
         scope.launch {
             busy = true
             val message = try {
                 when (output) {
                     Output.PDF -> {
-                        val (pages, size) = saveFile(context, uri) { PdfReport(context.filesDir, locale).write(report, chosenPaper, chosenMargins, photos, LocalDate.now(), it) }
+                        val (pages, size) = saveFile(context, uri) { PdfReport(context.filesDir, chosenWords.locale, chosenWords.texts).write(report, chosenPaper, chosenMargins, photos, LocalDate.now(), it) }
                         saved(context, uiPlural(R.plurals.count_pages, pages), size)
                     }
                     Output.CSV -> {
-                        val (_, size) = saveFile(context, uri) { writeCsv(report, chosenDelimiter, it) }
+                        val (_, size) = saveFile(context, uri) { writeCsv(report, chosenDelimiter, it, chosenWords.texts) }
                         saved(context, uiPlural(R.plurals.count_expenses, report.rows.size), size)
                     }
                     Output.ZIP -> {
-                        val (contents, size) = saveFile(context, uri) { writeCsvZip(report, chosenDelimiter, context.filesDir, it) }
+                        val (contents, size) = saveFile(context, uri) { writeCsvZip(report, chosenDelimiter, context.filesDir, it, chosenWords.texts) }
                         val expenses = uiPlural(R.plurals.count_expenses, report.rows.size)
                         val photoCount = uiPlural(R.plurals.count_photos, contents.photos)
                         saved(
@@ -249,6 +256,10 @@ private fun ReportForm(account: Account, repository: ExpenseRepository, onBack: 
                 }
             }
             if (tags.isNotEmpty()) DropdownField(stringResource(R.string.report_tag), shownTag, listOf(null) + tags, { it ?: stringResource(R.string.report_all_expenses) }, { tag = it })
+            DropdownField(stringResource(R.string.report_language), reportLanguage, listOf(null) + Language.entries, { it?.let { stringResource(it.label) } ?: stringResource(R.string.report_language_app) }, {
+                reportLanguage = it
+                preferences.edit().apply { if (it == null) remove(LANGUAGE) else putString(LANGUAGE, it.tag) }.apply()
+            })
             DropdownField(stringResource(R.string.report_paper), paper, PaperSize.entries, { it.name }, {
                 paper = it
                 preferences.edit().putString(PAPER, it.name).apply()

@@ -10,10 +10,12 @@ import android.graphics.pdf.PdfDocument
 import app.sliptrail.core.report.DrawPhoto
 import app.sliptrail.core.report.DrawRule
 import app.sliptrail.core.report.DrawText
+import app.sliptrail.core.report.EnglishReportTexts
 import app.sliptrail.core.report.ExpenseReport
 import app.sliptrail.core.report.Margins
 import app.sliptrail.core.report.PaperSize
 import app.sliptrail.core.report.PhotoSize
+import app.sliptrail.core.report.ReportTexts
 import app.sliptrail.core.report.TextMeasurer
 import app.sliptrail.core.report.TextStyle
 import app.sliptrail.core.report.layoutReport
@@ -37,7 +39,7 @@ private const val POINTS_PER_INCH = 72f
  * Draws a laid-out [ExpenseReport] with Android's own PDF renderer. [filesDir] is what the photo paths are relative
  * to. Meant for a background thread: it reads and decodes every photo.
  */
-class PdfReport(private val filesDir: File, private val locale: Locale) {
+class PdfReport(private val filesDir: File, private val locale: Locale, private val texts: ReportTexts = EnglishReportTexts) {
     // The page is 1 point per pixel, so without the two flags Android rounds each glyph advance to whole pixels, which
     // at 8 to 9 pt spaces letters unevenly.
     private val text = TextStyle.entries.associateWith { style ->
@@ -61,7 +63,7 @@ class PdfReport(private val filesDir: File, private val locale: Locale) {
     /** Writes [report] to [out] on pages of [paper] inside [margins], with its receipt photos if [withPhotos]; returns the number of pages. */
     fun write(report: ExpenseReport, paper: PaperSize, margins: Margins, withPhotos: Boolean, created: LocalDate, out: OutputStream): Int {
         val measurer = TextMeasurer { string, style -> text.getValue(style).measureText(string) }
-        val pages = layoutReport(report, locale, paper, margins, created, measurer, if (withPhotos) ::photoSize else null)
+        val pages = layoutReport(report, locale, paper, margins, created, measurer, if (withPhotos) ::photoSize else null, texts)
         val document = PdfDocument()
         try {
             for ((index, page) in pages.withIndex()) {
