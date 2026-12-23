@@ -30,8 +30,10 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
+import app.sliptrail.R
 import app.sliptrail.ui.BackButton
 import app.sliptrail.ui.BrandButton
 import app.sliptrail.ui.LedgerTopAppBar
@@ -67,22 +69,22 @@ fun SelfTestScreen(onBack: () -> Unit) {
     }
     LaunchedEffect(Unit) { runAll() }
 
-    Scaffold(topBar = { LedgerTopAppBar(title = { Text("OCR self-test") }, navigationIcon = { BackButton(onBack) }) }) { padding ->
+    Scaffold(topBar = { LedgerTopAppBar(title = { Text(stringResource(R.string.selftest_title)) }, navigationIcon = { BackButton(onBack) }) }) { padding ->
         Column(
             Modifier.padding(padding).padding(16.dp).verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Text("OCR self-test", style = MaterialTheme.typography.headlineSmall)
+            Text(stringResource(R.string.selftest_title), style = MaterialTheme.typography.headlineSmall)
             val passed = CHECKS.count { outcomes[it]?.passed == true }
-            Text(if (running) "Running…" else "$passed of ${CHECKS.size} checks passed")
+            Text(if (running) stringResource(R.string.selftest_running) else stringResource(R.string.selftest_passed, passed, CHECKS.size))
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                BrandButton(onClick = { scope.launch { runAll() } }, enabled = !running) { Text("Run again") }
+                BrandButton(onClick = { scope.launch { runAll() } }, enabled = !running) { Text(stringResource(R.string.selftest_run_again)) }
                 BrandButton(
                     onClick = { pickPhoto.launch(PickVisualMediaRequest(PickVisualMedia.ImageOnly)) },
                     enabled = !running,
-                ) { Text("Pick a photo") }
+                ) { Text(stringResource(R.string.selftest_pick_photo)) }
                 OutlinedButton(onClick = { copyReport(context, outcomes) }, enabled = !running) {
-                    Text("Copy report")
+                    Text(stringResource(R.string.selftest_copy_report))
                 }
             }
             SelectionContainer {
@@ -99,7 +101,7 @@ private fun OutcomeCard(name: String, outcome: Outcome?) {
     Card(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Text(name, style = MaterialTheme.typography.titleMedium)
-            Text(outcome?.run { "${verdict(passed)}: $summary" } ?: "Not run")
+            Text(outcome?.run { "${verdict(passed)}: $summary" } ?: stringResource(R.string.selftest_not_run))
             if (!outcome?.text.isNullOrEmpty()) {
                 Text(outcome.text, fontFamily = FontFamily.Monospace, style = MaterialTheme.typography.bodySmall)
             }

@@ -75,7 +75,7 @@ fun PhotoViewer(files: List<File>, start: Int, onClose: () -> Unit) {
                 onClick = onClose,
                 modifier = Modifier.align(Alignment.TopStart).windowInsetsPadding(WindowInsets.systemBars),
                 colors = ButtonDefaults.textButtonColors(containerColor = Color.Black.copy(alpha = 0.6f), contentColor = Color.White),
-            ) { Text(stringResource(R.string.viewer_close)) }
+            ) { Text(stringResource(R.string.action_close)) }
         }
     }
 }
@@ -126,7 +126,7 @@ private fun ZoomableImage(image: ImageBitmap) {
     ) {
         Image(
             image,
-            "Receipt photo",
+            stringResource(R.string.photo_description),
             Modifier.fillMaxSize().graphicsLayer {
                 scaleX = zoom.scale
                 scaleY = zoom.scale
