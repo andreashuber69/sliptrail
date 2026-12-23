@@ -29,12 +29,23 @@ sealed interface UiText {
         override fun hashCode() = 31 * (31 * id + count) + args.hashCode()
         override fun toString() = "UiText.Plural($id, $count, $args)"
     }
+
+    /** Texts that read one after the other, [separator] between them: each is a sentence of its own. */
+    class Joined(private val parts: List<UiText>, private val separator: String) : UiText {
+        override fun resolve(resources: Resources): String = parts.joinToString(separator) { it.resolve(resources) }
+        override fun equals(other: Any?) = other is Joined && separator == other.separator && parts == other.parts
+        override fun hashCode() = 31 * separator.hashCode() + parts.hashCode()
+        override fun toString() = "UiText.Joined($parts)"
+    }
 }
 
 fun uiText(@StringRes id: Int, vararg args: Any): UiText = UiText.Res(id, args.toList())
 
 /** The plural resource [id] for [count], whose own arguments follow [count] as `%2$s` and on. */
 fun uiPlural(@PluralsRes id: Int, count: Int, vararg args: Any): UiText = UiText.Plural(id, count, args.toList())
+
+/** The [parts] as one text, a space between them, or null if there are none. */
+fun joinedText(parts: List<UiText>): UiText? = if (parts.isEmpty()) null else UiText.Joined(parts, " ")
 
 private fun resolved(args: List<Any>, resources: Resources): Array<Any> = Array(args.size) { (args[it] as? UiText)?.resolve(resources) ?: args[it] }
 
