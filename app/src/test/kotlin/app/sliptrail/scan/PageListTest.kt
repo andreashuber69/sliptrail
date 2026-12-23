@@ -1,6 +1,7 @@
 package app.sliptrail.scan
 
 import app.sliptrail.data.MAX_PAGES
+import app.sliptrail.strings.english
 import java.io.File
 import kotlin.io.path.createTempDirectory
 import org.junit.Assert.assertEquals
@@ -71,15 +72,15 @@ class PageListTest {
 
     @Test
     fun theDeleteNoteFitsTheNumberOfPhotos() {
-        assertEquals("Its photo is deleted too.", photosDeletedNote(1))
-        assertEquals("Its 3 photos are deleted too.", photosDeletedNote(3))
-        assertEquals("This cannot be undone.", photosDeletedNote(0))
+        assertEquals("Its photo is deleted too.", photosDeletedNote(1).english())
+        assertEquals("Its 3 photos are deleted too.", photosDeletedNote(3).english())
+        assertEquals("This cannot be undone.", photosDeletedNote(0).english())
     }
 
     @Test
     fun theDiscardNoteFitsTheNumberOfPhotos() {
-        assertEquals("The photo and what was read from it are thrown away.", scanDiscardNote(1))
-        assertEquals("The 2 photos and what was read from them are thrown away.", scanDiscardNote(2))
+        assertEquals("The photo and what was read from it are thrown away.", scanDiscardNote(1).english())
+        assertEquals("The 2 photos and what was read from them are thrown away.", scanDiscardNote(2).english())
     }
 
     @Test

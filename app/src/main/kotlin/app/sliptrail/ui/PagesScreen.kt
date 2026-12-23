@@ -42,6 +42,7 @@ import app.sliptrail.scan.gonePages
 import app.sliptrail.scan.gonePhotosNote
 import app.sliptrail.scan.scanDiscardNote
 import app.sliptrail.scan.skippedImagesNote
+import app.sliptrail.text.asString
 import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
@@ -175,7 +176,7 @@ fun PagesScreen(
         AlertDialog(
             onDismissRequest = { confirmingDiscard = false },
             title = { Text("Discard these photos?") },
-            text = { Text(scanDiscardNote(pages.size)) },
+            text = { Text(scanDiscardNote(pages.size).asString()) },
             confirmButton = {
                 TextButton(onClick = {
                     confirmingDiscard = false
