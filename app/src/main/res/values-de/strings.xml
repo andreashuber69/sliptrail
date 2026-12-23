@@ -179,4 +179,95 @@
     <string name="check_does_not_fit">Gelesen: %1$s. Das passt nicht zu %2$s.</string>
     <string name="check_same_merchant">Gleicher Name wie bei einer früheren Auslage.</string>
     <string name="check_same_merchant_read_as">Gleicher Name wie bei einer früheren Auslage, gelesen als „%1$s“.</string>
+
+    <!-- Why a scan is not sure of a part, after "Not sure:": the parser's reasons, one per key of Reason.Key in :core -->
+    <string name="reason_and">%1$s; %2$s</string>
+    <string name="reason_on_page">%1$s (Seite %2$d)</string>
+    <string name="reason_list">%1$s, %2$s</string>
+    <string name="reason_only_date">einziges Datum auf dem Beleg</string>
+    <string name="reason_only_time">einzige Uhrzeit auf dem Beleg</string>
+    <plurals name="reason_best_placed_dates">
+        <item quantity="one">am besten platziert unter %1$d Datum</item>
+        <item quantity="other">am besten platziert unter %1$d verschiedenen Daten</item>
+    </plurals>
+    <plurals name="reason_best_placed_times">
+        <item quantity="one">am besten platziert unter %1$d Uhrzeit</item>
+        <item quantity="other">am besten platziert unter %1$d verschiedenen Uhrzeiten</item>
+    </plurals>
+    <plurals name="reason_latest_dates">
+        <item quantity="one">jüngstes von %1$d Datum</item>
+        <item quantity="other">jüngstes von %1$d verschiedenen Daten</item>
+    </plurals>
+    <plurals name="reason_latest_times">
+        <item quantity="one">späteste von %1$d Uhrzeit</item>
+        <item quantity="other">späteste von %1$d verschiedenen Uhrzeiten</item>
+    </plurals>
+    <string name="reason_other_year_cut_off">das Jahr eines anderen Datums ist womöglich abgeschnitten</string>
+    <string name="reason_year_cut_off">das Jahr ist womöglich abgeschnitten</string>
+    <string name="reason_month_lost_one">der Monat könnte 11 sein: Es fehlt womöglich eine Ziffer</string>
+    <string name="reason_day_lost_one">beim Tag fehlt womöglich eine führende 1</string>
+    <string name="reason_time_digit_misread">die letzte Ziffer der Uhrzeit ist womöglich falsch gelesen</string>
+    <string name="reason_all_dates_future">alle Daten auf dem Beleg liegen in der Zukunft</string>
+    <string name="reason_placed_date_future">das Datum neben einer Uhrzeit oder Beschriftung liegt in der Zukunft</string>
+    <string name="reason_only_date_up_to_today">einziges Datum bis heute</string>
+    <string name="reason_labelled">beschriftet mit „%1$s“</string>
+    <string name="reason_matches">passt zu %1$s</string>
+    <string name="reason_ignoring">Beträge in %1$s werden ignoriert</string>
+    <string name="reason_cash_paid">bar gegeben</string>
+    <string name="reason_cash_minus_change">Bar minus Rückgeld</string>
+    <string name="reason_card_payment">Kartenzahlung</string>
+    <string name="reason_subtotal">Zwischensumme</string>
+    <plurals name="reason_items_sum">
+        <item quantity="one">Summe von %1$d Position</item>
+        <item quantity="other">Summe von %1$d Positionen</item>
+    </plurals>
+    <string name="reason_second_total_row">zweite Summenzeile</string>
+    <string name="reason_no_total_row">keine Summenzeile</string>
+    <string name="reason_cash_paid_minus_change">bar gegeben minus Rückgeld</string>
+    <string name="reason_largest_amount">größter Betrag</string>
+    <string name="reason_three_decimals">ein ganzer Betrag in einer Währung mit drei Dezimalstellen, vielleicht als Tausender gelesen</string>
+    <string name="reason_kr_swedish">„kr“ mit schwedischen Wörtern</string>
+    <string name="reason_kr_norwegian">„kr“ mit norwegischen Wörtern</string>
+    <string name="reason_kr_danish">„kr“ mit dänischen Wörtern</string>
+    <string name="reason_kr_icelandic">„kr“ mit isländischen Wörtern</string>
+    <string name="reason_currencies">der Beleg zeigt mehrere Währungen: %1$s</string>
+    <string name="reason_sign_on_total">Währungszeichen in der Summenzeile</string>
+    <plurals name="reason_sign_on_rows">
+        <item quantity="one">Währungszeichen in %1$d Zeile</item>
+        <item quantity="other">Währungszeichen in %1$d Zeilen</item>
+    </plurals>
+    <string name="reason_no_sign">kein Währungszeichen; aus USt-Nummern und Steuerwörtern erraten</string>
+    <string name="reason_name_first_line">die erste Zeile oben, die wie ein Name aussieht; keine ist größer gedruckt</string>
+    <string name="reason_name_tilted">die größte Schrift oben, aber das Foto ist zu schief, um Schriftgrößen zu vergleichen</string>
+    <string name="reason_name_line_above">eine Zeile in großer Schrift, aber eine Zeile darüber könnte der Name sein</string>
+    <string name="reason_name_small_beside">große Schrift oben, aber mit kleinerer Schrift daneben</string>
+    <string name="reason_name_largest">die größte Schrift oben</string>
+    <string name="reason_name_as_large">eine Zeile in großer Schrift, aber andere oben sind ungefähr so groß</string>
+    <plurals name="reason_pages_dates">
+        <item quantity="one">jüngstes von %1$d Datum auf den Seiten</item>
+        <item quantity="other">jüngstes von %1$d verschiedenen Daten auf den Seiten</item>
+    </plurals>
+    <plurals name="reason_pages_times">
+        <item quantity="one">späteste von %1$d Uhrzeit auf den Seiten</item>
+        <item quantity="other">späteste von %1$d verschiedenen Uhrzeiten auf den Seiten</item>
+    </plurals>
+    <string name="reason_page_larger_amount">Seite %1$d zeigt einen größeren Betrag</string>
+    <string name="reason_page_surer_amount">Seite %1$d ist sich bei einem anderen Betrag sicherer</string>
+    <string name="reason_page_unread">auf Seite %1$d konnte nichts gelesen werden</string>
+    <string name="reason_pages_currencies">die Seiten zeigen mehrere Währungen: %1$s</string>
+
+    <!-- What the form says is thrown away or deleted with the pages of a receipt -->
+    <plurals name="note_scan_discard">
+        <item quantity="one">Das Foto und das, was daraus gelesen wurde, gehen verloren.</item>
+        <item quantity="other">Die %1$d Fotos und das, was daraus gelesen wurde, gehen verloren.</item>
+    </plurals>
+    <string name="note_cannot_undo">Das lässt sich nicht rückgängig machen.</string>
+    <plurals name="note_photos_deleted">
+        <item quantity="one">Das Foto wird ebenfalls gelöscht.</item>
+        <item quantity="other">Die %1$d Fotos werden ebenfalls gelöscht.</item>
+    </plurals>
+
+    <!-- The review of a scan -->
+    <string name="review_title">Beleg prüfen</string>
+    <string name="review_reading">Beleg wird gelesen…</string>
 </resources>
