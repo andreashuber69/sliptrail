@@ -27,17 +27,11 @@ PENDING = {
     "app/sliptrail/selftest/SelfTestScreen.kt",
     "app/sliptrail/ui/BackupScreen.kt",
     "app/sliptrail/ui/CameraScreen.kt",
-    "app/sliptrail/ui/CategoryField.kt",
-    "app/sliptrail/ui/ExpenseEditScreen.kt",
-    "app/sliptrail/ui/ExpenseListScreen.kt",
-    "app/sliptrail/ui/FilterDialog.kt",
     "app/sliptrail/ui/MisreadReport.kt",
     "app/sliptrail/ui/PagesScreen.kt",
     "app/sliptrail/ui/PhotoViewer.kt",
     "app/sliptrail/ui/ReportScreen.kt",
-    "app/sliptrail/ui/ReviewScreen.kt",
     "app/sliptrail/ui/SharedScreen.kt",
-    "app/sliptrail/ui/TagField.kt",
 }
 
 PLURAL = re.compile(r'(?:[=!]=|>)\s*1L?\s*\)\s*\{?\s*"|[=!]=\s*1L?\s*->\s*"')
