@@ -106,4 +106,77 @@
     <!-- Shared by screens of expenses and pages -->
     <string name="field_account_name_currency">%1$s (%2$s)</string>
     <string name="field_page_of">Seite %1$d von %2$d</string>
+
+    <!-- The expense form -->
+    <string name="form_title">Auslage</string>
+    <string name="form_title_new">Neue Auslage</string>
+    <string name="form_title_of">Auslage %1$d von %2$d</string>
+    <string name="form_more_options">Weitere Optionen</string>
+    <string name="form_copy_menu">In Konto kopieren…</string>
+    <string name="form_move_menu">In Konto verschieben…</string>
+    <string name="form_copy_title">In Konto kopieren</string>
+    <string name="form_move_title">In Konto verschieben</string>
+    <string name="form_copied">Kopiert nach %1$s</string>
+    <plurals name="form_cannot_save">
+        <item quantity="one">Das Foto kann nicht gespeichert werden: %2$s</item>
+        <item quantity="other">Die Fotos können nicht gespeichert werden: %2$s</item>
+    </plurals>
+    <plurals name="form_cannot_copy">
+        <item quantity="one">Das Foto kann nicht kopiert werden: %2$s</item>
+        <item quantity="other">Die Fotos können nicht kopiert werden: %2$s</item>
+    </plurals>
+    <string name="form_swipe_blocked">Wischen ist aus, solange es ungespeicherte Änderungen gibt</string>
+    <string name="form_merchant">Händler</string>
+    <string name="form_category">Kategorie</string>
+    <string name="form_category_none">Keine</string>
+    <string name="form_category_add">Kategorie hinzufügen…</string>
+    <string name="form_tags">Labels</string>
+    <string name="form_tag_add">Label hinzufügen…</string>
+    <string name="form_dates_on_receipt">Daten auf dem Beleg</string>
+    <string name="form_amount">Betrag</string>
+    <string name="form_amount_invalid">Ein positiver Betrag, der in %1$s passt</string>
+    <string name="form_share">Anteil des Belegs, der zählt</string>
+    <string name="form_share_custom">Eigener</string>
+    <string name="form_share_fraction">Bruch, zum Beispiel 2/5</string>
+    <string name="form_share_invalid">Höchstens 1/1, mit einem Nenner bis %1$d</string>
+    <string name="form_share_counts">Zählt %1$s von %2$s</string>
+    <string name="form_comment">Kommentar</string>
+    <string name="form_rate">Kurs: %1$s pro %2$s (optional)</string>
+    <string name="form_rate_invalid">Eine positive Zahl wie 1,0710</string>
+    <string name="form_rate_hint">Leer: Der EZB-Kurs wird abgerufen. Wenn die EZB keinen für %1$s hat, gib einen ein</string>
+    <string name="form_rate_typed">1 %1$s = %2$s %3$s (eingegeben)</string>
+    <string name="form_rate_ecb">1 %1$s = %2$s %3$s (EZB)</string>
+    <string name="form_rate_converted">= %1$s</string>
+    <string name="form_rate_converted_share">= %1$s (Anteil %2$s)</string>
+    <string name="form_rate_lines">%1$s\n%2$s</string>
+    <string name="form_rate_after_saving">Der Kurs wird nach dem Speichern abgerufen.</string>
+    <string name="form_rate_pending">Kurs ausstehend: Er wird abgerufen, solange die App offen ist. Wenn die EZB keinen für %1$s hat, gib oben einen ein.</string>
+    <string name="form_report_misread">Lesefehler melden</string>
+    <string name="form_report_clip_label">Lesefehler-Bericht</string>
+    <string name="form_report_which_page">Welche Seite wurde falsch gelesen?</string>
+    <string name="form_duplicate_title">Schon gespeichert?</string>
+    <string name="form_duplicate_body">Dieses Konto hat schon eine Auslage mit gleichem Datum, gleicher Uhrzeit, gleichem Gesamtbetrag, gleicher Währung und gleichem Händler:\n%1$s</string>
+    <string name="form_save_anyway">Trotzdem speichern</string>
+    <string name="form_discard_scan_title">Diesen Scan verwerfen?</string>
+    <string name="form_discard_changes_title">Änderungen verwerfen?</string>
+    <string name="form_discard_expense_title">Diese Auslage verwerfen?</string>
+    <string name="form_discard_changes_body">Deine Änderungen an dieser Auslage gehen verloren.</string>
+    <string name="form_discard_entered_body">Was du eingegeben hast, geht verloren.</string>
+    <string name="form_discard">Verwerfen</string>
+    <string name="form_keep">Behalten</string>
+    <string name="form_delete_title">Diese Auslage löschen?</string>
+    <string name="form_check_merchant">Händler: %1$s</string>
+    <string name="form_check_date">Datum: %1$s</string>
+    <string name="form_check_time">Uhrzeit: %1$s</string>
+    <string name="form_check_amount">Betrag: %1$s</string>
+    <string name="form_check_currency">Währung: %1$s</string>
+
+    <!-- What a scan says about a part of the form that the user should check -->
+    <string name="check_no_date">Kein Datum gefunden. Das heutige Datum ist eingetragen.</string>
+    <string name="check_no_currency">Keine Währung gefunden. Die Währung des Kontos ist eingetragen.</string>
+    <string name="check_no_total">Kein Gesamtbetrag gefunden.</string>
+    <string name="check_not_sure">Nicht sicher: %1$s.</string>
+    <string name="check_does_not_fit">Gelesen: %1$s. Das passt nicht zu %2$s.</string>
+    <string name="check_same_merchant">Gleicher Name wie bei einer früheren Auslage.</string>
+    <string name="check_same_merchant_read_as">Gleicher Name wie bei einer früheren Auslage, gelesen als „%1$s“.</string>
 </resources>
