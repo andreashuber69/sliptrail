@@ -572,6 +572,6 @@ Stage 2: German and the choice of language
 - [x] 11.8 German texts of the app
 - [x] 11.9 German report texts
 - [x] 11.10 Language choices: Settings and the report screen
-- [ ] 11.11 Flows
+- [x] 11.11 Flows
 - [ ] 11.12 README, NOTES.md, TESTING.md
 - [ ] G11 passed
