@@ -22,6 +22,10 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import app.sliptrail.R
 import app.sliptrail.data.TagRepository
+import app.sliptrail.text.UiText
+import app.sliptrail.text.asString
+import app.sliptrail.text.uiPlural
+import app.sliptrail.text.uiText
 import kotlinx.coroutines.launch
 
 /** The tags that expenses can have: add, rename and delete them. They are the same for every account. */

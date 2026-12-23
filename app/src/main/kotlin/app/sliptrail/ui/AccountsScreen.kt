@@ -39,6 +39,10 @@ import app.sliptrail.core.backup.backupDue
 import app.sliptrail.core.targetCurrencies
 import app.sliptrail.data.Account
 import app.sliptrail.data.AccountRepository
+import app.sliptrail.text.UiText
+import app.sliptrail.text.asString
+import app.sliptrail.text.uiPlural
+import app.sliptrail.text.uiText
 import java.time.Instant
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.launch
