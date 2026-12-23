@@ -25,4 +25,32 @@
     <string name="field_time_title">Time</string>
     <string name="delete_title">Delete %1$s?</string>
 
+    <!-- Accounts -->
+    <string name="accounts_title">Accounts</string>
+    <string name="accounts_settings">Settings</string>
+    <string name="accounts_new">New account</string>
+    <string name="accounts_rename">Rename account</string>
+    <string name="accounts_empty">No accounts yet. Add one for each wallet or card: its expenses are converted to its currency.</string>
+    <string name="accounts_name_taken">Another account has this name</string>
+    <string name="accounts_backup_hint">Tap to make one, or change the reminder there</string>
+    <plurals name="accounts_delete_title">
+        <item quantity="one">Delete %2$s and its %1$d expense?</item>
+        <item quantity="other">Delete %2$s and its %1$d expenses?</item>
+    </plurals>
+    <string name="accounts_delete_body">The receipt photos are deleted too. This can\'t be undone, so make a backup first if you may need them again.</string>
+
+    <!-- The backup reminder: what the last backup was, and when it reminds -->
+    <string name="backup_age_none">No backup yet</string>
+    <string name="backup_age_today">Last backup today</string>
+    <string name="backup_age_yesterday">Last backup yesterday</string>
+    <plurals name="backup_age_days">
+        <item quantity="one">Last backup %1$d day ago</item>
+        <item quantity="other">Last backup %1$d days ago</item>
+    </plurals>
+    <string name="backup_interval_never">Never</string>
+    <plurals name="backup_interval_days">
+        <item quantity="one">After %1$d day</item>
+        <item quantity="other">After %1$d days</item>
+    </plurals>
+
 </resources>

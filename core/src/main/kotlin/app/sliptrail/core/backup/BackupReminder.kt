@@ -4,11 +4,11 @@ import java.time.Duration
 import java.time.Instant
 
 /** How long after the last backup the accounts screen reminds of the next one; [days] is null for never. */
-enum class ReminderInterval(val days: Int?, val label: String) {
-    NEVER(null, "Never"),
-    WEEK(7, "After 7 days"),
-    MONTH(30, "After 30 days"),
-    QUARTER(90, "After 90 days"),
+enum class ReminderInterval(val days: Int?) {
+    NEVER(null),
+    WEEK(7),
+    MONTH(30),
+    QUARTER(90),
     ;
 
     companion object {
@@ -25,12 +25,23 @@ fun backupDue(now: Instant, lastBackup: Instant?, interval: ReminderInterval, ha
     return hasExpenses && (lastBackup == null || Duration.between(lastBackup, now) > Duration.ofDays(days.toLong()))
 }
 
-/** What the reminder says about the [lastBackup] as of [now]: "No backup yet", "Last backup today", "yesterday" or "N days ago". */
-fun backupAge(now: Instant, lastBackup: Instant?): String {
-    if (lastBackup == null) return "No backup yet"
+/** How old the last backup is, as the reminder says it: none, today, yesterday or [days] days ago (at least 2). */
+sealed interface BackupAge {
+    data object None : BackupAge
+
+    data object Today : BackupAge
+
+    data object Yesterday : BackupAge
+
+    data class DaysAgo(val days: Int) : BackupAge
+}
+
+/** What the reminder says about the [lastBackup] as of [now]. */
+fun backupAge(now: Instant, lastBackup: Instant?): BackupAge {
+    if (lastBackup == null) return BackupAge.None
     return when (val days = Duration.between(lastBackup, now).toDays()) {
-        0L -> "Last backup today"
-        1L -> "Last backup yesterday"
-        else -> "Last backup $days days ago"
+        0L -> BackupAge.Today
+        1L -> BackupAge.Yesterday
+        else -> BackupAge.DaysAgo(days.toInt())
     }
 }
