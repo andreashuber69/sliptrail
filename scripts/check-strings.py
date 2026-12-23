@@ -21,17 +21,10 @@ SINKS = {
 }
 NAMED = {"contentDescription", "label", "title", "placeholder", "supportingText", "text", "message", "description"}
 PENDING = {
-    "app/sliptrail/ShareActivity.kt",
-    "app/sliptrail/scan/PageList.kt",
-    "app/sliptrail/scan/ReceiptScanner.kt",
     "app/sliptrail/selftest/SelfTestScreen.kt",
     "app/sliptrail/ui/BackupScreen.kt",
-    "app/sliptrail/ui/CameraScreen.kt",
     "app/sliptrail/ui/MisreadReport.kt",
-    "app/sliptrail/ui/PagesScreen.kt",
-    "app/sliptrail/ui/PhotoViewer.kt",
     "app/sliptrail/ui/ReportScreen.kt",
-    "app/sliptrail/ui/SharedScreen.kt",
 }
 
 PLURAL = re.compile(r'(?:[=!]=|>)\s*1L?\s*\)\s*\{?\s*"|[=!]=\s*1L?\s*->\s*"')
