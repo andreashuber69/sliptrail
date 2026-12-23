@@ -169,7 +169,7 @@ private fun ExpensePager(
  * was read from all of them as a [draft], the [scan] record to keep with the expense, that of its page [scanPage]
  * (counted from 1; the first unless that could not be read), and why something was not read, if that is so.
  */
-class Review(val pages: List<NewPage>, val draft: Draft, val scan: ScanRecord?, val scanPage: Int, val problem: String?)
+class Review(val pages: List<NewPage>, val draft: Draft, val scan: ScanRecord?, val scanPage: Int, val problem: UiText?)
 
 /**
  * The form for a new expense, an edit of the expense of [saved], or a new expense read from a photo for [review], all in
@@ -368,7 +368,7 @@ internal fun ExpenseForm(
             Modifier.padding(padding).consumeWindowInsets(padding).imePadding().verticalScroll(rememberScrollState()).padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            review?.problem?.let { Check(it) }
+            review?.problem?.let { Check(it.asString()) }
             when (pages.size) {
                 0 -> Unit
                 1 -> Photo(pages.single().photo, onClick = { viewing = 0 })
