@@ -43,10 +43,13 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import app.sliptrail.R
 import app.sliptrail.core.convertMinor
 import app.sliptrail.core.formatMoney
 import app.sliptrail.core.search.ExpenseFilter
@@ -65,6 +68,8 @@ import app.sliptrail.scan.Shot
 import app.sliptrail.scan.endsOnPages
 import app.sliptrail.scan.goesToReview
 import app.sliptrail.scan.importFailure
+import app.sliptrail.text.UiText
+import app.sliptrail.text.asString
 import java.time.YearMonth
 import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.launch
@@ -88,7 +93,7 @@ fun ExpenseListScreen(
     onReview: (List<String>) -> Unit,
     onPages: (List<String>, PageSource, Int, Int) -> Unit,
     onReport: () -> Unit,
-    notice: String? = null,
+    notice: UiText? = null,
     onNoticeShown: () -> Unit = {},
 ) {
     val account by produceState<Account?>(null, accountId) { value = accounts.get(accountId) }
@@ -97,8 +102,10 @@ fun ExpenseListScreen(
     val locale = AppLocale.current()
     val snackbar = remember { SnackbarHostState() }
     // The note is cleared at once, so that it is not shown again when the list is shown next; the snackbar outlives this effect.
+    val noticeText = notice?.asString()
+    val cannotRead = stringResource(R.string.list_cannot_read_image)
     LaunchedEffect(notice) {
-        notice?.let { message ->
+        noticeText?.let { message ->
             onNoticeShown()
             scope.launch { snackbar.showSnackbar(message) }
         }
@@ -130,7 +137,7 @@ fun ExpenseListScreen(
                 val imported = scanner.importPages(pages)
                 val ids = imported.ids
                 when {
-                    ids.isEmpty() -> snackbar.showSnackbar("Cannot read this image")
+                    ids.isEmpty() -> snackbar.showSnackbar(cannotRead)
                     endsOnPages(source, pages.size, multiPage) -> onPages(ids, source, imported.failed, 0)
                     else -> onReview(ids)
                 }
@@ -185,22 +192,22 @@ fun ExpenseListScreen(
         topBar = {
             Column {
                 LedgerTopAppBar(
-                    title = { Text(account?.let { "${it.name} (${it.currency})" }.orEmpty()) },
+                    title = { Text(account?.let { stringResource(R.string.field_account_name_currency, it.name, it.currency) }.orEmpty()) },
                     navigationIcon = { BackButton(onBack) },
-                    actions = { BarTextButton(onClick = onReport) { Text("Report") } },
+                    actions = { BarTextButton(onClick = onReport) { Text(stringResource(R.string.list_report)) } },
                 )
                 if (importing) LinearProgressIndicator(Modifier.fillMaxWidth())
             }
         },
         floatingActionButton = {
             Box {
-                ExtendedFloatingActionButton(onClick = { if (!importing) adding = true }) { Text("Add expense") }
+                ExtendedFloatingActionButton(onClick = { if (!importing) adding = true }) { Text(stringResource(R.string.list_add)) }
                 DropdownMenu(expanded = adding, onDismissRequest = { adding = false }) {
-                    DropdownMenuItem(text = { Text("Scan a receipt") }, onClick = { adding = false; capture.withCamera { multiPage = false; scanning = true } })
-                    DropdownMenuItem(text = { Text("Use the camera app") }, onClick = { adding = false; capture.takePhoto() })
-                    DropdownMenuItem(text = { Text("Choose a photo") }, onClick = { adding = false; capture.pickPhotos() })
-                    DropdownMenuItem(text = { Text("Choose a PDF") }, onClick = { adding = false; capture.pickPdf() })
-                    DropdownMenuItem(text = { Text("Enter by hand") }, onClick = { adding = false; onAdd() })
+                    DropdownMenuItem(text = { Text(stringResource(R.string.list_scan)) }, onClick = { adding = false; capture.withCamera { multiPage = false; scanning = true } })
+                    DropdownMenuItem(text = { Text(stringResource(R.string.list_camera_app)) }, onClick = { adding = false; capture.takePhoto() })
+                    DropdownMenuItem(text = { Text(stringResource(R.string.list_choose_photo)) }, onClick = { adding = false; capture.pickPhotos() })
+                    DropdownMenuItem(text = { Text(stringResource(R.string.list_choose_pdf)) }, onClick = { adding = false; capture.pickPdf() })
+                    DropdownMenuItem(text = { Text(stringResource(R.string.list_enter_by_hand)) }, onClick = { adding = false; onAdd() })
                 }
             }
         },
@@ -210,14 +217,14 @@ fun ExpenseListScreen(
         val shown = list
         when {
             current == null || shown == null || result == null -> Unit
-            shown.isEmpty() -> Text("No expenses yet.", Modifier.padding(padding).padding(16.dp))
+            shown.isEmpty() -> Text(stringResource(R.string.list_empty), Modifier.padding(padding).padding(16.dp))
             else -> Column(Modifier.padding(padding)) {
                 SearchAndFilter(filter, { chosen = it }, onFilter = { filtering = true })
                 Summary(result, shown.size, current.currency)
                 val rows = remember(result, byId) { result.expenses.map { byId.getValue(it.id) } }
                 if (rows.isEmpty()) {
-                    Text("No expense matches.", Modifier.padding(horizontal = 16.dp, vertical = 8.dp))
-                    TextButton(onClick = { chosen = ExpenseFilter() }, modifier = Modifier.padding(horizontal = 8.dp)) { Text("Clear search and filters") }
+                    Text(stringResource(R.string.list_no_match), Modifier.padding(horizontal = 16.dp, vertical = 8.dp))
+                    TextButton(onClick = { chosen = ExpenseFilter() }, modifier = Modifier.padding(horizontal = 8.dp)) { Text(stringResource(R.string.list_clear_filters)) }
                 } else {
                     LazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(bottom = 88.dp)) {
                         for ((month, group) in rows.groupBy { YearMonth.from(it.expense.date) }) {
@@ -249,18 +256,18 @@ private fun SearchAndFilter(filter: ExpenseFilter, onChange: (ExpenseFilter) -> 
             value = filter.query,
             onValueChange = { onChange(filter.copy(query = it)) },
             modifier = Modifier.weight(1f),
-            placeholder = { Text("Search expenses", maxLines = 1, overflow = TextOverflow.Ellipsis) },
+            placeholder = { Text(stringResource(R.string.list_search), maxLines = 1, overflow = TextOverflow.Ellipsis) },
             leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
             trailingIcon = {
                 if (filter.query.isNotEmpty()) {
-                    IconButton(onClick = { onChange(filter.copy(query = "")) }) { Icon(Icons.Default.Clear, contentDescription = "Clear the search") }
+                    IconButton(onClick = { onChange(filter.copy(query = "")) }) { Icon(Icons.Default.Clear, contentDescription = stringResource(R.string.list_search_clear)) }
                 }
             },
             singleLine = true,
             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
             keyboardActions = KeyboardActions(onSearch = { focus.clearFocus() }),
         )
-        BrandFilterChip(selected = filter.count > 0, onClick = onFilter, label = { Text(if (filter.count == 0) "Filter" else "Filter · ${filter.count}") })
+        BrandFilterChip(selected = filter.count > 0, onClick = onFilter, label = { Text(if (filter.count == 0) stringResource(R.string.list_filter) else stringResource(R.string.list_filter_count, filter.count)) })
     }
 }
 
@@ -268,14 +275,17 @@ private fun SearchAndFilter(filter: ExpenseFilter, onChange: (ExpenseFilter) -> 
 @Composable
 private fun Summary(result: SearchResult, all: Int, accountCurrency: String) {
     val count = result.expenses.size
-    val noun = if (all == 1) "expense" else "expenses"
     val locale = AppLocale.current()
     Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-            Text(if (count == all) "$all $noun" else "$count of $all $noun", style = MaterialTheme.typography.titleSmall)
-            if (count > 0) Text("Total ${formatMoney(result.totalMinor, accountCurrency, locale)}", style = MaterialTheme.typography.titleSmall)
+            // The form of the noun follows the number of all the expenses, which the count of those shown is "of".
+            Text(
+                if (count == all) pluralStringResource(R.plurals.list_count, all, all) else pluralStringResource(R.plurals.list_count_of, all, all, count),
+                style = MaterialTheme.typography.titleSmall,
+            )
+            if (count > 0) Text(stringResource(R.string.list_total, formatMoney(result.totalMinor, accountCurrency, locale)), style = MaterialTheme.typography.titleSmall)
         }
-        if (result.pendingCount > 0) Text("${result.pendingCount} without a rate yet, left out of the total", style = MaterialTheme.typography.bodySmall)
+        if (result.pendingCount > 0) Text(stringResource(R.string.list_without_rate, result.pendingCount), style = MaterialTheme.typography.bodySmall)
     }
 }
 
@@ -293,7 +303,7 @@ private fun ExpenseRow(details: ExpenseDetails, accountCurrency: String, onClick
     val line = listOfNotNull(
         merchant?.let { formatMoney(expense.amountMinor, expense.currency, locale) },
         formatDate(expense.date, locale) + expense.time?.let { " ${formatTime(it, locale)}" }.orEmpty(),
-        expense.share.takeIf { !it.isAll }?.let { "share $it" },
+        expense.share.takeIf { !it.isAll }?.let { stringResource(R.string.list_share, it.toString()) },
         details.category?.name,
     )
     ListItem(
@@ -311,7 +321,7 @@ private fun ExpenseRow(details: ExpenseDetails, accountCurrency: String, onClick
         trailingContent = {
             when {
                 counted != null -> Text(formatMoney(counted, accountCurrency, locale))
-                expense.isRatePending(accountCurrency) -> Text("rate pending", fontStyle = FontStyle.Italic)
+                expense.isRatePending(accountCurrency) -> Text(stringResource(R.string.list_rate_pending), fontStyle = FontStyle.Italic)
                 else -> Unit
             }
         },

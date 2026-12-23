@@ -4,6 +4,8 @@ import app.sliptrail.core.parser.Confidence
 import app.sliptrail.core.parser.Evidence
 import app.sliptrail.core.parser.Field
 import app.sliptrail.core.parser.ParsedReceipt
+import app.sliptrail.strings.english
+import app.sliptrail.text.UiText
 import java.math.BigDecimal
 import java.time.LocalDate
 import java.time.LocalTime
@@ -28,7 +30,7 @@ class DraftTest {
         assertEquals(time, draft.time)
         assertEquals(2345L, draft.amountMinor)
         assertEquals("CHF", draft.currency)
-        assertEquals(emptyMap<Part, String>(), draft.checks)
+        assertEquals(emptyMap<Part, UiText>(), draft.checks)
     }
 
     @Test
@@ -45,7 +47,7 @@ class DraftTest {
         assertEquals(date, draft.date)
         assertEquals(2345L, draft.amountMinor)
         assertEquals(setOf(Part.DATE, Part.AMOUNT, Part.CURRENCY), draft.checks.keys)
-        assertEquals("Not sure: no total row; largest amount.", draft.checks[Part.AMOUNT])
+        assertEquals("Not sure: no total row; largest amount.", draft.checks[Part.AMOUNT]?.english())
     }
 
     @Test
@@ -84,7 +86,7 @@ class DraftTest {
         val reason = "the first line at the top that looks like a name; none is printed larger"
         val guess = draftOf(ParsedReceipt(null, null, null, null, field("Beispiel", Confidence.LOW, reason)), "EUR")
         assertEquals("Beispiel", guess.merchant)
-        assertEquals("Not sure: $reason.", guess.checks[Part.MERCHANT])
+        assertEquals("Not sure: $reason.", guess.checks[Part.MERCHANT]?.english())
     }
 
     @Test
@@ -94,16 +96,16 @@ class DraftTest {
 
         val misread = draftOf(merchant("cAfe Beispiel", Confidence.LOW), "EUR", "Café Beispiel")
         assertEquals("Café Beispiel", misread.merchant)
-        assertEquals("Same name as an earlier expense, read as \"cAfe Beispiel\".", misread.checks[Part.MERCHANT])
+        assertEquals("Same name as an earlier expense, read as \"cAfe Beispiel\".", misread.checks[Part.MERCHANT]?.english())
 
         val sureButSpelledOtherwise = draftOf(merchant("CAFÉ BEISPIEL", Confidence.MEDIUM), "EUR", "Café Beispiel")
         assertEquals("Café Beispiel", sureButSpelledOtherwise.merchant)
-        assertEquals("Same name as an earlier expense, read as \"CAFÉ BEISPIEL\".", sureButSpelledOtherwise.checks[Part.MERCHANT])
+        assertEquals("Same name as an earlier expense, read as \"CAFÉ BEISPIEL\".", sureButSpelledOtherwise.checks[Part.MERCHANT]?.english())
 
         // A guess spelled as before is still marked, with the earlier expense as the reason to trust it.
         val guess = draftOf(merchant("Café Beispiel", Confidence.LOW), "EUR", "Café Beispiel")
         assertEquals("Café Beispiel", guess.merchant)
-        assertEquals("Same name as an earlier expense.", guess.checks[Part.MERCHANT])
+        assertEquals("Same name as an earlier expense.", guess.checks[Part.MERCHANT]?.english())
 
         val sure = draftOf(merchant("Café Beispiel", Confidence.MEDIUM), "EUR", "Café Beispiel")
         assertEquals("Café Beispiel", sure.merchant)
@@ -143,6 +145,6 @@ class DraftTest {
         val draft = draftOf(ParsedReceipt(null, null, field(BigDecimal("12.345")), field("EUR")), "EUR")
 
         assertNull(draft.amountMinor)
-        assertEquals("Read 12.345, which does not fit EUR.", draft.checks[Part.AMOUNT])
+        assertEquals("Read 12.345, which does not fit EUR.", draft.checks[Part.AMOUNT]?.english())
     }
 }

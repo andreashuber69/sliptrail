@@ -1,6 +1,10 @@
 package app.sliptrail.scan
 
+import app.sliptrail.R
 import app.sliptrail.data.MAX_PAGES
+import app.sliptrail.text.UiText
+import app.sliptrail.text.uiPlural
+import app.sliptrail.text.uiText
 import java.io.File
 import java.io.Serializable
 
@@ -62,15 +66,11 @@ class PageList(ids: List<String> = emptyList()) : Serializable {
 }
 
 /** What the confirmation of a delete says about the photos that go with the expense of [pages] pages. */
-fun photosDeletedNote(pages: Int): String = when (pages) {
-    0 -> "This cannot be undone."
-    1 -> "Its photo is deleted too."
-    else -> "Its $pages photos are deleted too."
-}
+fun photosDeletedNote(pages: Int): UiText =
+    if (pages == 0) uiText(R.string.note_cannot_undo) else uiPlural(R.plurals.note_photos_deleted, pages)
 
 /** What Back on the review or the Pages screen says is thrown away with [pages] pages. */
-fun scanDiscardNote(pages: Int): String =
-    if (pages > 1) "The $pages photos and what was read from them are thrown away." else "The photo and what was read from it are thrown away."
+fun scanDiscardNote(pages: Int): UiText = uiPlural(R.plurals.note_scan_discard, pages.coerceAtLeast(1))
 
 /** What is said when [skipped] of the images could not be read, or null if all could. */
 fun skippedImagesNote(skipped: Int): String? = if (skipped > 0) "$skipped of the images could not be read" else null
