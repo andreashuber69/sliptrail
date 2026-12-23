@@ -1,0 +1,21 @@
+package app.sliptrail.strings
+
+import java.io.File
+import org.junit.Assert.assertEquals
+import org.junit.Test
+
+/** Every language folder against the English one: the same keys, the same placeholders, the plural forms of the language. */
+class StringsTest {
+    private val res = File("src/main/res")
+    private val english = parseStrings(File(res, "values/strings.xml"))
+
+    @Test
+    fun theEnglishFileIsWellFormed() = assertEquals(emptyList<String>(), problems(english))
+
+    @Test
+    fun everyLanguageHasWhatEnglishHas() {
+        val found = res.listFiles { file -> file.name.startsWith("values-") && File(file, "strings.xml").exists() }.orEmpty()
+        val all = found.sortedBy { it.name }.flatMap { problems(it.name.removePrefix("values-"), english, parseStrings(File(it, "strings.xml"))) }
+        assertEquals(emptyList<String>(), all)
+    }
+}

@@ -1,0 +1,84 @@
+package app.sliptrail.strings
+
+import java.io.File
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Rule
+import org.junit.Test
+import org.junit.rules.TemporaryFolder
+
+/** The rules of [StringsTest] on small files, so that they are known to catch what they are for. */
+class StringsRulesTest {
+    @get:Rule
+    val folder = TemporaryFolder()
+
+    private fun strings(body: String): Map<String, Entry> =
+        parseStrings(folder.newFile().also { it.writeText("<resources>$body</resources>") })
+
+    private val english by lazy {
+        strings(
+            """
+            <string name="a">Hello</string>
+            <string name="b">%1${'$'}s has %2${'$'}d</string>
+            <plurals name="c"><item quantity="one">One expense</item><item quantity="other">%d expenses</item></plurals>
+            <string name="d" translatable="false">SlipTrail</string>
+            """,
+        )
+    }
+
+    @Test
+    fun aCompleteTranslationHasNoProblems() {
+        val german = strings(
+            """
+            <string name="a">Hallo</string>
+            <string name="b">%2${'$'}d hat %1${'$'}s</string>
+            <plurals name="c"><item quantity="one">Eine Ausgabe</item><item quantity="other">%d Ausgaben</item></plurals>
+            """,
+        )
+        assertEquals(emptyList<String>(), problems("de", english, german))
+    }
+
+    @Test
+    fun saysWhatIsMissingOrExtraOrOfAnotherKind() {
+        val german = strings(
+            """
+            <string name="b">%1${'$'}s hat</string>
+            <string name="c">Ausgaben</string>
+            <string name="e">Zuviel</string>
+            """,
+        )
+        val found = problems("de", english, german).joinToString("\n")
+        for (expected in listOf("a is missing", "e is not in the English file", "c is a different kind", "b takes")) assertTrue(found, expected in found)
+    }
+
+    @Test
+    fun aPluralNeedsTheFormsOfItsLanguageAndItsPlaceholders() {
+        val german = strings(
+            """
+            <string name="a">Hallo</string>
+            <string name="b">%1${'$'}s hat %2${'$'}d</string>
+            <plurals name="c"><item quantity="other">Ausgaben</item></plurals>
+            """,
+        )
+        val found = problems("de", english, german).joinToString("\n")
+        assertTrue(found, "c has the forms [other]" in found)
+        assertTrue(found, "c (other) takes []" in found)
+    }
+
+    @Test
+    fun aLanguageWithoutItsPluralFormsListedIsReported() {
+        assertTrue("xx: the plural forms" in problems("xx", english, english).first())
+    }
+
+    @Test
+    fun theEnglishFileNeedsPositionsForSeveralPlaceholders() {
+        assertEquals(listOf("x: more than one placeholder needs positions (%1\$s, %2\$d)"), problems(strings("""<string name="x">%s of %d</string>""")))
+        assertEquals(emptyList<String>(), problems(strings("""<string name="x">100%% of %1${'$'}s and %2${'$'}d</string>""")))
+    }
+
+    @Test
+    fun readsTheTextTheWayAaptDoes() {
+        val text = strings("""<string name="x">  It\'s  a   "quoted  text"\nline \u00B7 100%%  </string>""").getValue("x") as Entry.Str
+        assertEquals("It's a quoted  text\nline · 100%%", text.text)
+    }
+}
