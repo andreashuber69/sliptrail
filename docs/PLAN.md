@@ -564,7 +564,7 @@ Stage 1: English in resources, code made language-neutral
 - [x] 11.3 Strings II: form, review, list, filter, starter categories
 - [x] 11.4 Strings III: camera, pages, viewer, imports
 - [x] 11.5 Strings IV: backup, report screen, the rest, plurals
-- [ ] 11.6 Report texts in `:core` behind `ReportTexts`
+- [x] 11.6 Report texts in `:core` behind `ReportTexts`
 - [x] 11.7 Review hints behind a key-and-arguments seam (may be dropped)
 
 Stage 2: German and the choice of language
