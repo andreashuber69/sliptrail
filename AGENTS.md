@@ -35,7 +35,7 @@ SlipTrail (the sliptrail repository) is a personal Android app that scans paper 
 
 - Since 1.0, work goes as small PRs from a work branch straight into `main`, without rows in `docs/PLAN.md`; PRs that depend on each other are stacked. The owner merges into `main`.
 - A larger batch of work may get a `phase-N` branch again if the owner starts one: `main` <- `phase-N` <- `wp/<id>-<slug>`. Work packages open PRs into `phase-N`; the owner merges `phase-N` into `main` after the phase's gate.
-- Nobody pushes to `main` or force-pushes it. A `phase-N` branch may be force-pushed once, with `--force-with-lease`, to rebase it onto `main` just before its final merge, when no PR into it is open.
+- Nobody pushes to `main`. Never force-push `main` or any other shared branch. The one exception: a `phase-N` branch may be force-pushed once, with `--force-with-lease`, to rebase it onto `main` just before its final merge, when no PR into it is open.
 - Never merge a base branch into a PR branch. Rebase a PR branch by hand only for a conflict with its base or when a stack needs it (a stacked PR onto the branch below it, `git rebase --onto`), and push it with `--force-with-lease`.
 - Commits are as small as possible, with Conventional Commits prefixes: `feat:`, `fix:`, `refactor:`, `test:`, `docs:`, `build:`, `ci:`, `chore:`.
 - Formatting, comments, docs and behaviour-neutral refactors go in commits of their own, separate from functional changes.
