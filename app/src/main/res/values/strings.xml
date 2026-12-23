@@ -250,4 +250,80 @@
     <string name="starter_category_lodging">Lodging</string>
     <string name="starter_category_transport">Transport</string>
     <string name="starter_category_other">Other</string>
+
+    <!-- The in-app camera and the camera permission -->
+    <string name="camera_cannot_open">Cannot open the camera</string>
+    <string name="camera_cannot_take">Cannot take the photo</string>
+    <plurals name="camera_status">
+        <item quantity="one">Taking the photo</item>
+        <item quantity="other">Hold still: photo %2$d of %1$d</item>
+    </plurals>
+    <string name="camera_outline">The photo will be cropped to the outline</string>
+    <string name="camera_no_outline">No outline: the whole photo is kept. A receipt on a darker surface works best.</string>
+    <string name="camera_multi_page">Multi-page</string>
+    <string name="camera_take">Take photo</string>
+    <string name="capture_needs_permission">Taking photos needs the camera permission.</string>
+    <string name="capture_refused_for_good">Taking photos needs the camera permission, and Android no longer asks for it.</string>
+    <string name="capture_no_camera_app">No camera app found</string>
+    <string name="capture_settings">Settings</string>
+
+    <!-- The Pages screen of a scan, and the viewer of its photos -->
+    <string name="pages_title">Pages</string>
+    <string name="pages_none">No photos yet.</string>
+    <string name="pages_count">%1$d of %2$d pages</string>
+    <string name="pages_page">Page %1$d</string>
+    <string name="pages_reading">Reading…</string>
+    <string name="pages_read">Read</string>
+    <string name="pages_not_read">Could not be read</string>
+    <string name="pages_up">Up</string>
+    <string name="pages_down">Down</string>
+    <string name="pages_add_photo">Add photo</string>
+    <string name="pages_done">Done</string>
+    <string name="pages_discard_title">Discard these photos?</string>
+    <string name="pages_discard">Discard</string>
+    <string name="pages_keep">Keep</string>
+    <string name="viewer_close">Close</string>
+    <string name="viewer_cannot_open">The photo cannot be opened</string>
+
+    <!-- What another app shared -->
+    <string name="shared_title">Add to which account?</string>
+    <string name="shared_no_account">Create an account first, then share again.</string>
+    <plurals name="shared_count">
+        <item quantity="one">%1$d file shared with SlipTrail</item>
+        <item quantity="other">%1$d files shared with SlipTrail</item>
+    </plurals>
+    <string name="shared_cannot_read">SlipTrail could not read what was shared</string>
+
+    <!-- What is said about images and pages that were left out or could not be read -->
+    <plurals name="note_images_skipped">
+        <item quantity="one">%1$d of the images could not be read</item>
+        <item quantity="other">%1$d of the images could not be read</item>
+    </plurals>
+    <plurals name="note_pages_cut">
+        <item quantity="one">%1$d more page did not fit and was left out</item>
+        <item quantity="other">%1$d more pages did not fit and were left out</item>
+    </plurals>
+    <plurals name="note_photos_gone">
+        <item quantity="one">A photo was no longer there and was left out.</item>
+        <item quantity="other">%1$d photos were no longer there and were left out.</item>
+    </plurals>
+    <string name="note_receipt_not_read">The receipt could not be read: %1$s. Fill in the fields yourself.</string>
+    <string name="note_page_not_read">Page %1$d could not be read: %2$s.</string>
+
+    <!-- Why a file cannot be imported -->
+    <string name="import_cannot_open">The file cannot be opened</string>
+    <string name="import_too_large">The file is larger than %1$d MB</string>
+    <string name="import_cannot_read">The file cannot be read</string>
+    <string name="import_gone">The file is gone</string>
+    <plurals name="import_cannot_read_files">
+        <item quantity="one">Cannot read this file</item>
+        <item quantity="other">Cannot read these files</item>
+    </plurals>
+    <string name="import_pdf_cannot_read">The PDF could not be read</string>
+    <string name="import_pdf_password">The PDF is protected by a password</string>
+    <string name="import_pdf_damaged">The PDF is damaged and cannot be opened</string>
+    <string name="import_pdf_too_slow">The PDF took too long to read</string>
+    <string name="import_pdf_no_pages">The PDF has no pages</string>
+    <string name="import_pdf_pages_cannot_draw">The pages of the PDF cannot be drawn</string>
+    <string name="import_page_cannot_draw">The page could not be drawn</string>
 </resources>
