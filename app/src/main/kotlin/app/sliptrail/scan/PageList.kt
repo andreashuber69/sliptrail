@@ -73,23 +73,19 @@ fun photosDeletedNote(pages: Int): UiText =
 fun scanDiscardNote(pages: Int): UiText = uiPlural(R.plurals.note_scan_discard, pages.coerceAtLeast(1))
 
 /** What is said when [skipped] of the images could not be read, or null if all could. */
-fun skippedImagesNote(skipped: Int): String? = if (skipped > 0) "$skipped of the images could not be read" else null
+fun skippedImagesNote(skipped: Int): UiText? = if (skipped > 0) uiPlural(R.plurals.note_images_skipped, skipped) else null
 
 /** What is said when [cut] pages of a PDF were left out because the receipt has no more room, or null if none were. */
-fun cutPagesNote(cut: Int): String? = if (cut > 0) "${if (cut == 1) "1 more page" else "$cut more pages"} did not fit and ${if (cut == 1) "was" else "were"} left out" else null
+fun cutPagesNote(cut: Int): UiText? = if (cut > 0) uiPlural(R.plurals.note_pages_cut, cut) else null
 
 /** Whether an import that made [pages] pages, with [failed] images that could not be read and [cut] that did not fit, goes straight to the review: one page and nothing to tell. */
 fun goesToReview(pages: Int, failed: Int, cut: Int): Boolean = pages == 1 && failed == 0 && cut == 0
 
 /** What is said when importing files failed: the words of an [ImportProblem], or a general one. */
-fun importFailure(e: Exception): String = (e as? ImportProblem)?.message ?: "Cannot read this file"
+fun importFailure(e: Exception): UiText = (e as? ImportProblem)?.text ?: uiPlural(R.plurals.import_cannot_read_files, 1)
 
 /** The ids among [ids] whose scan [file] no longer exists, as after the cache was cleaned. */
 fun gonePages(ids: List<String>, file: (String) -> File): List<String> = ids.filter { !file(it).exists() }
 
 /** What is said when [gone] photos left the scan cache before they were used, or null if none did. */
-fun gonePhotosNote(gone: Int): String? = when (gone) {
-    0 -> null
-    1 -> "A photo was no longer there and was left out."
-    else -> "$gone photos were no longer there and were left out."
-}
+fun gonePhotosNote(gone: Int): UiText? = if (gone > 0) uiPlural(R.plurals.note_photos_gone, gone) else null

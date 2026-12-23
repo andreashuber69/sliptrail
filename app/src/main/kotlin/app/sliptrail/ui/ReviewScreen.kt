@@ -31,6 +31,7 @@ import app.sliptrail.scan.gonePhotosNote
 import app.sliptrail.scan.mergedReading
 import app.sliptrail.scan.readingProblem
 import app.sliptrail.scan.recordOf
+import app.sliptrail.text.joinedText
 import kotlin.coroutines.cancellation.CancellationException
 
 /**
@@ -73,8 +74,7 @@ fun ReviewScreen(
         val currency = list.first { it.id == accountId }.currency
         val review = remember(read, currency) {
             val scans = read.pages.map { it.getOrNull() }
-            val problem = listOfNotNull(gonePhotosNote(gone.size), readingProblem(read.pages.map { page -> page.exceptionOrNull()?.let(::reason) }))
-                .joinToString(" ").ifEmpty { null }
+            val problem = joinedText(listOfNotNull(gonePhotosNote(gone.size), readingProblem(read.pages.map { page -> page.exceptionOrNull()?.let(::reason) })))
             val newPages = pages.zip(scans) { id, scan -> NewPage(scanner.file(id), scan?.lines) }
             val record = recordOf(scans.map { it?.record })
             Review(newPages, draftOf(read.parsed, currency, read.storedMerchant), record?.first, record?.second ?: 1, problem)

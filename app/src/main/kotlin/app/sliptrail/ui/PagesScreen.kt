@@ -31,7 +31,10 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import app.sliptrail.R
 import app.sliptrail.data.MAX_PAGES
 import app.sliptrail.scan.PageList
 import app.sliptrail.scan.PageSource
@@ -69,6 +72,8 @@ fun PagesScreen(
     var importing by remember { mutableStateOf(false) }
     val snackbar = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
+    val resources = LocalResources.current
+    val cannotRead = stringResource(R.string.list_cannot_read_image)
 
     fun add(imports: List<List<Shot>>) {
         scope.launch {
@@ -83,8 +88,8 @@ fun PagesScreen(
                 }
                 pages = pages.add(added)
                 added.filter { it !in pages.ids }.forEach(scanner::discard)
-                if (added.isEmpty()) snackbar.showSnackbar("Cannot read this image")
-                else skippedImagesNote(result.failed)?.let { snackbar.showSnackbar(it) }
+                if (added.isEmpty()) snackbar.showSnackbar(cannotRead)
+                else skippedImagesNote(result.failed)?.let { snackbar.showSnackbar(it.resolve(resources)) }
             } catch (e: CancellationException) {
                 throw e
             } finally {
@@ -101,14 +106,14 @@ fun PagesScreen(
             pages = pages.removeAll(gone)
             gone.forEach(scanner::discard)
         }
-        listOfNotNull(skippedImagesNote(skipped), cutPagesNote(cut), gonePhotosNote(gone.size)).forEach { snackbar.showSnackbar(it) }
+        listOfNotNull(skippedImagesNote(skipped), cutPagesNote(cut), gonePhotosNote(gone.size)).forEach { snackbar.showSnackbar(it.resolve(resources)) }
     }
 
     val capture = rememberCapture(
         scanner,
         pages.room,
         onImages = { _, uris -> add(uris.map { listOf(Shot(it)) }) },
-        onFailed = { message, settings -> scope.launch { snackbar.showFailure(message, settings) } },
+        onFailed = { message, settings -> scope.launch { snackbar.showFailure(message, resources, settings) } },
     )
 
     if (scanning) {
@@ -130,14 +135,14 @@ fun PagesScreen(
     Scaffold(
         topBar = {
             Column {
-                LedgerTopAppBar(title = { Text("Pages") }, navigationIcon = { BackButton(leave) })
+                LedgerTopAppBar(title = { Text(stringResource(R.string.pages_title)) }, navigationIcon = { BackButton(leave) })
                 if (importing) LinearProgressIndicator(Modifier.fillMaxWidth())
             }
         },
         snackbarHost = { SnackbarHost(snackbar) },
     ) { padding ->
         Column(Modifier.padding(padding).fillMaxSize()) {
-            if (pages.size == 0) Text("No photos yet.", Modifier.padding(16.dp))
+            if (pages.size == 0) Text(stringResource(R.string.pages_none), Modifier.padding(16.dp))
             LazyColumn(Modifier.weight(1f)) {
                 itemsIndexed(pages.ids, key = { _, id -> id }) { index, id ->
                     PageRow(
@@ -153,7 +158,7 @@ fun PagesScreen(
                     )
                 }
             }
-            Text("${pages.size} of $MAX_PAGES pages", Modifier.padding(horizontal = 16.dp), style = MaterialTheme.typography.bodySmall)
+            Text(stringResource(R.string.pages_count, pages.size, MAX_PAGES), Modifier.padding(horizontal = 16.dp), style = MaterialTheme.typography.bodySmall)
             Row(Modifier.fillMaxWidth().padding(16.dp), Arrangement.spacedBy(8.dp)) {
                 val addPhoto: () -> Unit = {
                     when (source) {
@@ -162,8 +167,8 @@ fun PagesScreen(
                         PageSource.IN_APP -> capture.withCamera { scanning = true }
                     }
                 }
-                OutlinedButton(onClick = addPhoto, Modifier.weight(1f), enabled = pages.room > 0 && !importing) { Text("Add photo") }
-                BrandButton(onClick = { onDone(pages.ids) }, Modifier.weight(1f), enabled = pages.size > 0 && !importing) { Text("Done") }
+                OutlinedButton(onClick = addPhoto, Modifier.weight(1f), enabled = pages.room > 0 && !importing) { Text(stringResource(R.string.pages_add_photo)) }
+                BrandButton(onClick = { onDone(pages.ids) }, Modifier.weight(1f), enabled = pages.size > 0 && !importing) { Text(stringResource(R.string.pages_done)) }
             }
         }
     }
@@ -175,16 +180,16 @@ fun PagesScreen(
     if (confirmingDiscard) {
         AlertDialog(
             onDismissRequest = { confirmingDiscard = false },
-            title = { Text("Discard these photos?") },
+            title = { Text(stringResource(R.string.pages_discard_title)) },
             text = { Text(scanDiscardNote(pages.size).asString()) },
             confirmButton = {
                 TextButton(onClick = {
                     confirmingDiscard = false
                     pages.ids.forEach(scanner::discard)
                     onBack()
-                }) { Text("Discard") }
+                }) { Text(stringResource(R.string.pages_discard)) }
             },
-            dismissButton = { TextButton(onClick = { confirmingDiscard = false }) { Text("Keep") } },
+            dismissButton = { TextButton(onClick = { confirmingDiscard = false }) { Text(stringResource(R.string.pages_keep)) } },
         )
     }
 }
@@ -201,27 +206,27 @@ private fun PageRow(
     onRemove: () -> Unit,
 ) {
     // Null while the page is being read, else how that went.
-    val status by produceState<String?>(null, id) {
+    val status by produceState<Int?>(null, id) {
         value = try {
             scanner.read(id).await()
-            "Read"
+            R.string.pages_read
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
-            "Could not be read"
+            R.string.pages_not_read
         }
     }
     Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp), Arrangement.spacedBy(12.dp)) {
         Box(Modifier.size(width = 88.dp, height = 120.dp), Alignment.Center) {
-            Thumbnail(scanner.file(id), "Page ${index + 1}", onClick = onView, Modifier.fillMaxSize())
+            Thumbnail(scanner.file(id), stringResource(R.string.pages_page, index + 1), onClick = onView, Modifier.fillMaxSize())
         }
         Column {
-            Text("Page ${index + 1}", style = MaterialTheme.typography.titleSmall)
-            Text(status ?: "Reading…", style = MaterialTheme.typography.bodySmall)
+            Text(stringResource(R.string.pages_page, index + 1), style = MaterialTheme.typography.titleSmall)
+            Text(stringResource(status ?: R.string.pages_reading), style = MaterialTheme.typography.bodySmall)
             Row {
-                TextButton(onClick = onUp, enabled = index > 0) { Text("Up") }
-                TextButton(onClick = onDown, enabled = index < count - 1) { Text("Down") }
-                TextButton(onClick = onRemove) { Text("Remove") }
+                TextButton(onClick = onUp, enabled = index > 0) { Text(stringResource(R.string.pages_up)) }
+                TextButton(onClick = onDown, enabled = index < count - 1) { Text(stringResource(R.string.pages_down)) }
+                TextButton(onClick = onRemove) { Text(stringResource(R.string.action_remove)) }
             }
         }
     }

@@ -43,6 +43,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontStyle
@@ -104,6 +105,7 @@ fun ExpenseListScreen(
     // The note is cleared at once, so that it is not shown again when the list is shown next; the snackbar outlives this effect.
     val noticeText = notice?.asString()
     val cannotRead = stringResource(R.string.list_cannot_read_image)
+    val resources = LocalResources.current
     LaunchedEffect(notice) {
         noticeText?.let { message ->
             onNoticeShown()
@@ -158,7 +160,7 @@ fun ExpenseListScreen(
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                snackbar.showSnackbar(importFailure(e))
+                snackbar.showSnackbar(importFailure(e).resolve(resources))
             } finally {
                 importing = false
             }
@@ -168,7 +170,7 @@ fun ExpenseListScreen(
         scanner,
         MAX_PAGES,
         onImages = { source, uris -> startImport(uris.map { listOf(Shot(it)) }, source) },
-        onFailed = { message, settings -> scope.launch { snackbar.showFailure(message, settings) } },
+        onFailed = { message, settings -> scope.launch { snackbar.showFailure(message, resources, settings) } },
         onPdf = startPdf,
     )
 

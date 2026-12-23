@@ -2,6 +2,7 @@ package app.sliptrail.ui
 
 import android.Manifest
 import android.content.ActivityNotFoundException
+import android.content.res.Resources
 import android.net.Uri
 import android.provider.MediaStore
 import androidx.activity.compose.LocalActivity
@@ -18,18 +19,18 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
+import app.sliptrail.R
 import app.sliptrail.scan.PageSource
 import app.sliptrail.scan.ReceiptScanner
-
-private const val NEEDS_PERMISSION = "Taking photos needs the camera permission."
-private const val REFUSED_FOR_GOOD = "Taking photos needs the camera permission, and Android no longer asks for it."
+import app.sliptrail.text.UiText
+import app.sliptrail.text.uiText
 
 /** The ways to get a receipt image. */
 class Capture(val takePhoto: () -> Unit, val pickPhotos: () -> Unit, val pickPdf: () -> Unit, val withCamera: (() -> Unit) -> Unit)
 
 /** Shows [message] in a snackbar, with a Settings button that calls [openSettings] if there is one. */
-suspend fun SnackbarHostState.showFailure(message: String, openSettings: (() -> Unit)?) {
-    val result = showSnackbar(message, openSettings?.let { "Settings" }, duration = SnackbarDuration.Long)
+suspend fun SnackbarHostState.showFailure(message: UiText, resources: Resources, openSettings: (() -> Unit)?) {
+    val result = showSnackbar(message.resolve(resources), openSettings?.let { resources.getString(R.string.capture_settings) }, duration = SnackbarDuration.Long)
     if (result == SnackbarResult.ActionPerformed) openSettings?.invoke()
 }
 
@@ -47,7 +48,7 @@ fun rememberCapture(
     scanner: ReceiptScanner,
     maxImages: Int,
     onImages: (PageSource, List<Uri>) -> Unit,
-    onFailed: (String, (() -> Unit)?) -> Unit,
+    onFailed: (UiText, (() -> Unit)?) -> Unit,
     onPdf: (Uri) -> Unit = {},
 ): Capture {
     val context = LocalContext.current
@@ -66,10 +67,10 @@ fun rememberCapture(
             camera.launch(uri)
         } catch (e: ActivityNotFoundException) {
             photo = null
-            onFailed("No camera app found", null)
+            onFailed(uiText(R.string.capture_no_camera_app), null)
         } catch (e: SecurityException) {
             photo = null
-            onFailed(NEEDS_PERMISSION, null)
+            onFailed(uiText(R.string.capture_needs_permission), null)
         }
     }
     // Android refuses the camera app to an app that declares the CAMERA permission and does not hold it.
@@ -81,9 +82,9 @@ fun rememberCapture(
         if (granted) {
             action?.invoke()
         } else if (cameraRefusedForGood(activity)) {
-            onFailed(REFUSED_FOR_GOOD) { openAppSettings(context) }
+            onFailed(uiText(R.string.capture_refused_for_good)) { openAppSettings(context) }
         } else {
-            onFailed(NEEDS_PERMISSION, null)
+            onFailed(uiText(R.string.capture_needs_permission), null)
         }
     }
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
