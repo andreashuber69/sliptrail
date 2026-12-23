@@ -94,6 +94,7 @@ fun ExpenseListScreen(
     val account by produceState<Account?>(null, accountId) { value = accounts.get(accountId) }
     val list by remember(accountId) { expenses.observeByAccount(accountId) }.collectAsState(null)
     val scope = rememberCoroutineScope()
+    val locale = AppLocale.current()
     val snackbar = remember { SnackbarHostState() }
     // The note is cleared at once, so that it is not shown again when the list is shown next; the snackbar outlives this effect.
     LaunchedEffect(notice) {
@@ -222,7 +223,7 @@ fun ExpenseListScreen(
                         for ((month, group) in rows.groupBy { YearMonth.from(it.expense.date) }) {
                             item(key = month.toString()) {
                                 Text(
-                                    formatMonth(month),
+                                    formatMonth(month, locale),
                                     Modifier.padding(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 4.dp),
                                     color = MaterialTheme.colorScheme.primary,
                                     style = MaterialTheme.typography.titleSmall,
@@ -268,10 +269,11 @@ private fun SearchAndFilter(filter: ExpenseFilter, onChange: (ExpenseFilter) -> 
 private fun Summary(result: SearchResult, all: Int, accountCurrency: String) {
     val count = result.expenses.size
     val noun = if (all == 1) "expense" else "expenses"
+    val locale = AppLocale.current()
     Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
             Text(if (count == all) "$all $noun" else "$count of $all $noun", style = MaterialTheme.typography.titleSmall)
-            if (count > 0) Text("Total ${formatMoney(result.totalMinor, accountCurrency)}", style = MaterialTheme.typography.titleSmall)
+            if (count > 0) Text("Total ${formatMoney(result.totalMinor, accountCurrency, locale)}", style = MaterialTheme.typography.titleSmall)
         }
         if (result.pendingCount > 0) Text("${result.pendingCount} without a rate yet, left out of the total", style = MaterialTheme.typography.bodySmall)
     }
@@ -287,9 +289,10 @@ private fun ExpenseRow(details: ExpenseDetails, accountCurrency: String, onClick
     }
     // The merchant is the title where there is one, and the amount then leads the details.
     val merchant = expense.merchant.takeIf { it.isNotBlank() }
+    val locale = AppLocale.current()
     val line = listOfNotNull(
-        merchant?.let { formatMoney(expense.amountMinor, expense.currency) },
-        formatDate(expense.date) + expense.time?.let { " ${formatTime(it)}" }.orEmpty(),
+        merchant?.let { formatMoney(expense.amountMinor, expense.currency, locale) },
+        formatDate(expense.date, locale) + expense.time?.let { " ${formatTime(it, locale)}" }.orEmpty(),
         expense.share.takeIf { !it.isAll }?.let { "share $it" },
         details.category?.name,
     )
@@ -307,10 +310,10 @@ private fun ExpenseRow(details: ExpenseDetails, accountCurrency: String, onClick
         },
         trailingContent = {
             when {
-                counted != null -> Text(formatMoney(counted, accountCurrency))
+                counted != null -> Text(formatMoney(counted, accountCurrency, locale))
                 expense.isRatePending(accountCurrency) -> Text("rate pending", fontStyle = FontStyle.Italic)
                 else -> Unit
             }
         },
-    ) { Text(merchant ?: formatMoney(expense.amountMinor, expense.currency), maxLines = 1, overflow = TextOverflow.Ellipsis) }
+    ) { Text(merchant ?: formatMoney(expense.amountMinor, expense.currency, locale), maxLines = 1, overflow = TextOverflow.Ellipsis) }
 }

@@ -74,6 +74,7 @@ import kotlinx.coroutines.withContext
 @Composable
 fun BackupScreen(backup: LedgerBackup, reminder: BackupReminder, onBack: () -> Unit) {
     val context = LocalContext.current
+    val locale = AppLocale.current()
     val lastBackup by reminder.lastBackup.collectAsState()
     val interval by reminder.interval.collectAsState()
     val scope = rememberCoroutineScope()
@@ -166,7 +167,7 @@ fun BackupScreen(backup: LedgerBackup, reminder: BackupReminder, onBack: () -> U
                 "A backup is one file with all accounts, expenses, exchange rates and receipt photos. " +
                     "It holds your receipts as they are, so keep it somewhere safe, or protect it with a password.",
             )
-            Text(lastBackup?.let { "Last backup: ${formatDate(it.atZone(ZoneId.systemDefault()).toLocalDate())}" } ?: "No backup made yet.")
+            Text(lastBackup?.let { "Last backup: ${formatDate(it.atZone(ZoneId.systemDefault()).toLocalDate(), locale)}" } ?: "No backup made yet.")
             DropdownField("Remind me of a backup", interval, ReminderInterval.entries, { it.label }, reminder::remindAfter)
             Row(
                 Modifier.fillMaxWidth().toggleable(protect, enabled = !busy, role = Role.Switch) {

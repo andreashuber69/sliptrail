@@ -36,6 +36,7 @@ import java.time.LocalDate
 import java.time.LocalTime
 import java.time.ZoneOffset
 import java.util.Currency
+import java.util.Locale
 
 /** The account that an expense or a report belongs to. It is fixed here: an expense changes account with Move. */
 @Composable
@@ -100,6 +101,7 @@ fun <T> DropdownField(
 fun CurrencyField(value: String, onSelect: (String) -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true) {
     var expanded by remember { mutableStateOf(false) }
     var query by remember { mutableStateOf("") }
+    val locale = AppLocale.current()
     ExposedDropdownMenuBox(
         expanded = expanded,
         onExpandedChange = { expanded = it; query = "" },
@@ -120,11 +122,11 @@ fun CurrencyField(value: String, onSelect: (String) -> Unit, modifier: Modifier 
             onDismissRequest = { expanded = false; query = "" },
             modifier = Modifier.exposedDropdownSize(matchAnchorWidth = false),
         ) {
-            val matches = currenciesMatching(query)
+            val matches = currenciesMatching(query, locale)
             if (matches.isEmpty()) DropdownMenuItem(text = { Text("No currency matches") }, onClick = {}, enabled = false)
             for (code in matches) {
                 DropdownMenuItem(
-                    text = { Text("$code  ${Currency.getInstance(code).displayName}") },
+                    text = { Text("$code  ${Currency.getInstance(code).getDisplayName(locale)}") },
                     onClick = { onSelect(code); expanded = false; query = "" },
                 )
             }
@@ -132,12 +134,12 @@ fun CurrencyField(value: String, onSelect: (String) -> Unit, modifier: Modifier 
     }
 }
 
-/** The ISO currencies whose code or name contains [query], those whose code starts with it first; all if it is blank. */
-internal fun currenciesMatching(query: String): List<String> {
+/** The ISO currencies whose code or name in [locale] contains [query], those whose code starts with it first; all if it is blank. */
+internal fun currenciesMatching(query: String, locale: Locale): List<String> {
     val text = query.trim()
     if (text.isEmpty()) return isoCurrencies
     return isoCurrencies
-        .filter { it.contains(text, ignoreCase = true) || Currency.getInstance(it).displayName.contains(text, ignoreCase = true) }
+        .filter { it.contains(text, ignoreCase = true) || Currency.getInstance(it).getDisplayName(locale).contains(text, ignoreCase = true) }
         .sortedBy { !it.startsWith(text, ignoreCase = true) }
 }
 

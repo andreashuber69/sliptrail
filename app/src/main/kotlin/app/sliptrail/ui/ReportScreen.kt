@@ -79,8 +79,8 @@ private const val VERTICAL = "vertical"
 private const val DELIMITER = "delimiter"
 
 /** The paper chosen last time, or the usual one where the user lives. */
-private fun SharedPreferences.paper() =
-    PaperSize.entries.firstOrNull { it.name == getString(PAPER, null) } ?: PaperSize.defaultFor(Locale.getDefault())
+private fun SharedPreferences.paper(locale: Locale) =
+    PaperSize.entries.firstOrNull { it.name == getString(PAPER, null) } ?: PaperSize.defaultFor(locale)
 
 /** The CSV separator chosen last time, or the comma. */
 private fun SharedPreferences.delimiter() = CsvDelimiter.entries.firstOrNull { it.name == getString(DELIMITER, null) } ?: CsvDelimiter.COMMA
@@ -100,6 +100,7 @@ fun ReportScreen(accounts: AccountRepository, expenses: ExpenseRepository, accou
 @Composable
 private fun ReportForm(account: Account, repository: ExpenseRepository, onBack: () -> Unit) {
     val context = LocalContext.current
+    val locale = AppLocale.current()
     val scope = rememberCoroutineScope()
     val snackbar = remember { SnackbarHostState() }
     val expenses by remember(account.id) { repository.observeByAccount(account.id) }.collectAsState(null)
@@ -111,7 +112,7 @@ private fun ReportForm(account: Account, repository: ExpenseRepository, onBack: 
     var picking by rememberSaveable { mutableStateOf<Edge?>(null) }
     var tag by rememberSaveable { mutableStateOf<String?>(null) }
     val preferences = remember { context.getSharedPreferences(PREFERENCES, Context.MODE_PRIVATE) }
-    var paper by rememberSaveable { mutableStateOf(preferences.paper()) }
+    var paper by rememberSaveable { mutableStateOf(preferences.paper(locale)) }
     // Null while the paper's usual margin applies, so that it follows a change of paper; only another margin is kept.
     var horizontal by rememberSaveable { mutableStateOf(preferences.margin(HORIZONTAL)) }
     var vertical by rememberSaveable { mutableStateOf(preferences.margin(VERTICAL)) }
@@ -153,7 +154,7 @@ private fun ReportForm(account: Account, repository: ExpenseRepository, onBack: 
             val message = try {
                 when (output) {
                     Output.PDF -> {
-                        val (pages, size) = saveFile(context, uri) { PdfReport(context.filesDir).write(report, chosenPaper, chosenMargins, photos, LocalDate.now(), it) }
+                        val (pages, size) = saveFile(context, uri) { PdfReport(context.filesDir, locale).write(report, chosenPaper, chosenMargins, photos, LocalDate.now(), it) }
                         "Saved $pages ${if (pages == 1) "page" else "pages"}" + size?.let { ", ${Formatter.formatShortFileSize(context, it)}" }.orEmpty()
                     }
                     Output.CSV -> {
@@ -214,13 +215,13 @@ private fun ReportForm(account: Account, repository: ExpenseRepository, onBack: 
             DropdownField("Period", kind, PeriodKind.entries, { it.label }, { kind = it })
             when (kind) {
                 PeriodKind.MONTH ->
-                    if (shownMonth == null) Text("No expenses yet.") else DropdownField("Month", shownMonth, months, ::formatMonth, { month = it })
+                    if (shownMonth == null) Text("No expenses yet.") else DropdownField("Month", shownMonth, months, { formatMonth(it, locale) }, { month = it })
                 PeriodKind.YEAR ->
                     if (shownYear == null) Text("No expenses yet.") else DropdownField("Year", shownYear, years, { it.toString() }, { year = it })
                 PeriodKind.CUSTOM -> {
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        OutlinedButton(onClick = { picking = Edge.FROM }, modifier = Modifier.weight(1f)) { Text("From ${formatDate(start)}") }
-                        OutlinedButton(onClick = { picking = Edge.TO }, modifier = Modifier.weight(1f)) { Text("To ${formatDate(end)}") }
+                        OutlinedButton(onClick = { picking = Edge.FROM }, modifier = Modifier.weight(1f)) { Text("From ${formatDate(start, locale)}") }
+                        OutlinedButton(onClick = { picking = Edge.TO }, modifier = Modifier.weight(1f)) { Text("To ${formatDate(end, locale)}") }
                     }
                     if (period == null) Text("The end is before the start.", color = MaterialTheme.colorScheme.error)
                 }
@@ -273,7 +274,8 @@ private fun ReportForm(account: Account, repository: ExpenseRepository, onBack: 
 @Composable
 private fun MarginField(label: String, paper: PaperSize, margin: Float, modifier: Modifier, onSelect: (Float) -> Unit) {
     val options = (paper.marginChoices + margin).distinct().sorted()
-    DropdownField(label, margin, options, { paper.marginText(it, Locale.getDefault()) }, onSelect, modifier)
+    val locale = AppLocale.current()
+    DropdownField(label, margin, options, { paper.marginText(it, locale) }, onSelect, modifier)
 }
 
 private fun summary(report: ExpenseReport, withPhotos: Boolean): String {
