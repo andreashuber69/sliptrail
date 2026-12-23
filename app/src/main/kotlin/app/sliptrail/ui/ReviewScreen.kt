@@ -14,7 +14,9 @@ import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import app.sliptrail.R
 import app.sliptrail.core.parser.ParsedReceipt
 import app.sliptrail.data.AccountRepository
 import app.sliptrail.data.CategoryRepository
@@ -90,7 +92,7 @@ private class Read(val pages: List<Result<Scan>>, val parsed: ParsedReceipt?, va
 @Composable
 private fun Reading(onBack: () -> Unit) {
     Scaffold(
-        topBar = { LedgerTopAppBar(title = { Text("Review receipt") }, navigationIcon = { BackButton(onBack) }) },
+        topBar = { LedgerTopAppBar(title = { Text(stringResource(R.string.review_title)) }, navigationIcon = { BackButton(onBack) }) },
     ) { padding ->
         Column(
             Modifier.padding(padding).fillMaxSize(),
@@ -98,7 +100,7 @@ private fun Reading(onBack: () -> Unit) {
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             CircularProgressIndicator()
-            Text("Reading the receipt…")
+            Text(stringResource(R.string.review_reading))
         }
     }
 }

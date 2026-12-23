@@ -30,13 +30,13 @@ private sealed interface Choice {
 fun CategoryField(categories: List<Category>, selected: Long?, onSelect: (Long?) -> Unit, onAdd: () -> Unit, modifier: Modifier = Modifier) {
     val current = categories.firstOrNull { it.id == selected }?.let(Choice::Pick) ?: Choice.None
     DropdownField(
-        label = "Category",
+        label = stringResource(R.string.form_category),
         value = current,
         options = listOf(Choice.None) + categories.map(Choice::Pick) + Choice.Add,
         text = {
             when (it) {
-                Choice.None -> "None"
-                Choice.Add -> "Add category…"
+                Choice.None -> stringResource(R.string.form_category_none)
+                Choice.Add -> stringResource(R.string.form_category_add)
                 is Choice.Pick -> it.category.name
             }
         },
