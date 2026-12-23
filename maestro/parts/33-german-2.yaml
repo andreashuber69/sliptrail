@@ -1,30 +1,30 @@
-# Part 2 of flow 33: the app has been set to German; it starts again, the account Demo shows its dates and amounts the German way, the report of
-# November is made, and an expense typed with a comma is understood and listed the German way.
+# Part 2 of flow 33: the app has been set to German; it starts again, the account Demo shows its words, dates and amounts the German way, the
+# report of November is made, and an expense typed with a comma is understood and listed the German way. The system dialogs stay English.
 appId: app.sliptrail
 ---
 - launchApp
 - tapOn: "Demo"
 - assertVisible: ".*\\d{2}\\.\\d{2}\\.\\d{4}.*"
-- assertVisible: "Total \\d{1,3}(\\.\\d{3})*,\\d{2} EUR"
-- tapOn: "Report"
+- assertVisible: "Summe \\d{1,3}(\\.\\d{3})*,\\d{2} EUR"
+- tapOn: "Bericht"
 - runFlow: ../subflows/a4-paper.yaml
 - assertVisible: "November 2026"
 - scrollUntilVisible:
-    element: "Create PDF"
-- tapOn: "Create PDF"
+    element: "PDF erstellen"
+- tapOn: "PDF erstellen"
 - runFlow: ../subflows/save-in-downloads.yaml
 - extendedWaitUntil:
-    visible: "Saved \\d+ pages.*"
+    visible: "\\d+ Seiten gespeichert.*"
     timeout: 60000
-- tapOn: "Back"
-- tapOn: "Add expense"
-- tapOn: "Enter by hand"
-- tapOn: "Merchant"
+- tapOn: "Zurück"
+- tapOn: "Auslage hinzufügen"
+- tapOn: "Von Hand eingeben"
+- tapOn: "Händler"
 - inputText: "Kasehof"
-- tapOn: "Amount"
+- tapOn: "Betrag"
 - inputText: "1234,50"
 - hideKeyboard
-- tapOn: "Save"
+- tapOn: "Speichern"
 - assertVisible: "Kasehof"
 # The comma was taken as the decimal separator, and the list still reads the German formats (the app took its locale from the process's
 # default before, which had gone back to English by now).
