@@ -105,4 +105,149 @@
     <string name="lock_title">SlipTrail is locked</string>
     <string name="lock_unlock">Unlock</string>
     <string name="lock_prompt">Unlock SlipTrail</string>
+    <!-- Shared by screens of expenses and pages -->
+    <string name="field_account_name_currency">%1$s (%2$s)</string>
+    <string name="field_page_of">Page %1$d of %2$d</string>
+
+    <!-- The expense form -->
+    <string name="form_title">Expense</string>
+    <string name="form_title_new">New expense</string>
+    <string name="form_title_of">Expense %1$d of %2$d</string>
+    <string name="form_more_options">More options</string>
+    <string name="form_copy_menu">Copy to account…</string>
+    <string name="form_move_menu">Move to account…</string>
+    <string name="form_copy_title">Copy to account</string>
+    <string name="form_move_title">Move to account</string>
+    <string name="form_copied">Copied to %1$s</string>
+    <plurals name="form_cannot_save">
+        <item quantity="one">Cannot save the photo: %2$s</item>
+        <item quantity="other">Cannot save the photos: %2$s</item>
+    </plurals>
+    <plurals name="form_cannot_copy">
+        <item quantity="one">Cannot copy the photo: %2$s</item>
+        <item quantity="other">Cannot copy the photos: %2$s</item>
+    </plurals>
+    <string name="form_swipe_blocked">Swiping is off while there are unsaved changes</string>
+    <string name="form_merchant">Merchant</string>
+    <string name="form_category">Category</string>
+    <string name="form_category_none">None</string>
+    <string name="form_category_add">Add category…</string>
+    <string name="form_tags">Tags</string>
+    <string name="form_tag_add">Add tag…</string>
+    <string name="form_dates_on_receipt">Dates on the receipt</string>
+    <string name="form_amount">Amount</string>
+    <string name="form_amount_invalid">A positive amount that fits %1$s</string>
+    <string name="form_share">Share of the receipt that counts</string>
+    <string name="form_share_custom">Custom</string>
+    <string name="form_share_fraction">Fraction, for example 2/5</string>
+    <string name="form_share_invalid">At most 1/1, with a denominator up to %1$d</string>
+    <string name="form_share_counts">Counts %1$s of %2$s</string>
+    <string name="form_comment">Comment</string>
+    <string name="form_rate">Rate: %1$s per %2$s (optional)</string>
+    <string name="form_rate_invalid">A positive number like 1.0710</string>
+    <string name="form_rate_hint">Empty: the ECB rate is looked up. If the ECB has none for %1$s, type one</string>
+    <string name="form_rate_typed">1 %1$s = %2$s %3$s (typed)</string>
+    <string name="form_rate_ecb">1 %1$s = %2$s %3$s (ECB)</string>
+    <string name="form_rate_converted">= %1$s</string>
+    <string name="form_rate_converted_share">= %1$s (share %2$s)</string>
+    <string name="form_rate_lines">%1$s\n%2$s</string>
+    <string name="form_rate_after_saving">The rate is looked up after saving.</string>
+    <string name="form_rate_pending">Rate pending: it is looked up while the app is open. If the ECB has none for %1$s, type one above.</string>
+    <string name="form_report_misread">Report misread</string>
+    <string name="form_report_clip_label">Misread report</string>
+    <string name="form_report_which_page">Which page was misread?</string>
+    <string name="form_duplicate_title">Already saved?</string>
+    <string name="form_duplicate_body">This account already has an expense with the same date, time, total, currency and merchant:\n%1$s</string>
+    <string name="form_save_anyway">Save anyway</string>
+    <string name="form_discard_scan_title">Discard this scan?</string>
+    <string name="form_discard_changes_title">Discard changes?</string>
+    <string name="form_discard_expense_title">Discard this expense?</string>
+    <string name="form_discard_changes_body">Your changes to this expense are thrown away.</string>
+    <string name="form_discard_entered_body">What you entered is thrown away.</string>
+    <string name="form_discard">Discard</string>
+    <string name="form_keep">Keep</string>
+    <string name="form_delete_title">Delete this expense?</string>
+    <string name="form_check_merchant">Merchant: %1$s</string>
+    <string name="form_check_date">Date: %1$s</string>
+    <string name="form_check_time">Time: %1$s</string>
+    <string name="form_check_amount">Amount: %1$s</string>
+    <string name="form_check_currency">Currency: %1$s</string>
+
+    <!-- What a scan says about a part of the form that the user should check -->
+    <string name="check_no_date">No date found. Today\'s date is filled in.</string>
+    <string name="check_no_currency">No currency found. The account\'s currency is filled in.</string>
+    <string name="check_no_total">No total found.</string>
+    <string name="check_not_sure">Not sure: %1$s.</string>
+    <string name="check_does_not_fit">Read %1$s, which does not fit %2$s.</string>
+    <string name="check_same_merchant">Same name as an earlier expense.</string>
+    <string name="check_same_merchant_read_as">Same name as an earlier expense, read as \"%1$s\".</string>
+
+    <!-- What the form says is thrown away or deleted with the pages of a receipt -->
+    <plurals name="note_scan_discard">
+        <item quantity="one">The photo and what was read from it are thrown away.</item>
+        <item quantity="other">The %1$d photos and what was read from them are thrown away.</item>
+    </plurals>
+    <string name="note_cannot_undo">This cannot be undone.</string>
+    <plurals name="note_photos_deleted">
+        <item quantity="one">Its photo is deleted too.</item>
+        <item quantity="other">Its %1$d photos are deleted too.</item>
+    </plurals>
+
+    <!-- The review of a scan -->
+    <string name="review_title">Review receipt</string>
+    <string name="review_reading">Reading the receipt…</string>
+
+    <!-- The expense list, its search and its filter -->
+    <string name="list_report">Report</string>
+    <string name="list_add">Add expense</string>
+    <string name="list_scan">Scan a receipt</string>
+    <string name="list_camera_app">Use the camera app</string>
+    <string name="list_choose_photo">Choose a photo</string>
+    <string name="list_choose_pdf">Choose a PDF</string>
+    <string name="list_enter_by_hand">Enter by hand</string>
+    <string name="list_empty">No expenses yet.</string>
+    <string name="list_no_match">No expense matches.</string>
+    <string name="list_clear_filters">Clear search and filters</string>
+    <string name="list_search">Search expenses</string>
+    <string name="list_search_clear">Clear the search</string>
+    <string name="list_filter">Filter</string>
+    <string name="list_filter_count">Filter · %1$d</string>
+    <plurals name="list_count">
+        <item quantity="one">%1$d expense</item>
+        <item quantity="other">%1$d expenses</item>
+    </plurals>
+    <plurals name="list_count_of">
+        <item quantity="one">%2$d of %1$d expense</item>
+        <item quantity="other">%2$d of %1$d expenses</item>
+    </plurals>
+    <string name="list_total">Total %1$s</string>
+    <string name="list_without_rate">%1$d without a rate yet, left out of the total</string>
+    <string name="list_rate_pending">rate pending</string>
+    <string name="list_share">share %1$s</string>
+    <string name="list_cannot_read_image">Cannot read this image</string>
+    <string name="filter_title">Filter</string>
+    <string name="filter_from">From %1$s</string>
+    <string name="filter_from_any">From any date</string>
+    <string name="filter_to">To %1$s</string>
+    <string name="filter_to_any">To any date</string>
+    <string name="filter_end_before_start">The end is before the start.</string>
+    <string name="filter_any_date">Any date</string>
+    <string name="filter_amount_from">Amount from</string>
+    <string name="filter_amount_to">Amount to</string>
+    <string name="filter_amount_inverted">The largest amount is below the smallest.</string>
+    <string name="filter_amount_hint">Your share in %1$s, as the total counts it.</string>
+    <string name="filter_category">Category</string>
+    <string name="filter_all_categories">All categories</string>
+    <string name="filter_tag">Tag</string>
+    <string name="filter_all_tags">All tags</string>
+    <string name="filter_currency">Receipt currency</string>
+    <string name="filter_all_currencies">All currencies</string>
+    <string name="filter_done">Done</string>
+    <string name="filter_clear">Clear filters</string>
+
+    <!-- The categories that a new database starts with -->
+    <string name="starter_category_meals">Meals</string>
+    <string name="starter_category_lodging">Lodging</string>
+    <string name="starter_category_transport">Transport</string>
+    <string name="starter_category_other">Other</string>
 </resources>
