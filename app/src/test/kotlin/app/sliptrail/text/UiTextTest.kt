@@ -1,4 +1,4 @@
-package app.sliptrail.ui
+package app.sliptrail.text
 
 import app.sliptrail.R
 import app.sliptrail.strings.english

@@ -1,4 +1,4 @@
-package app.sliptrail.ui
+package app.sliptrail.text
 
 import android.content.res.Resources
 import androidx.annotation.PluralsRes

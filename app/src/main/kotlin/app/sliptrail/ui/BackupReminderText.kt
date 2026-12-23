@@ -3,6 +3,9 @@ package app.sliptrail.ui
 import app.sliptrail.R
 import app.sliptrail.core.backup.BackupAge
 import app.sliptrail.core.backup.ReminderInterval
+import app.sliptrail.text.UiText
+import app.sliptrail.text.uiPlural
+import app.sliptrail.text.uiText
 
 /** What the accounts screen's reminder says about the last backup. */
 internal fun BackupAge.text(): UiText = when (this) {

@@ -1,12 +1,12 @@
 package app.sliptrail.strings
 
 import android.content.res.Resources
-import app.sliptrail.ui.UiText
+import app.sliptrail.text.UiText
 import java.io.File
 import java.util.Locale
 
 /**
- * The resources of the app as the English file has them, for a test of a text that [app.sliptrail.ui.UiText] makes:
+ * The resources of the app as the English file has them, for a test of a text that [app.sliptrail.text.UiText] makes:
  * it asserts the sentence that the user reads, and so also the plural form that was chosen.
  */
 internal object EnglishResources : Resources(null, null, null) {

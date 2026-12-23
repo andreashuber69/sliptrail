@@ -60,6 +60,7 @@ import app.sliptrail.core.backup.PasswordStrength
 import app.sliptrail.core.backup.ReminderInterval
 import app.sliptrail.core.backup.WrongPasswordException
 import app.sliptrail.core.backup.passwordStrength
+import app.sliptrail.text.asString
 import java.io.BufferedInputStream
 import java.io.BufferedOutputStream
 import java.io.IOException
