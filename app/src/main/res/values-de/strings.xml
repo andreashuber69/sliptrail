@@ -23,6 +23,10 @@
     <string name="field_time_title">Uhrzeit</string>
     <string name="delete_title">%1$s löschen?</string>
 
+    <!-- The languages, each named in itself -->
+    <string name="language_english">English</string>
+    <string name="language_german">Deutsch</string>
+
     <!-- Accounts -->
     <string name="accounts_title">Konten</string>
     <string name="accounts_settings">Einstellungen</string>
