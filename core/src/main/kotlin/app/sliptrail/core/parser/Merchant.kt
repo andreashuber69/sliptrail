@@ -2,6 +2,7 @@ package app.sliptrail.core.parser
 
 import app.sliptrail.core.parser.Confidence.LOW
 import app.sliptrail.core.parser.Confidence.MEDIUM
+import app.sliptrail.core.parser.Reason.Key
 import app.sliptrail.core.zeroesForO
 import kotlin.math.abs
 
@@ -42,8 +43,8 @@ internal fun findMerchant(rows: List<Row>, layout: Layout): Field<String>? {
     if (names.isEmpty()) return null
 
     fun height(row: Row) = row.lines.maxOf(layout::textHeight)
-    fun field(row: Row, confidence: Confidence, reason: String) =
-        Field(cleaned(row.lines.joinToString(" ") { it.text.trim() }), confidence, Evidence(row.lines, reason))
+    fun field(row: Row, confidence: Confidence, key: Key) =
+        Field(cleaned(row.lines.joinToString(" ") { it.text.trim() }), confidence, Evidence(row.lines, Reason(key)))
 
     val tallest = names.maxBy(::height)
     val first = names.first()
@@ -55,16 +56,15 @@ internal fun findMerchant(rows: List<Row>, layout: Layout): Field<String>? {
     val smallBeside = tallest.lines.any { STANDS_OUT * layout.textHeight(it) < height(tallest) }
     return when {
         large <= 0 || height(tallest) < large ->
-            field(first, LOW, "the first line at the top that looks like a name; none is printed larger")
+            field(first, LOW, Key.NAME_FIRST_LINE)
         standsOut && abs(layout.tilt) > STEEP ->
-            field(tallest, LOW, "the largest print at the top, but the photo is too tilted to compare print sizes")
-        standsOut && numberAbove -> field(tallest, LOW, "a line in large print, but a line above it may be the name")
-        standsOut && smallBeside -> field(tallest, LOW, "large print at the top, but with smaller print beside it")
-        standsOut -> field(tallest, MEDIUM, "the largest print at the top")
+            field(tallest, LOW, Key.NAME_TILTED)
+        standsOut && numberAbove -> field(tallest, LOW, Key.NAME_LINE_ABOVE)
+        standsOut && smallBeside -> field(tallest, LOW, Key.NAME_SMALL_BESIDE)
+        standsOut -> field(tallest, MEDIUM, Key.NAME_LARGEST)
         else -> {
             val pick = names.first { height(it) >= large }
-            val doubt = if (pick == first) "others at the top are about as large" else "a line above it may be the name"
-            field(pick, LOW, "a line in large print, but $doubt")
+            field(pick, LOW, if (pick == first) Key.NAME_AS_LARGE else Key.NAME_LINE_ABOVE)
         }
     }
 }

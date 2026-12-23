@@ -7,7 +7,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 
 class ShotsTest {
-    private fun <T> field(value: T, confidence: Confidence = Confidence.HIGH) = Field(value, confidence, Evidence(emptyList(), "test"))
+    private fun <T> field(value: T, confidence: Confidence = Confidence.HIGH) = Field(value, confidence, Evidence(emptyList(), Reason(Reason.Key.ONLY_DATE)))
 
     private val date = LocalDate.of(2026, 12, 11)
 

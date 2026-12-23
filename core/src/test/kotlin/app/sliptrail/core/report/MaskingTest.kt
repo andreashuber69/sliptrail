@@ -203,6 +203,6 @@ class MaskingTest {
 
     // The merchant is left out: masking turns a shop's name into x letters, which is also why no real name can become a fixture.
     private fun summary(pages: List<List<OcrLine>>) = mergePages(pages.map { parseReceipt(it, testToday) }, testToday).let { r ->
-        listOf(r.date, r.time, r.total, r.currency).joinToString { "${it?.value} ${it?.confidence} ${it?.evidence?.reason}" }
+        listOf(r.date, r.time, r.total, r.currency).joinToString { "${it?.value} ${it?.confidence} ${it?.evidence?.reason?.english}" }
     }
 }

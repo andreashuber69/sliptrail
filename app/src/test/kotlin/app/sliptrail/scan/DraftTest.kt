@@ -4,6 +4,8 @@ import app.sliptrail.core.parser.Confidence
 import app.sliptrail.core.parser.Evidence
 import app.sliptrail.core.parser.Field
 import app.sliptrail.core.parser.ParsedReceipt
+import app.sliptrail.core.parser.Reason
+import app.sliptrail.core.parser.Reason.Key
 import app.sliptrail.strings.english
 import app.sliptrail.text.UiText
 import java.math.BigDecimal
@@ -14,7 +16,7 @@ import org.junit.Assert.assertNull
 import org.junit.Test
 
 class DraftTest {
-    private fun <T> field(value: T, confidence: Confidence = Confidence.HIGH, reason: String = "labelled") =
+    private fun <T> field(value: T, confidence: Confidence = Confidence.HIGH, reason: Reason = Reason(Key.SIGN_ON_TOTAL)) =
         Field(value, confidence, Evidence(emptyList(), reason))
 
     private val date = LocalDate.of(2026, 12, 1)
@@ -36,10 +38,10 @@ class DraftTest {
     @Test
     fun marksLowConfidenceFieldsAndKeepsTheirValues() {
         val parsed = ParsedReceipt(
-            field(date, Confidence.LOW, "earliest of 2 different dates"),
+            field(date, Confidence.LOW, Reason(Key.LATEST_DATES, listOf(2))),
             field(time, Confidence.MEDIUM),
-            field(BigDecimal("23.45"), Confidence.LOW, "no total row; largest amount"),
-            field("EUR", Confidence.LOW, "no currency sign; guessed from VAT numbers and tax words"),
+            field(BigDecimal("23.45"), Confidence.LOW, Reason(Key.AND, listOf(Reason(Key.NO_TOTAL_ROW), Reason(Key.LARGEST_AMOUNT)))),
+            field("EUR", Confidence.LOW, Reason(Key.NO_SIGN)),
         )
 
         val draft = draftOf(parsed, "EUR")
@@ -54,7 +56,7 @@ class DraftTest {
     fun offersTheOtherDatesOfTheReceipt() {
         val other = LocalDate.of(2026, 11, 29)
         val parsed = ParsedReceipt(
-            Field(date, Confidence.LOW, Evidence(emptyList(), "latest of 2 different dates"), listOf(other)),
+            Field(date, Confidence.LOW, Evidence(emptyList(), Reason(Key.LATEST_DATES, listOf(2))), listOf(other)),
             null,
             null,
             null,
@@ -83,16 +85,18 @@ class DraftTest {
         assertEquals("Beispiel", sure.merchant)
         assertNull(sure.checks[Part.MERCHANT])
 
-        val reason = "the first line at the top that looks like a name; none is printed larger"
-        val guess = draftOf(ParsedReceipt(null, null, null, null, field("Beispiel", Confidence.LOW, reason)), "EUR")
+        val guess = draftOf(ParsedReceipt(null, null, null, null, field("Beispiel", Confidence.LOW, Reason(Key.NAME_FIRST_LINE))), "EUR")
         assertEquals("Beispiel", guess.merchant)
-        assertEquals("Not sure: $reason.", guess.checks[Part.MERCHANT]?.english())
+        assertEquals(
+            "Not sure: the first line at the top that looks like a name; none is printed larger.",
+            guess.checks[Part.MERCHANT]?.english(),
+        )
     }
 
     @Test
     fun takesTheSpellingOfAnEarlierExpenseAndSaysSo() {
-        val reason = "the first line at the top that looks like a name; none is printed larger"
-        fun merchant(read: String, confidence: Confidence) = ParsedReceipt(null, null, null, null, field(read, confidence, reason))
+        fun merchant(read: String, confidence: Confidence) =
+            ParsedReceipt(null, null, null, null, field(read, confidence, Reason(Key.NAME_FIRST_LINE)))
 
         val misread = draftOf(merchant("cAfe Beispiel", Confidence.LOW), "EUR", "Café Beispiel")
         assertEquals("Café Beispiel", misread.merchant)

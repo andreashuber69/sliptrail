@@ -40,7 +40,7 @@ fun draftOf(parsed: ParsedReceipt?, accountCurrency: String, storedMerchant: Str
         when {
             field == null -> if (missing != null) checks[part] = uiText(missing)
             // The reason is the parser's own English until it gives a key and arguments instead.
-            field.confidence == Confidence.LOW -> checks[part] = uiText(R.string.check_not_sure, field.evidence.reason)
+            field.confidence == Confidence.LOW -> checks[part] = uiText(R.string.check_not_sure, field.evidence.reason.english)
         }
         return field?.value
     }
