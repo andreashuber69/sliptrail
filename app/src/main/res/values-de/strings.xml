@@ -270,4 +270,54 @@
     <!-- The review of a scan -->
     <string name="review_title">Beleg prüfen</string>
     <string name="review_reading">Beleg wird gelesen…</string>
+
+    <!-- The expense list, its search and its filter -->
+    <string name="list_report">Bericht</string>
+    <string name="list_add">Auslage hinzufügen</string>
+    <string name="list_scan">Beleg scannen</string>
+    <string name="list_camera_app">Kamera-App verwenden</string>
+    <string name="list_choose_photo">Foto auswählen</string>
+    <string name="list_choose_pdf">PDF auswählen</string>
+    <string name="list_enter_by_hand">Von Hand eingeben</string>
+    <string name="list_empty">Noch keine Auslagen.</string>
+    <string name="list_no_match">Keine Auslage passt.</string>
+    <string name="list_clear_filters">Suche und Filter zurücksetzen</string>
+    <string name="list_search">Auslagen durchsuchen</string>
+    <string name="list_search_clear">Suche löschen</string>
+    <string name="list_filter">Filter</string>
+    <string name="list_filter_count">Filter · %1$d</string>
+    <plurals name="list_count_of">
+        <item quantity="one">%2$d von %1$d Auslage</item>
+        <item quantity="other">%2$d von %1$d Auslagen</item>
+    </plurals>
+    <string name="list_total">Summe %1$s</string>
+    <string name="list_without_rate">%1$d noch ohne Kurs, nicht in der Summe</string>
+    <string name="list_rate_pending">Kurs ausstehend</string>
+    <string name="list_share">Anteil %1$s</string>
+    <string name="list_cannot_read_image">Dieses Bild kann nicht gelesen werden</string>
+    <string name="filter_title">Filter</string>
+    <string name="filter_from">Ab %1$s</string>
+    <string name="filter_from_any">Ab einem beliebigen Datum</string>
+    <string name="filter_to">Bis %1$s</string>
+    <string name="filter_to_any">Bis zu einem beliebigen Datum</string>
+    <string name="filter_end_before_start">Das Ende liegt vor dem Beginn.</string>
+    <string name="filter_any_date">Beliebiges Datum</string>
+    <string name="filter_amount_from">Betrag ab</string>
+    <string name="filter_amount_to">Betrag bis</string>
+    <string name="filter_amount_inverted">Der größte Betrag liegt unter dem kleinsten.</string>
+    <string name="filter_amount_hint">Dein Anteil in %1$s, so wie ihn die Summe zählt.</string>
+    <string name="filter_category">Kategorie</string>
+    <string name="filter_all_categories">Alle Kategorien</string>
+    <string name="filter_tag">Label</string>
+    <string name="filter_all_tags">Alle Labels</string>
+    <string name="filter_currency">Belegwährung</string>
+    <string name="filter_all_currencies">Alle Währungen</string>
+    <string name="filter_done">Fertig</string>
+    <string name="filter_clear">Filter zurücksetzen</string>
+
+    <!-- The categories that a new database starts with -->
+    <string name="starter_category_meals">Verpflegung</string>
+    <string name="starter_category_lodging">Unterkunft</string>
+    <string name="starter_category_transport">Transport</string>
+    <string name="starter_category_other">Sonstiges</string>
 </resources>
