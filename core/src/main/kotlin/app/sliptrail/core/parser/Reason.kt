@@ -96,5 +96,8 @@ internal infix fun Reason.and(next: Reason) = Reason(Reason.Key.AND, listOf(this
 /** This reason for a value read on page [number] of several, counted from 1. */
 internal fun Reason.onPage(number: Int) = Reason(Reason.Key.ON_PAGE, listOf(this, number))
 
-/** [items], reasons or texts from the receipt, as one argument: the item if there is one, else a [Reason.Key.LIST]. */
+/**
+ * [items], reasons or texts from the receipt, at least one, as one argument: the item if there is one, else a
+ * [Reason.Key.LIST].
+ */
 internal fun listed(items: List<Any>): Any = items.reduceRight { item, rest -> Reason(Reason.Key.LIST, listOf(item, rest)) }
