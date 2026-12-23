@@ -316,7 +316,7 @@
     <string name="filter_clear">Filter zurücksetzen</string>
 
     <!-- The categories that a new database starts with -->
-    <string name="starter_category_meals">Verpflegung</string>
+    <string name="starter_category_meals">Essen</string>
     <string name="starter_category_lodging">Unterkunft</string>
     <string name="starter_category_transport">Transport</string>
     <string name="starter_category_other">Sonstiges</string>
