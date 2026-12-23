@@ -11,6 +11,8 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import app.sliptrail.R
 import app.sliptrail.data.Category
 import kotlinx.coroutines.launch
 
@@ -50,13 +52,13 @@ fun CategoryField(categories: List<Category>, selected: Long?, onSelect: (Long?)
 }
 
 /**
- * Asks for the name of a [kind] (category or tag): the current [name], or a new one when it is null. [save] returns
- * false when another one has the name, which the dialog then says.
+ * Asks for the name of a category or tag: the current [name], or a new one when it is null. [save] returns false when
+ * another one has the name, which the dialog then says as [taken].
  */
 @Composable
-fun LabelDialog(title: String, kind: String, name: String?, onDismiss: () -> Unit, save: suspend (String) -> Boolean) {
+fun LabelDialog(title: String, taken: String, name: String?, onDismiss: () -> Unit, save: suspend (String) -> Boolean) {
     var text by rememberSaveable { mutableStateOf(name.orEmpty()) }
-    var taken by rememberSaveable { mutableStateOf(false) }
+    var isTaken by rememberSaveable { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -64,16 +66,18 @@ fun LabelDialog(title: String, kind: String, name: String?, onDismiss: () -> Uni
         text = {
             OutlinedTextField(
                 value = text,
-                onValueChange = { text = it; taken = false },
-                label = { Text("Name") },
+                onValueChange = { text = it; isTaken = false },
+                label = { Text(stringResource(R.string.field_name)) },
                 singleLine = true,
-                isError = taken,
-                supportingText = { if (taken) Text("Another $kind has this name") },
+                isError = isTaken,
+                supportingText = { if (isTaken) Text(taken) },
             )
         },
         confirmButton = {
-            TextButton(enabled = text.isNotBlank(), onClick = { scope.launch { if (save(text)) onDismiss() else taken = true } }) { Text("Save") }
+            TextButton(enabled = text.isNotBlank(), onClick = { scope.launch { if (save(text)) onDismiss() else isTaken = true } }) {
+                Text(stringResource(R.string.action_save))
+            }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) } },
     )
 }

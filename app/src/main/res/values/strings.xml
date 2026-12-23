@@ -53,4 +53,24 @@
         <item quantity="other">After %1$d days</item>
     </plurals>
 
+    <!-- Categories and tags -->
+    <string name="categories_title">Categories</string>
+    <string name="categories_new">New category</string>
+    <string name="categories_rename">Rename category</string>
+    <string name="categories_empty">No categories yet. Add some to sort your expenses.</string>
+    <string name="categories_name_taken">Another category has this name</string>
+    <plurals name="categories_delete_body">
+        <item quantity="one">%1$d expense has this category. It is kept, without a category.</item>
+        <item quantity="other">%1$d expenses have this category. They are kept, without a category.</item>
+    </plurals>
+    <string name="tags_title">Tags</string>
+    <string name="tags_new">New tag</string>
+    <string name="tags_rename">Rename tag</string>
+    <string name="tags_empty">No tags yet. Add some to mark expenses, for example by trip or project.</string>
+    <string name="tags_name_taken">Another tag has this name</string>
+    <plurals name="tags_delete_body">
+        <item quantity="one">%1$d expense has this tag. It is kept, without the tag.</item>
+        <item quantity="other">%1$d expenses have this tag. They are kept, without the tag.</item>
+    </plurals>
+
 </resources>
