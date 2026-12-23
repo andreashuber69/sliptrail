@@ -320,4 +320,79 @@
     <string name="starter_category_lodging">Unterkunft</string>
     <string name="starter_category_transport">Transport</string>
     <string name="starter_category_other">Sonstiges</string>
+
+    <!-- The in-app camera and the camera permission -->
+    <string name="camera_cannot_open">Die Kamera kann nicht geöffnet werden</string>
+    <string name="camera_cannot_take">Das Foto kann nicht aufgenommen werden</string>
+    <plurals name="camera_status">
+        <item quantity="one">Foto wird aufgenommen</item>
+        <item quantity="other">Ruhig halten: Foto %2$d von %1$d</item>
+    </plurals>
+    <string name="camera_outline">Das Foto wird auf den Umriss zugeschnitten</string>
+    <string name="camera_no_outline">Kein Umriss: Das ganze Foto bleibt erhalten. Ein Beleg auf dunklerem Untergrund funktioniert am besten.</string>
+    <string name="camera_multi_page">Mehrseitig</string>
+    <string name="camera_take">Foto aufnehmen</string>
+    <string name="capture_needs_permission">Zum Aufnehmen von Fotos wird die Kamera-Berechtigung benötigt.</string>
+    <string name="capture_refused_for_good">Zum Aufnehmen von Fotos wird die Kamera-Berechtigung benötigt, und Android fragt nicht mehr danach.</string>
+    <string name="capture_no_camera_app">Keine Kamera-App gefunden</string>
+    <string name="capture_settings">Einstellungen</string>
+
+    <!-- The Pages screen of a scan, and the viewer of its photos -->
+    <string name="pages_title">Seiten</string>
+    <string name="pages_none">Noch keine Fotos.</string>
+    <string name="pages_count">%1$d von %2$d Seiten</string>
+    <string name="pages_page">Seite %1$d</string>
+    <string name="pages_reading">Wird gelesen…</string>
+    <string name="pages_read">Gelesen</string>
+    <string name="pages_not_read">Konnte nicht gelesen werden</string>
+    <string name="pages_up">Nach oben</string>
+    <string name="pages_down">Nach unten</string>
+    <string name="pages_add_photo">Foto hinzufügen</string>
+    <string name="pages_done">Fertig</string>
+    <string name="pages_discard_title">Diese Fotos verwerfen?</string>
+    <string name="pages_discard">Verwerfen</string>
+    <string name="pages_keep">Behalten</string>
+    <string name="viewer_cannot_open">Das Foto kann nicht geöffnet werden</string>
+
+    <!-- What another app shared -->
+    <string name="shared_title">Zu welchem Konto hinzufügen?</string>
+    <string name="shared_no_account">Lege zuerst ein Konto an und teile dann erneut.</string>
+    <plurals name="shared_count">
+        <item quantity="one">%1$d Datei mit SlipTrail geteilt</item>
+        <item quantity="other">%1$d Dateien mit SlipTrail geteilt</item>
+    </plurals>
+    <string name="shared_cannot_read">SlipTrail konnte das Geteilte nicht lesen</string>
+
+    <!-- What is said about images and pages that were left out or could not be read -->
+    <plurals name="note_images_skipped">
+        <item quantity="one">%1$d der Bilder konnte nicht gelesen werden</item>
+        <item quantity="other">%1$d der Bilder konnten nicht gelesen werden</item>
+    </plurals>
+    <plurals name="note_pages_cut">
+        <item quantity="one">%1$d weitere Seite passte nicht und wurde weggelassen</item>
+        <item quantity="other">%1$d weitere Seiten passten nicht und wurden weggelassen</item>
+    </plurals>
+    <plurals name="note_photos_gone">
+        <item quantity="one">Ein Foto war nicht mehr da und wurde weggelassen.</item>
+        <item quantity="other">%1$d Fotos waren nicht mehr da und wurden weggelassen.</item>
+    </plurals>
+    <string name="note_receipt_not_read">Der Beleg konnte nicht gelesen werden: %1$s. Fülle die Felder selbst aus.</string>
+    <string name="note_page_not_read">Seite %1$d konnte nicht gelesen werden: %2$s.</string>
+
+    <!-- Why a file cannot be imported -->
+    <string name="import_cannot_open">Die Datei kann nicht geöffnet werden</string>
+    <string name="import_too_large">Die Datei ist größer als %1$d MB</string>
+    <string name="import_cannot_read">Die Datei kann nicht gelesen werden</string>
+    <string name="import_gone">Die Datei ist weg</string>
+    <plurals name="import_cannot_read_files">
+        <item quantity="one">Diese Datei kann nicht gelesen werden</item>
+        <item quantity="other">Diese Dateien können nicht gelesen werden</item>
+    </plurals>
+    <string name="import_pdf_cannot_read">Das PDF konnte nicht gelesen werden</string>
+    <string name="import_pdf_password">Das PDF ist durch ein Passwort geschützt</string>
+    <string name="import_pdf_damaged">Das PDF ist beschädigt und kann nicht geöffnet werden</string>
+    <string name="import_pdf_too_slow">Das Lesen des PDFs hat zu lange gedauert</string>
+    <string name="import_pdf_no_pages">Das PDF hat keine Seiten</string>
+    <string name="import_pdf_pages_cannot_draw">Die Seiten des PDFs können nicht dargestellt werden</string>
+    <string name="import_page_cannot_draw">Die Seite konnte nicht dargestellt werden</string>
 </resources>
