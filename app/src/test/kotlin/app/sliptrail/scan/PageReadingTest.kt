@@ -4,6 +4,7 @@ import app.sliptrail.core.parser.Confidence
 import app.sliptrail.core.parser.Evidence
 import app.sliptrail.core.parser.Field
 import app.sliptrail.core.parser.ParsedReceipt
+import app.sliptrail.core.parser.Reason
 import app.sliptrail.data.ScanRecord
 import java.math.BigDecimal
 import java.time.Instant
@@ -13,7 +14,7 @@ import org.junit.Assert.assertNull
 import org.junit.Test
 
 class PageReadingTest {
-    private fun <T> field(value: T) = Field(value, Confidence.HIGH, Evidence(emptyList(), "labelled"))
+    private fun <T> field(value: T) = Field(value, Confidence.HIGH, Evidence(emptyList(), Reason(Reason.Key.ONLY_DATE)))
 
     private val first = ParsedReceipt(field(LocalDate.of(2026, 12, 1)), null, field(BigDecimal("40.00")), field("CHF"), field("Hotel Alpenblick"))
     private val last = ParsedReceipt(field(LocalDate.of(2026, 12, 3)), null, field(BigDecimal("120.00")), null)
