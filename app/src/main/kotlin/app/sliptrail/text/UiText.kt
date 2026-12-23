@@ -44,8 +44,8 @@ fun uiText(@StringRes id: Int, vararg args: Any): UiText = UiText.Res(id, args.t
 /** The plural resource [id] for [count], whose own arguments follow [count] as `%2$s` and on. */
 fun uiPlural(@PluralsRes id: Int, count: Int, vararg args: Any): UiText = UiText.Plural(id, count, args.toList())
 
-/** The [parts] as one text, a space between them, or null if there are none. */
-fun joinedText(parts: List<UiText>): UiText? = if (parts.isEmpty()) null else UiText.Joined(parts, " ")
+/** The [parts] as one text, [separator] between them, or null if there are none. */
+fun joinedText(parts: List<UiText>, separator: String = " "): UiText? = if (parts.isEmpty()) null else UiText.Joined(parts, separator)
 
 private fun resolved(args: List<Any>, resources: Resources): Array<Any> = Array(args.size) { (args[it] as? UiText)?.resolve(resources) ?: args[it] }
 
