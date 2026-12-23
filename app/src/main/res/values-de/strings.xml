@@ -1,0 +1,109 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  The German texts of the app, in the informal "du" form. English (values/strings.xml) is the source: the keys, the placeholders and the
+  structure follow it, and StringsTest holds the two together. Key terms, approved by the owner on 2026-12-23: Konto (account),
+  Auslage (expense), Beleg (receipt), Kategorie (category), Label (tag), teilen and Anteil (share), Seite (page), Bericht (report).
+-->
+<resources>
+
+    <!-- Shared -->
+    <string name="action_back">Zurück</string>
+    <string name="action_cancel">Abbrechen</string>
+    <string name="action_delete">Löschen</string>
+    <string name="action_ok">OK</string>
+    <string name="action_remove">Entfernen</string>
+    <string name="action_rename">Umbenennen</string>
+    <string name="action_save">Speichern</string>
+    <string name="field_account">Konto: %1$s (%2$s)</string>
+    <string name="field_currency">Währung</string>
+    <string name="field_currency_none">Keine Währung passt</string>
+    <string name="field_name">Name</string>
+    <string name="field_options_for">Optionen für %1$s</string>
+    <string name="field_time_none">Keine Uhrzeit</string>
+    <string name="field_time_title">Uhrzeit</string>
+    <string name="delete_title">%1$s löschen?</string>
+
+    <!-- Accounts -->
+    <string name="accounts_title">Konten</string>
+    <string name="accounts_settings">Einstellungen</string>
+    <string name="accounts_new">Neues Konto</string>
+    <string name="accounts_rename">Konto umbenennen</string>
+    <string name="accounts_empty">Noch keine Konten. Lege für jeden Geldbeutel und jede Karte eins an: Die Auslagen werden in die Währung des Kontos umgerechnet.</string>
+    <string name="accounts_name_taken">Ein anderes Konto hat diesen Namen</string>
+    <string name="accounts_backup_hint">Tippe, um eine Sicherung zu erstellen oder die Erinnerung dort zu ändern</string>
+    <plurals name="accounts_delete_title">
+        <item quantity="one">%2$s mit %1$d Auslage löschen?</item>
+        <item quantity="other">%2$s mit %1$d Auslagen löschen?</item>
+    </plurals>
+    <string name="accounts_delete_body">Die Belegfotos werden ebenfalls gelöscht. Das lässt sich nicht rückgängig machen. Erstelle daher zuerst eine Sicherung, falls du sie später noch brauchst.</string>
+
+    <!-- The backup reminder: what the last backup was, and when it reminds -->
+    <string name="backup_age_none">Noch keine Sicherung</string>
+    <string name="backup_age_today">Letzte Sicherung heute</string>
+    <string name="backup_age_yesterday">Letzte Sicherung gestern</string>
+    <plurals name="backup_age_days">
+        <item quantity="one">Letzte Sicherung vor %1$d Tag</item>
+        <item quantity="other">Letzte Sicherung vor %1$d Tagen</item>
+    </plurals>
+    <string name="backup_interval_never">Nie</string>
+    <plurals name="backup_interval_days">
+        <item quantity="one">Nach %1$d Tag</item>
+        <item quantity="other">Nach %1$d Tagen</item>
+    </plurals>
+
+    <!-- Categories and tags -->
+    <string name="categories_title">Kategorien</string>
+    <string name="categories_new">Neue Kategorie</string>
+    <string name="categories_rename">Kategorie umbenennen</string>
+    <string name="categories_empty">Noch keine Kategorien. Lege welche an, um deine Auslagen zu ordnen.</string>
+    <string name="categories_name_taken">Eine andere Kategorie hat diesen Namen</string>
+    <plurals name="categories_delete_body">
+        <item quantity="one">%1$d Auslage hat diese Kategorie. Sie bleibt erhalten, ohne Kategorie.</item>
+        <item quantity="other">%1$d Auslagen haben diese Kategorie. Sie bleiben erhalten, ohne Kategorie.</item>
+    </plurals>
+    <string name="tags_title">Labels</string>
+    <string name="tags_new">Neues Label</string>
+    <string name="tags_rename">Label umbenennen</string>
+    <string name="tags_empty">Noch keine Labels. Lege welche an, um Auslagen zu markieren, zum Beispiel nach Reise oder Projekt.</string>
+    <string name="tags_name_taken">Ein anderes Label hat diesen Namen</string>
+    <plurals name="tags_delete_body">
+        <item quantity="one">%1$d Auslage hat dieses Label. Sie bleibt erhalten, ohne das Label.</item>
+        <item quantity="other">%1$d Auslagen haben dieses Label. Sie bleiben erhalten, ohne das Label.</item>
+    </plurals>
+
+    <!-- Settings and About -->
+    <string name="settings_title">Einstellungen</string>
+    <string name="settings_scan_explanation">Beim Scannen werden so viele Fotos aufgenommen, jedes wird gelesen, und das am besten lesbare bleibt erhalten. Bei 1 wird ein einzelnes Foto aufgenommen. Die Kamera-App und die Fotoauswahl liefern ein Foto pro Seite.</string>
+    <string name="settings_photos_per_scan">Fotos pro Scan</string>
+    <string name="settings_categories">Kategorien</string>
+    <string name="settings_categories_hint">Kategorien deiner Auslagen hinzufügen, umbenennen oder löschen</string>
+    <string name="settings_tags">Labels</string>
+    <string name="settings_tags_hint">Labels deiner Auslagen hinzufügen, umbenennen oder löschen</string>
+    <string name="settings_screenshots">Screenshots blockieren</string>
+    <string name="settings_screenshots_hint">Blendet die App in Screenshots, Bildschirmaufnahmen und der Liste der zuletzt verwendeten Apps aus</string>
+    <string name="settings_lock">App-Sperre</string>
+    <string name="settings_lock_hint">Fragt beim Öffnen der App und nach mehr als einer Minute Abwesenheit nach deinem Fingerabdruck, deinem Gesicht oder der Bildschirmsperre und zeigt in der Übersicht der zuletzt verwendeten Apps kein Bild der App. Sie verdeckt nur die Bildschirme: Deine Auslagen und Fotos werden dadurch nicht verschlüsselt, und die Sicherungen, Berichte und CSV-Dateien, die du speicherst oder teilst, sind nicht gesperrt.</string>
+    <string name="settings_lock_unavailable">Richte zuerst in den Android-Einstellungen eine Bildschirmsperre ein (PIN, Muster oder Passwort).</string>
+    <string name="settings_lock_switch_on">App-Sperre einschalten</string>
+    <string name="settings_backup">Sichern und Wiederherstellen</string>
+    <string name="settings_backup_hint">Alles in einer Datei speichern oder aus einer Datei wiederherstellen</string>
+    <string name="settings_remove_helper">OCR-Helfer entfernen</string>
+    <string name="settings_remove_helper_hint">Die App deinstallieren, die den Text auf Belegen liest</string>
+    <string name="settings_remove_helper_title">OCR-Helfer entfernen?</string>
+    <string name="settings_remove_helper_body">Die OCR-Helfer-App liest den Text auf deinen Belegen. Ohne sie funktioniert das Scannen erst wieder, wenn du sie erneut installierst. Deine gespeicherten Auslagen und Fotos sind davon nicht betroffen. Wenn du SlipTrail deinstallierst, bleibt der Helfer zurück. Entferne ihn daher zuerst hier. Android bittet dich, das zu bestätigen.</string>
+    <string name="settings_self_test">OCR-Selbsttest</string>
+    <string name="settings_self_test_hint">Prüft, ob der OCR-Helfer Text liest und das Netzwerk nicht erreichen kann</string>
+    <string name="about_title">Info</string>
+    <string name="about_app">SlipTrail %1$s</string>
+    <string name="about_helper">OCR-Helfer %1$s</string>
+    <string name="about_helper_missing">OCR-Helfer nicht installiert</string>
+    <string name="about_libraries">Open-Source-Bibliotheken</string>
+
+    <!-- The lock screen -->
+    <string name="lock_title">SlipTrail ist gesperrt</string>
+    <string name="lock_unlock">Entsperren</string>
+    <string name="lock_prompt">SlipTrail entsperren</string>
+    <!-- Shared by screens of expenses and pages -->
+    <string name="field_account_name_currency">%1$s (%2$s)</string>
+    <string name="field_page_of">Seite %1$d von %2$d</string>
+</resources>
