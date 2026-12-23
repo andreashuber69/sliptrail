@@ -182,6 +182,82 @@
     <string name="check_same_merchant">Same name as an earlier expense.</string>
     <string name="check_same_merchant_read_as">Same name as an earlier expense, read as \"%1$s\".</string>
 
+    <!-- Why a scan is not sure of a part, after "Not sure:": the parser's reasons, one per key of Reason.Key in :core -->
+    <string name="reason_and">%1$s; %2$s</string>
+    <string name="reason_on_page">%1$s (page %2$d)</string>
+    <string name="reason_list">%1$s, %2$s</string>
+    <string name="reason_only_date">the receipt\'s only date</string>
+    <string name="reason_only_time">the receipt\'s only time</string>
+    <plurals name="reason_best_placed_dates">
+        <item quantity="one">best placed of %1$d different date</item>
+        <item quantity="other">best placed of %1$d different dates</item>
+    </plurals>
+    <plurals name="reason_best_placed_times">
+        <item quantity="one">best placed of %1$d different time</item>
+        <item quantity="other">best placed of %1$d different times</item>
+    </plurals>
+    <plurals name="reason_latest_dates">
+        <item quantity="one">latest of %1$d different date</item>
+        <item quantity="other">latest of %1$d different dates</item>
+    </plurals>
+    <plurals name="reason_latest_times">
+        <item quantity="one">latest of %1$d different time</item>
+        <item quantity="other">latest of %1$d different times</item>
+    </plurals>
+    <string name="reason_other_year_cut_off">another date\'s year may be cut off</string>
+    <string name="reason_year_cut_off">the year may be cut off</string>
+    <string name="reason_month_lost_one">the month may be 11: a digit may be missing</string>
+    <string name="reason_day_lost_one">the day may have lost a leading 1</string>
+    <string name="reason_time_digit_misread">the last digit of the time may be misread</string>
+    <string name="reason_all_dates_future">every date on the receipt is in the future</string>
+    <string name="reason_placed_date_future">the date next to a time or label is in the future</string>
+    <string name="reason_only_date_up_to_today">the only date up to today</string>
+    <string name="reason_labelled">labelled “%1$s”</string>
+    <string name="reason_matches">matches %1$s</string>
+    <string name="reason_ignoring">ignoring amounts in %1$s</string>
+    <string name="reason_cash_paid">cash paid</string>
+    <string name="reason_cash_minus_change">cash minus change</string>
+    <string name="reason_card_payment">card payment</string>
+    <string name="reason_subtotal">subtotal</string>
+    <plurals name="reason_items_sum">
+        <item quantity="one">sum of %1$d item</item>
+        <item quantity="other">sum of %1$d items</item>
+    </plurals>
+    <string name="reason_second_total_row">second total row</string>
+    <string name="reason_no_total_row">no total row</string>
+    <string name="reason_cash_paid_minus_change">cash paid minus change</string>
+    <string name="reason_largest_amount">largest amount</string>
+    <string name="reason_three_decimals">a whole amount in a currency with three decimals, maybe read as thousands</string>
+    <string name="reason_kr_swedish">“kr” with Swedish words</string>
+    <string name="reason_kr_norwegian">“kr” with Norwegian words</string>
+    <string name="reason_kr_danish">“kr” with Danish words</string>
+    <string name="reason_kr_icelandic">“kr” with Icelandic words</string>
+    <string name="reason_currencies">the receipt shows several currencies: %1$s</string>
+    <string name="reason_sign_on_total">currency sign on the total row</string>
+    <plurals name="reason_sign_on_rows">
+        <item quantity="one">currency sign on %1$d row(s)</item>
+        <item quantity="other">currency sign on %1$d row(s)</item>
+    </plurals>
+    <string name="reason_no_sign">no currency sign; guessed from VAT numbers and tax words</string>
+    <string name="reason_name_first_line">the first line at the top that looks like a name; none is printed larger</string>
+    <string name="reason_name_tilted">the largest print at the top, but the photo is too tilted to compare print sizes</string>
+    <string name="reason_name_line_above">a line in large print, but a line above it may be the name</string>
+    <string name="reason_name_small_beside">large print at the top, but with smaller print beside it</string>
+    <string name="reason_name_largest">the largest print at the top</string>
+    <string name="reason_name_as_large">a line in large print, but others at the top are about as large</string>
+    <plurals name="reason_pages_dates">
+        <item quantity="one">latest of %1$d different date on the pages</item>
+        <item quantity="other">latest of %1$d different dates on the pages</item>
+    </plurals>
+    <plurals name="reason_pages_times">
+        <item quantity="one">latest of %1$d different time on the pages</item>
+        <item quantity="other">latest of %1$d different times on the pages</item>
+    </plurals>
+    <string name="reason_page_larger_amount">page %1$d shows a larger amount</string>
+    <string name="reason_page_surer_amount">page %1$d is surer of another amount</string>
+    <string name="reason_page_unread">nothing could be read on page %1$d</string>
+    <string name="reason_pages_currencies">the pages show several currencies: %1$s</string>
+
     <!-- What the form says is thrown away or deleted with the pages of a receipt -->
     <plurals name="note_scan_discard">
         <item quantity="one">The photo and what was read from it are thrown away.</item>
