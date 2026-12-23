@@ -101,4 +101,8 @@
     <string name="about_helper_missing">OCR helper not installed</string>
     <string name="about_libraries">Open-source libraries</string>
 
+    <!-- The lock screen -->
+    <string name="lock_title">SlipTrail is locked</string>
+    <string name="lock_unlock">Unlock</string>
+    <string name="lock_prompt">Unlock SlipTrail</string>
 </resources>

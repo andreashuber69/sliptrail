@@ -28,6 +28,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
@@ -35,6 +36,7 @@ import androidx.compose.ui.window.DialogProperties
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
+import app.sliptrail.R
 import app.sliptrail.privacy.AppLock
 import app.sliptrail.privacy.authenticate
 
@@ -68,11 +70,12 @@ fun Locked(lock: AppLock, content: @Composable () -> Unit) {
 private fun LockScreen(onUnlocked: () -> Unit) {
     val context = LocalContext.current
     val activity = LocalActivity.current
+    val prompt = stringResource(R.string.lock_prompt)
     var attempt by remember { mutableIntStateOf(0) }
     // Android's prompt opens whenever the app is in front and closes when it leaves; "Unlock" opens it again after it was cancelled.
     LaunchedEffect(attempt) {
         (activity as LifecycleOwner).repeatOnLifecycle(Lifecycle.State.RESUMED) {
-            if (authenticate(context, "Unlock SlipTrail")) onUnlocked()
+            if (authenticate(context, prompt)) onUnlocked()
         }
     }
     // Back leaves the app rather than the lock, and nothing outside the window counts as a click on it.
@@ -84,13 +87,13 @@ private fun LockScreen(onUnlocked: () -> Unit) {
         val colors = MaterialTheme.colorScheme
         Surface(Modifier.fillMaxSize(), color = colors.primaryContainer, contentColor = colors.onPrimaryContainer) {
             Column(Modifier.fillMaxSize().padding(32.dp), Arrangement.Center, Alignment.CenterHorizontally) {
-                Text("SlipTrail is locked", style = MaterialTheme.typography.titleLarge)
+                Text(stringResource(R.string.lock_title), style = MaterialTheme.typography.titleLarge)
                 OutlinedButton(
                     onClick = { attempt++ },
                     Modifier.padding(top = 24.dp),
                     colors = ButtonDefaults.outlinedButtonColors(contentColor = colors.onPrimaryContainer),
                     border = BorderStroke(1.dp, colors.onPrimaryContainer),
-                ) { Text("Unlock") }
+                ) { Text(stringResource(R.string.lock_unlock)) }
             }
         }
     }
