@@ -562,7 +562,7 @@ Stage 1: English in resources, code made language-neutral
 - [x] 11.1 One source for the app's locale
 - [x] 11.2 Strings I: `UiText`, the test, the CI check, the first screens
 - [x] 11.3 Strings II: form, review, list, filter, starter categories
-- [ ] 11.4 Strings III: camera, pages, viewer, imports
+- [x] 11.4 Strings III: camera, pages, viewer, imports
 - [ ] 11.5 Strings IV: backup, report screen, the rest, plurals
 - [ ] 11.6 Report texts in `:core` behind `ReportTexts`
 - [ ] 11.7 Review hints behind a key-and-arguments seam (may be dropped)
