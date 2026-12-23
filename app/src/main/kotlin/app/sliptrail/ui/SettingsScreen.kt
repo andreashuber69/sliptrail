@@ -44,6 +44,7 @@ import kotlinx.coroutines.launch
 fun SettingsScreen(multiShot: MultiShot, screenshots: ScreenshotBlock, lock: AppLock, onCategories: () -> Unit, onTags: () -> Unit, onBackup: () -> Unit, onSelfTest: () -> Unit, onBack: () -> Unit) {
     val context = LocalContext.current
     val helperVersion = rememberHelperVersion()
+    var language by rememberSaveable { mutableStateOf(context.appLanguage()) }
     var count by rememberSaveable { mutableStateOf(multiShot.count) }
     var removingHelper by rememberSaveable { mutableStateOf(false) }
     val blocked by screenshots.blocked.collectAsState()
@@ -55,6 +56,10 @@ fun SettingsScreen(multiShot: MultiShot, screenshots: ScreenshotBlock, lock: App
     Scaffold(topBar = { LedgerTopAppBar(title = { Text(stringResource(R.string.settings_title)) }, navigationIcon = { BackButton(onBack) }) }) { padding ->
         Column(Modifier.padding(padding).verticalScroll(rememberScrollState())) {
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                DropdownField(stringResource(R.string.settings_language), language, listOf(null) + Language.entries, { it?.let { stringResource(it.label) } ?: stringResource(R.string.settings_language_system) }, {
+                    language = it
+                    context.setAppLanguage(it)
+                })
                 Text(stringResource(R.string.settings_scan_explanation))
                 DropdownField(stringResource(R.string.settings_photos_per_scan), count, MultiShot.COUNTS.toList(), { it.toString() }, { count = it; multiShot.count = it })
             }

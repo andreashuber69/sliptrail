@@ -77,6 +77,8 @@
 
     <!-- Settings and About -->
     <string name="settings_title">Einstellungen</string>
+    <string name="settings_language">Sprache</string>
+    <string name="settings_language_system">Systemstandard</string>
     <string name="settings_scan_explanation">Beim Scannen werden so viele Fotos aufgenommen, jedes wird gelesen, und das am besten lesbare bleibt erhalten. Bei 1 wird ein einzelnes Foto aufgenommen. Die Kamera-App und die Fotoauswahl liefern ein Foto pro Seite.</string>
     <string name="settings_photos_per_scan">Fotos pro Scan</string>
     <string name="settings_categories">Kategorien</string>
