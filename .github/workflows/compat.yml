@@ -36,6 +36,22 @@ env:
   MAESTRO_DISABLE_UPDATE_CHECK: true
 
 jobs:
+  # A PR's new head commit with the content that passed before (a rebase) runs nothing: scripts/tree-passed.sh.
+  check:
+    runs-on: ubuntu-latest
+    outputs:
+      key: ${{ steps.tree.outputs.key }}
+      skip: ${{ steps.tree.outputs.skip }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.ref }}
+      - id: tree
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ACTION: ${{ github.event.action }}
+        run: scripts/tree-passed.sh compat
+
   shards:
     runs-on: ubuntu-latest
     outputs:
@@ -45,6 +61,8 @@ jobs:
         run: echo "list=[$(seq -s, 1 "$SHARDS")]" >> "$GITHUB_OUTPUT"
 
   build:
+    needs: check
+    if: needs.check.outputs.skip != 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -125,4 +143,19 @@ jobs:
         with:
           name: flows-api${{ matrix.api }}-${{ matrix.shard }}
           path: build/maestro
+          retention-days: 14
+
+  # What a PR's later run finds, when it has the same content.
+  passed:
+    needs: [check, flows]
+    if: github.event_name == 'pull_request' && needs.check.outputs.key != ''
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo "$KEY" > passed
+        env:
+          KEY: ${{ needs.check.outputs.key }}
+      - uses: actions/upload-artifact@v7
+        with:
+          name: passed-compat-${{ needs.check.outputs.key }}
+          path: passed
           retention-days: 14
