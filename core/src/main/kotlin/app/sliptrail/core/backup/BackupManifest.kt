@@ -2,8 +2,11 @@ package app.sliptrail.core.backup
 
 import java.time.Instant
 
+/** Why a backup is refused or cannot be made; the app puts it into words, in the language of the user. */
+enum class BackupProblem { NOT_A_BACKUP, OLDER, NEWER, DAMAGED, PASSWORD_REQUIRED, WRONG_PASSWORD, PASSWORD_LOST }
+
 /** A problem with a backup that the user can act on: it is no backup, it is damaged, or the app cannot read it. */
-open class BackupException(message: String, cause: Throwable? = null) : Exception(message, cause)
+open class BackupException(val problem: BackupProblem, cause: Throwable? = null) : Exception(problem.name, cause)
 
 /** The layout of the ZIP that [writeBackup] makes. Raise it when the layout changes in a way that older apps can't read. */
 const val BACKUP_FORMAT = 3
@@ -25,8 +28,8 @@ data class BackupManifest(val format: Int, val schema: Int, val appVersion: Stri
 
     /** Throws a [BackupException] unless an app with [currentSchema] can restore this backup. */
     fun check(currentSchema: Int) {
-        if (format > BACKUP_FORMAT) throw BackupException(NEWER)
-        if (format < OLDEST_FORMAT) throw BackupException(OLDER)
+        if (format > BACKUP_FORMAT) throw BackupException(BackupProblem.NEWER)
+        if (format < OLDEST_FORMAT) throw BackupException(BackupProblem.OLDER)
         checkSchema(schema, currentSchema)
     }
 
@@ -42,7 +45,7 @@ data class BackupManifest(val format: Int, val schema: Int, val appVersion: Stri
                 )
             } catch (e: Exception) {
                 // A missing key, a number or a time that doesn't parse: some other file.
-                throw BackupException(NOT_A_BACKUP, e)
+                throw BackupException(BackupProblem.NOT_A_BACKUP, e)
             }
         }
     }
@@ -50,10 +53,6 @@ data class BackupManifest(val format: Int, val schema: Int, val appVersion: Stri
 
 /** Throws a [BackupException] unless a database of version [backup] can be restored into one of version [current]. */
 fun checkSchema(backup: Int, current: Int) {
-    if (backup > current) throw BackupException(NEWER)
-    if (backup < current) throw BackupException(OLDER)
+    if (backup > current) throw BackupException(BackupProblem.NEWER)
+    if (backup < current) throw BackupException(BackupProblem.OLDER)
 }
-
-internal const val NOT_A_BACKUP = "This is not a SlipTrail backup, or it is damaged."
-private const val OLDER = "This backup was made by an older version of the app, which this version cannot restore."
-internal const val NEWER = "This backup was made by a newer version of the app. Update the app first."

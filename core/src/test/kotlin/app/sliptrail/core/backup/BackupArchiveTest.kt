@@ -112,8 +112,8 @@ class BackupArchiveTest {
     fun theCheckSeesTheManifestBeforeAnythingIsUnpacked() {
         photo(source, "a.jpg", "a")
         val bytes = backup(listOf("photos/a.jpg"))
-        val problem = assertFailsWith<BackupException> { restore(bytes) { throw BackupException("no thanks") } }
-        assertEquals("no thanks", problem.message)
+        val problem = assertFailsWith<BackupException> { restore(bytes) { throw BackupException(BackupProblem.OLDER) } }
+        assertEquals(BackupProblem.OLDER, problem.problem)
         assertFalse(target.resolve("restored.db").exists())
         assertFalse(target.resolve("photos").exists())
     }
@@ -166,14 +166,14 @@ class BackupArchiveTest {
     fun manifestChecksTheFormatAndTheSchema() {
         manifest.check(currentSchema = 3)
         val newerApp = assertFailsWith<BackupException> { manifest.copy(format = BACKUP_FORMAT + 1).check(3) }
-        assertTrue("newer" in newerApp.message.orEmpty())
-        assertTrue("older" in assertFailsWith<BackupException> { manifest.copy(format = 1).check(3) }.message.orEmpty())
+        assertEquals(BackupProblem.NEWER, newerApp.problem)
+        assertEquals(BackupProblem.OLDER, assertFailsWith<BackupException> { manifest.copy(format = 1).check(3) }.problem)
         // Format 2 is v1.0.x (schema 3), and also refused when its manifest says schema 4.
         for (schema in 3..4) {
-            assertTrue("older" in assertFailsWith<BackupException> { manifest.copy(format = 2, schema = schema).check(4) }.message.orEmpty())
+            assertEquals(BackupProblem.OLDER, assertFailsWith<BackupException> { manifest.copy(format = 2, schema = schema).check(4) }.problem)
         }
-        assertTrue("newer" in assertFailsWith<BackupException> { manifest.check(currentSchema = 2) }.message.orEmpty())
-        assertTrue("older" in assertFailsWith<BackupException> { manifest.check(currentSchema = 4) }.message.orEmpty())
+        assertEquals(BackupProblem.NEWER, assertFailsWith<BackupException> { manifest.check(currentSchema = 2) }.problem)
+        assertEquals(BackupProblem.OLDER, assertFailsWith<BackupException> { manifest.check(currentSchema = 4) }.problem)
     }
 
     private fun zipOf(vararg entries: Pair<String, String>): ByteArray {
