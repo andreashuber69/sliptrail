@@ -30,7 +30,9 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import app.sliptrail.R
 import app.sliptrail.backup.BackupReminder
 import app.sliptrail.core.backup.backupAge
 import app.sliptrail.core.backup.backupDue
@@ -66,27 +68,24 @@ fun AccountsScreen(
     Scaffold(
         topBar = {
             LedgerTopAppBar(
-                title = { Text("Accounts") },
+                title = { Text(stringResource(R.string.accounts_title)) },
                 actions = {
-                    IconButton(onClick = onSettings) { Icon(Icons.Default.Settings, contentDescription = "Settings") }
+                    IconButton(onClick = onSettings) { Icon(Icons.Default.Settings, contentDescription = stringResource(R.string.accounts_settings)) }
                 },
             )
         },
-        floatingActionButton = { ExtendedFloatingActionButton(onClick = { creating = true }) { Text("New account") } },
+        floatingActionButton = { ExtendedFloatingActionButton(onClick = { creating = true }) { Text(stringResource(R.string.accounts_new)) } },
     ) { padding ->
         if (accounts?.isEmpty() == true) {
-            Text(
-                "No accounts yet. Add one for each wallet or card: its expenses are converted to its currency.",
-                Modifier.padding(padding).padding(16.dp),
-            )
+            Text(stringResource(R.string.accounts_empty), Modifier.padding(padding).padding(16.dp))
         }
         LazyColumn(Modifier.padding(padding), contentPadding = PaddingValues(bottom = 88.dp)) {
             if (due) {
                 item(key = "backup-reminder") {
                     ListItem(
                         onClick = onBackup,
-                        supportingContent = { Text("Tap to make one, or change the reminder there") },
-                    ) { Text(backupAge(now, lastBackup)) }
+                        supportingContent = { Text(stringResource(R.string.accounts_backup_hint)) },
+                    ) { Text(backupAge(now, lastBackup).text().asString()) }
                 }
             }
             items(list, key = { it.id }) { account ->
@@ -101,12 +100,12 @@ fun AccountsScreen(
     }
 
     if (creating) {
-        AccountDialog("New account", null, onDismiss = { creating = false }) { name, currency ->
+        AccountDialog(stringResource(R.string.accounts_new), null, onDismiss = { creating = false }) { name, currency ->
             repository.create(name, currency) != null
         }
     }
     list.firstOrNull { it.id == renaming }?.let { account ->
-        AccountDialog("Rename account", account, onDismiss = { renaming = null }) { name, _ ->
+        AccountDialog(stringResource(R.string.accounts_rename), account, onDismiss = { renaming = null }) { name, _ ->
             repository.rename(account.id, name)
         }
     }
@@ -115,23 +114,24 @@ fun AccountsScreen(
         val (title, body) = deleteAccountPrompt(account.name, count ?: 0)
         AlertDialog(
             onDismissRequest = { deleting = null },
-            title = { Text(title) },
-            text = body?.let { { Text(it) } },
+            title = { Text(title.asString()) },
+            text = body?.let { { Text(it.asString()) } },
             confirmButton = {
-                TextButton(enabled = count != null, onClick = { deleting = null; scope.launch { repository.delete(account.id) } }) { Text("Delete") }
+                TextButton(enabled = count != null, onClick = { deleting = null; scope.launch { repository.delete(account.id) } }) {
+                    Text(stringResource(R.string.action_delete))
+                }
             },
-            dismissButton = { TextButton(onClick = { deleting = null }) { Text("Cancel") } },
+            dismissButton = { TextButton(onClick = { deleting = null }) { Text(stringResource(R.string.action_cancel)) } },
         )
     }
 }
 
 /** The title and the body of the confirmation: expenses, which go with their photos, are named only when there are some. */
-internal fun deleteAccountPrompt(name: String, expenses: Int): Pair<String, String?> =
+internal fun deleteAccountPrompt(name: String, expenses: Int): Pair<UiText, UiText?> =
     if (expenses == 0) {
-        "Delete $name?" to null
+        uiText(R.string.delete_title, name) to null
     } else {
-        "Delete $name and its ${if (expenses == 1) "1 expense" else "$expenses expenses"}?" to
-            "The receipt photos are deleted too. This can't be undone, so make a backup first if you may need them again."
+        uiPlural(R.plurals.accounts_delete_title, expenses, name) to uiText(R.string.accounts_delete_body)
     }
 
 @Composable
@@ -142,10 +142,10 @@ private fun AccountRow(account: Account, onOpen: () -> Unit, onRename: () -> Uni
         supportingContent = { Text(account.currency) },
         trailingContent = {
             Box {
-                OverflowButton("Options for ${account.name}") { menu = true }
+                OverflowButton(stringResource(R.string.field_options_for, account.name)) { menu = true }
                 DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
-                    DropdownMenuItem(text = { Text("Rename") }, onClick = { menu = false; onRename() })
-                    DropdownMenuItem(text = { Text("Delete") }, onClick = { menu = false; onDelete() })
+                    DropdownMenuItem(text = { Text(stringResource(R.string.action_rename)) }, onClick = { menu = false; onRename() })
+                    DropdownMenuItem(text = { Text(stringResource(R.string.action_delete)) }, onClick = { menu = false; onDelete() })
                 }
             }
         },
@@ -170,10 +170,10 @@ private fun AccountDialog(title: String, account: Account?, onDismiss: () -> Uni
                 OutlinedTextField(
                     value = name,
                     onValueChange = { name = it; taken = false },
-                    label = { Text("Name") },
+                    label = { Text(stringResource(R.string.field_name)) },
                     singleLine = true,
                     isError = taken,
-                    supportingText = { if (taken) Text("Another account has this name") },
+                    supportingText = { if (taken) Text(stringResource(R.string.accounts_name_taken)) },
                 )
                 // An account's currency is fixed: its converted amounts depend on it.
                 CurrencyField(currency, { currency = it }, enabled = account == null)
@@ -183,8 +183,8 @@ private fun AccountDialog(title: String, account: Account?, onDismiss: () -> Uni
             TextButton(
                 enabled = name.isNotBlank(),
                 onClick = { scope.launch { if (save(name, currency)) onDismiss() else taken = true } },
-            ) { Text("Save") }
+            ) { Text(stringResource(R.string.action_save)) }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) } },
     )
 }

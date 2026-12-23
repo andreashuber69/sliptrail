@@ -168,7 +168,7 @@ fun BackupScreen(backup: LedgerBackup, reminder: BackupReminder, onBack: () -> U
                     "It holds your receipts as they are, so keep it somewhere safe, or protect it with a password.",
             )
             Text(lastBackup?.let { "Last backup: ${formatDate(it.atZone(ZoneId.systemDefault()).toLocalDate(), locale)}" } ?: "No backup made yet.")
-            DropdownField("Remind me of a backup", interval, ReminderInterval.entries, { it.label }, reminder::remindAfter)
+            DropdownField("Remind me of a backup", interval, ReminderInterval.entries, { it.text().asString() }, reminder::remindAfter)
             Row(
                 Modifier.fillMaxWidth().toggleable(protect, enabled = !busy, role = Role.Switch) {
                     protect = it
