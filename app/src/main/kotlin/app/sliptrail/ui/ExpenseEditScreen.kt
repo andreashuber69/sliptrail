@@ -77,6 +77,7 @@ import java.io.IOException
 import java.math.BigDecimal
 import java.time.LocalDate
 import java.time.LocalTime
+import java.util.Locale
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
@@ -184,6 +185,7 @@ internal fun ExpenseForm(
 ) {
     val original = saved?.expense
     val scope = rememberCoroutineScope()
+    val locale = AppLocale.current()
     val draft = review?.draft
     var date by rememberSaveable { mutableStateOf(original?.date ?: draft?.date ?: LocalDate.now()) }
     var time by rememberSaveable { mutableStateOf(original?.time ?: draft?.time) }
@@ -379,9 +381,9 @@ internal fun ExpenseForm(
             CategoryField(categoryList, categoryId, onSelect = { categoryId = it; categoryPicked = true }, onAdd = { addingCategory = true }, Modifier.fillMaxWidth())
             TagField(tagList.orEmpty(), chosenTags, onToggle = { tagIds = if (it in chosenTags) chosenTags - it else chosenTags + it }, onAdd = { addingTag = true })
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedButton(onClick = { pickingDate = true }, modifier = Modifier.weight(1f)) { Text(formatDate(date)) }
+                OutlinedButton(onClick = { pickingDate = true }, modifier = Modifier.weight(1f)) { Text(formatDate(date, locale)) }
                 OutlinedButton(onClick = { pickingTime = true }, modifier = Modifier.weight(1f)) {
-                    Text(time?.let { formatTime(it) } ?: "No time")
+                    Text(time?.let { formatTime(it, locale) } ?: "No time")
                 }
             }
             checks[Part.DATE]?.let { Check("Date: $it") }
@@ -392,7 +394,7 @@ internal fun ExpenseForm(
                     for (other in receiptDates.filter { it != date }) {
                         AssistChip(
                             onClick = { date = other; edited += Part.DATE },
-                            label = { Text(formatDate(other)) },
+                            label = { Text(formatDate(other, locale)) },
                         )
                     }
                 }
@@ -439,7 +441,7 @@ internal fun ExpenseForm(
                 )
             }
             if (share != null && !share.isAll && minor != null) {
-                Text("Counts ${formatMoney(share.of(minor), currency)} of ${formatMoney(minor, currency)}", style = MaterialTheme.typography.bodyMedium)
+                Text("Counts ${formatMoney(share.of(minor), currency, locale)} of ${formatMoney(minor, currency, locale)}", style = MaterialTheme.typography.bodyMedium)
             }
             OutlinedTextField(
                 value = comment,
@@ -459,7 +461,7 @@ internal fun ExpenseForm(
                     supportingText = { Text(if (rateInvalid) "A positive number like 1.0710" else "Empty: the ECB rate is looked up. If the ECB has none for $currency, type one") },
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                 )
-                Text(rateNote(original, account, currency, date, minor, typedRate, share ?: Share.ALL), style = MaterialTheme.typography.bodyMedium)
+                Text(rateNote(original, account, currency, date, minor, typedRate, share ?: Share.ALL, locale), style = MaterialTheme.typography.bodyMedium)
             }
             if (readPages.isNotEmpty()) {
                 OutlinedButton(
@@ -551,8 +553,8 @@ internal fun ExpenseForm(
             text = {
                 val line = listOfNotNull(
                     earlier.merchant.takeIf { it.isNotBlank() },
-                    formatMoney(earlier.amountMinor, earlier.currency),
-                    formatDate(earlier.date) + earlier.time?.let { " ${formatTime(it)}" }.orEmpty(),
+                    formatMoney(earlier.amountMinor, earlier.currency, locale),
+                    formatDate(earlier.date, locale) + earlier.time?.let { " ${formatTime(it, locale)}" }.orEmpty(),
                 ).joinToString(" · ")
                 Text("This account already has an expense with the same date, time, total, currency and merchant:\n$line")
             },
@@ -643,6 +645,7 @@ private fun rateNote(
     minor: Long?,
     typedRate: BigDecimal?,
     share: Share,
+    locale: Locale,
 ): String {
     val keepsRate = original != null && currency == original.currency && (date == original.date || original.rateManual)
     val fetchedRate = original?.takeIf { keepsRate && !it.rateManual }?.rate
@@ -652,7 +655,7 @@ private fun rateNote(
             append("1 $currency = ${rateText(rate)} ${account.currency}")
             append(if (typedRate != null) " (typed)" else " (ECB)")
             if (minor != null) {
-                append("\n= ${formatMoney(convertMinor(minor, currency, account.currency, rate, share), account.currency)}")
+                append("\n= ${formatMoney(convertMinor(minor, currency, account.currency, rate, share), account.currency, locale)}")
                 if (!share.isAll) append(" (share $share)")
             }
         }

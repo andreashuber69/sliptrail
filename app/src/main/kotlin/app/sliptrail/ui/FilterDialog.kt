@@ -46,6 +46,7 @@ private enum class FilterEdge { FROM, TO }
 @Composable
 fun FilterDialog(filter: ExpenseFilter, accountCurrency: String, choices: FilterChoices, onChange: (ExpenseFilter) -> Unit, onDismiss: () -> Unit) {
     var picking by rememberSaveable { mutableStateOf<FilterEdge?>(null) }
+    val locale = AppLocale.current()
     // The typed texts: a text that is no amount is no limit, and says so.
     var min by rememberSaveable { mutableStateOf(filter.minMinor?.let { amountText(it, accountCurrency) }.orEmpty()) }
     var max by rememberSaveable { mutableStateOf(filter.maxMinor?.let { amountText(it, accountCurrency) }.orEmpty()) }
@@ -59,8 +60,8 @@ fun FilterDialog(filter: ExpenseFilter, accountCurrency: String, choices: Filter
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedButton(onClick = { picking = FilterEdge.FROM }, modifier = Modifier.weight(1f)) { Text(from?.let { "From ${formatDate(it)}" } ?: "From any date") }
-                    OutlinedButton(onClick = { picking = FilterEdge.TO }, modifier = Modifier.weight(1f)) { Text(to?.let { "To ${formatDate(it)}" } ?: "To any date") }
+                    OutlinedButton(onClick = { picking = FilterEdge.FROM }, modifier = Modifier.weight(1f)) { Text(from?.let { "From ${formatDate(it, locale)}" } ?: "From any date") }
+                    OutlinedButton(onClick = { picking = FilterEdge.TO }, modifier = Modifier.weight(1f)) { Text(to?.let { "To ${formatDate(it, locale)}" } ?: "To any date") }
                 }
                 if (from != null && to != null && to.isBefore(from)) Text("The end is before the start.", color = MaterialTheme.colorScheme.error)
                 if (from != null || to != null) TextButton(onClick = { onChange(filter.copy(from = null, to = null)) }) { Text("Any date") }
