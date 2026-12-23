@@ -54,7 +54,8 @@ jobs:
           scripts/fetch-artifact.sh maestro.yml "$COMMIT" coverage "$RUNNER_TEMP/fetched/flows" || echo "::warning::No counters of the flows"
           scripts/fetch-artifact.sh test.yml "$COMMIT" unit-test-counters "$RUNNER_TEMP/fetched/unit" || echo "::warning::No counters of the unit tests"
           mkdir "$RUNNER_TEMP/ci" "$RUNNER_TEMP/phone"
-          find "$RUNNER_TEMP/fetched" -name '*.exec' -exec cp -t "$RUNNER_TEMP/ci" {} +
+          # The maestro run's counters hold the unit tests' too since #236: the same files twice, one at a time.
+          find "$RUNNER_TEMP/fetched" -name '*.exec' -exec cp -t "$RUNNER_TEMP/ci" {} \;
           compgen -G "$RUNNER_TEMP/ci/*.exec" > /dev/null || { echo "::error::CI left no counters for $COMMIT (they are kept for 14 days)"; exit 1; }
       - name: Take the counters of the phone
         env:
