@@ -16,7 +16,39 @@ permissions:
   contents: write
 
 jobs:
+  # What a release must not break, tested on the commit that is built: the flows on Android 33 and 36, and the update from the last
+  # release (they run for a PR into main as well; for a pushed v0.* tag they do not run).
+  previous:
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    outputs:
+      tag: ${{ steps.last.outputs.tag }}
+    steps:
+      - id: last
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: echo "tag=$(gh api "repos/$GITHUB_REPOSITORY/releases/latest" --jq .tag_name)" >> "$GITHUB_OUTPUT"
+
+  compat:
+    if: github.event_name == 'workflow_dispatch'
+    uses: ./.github/workflows/compat.yml
+    with:
+      ref: ${{ inputs.commit }}
+
+  upgrade:
+    if: github.event_name == 'workflow_dispatch'
+    needs: previous
+    permissions:
+      contents: read
+      pull-requests: read
+    uses: ./.github/workflows/upgrade.yml
+    with:
+      old: ${{ needs.previous.outputs.tag }}
+      new: ${{ inputs.commit }}
+
   release:
+    needs: [compat, upgrade]
+    if: "!cancelled() && !contains(needs.*.result, 'failure')"
     runs-on: ubuntu-latest
     env:
       TAG: ${{ inputs.tag || github.ref_name }}

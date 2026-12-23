@@ -2,18 +2,28 @@ name: compat
 
 # The flows of maestro/flows on other Android versions than the one that maestro.yml tests (35): the minimum, 33, and the newest, 36, with the
 # release build, on SHARDS emulators each. A flow that differs between versions (the pickers and settings pages are the system's) is listed in
-# docs/TESTING.md. It is not a check of an ordinary PR: it runs once a week, by hand and for a PR that changes it.
+# docs/TESTING.md. It is not a check of a PR into a work or phase branch: it runs for a PR into main, in the release run (release.yml),
+# once a week and by hand, on the commit in `ref` (default: the one that started the run).
 on:
   workflow_dispatch:
+    inputs:
+      ref:
+        description: Commit to test; empty for the branch that the run is started on
+  workflow_call:
+    inputs:
+      ref:
+        type: string
+        default: ""
   schedule:
     - cron: "41 5 * * 2"
   pull_request:
-    paths:
-      - ".github/workflows/compat.yml"
+    branches: [main]
+    paths-ignore: ["docs/**", "**.md"]
 
+# A new push to a PR makes the run of the one before pointless; a release run is never cancelled.
 concurrency:
   group: compat-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions:
   contents: read
@@ -39,6 +49,8 @@ jobs:
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.ref }}
       - uses: actions/setup-java@v6
         with:
           distribution: temurin
@@ -72,6 +84,8 @@ jobs:
         shard: ${{ fromJSON(needs.shards.outputs.list) }}
     steps:
       - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.ref }}
       - uses: actions/setup-java@v6
         with:
           distribution: temurin
