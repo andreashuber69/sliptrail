@@ -46,10 +46,14 @@ jobs:
           printf '%s' "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/release.jks"
           export KEYSTORE_FILE="$RUNNER_TEMP/release.jks" VERSION_NAME="${TAG#v}"
           ./gradlew test assembleRelease
-      - run: scripts/check-ocr-apk.sh ocr/build/outputs/apk/release/ocr-release.apk
+      - run: scripts/check-ocr-apk.sh ocr/build/outputs/apk/release/sliptrail-ocr-*.apk
       - run: |
-          scripts/check-apk-api.sh app/build/outputs/apk/release/app-release.apk
-          scripts/check-apk-api.sh ocr/build/outputs/apk/release/ocr-release.apk
+          scripts/check-apk-api.sh app/build/outputs/apk/release/sliptrail-*.apk
+          scripts/check-apk-api.sh ocr/build/outputs/apk/release/sliptrail-ocr-*.apk
+      # The pair of APKs for the full test run on a phone (docs/TESTING.md): both are signed with the debug key of this
+      # machine, which the helper needs to be bound, and carry the version of the release.
+      - name: Build the coverage app and the helper
+        run: VERSION_NAME="${TAG#v}" ./gradlew :app:assembleCoverage :ocr:assembleDebug
       - name: Publish the release
         shell: bash
         env:
@@ -65,5 +69,6 @@ jobs:
               xargs -r -I{} gh api -X DELETE "repos/$GITHUB_REPOSITORY/releases/{}"
           fi
           gh release create "$TAG" --target "$(git rev-parse HEAD)" \
-            app/build/outputs/apk/release/app-release.apk ocr/build/outputs/apk/release/ocr-release.apk \
+            app/build/outputs/apk/release/sliptrail-*.apk ocr/build/outputs/apk/release/sliptrail-ocr-*.apk \
+            app/build/outputs/apk/coverage/sliptrail-*-coverage.apk ocr/build/outputs/apk/debug/sliptrail-ocr-*-debug.apk \
             --generate-notes $flags

@@ -179,7 +179,7 @@ class ReceiptScanner(private val context: Context, val multiShot: MultiShot) {
         }
     }
 
-    private suspend fun importPdfFile(file: File, room: Int): FileImport = PdfPages(file).use { pdf ->
+    private suspend fun importPdfFile(file: File, room: Int): FileImport = PdfPages(context, file).use { pdf ->
         val count = pdf.count
         if (count == 0) throw ImportProblem("The PDF has no pages")
         val taken = pagesToRead(count, room)

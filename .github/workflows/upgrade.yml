@@ -57,10 +57,11 @@ jobs:
           mkdir -p "$RUNNER_TEMP/apks/old" "$RUNNER_TEMP/apks/new"
           # The OCR helper is not under test, but the runner installs one: the new build's serves for both.
           (cd new && scripts/setup-android-sdk.sh && ./gradlew :app:assembleRelease :ocr:assembleRelease -Pabi=x86_64)
-          cp new/app/build/outputs/apk/release/app-release.apk "$RUNNER_TEMP/apks/new"
-          cp new/ocr/build/outputs/apk/release/ocr-release.apk "$RUNNER_TEMP/apks/old"
+          cp new/app/build/outputs/apk/release/sliptrail-*.apk "$RUNNER_TEMP/apks/new/app-release.apk"
+          cp new/ocr/build/outputs/apk/release/sliptrail-ocr-*.apk "$RUNNER_TEMP/apks/old"
           (cd old && scripts/setup-android-sdk.sh && ./gradlew :app:assembleRelease -Pabi=x86_64)
-          cp old/app/build/outputs/apk/release/app-release.apk "$RUNNER_TEMP/apks/old"
+          # The base may be older than the names of the APKs: whatever file the build left is the old app.
+          cp old/app/build/outputs/apk/release/*.apk "$RUNNER_TEMP/apks/old"
       - uses: actions/upload-artifact@v7
         with:
           name: apks

@@ -16,7 +16,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
@@ -399,19 +398,22 @@ internal fun ExpenseForm(
                 }
             }
             checks[Part.TIME]?.let { Check("Time: $it") }
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedTextField(
-                    value = amount,
-                    onValueChange = { amount = it; edited += Part.AMOUNT },
-                    modifier = Modifier.weight(1f),
-                    label = { Text("Amount") },
-                    singleLine = true,
-                    isError = amountInvalid,
-                    supportingText = { if (amountInvalid) Text("A positive amount that fits $currency") },
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                )
-                CurrencyField(currency, { currency = it; edited += Part.CURRENCY }, Modifier.width(128.dp))
-            }
+            FieldPair(
+                {
+                    OutlinedTextField(
+                        value = amount,
+                        onValueChange = { amount = it; edited += Part.AMOUNT },
+                        modifier = it,
+                        label = { Text("Amount") },
+                        singleLine = true,
+                        isError = amountInvalid,
+                        supportingText = { if (amountInvalid) Text("A positive amount that fits $currency") },
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                    )
+                },
+                { CurrencyField(currency, { currency = it; edited += Part.CURRENCY }, it) },
+                secondWidth = 128.dp,
+            )
             checks[Part.AMOUNT]?.let { Check("Amount: $it") }
             checks[Part.CURRENCY]?.let { Check("Currency: $it") }
             Text("Share of the receipt that counts", style = MaterialTheme.typography.bodySmall)

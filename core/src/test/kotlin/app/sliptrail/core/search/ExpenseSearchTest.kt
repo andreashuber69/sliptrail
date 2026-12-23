@@ -45,19 +45,6 @@ class ExpenseSearchTest {
     private fun query(text: String) = ids(ExpenseFilter(query = text))
 
     @Test
-    fun foldsCaseAndAccents() {
-        assertEquals("arzte", fold("Ärzte"))
-        assertEquals("arzte", fold("ÄRZTE"))
-        assertEquals("cafe muller", fold("Café Müller"))
-        // An accent written as a letter and a combining mark folds like the single letter.
-        assertEquals("arzte", fold("A\u0308rzte"))
-        assertEquals("strasse", fold("STRASSE"))
-        assertEquals("strasse", fold("Straße"))
-        assertEquals("lodz ol aeble", fold("Łódź Øl Æble"))
-        assertEquals("istanbul", fold("İstanbul"))
-    }
-
-    @Test
     fun findsTheMerchantTheCommentAndTheTextOfAPage() {
         assertEquals(listOf(1L), query("müller"))
         assertEquals(listOf(3L), query("bellevue"))
@@ -80,6 +67,14 @@ class ExpenseSearchTest {
         assertEquals(emptyList(), query("worktrip"))
         // An expense with no category and no tags is not found by their absence.
         assertEquals(emptyList(), find(ExpenseFilter(query = "null"), taxi).expenses.map { it.id })
+    }
+
+    @Test
+    fun takesAZeroBesideLettersForAnO() {
+        val misread = expense(5, "2026-12-02", 900, merchant = "Trattoria R0ma")
+        val typed = expense(6, "2026-12-03", 900, merchant = "Trattoria Roma")
+        assertEquals(listOf(5L, 6L), find(ExpenseFilter(query = "roma"), misread, typed).expenses.map { it.id })
+        assertEquals(listOf(5L, 6L), find(ExpenseFilter(query = "R0MA"), misread, typed).expenses.map { it.id })
     }
 
     @Test

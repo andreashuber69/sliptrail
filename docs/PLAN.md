@@ -4,7 +4,7 @@ Dec 4, 2026 · @Andreas
 
 ## Summary
 
-The project in Claude Code built the app in phases 0 to 5: its coordinator (Opus 5.5) started threads that wrote the code, mostly on Sonnet 5.5, and the owner tested on the phone at each gate. Version 1.0.0 was published on 2026-12-13. This plan is the record of that build; since 1.0, work goes as small PRs straight into `main` without rows here (see [`NOTES.md`](NOTES.md), "After 1.0"), except for the batches planned on 2026-12-16, 2026-12-18 and 2026-12-19, phases 6 to 9 below.
+The project in Claude Code built the app in phases 0 to 5: its coordinator (Opus 5.5) started threads that wrote the code, mostly on Sonnet 5.5, and the owner tested on the phone at each gate. Version 1.0.0 was published on 2026-12-13. This plan is the record of that build; since 1.0, work goes as small PRs straight into `main` without rows here (see [`NOTES.md`](NOTES.md), "After 1.0"), except for the batches planned on 2026-12-16, 2026-12-18, 2026-12-19 and 2026-12-21, phases 6 to 10 below.
 
 The app:
 
@@ -43,6 +43,7 @@ The owner tested on the phone at each gate, and the coordinator stopped there un
 | G7, end of Phase 7 (release candidate) | Install the two APKs of the draft over the G6 build; nothing is emptied and G6 backups still restore. Make a CSV, with and without photos, and open it in a spreadsheet; search and filter the list and check the total shown; add receipts from the file picker (one- and several-page PDFs, one with text, a scanned one, a rotated one) and from another app's Share menu (an image, a PDF), then check the app's task and Recents after the share; scan a receipt twice and see the duplicate warning; make a backup with a password (the bars under the field turn red, amber and green as you type, and a weak password is still accepted), time how long creating and restoring it take, restore it, try a wrong password, and check that a backup without one still restores; check the backup reminder and its "Never"; switch screenshot blocking on and take a screenshot; switch the app lock on, leave the app for a minute and come back, with a scan open and with the photo viewer open, and unlock with the PIN; choose an encrypted backup, spend a minute in the picker, and check that its password dialog shows only after the unlock | 45–60 min |
 | G8, end of Phase 8 (release candidate) | The protocol of [`TESTING.md`](TESTING.md) on the phone: install the coverage build, run the automated flows with `scripts/maestro-device.sh`, do the manual tests, pull the coverage and read its report; then install the two APKs of the draft release over a pristine phone, run the flows again and do the release smoke list | 90–120 min |
 | G9, end of Phase 9 | `scripts/maestro-device.sh` on the phone with the coverage build, the new flows included (they change the phone's settings during the run and put them back), and the manual tests of [`TESTING.md`](TESTING.md) that are left | 45–60 min |
+| G10, end of Phase 10 (release candidate) | `scripts/maestro-device.sh` on the phone with the coverage build, the new flows included, and the coverage pulled and read (the lines of the six groups are covered); the fixes by hand (the lock screen after the app was restarted, the labels at the largest font, the PDF that failed A2); then the two APKs of the draft release over the build before, and A3 | 45–60 min |
 
 On GrapheneOS the Network permission stays on for the main app, which needs it for exchange rates. The OCR helper can't use the network either way.
 
@@ -115,9 +116,9 @@ G0 changed the plan's shape: ML Kit would not run in an isolated process, so pac
 
 - Gate results arrive as PR comments and issues; each phase's coordinator reads them before anything else.
 
-## After 1.0: phases 6 to 9
+## After 1.0: phases 6 to 10
 
-On 2026-12-16 the owner compared SlipTrail with other receipt apps (the report "SlipTrail: features to take from competing receipt apps", a document in the project's claude.ai workspace, ranked for private use) and planned two batches of work. Phase 6 holds every feature that changes the database schema, so that the schema changes only once; phase 7 holds the other must-haves, which build on the new fields, and (2026-12-18) the should-haves. Both follow the coordinator rules below, with `phase-6` and `phase-7` branches and a status list at the end of this file. The report's other ideas wait. On 2026-12-18, after v1.2.0, the owner asked for phase 8: a complete test protocol (below). On 2026-12-19, once phase 8 was merged, the owner asked for phase 9: more of its manual tests as flows.
+On 2026-12-16 the owner compared SlipTrail with other receipt apps (the report "SlipTrail: features to take from competing receipt apps", a document in the project's claude.ai workspace, ranked for private use) and planned two batches of work. Phase 6 holds every feature that changes the database schema, so that the schema changes only once; phase 7 holds the other must-haves, which build on the new fields, and (2026-12-18) the should-haves. Both follow the coordinator rules below, with `phase-6` and `phase-7` branches and a status list at the end of this file. The report's other ideas wait. On 2026-12-18, after v1.2.0, the owner asked for phase 8: a complete test protocol (below). On 2026-12-19, once phase 8 was merged, the owner asked for phase 9: more of its manual tests as flows. On 2026-12-21, after G9, the owner pulled the coverage of all flows and manual tests and asked for phase 10: flows for the lines that a flow can still reach and, in the same phase, the open issues, bugs first.
 
 ### Phase 6: merchant, categories, tags and several photos
 
@@ -246,6 +247,42 @@ Starts after phase 8 was merged into `main` (2026-12-19). The owner asked to run
 
 Order: 9.1 is open already; 9.2 comes next, because it makes every later CI run shorter; 9.3 and 9.5 (the upgrade check) follow, then 9.8, 9.9 and 9.10 in that order (owner, 2026-12-19), then 9.4 and 9.6, since a flow can be tried only in CI; 9.7 comes last. G9 follows 9.7: the phase PR into `main` with the gate's test steps as a comment; the owner runs the flows and the remaining manual tests on the phone. Phase 9 adds no app feature, so no release candidate is needed; the next release carries the two fixes for Android 13 and 14.
 
+### Phase 10: flows for the lines that are still uncovered, and the open issues (planned 2026-12-21)
+
+Starts after phase 9 was merged into `main` (2026-12-21). At G9 the owner ran every flow and the manual tests with the coverage build and pulled the report (5,124 lines, 378 uncovered). Reading the uncovered lines one by one, and counting the lines of the app's unit tests, which `./gradlew test` had not run since the coverage build (10.1 re-enables them), gave 306 lines: about 190 that a flow can reach, about 115 that none can (error and cancel paths, the live camera, callbacks of the system, closing lines that JaCoCo counts apart) and 3 that are dead or need a look at the parser. The owner chose six groups of the reachable lines (2026-12-21) and asked that a new flow cover only what no other flow covers. Then the owner asked to put the open issues into the phase: first the bugs, then the enhancements that the user sees, then everything else.
+
+| Decision | Choice |
+| --- | --- |
+| Which issues | The bugs #203 (a dialog or the viewer restored after the app was restarted lies above the lock screen), #206 (two labels at the largest font) and #205 (a PDF with a text layer is read by OCR on Android 15 and later); the enhancements #201 (the spelling of a known merchant, zeroes in a word) and #173 (masking more digit shapes in the misread report); the rest: #169 (names of the APKs) and #167 (PDFs in an isolated process). Left out: #76 (languages), which needs the owner's decisions on the languages and real receipts of some of them; moving the texts into string resources, its first step, may be a phase of its own |
+| Which lines | The pages of a bill (Add photo, Remove, the viewer from the Pages screen), the misread report, the form and its pickers (date, time, the fractions of a share, the swipe hint), the filter and the labels (tag and category rename and delete, the empty states, a new category from the form, the amount and date filters, a search without a match, the currency filter), a broken file (a damaged picture, a picture chosen as a backup, the backup password switched off) and the self-test (its photo check and its report). Left out: the unit-test lines, the PDF that cannot be drawn and the text layer of a PDF (#205 has its own package) |
+| Where | A step goes into the flow that already has the screen, so that no flow runs the same path twice; a new flow only for what has no home: the restart behind the lock (flow 40, 10.2), the form and its pickers (flow 41) and the broken files (flow 42) |
+| Invented data | Like the other flows: pictures and PDFs drawn from invented text by `maestro/data/generate.py`, and text-only fixtures with invented names; no receipt of the owner's |
+| Branches | `main` <- `phase-10` <- `wp/10-<slug>`. Work PRs may be merged into `phase-10` once CI is green (AGENTS.md); the owner merges `phase-10` into `main` after G10 |
+| Release | The phase changes the app, so it ends as a release candidate: the draft that the release run makes from the phase's last commit. The owner decides after G10 whether to publish it; A3 (the two APKs in either order) is done on it |
+| Unchanged | Permissions, dependencies, network use, the OCR service and the schema. 10.5 and 10.6 change the parser or its masking: Opus builds and reviews them. A package that finds it must change one of the unchanged stops and asks |
+
+| ID | Work package | Model, effort | Done when |
+| --- | --- | --- | --- |
+| 10.1 | The unit tests of `:app` run again: the block that disabled them for the coverage build goes, and `TESTING.md` says how to add their coverage | Sonnet, Extra | `./gradlew test` runs `:app:testCoverageUnitTest` in CI (233 tests) |
+| 10.2 | #203: a dialog or the viewer that the system restores after a restart no longer lies above the lock screen | Sonnet, Extra | Flow 40 starts the app locked with the photo viewer restored and sees only the lock screen; the lock flows still pass |
+| 10.3 | #206: the labels "Currency" and "Top and bottom" at the largest font | Sonnet, Extra | Both read whole at the largest font; flow 36 checks what it can |
+| 10.4 | #205: find why the owner's PDF is read by OCR, then fix it | Sonnet, Extra | An invented PDF of that kind (real text, embedded fonts mapped to Unicode, hundreds of letters and digits a page) is read from its text layer on Android 15 and later; if the cause is the device, the issue says so |
+| 10.5 | #201: the form starts with the stored spelling of a known merchant, and a run of zeroes beside letters is read as O | Opus, Extra | A fixture with an invented name and a targeted fix; `:core:test` passes; an Opus review before the merge |
+| 10.6 | #173: mask phone, tax and garbled IBAN shapes in the misread report | Opus, Extra | The shapes are masked and `MaskingTest.maskedFixturesParseAsBefore` still holds; an Opus review before the merge |
+| 10.7 | #169: name the APKs `sliptrail-<versionName>.<versionCode>.apk` and `sliptrail-ocr-<versionName>.<versionCode>.apk` (`-debug` for debug builds) | Sonnet, Extra | The workflows, `check-ocr-apk.sh` and the docs follow, and the release run attaches the new names |
+| 10.8 | Pages and the misread report: flow 15 opens a page in the viewer, adds a photo, removes one, and opens the report from the review, with the question of which page when several were read | Sonnet, Extra | The flow passes in both CI jobs |
+| 10.9 | The form and its pickers: flow 41 (the date and the time picker, a custom fraction, the swipe hint while a change is unsaved), and a new category made from the form in flow 5 | Sonnet, Extra | The flows pass in both CI jobs |
+| 10.10 | The filter and the labels: rename and delete a tag and a category and their empty states (flow 4), the amount and date filters and a search without a match (flow 6), the filter by receipt currency (flow 30) | Sonnet, Extra | The flows pass in both CI jobs |
+| 10.11 | Broken files: flow 42 chooses a damaged picture and a picture as a backup, shares a damaged picture, and switches the backup password off | Sonnet, Extra | The flow passes in both CI jobs |
+| 10.12 | The self-test: flow 1 checks a picked photo and copies its report, and flow 28 runs it without the helper | Sonnet, Extra | The flows pass in both CI jobs |
+| 10.13 | #167: PDFs open in an isolated process, behind the existing `PdfPages` seam | Sonnet, Extra | The "Done when" of the issue; an Opus review, since it adds a bound service like the helper's. Dropped, and the issue stays open, if it does not pass after at most three CI rounds (as 9.10) |
+| 10.14 | README, NOTES.md, TESTING.md (the flows table and the coverage steps) and AGENTS.md | Sonnet, Extra | They state nothing that phase 10 made false |
+| 10.15 | CI: the flows of each build start as soon as that build is done, and the coverage report waits only for the coverage flows (owner's idea, 2026-12-21) | Sonnet, Extra | The run of the PR is shorter than the 20 to 21 minutes before, and the names of the checks are the same |
+| 10.16 | The release run also builds the coverage app and the helper for the phone (arm64, one debug key) and attaches them to the release (owner, 2026-12-21) | Sonnet, Extra | The draft of the phase lists four APKs, the coverage pair among them |
+| 10.17 | The counters of the unit tests are kept as a CI artifact, and `TESTING.md` says how to add CI's counters to those of a phone (owner, 2026-12-21) | Sonnet, Extra | The `test` run lists `unit-test-counters`, and the steps name what the report needs |
+
+Order: 10.1 first, so that every later PR runs the unit tests of `:app`; then the bugs 10.2 to 10.4, the enhancements 10.5 and 10.6, and the rest, 10.7 to 10.13, where 10.13, the biggest, comes last; 10.14 comes after them, and 10.15 to 10.17 after that, so that the draft release has them. A flow can be tried only in CI, so a flow that fails must not hold the others back: one PR each. G10 follows 10.14: the phase PR into `main` lists `Closes #N` for every issue the phase fixed and carries the gate's test steps as a comment; the owner runs the flows, tries the fixes on the phone, pulls the coverage and reads it, and does A3 on the draft.
+
 ## Coordinator operating rules
 
 The coordinator ran one phase at a time in the project conversation and stopped at that phase's gate. These rules apply again to phases 6 and 7 and to any other phase the owner starts for a larger batch of work; otherwise work goes as small PRs straight into `main` without them (see [`NOTES.md`](NOTES.md), "After 1.0"). Its loop:
@@ -291,7 +328,7 @@ Run Phase <N> of docs/PLAN.md following its coordinator rules. I explicitly ask 
 | Risk | Fallback |
 | --- | --- |
 | The parser misreads some receipt layouts | Every misread becomes a fixture plus a fix; the review screen always allows corrections before saving |
-| Receipt text exposed in a public repo (the repository has been public since 2026-12-16) | The misread export masks long digit runs, IBANs and the letters of words the parser does not look for; phone and VAT numbers can pass through, so each fixture is masked again by hand |
+| Receipt text exposed in a public repo (the repository has been public since 2026-12-16) | The misread export masks long digit runs, IBANs, phone, fax and tax numbers in groups and the letters of words the parser does not look for; a grouped number without the mark of a phone or ID number can pass through, so each fixture is masked again by hand |
 | Frankfurter is unreachable or shuts down | The rate stays pending and can be typed in; the rate client is one small class to swap |
 | Signing keystore lost | No more updates over the installed app; restore a ZIP backup into a fresh install signed with a new key |
 | Updating from v1.0.x empties the app's data, because schema 4 has no migration (the owner's choice, 2026-12-16) | PDF reports of what is worth keeping, and a v1.0 backup ZIP, which v1.0.0 restores after the new build is uninstalled; the README says so |
@@ -450,4 +487,25 @@ Not in 1.0: the receipt currency picker for receipts in several currencies (defe
 - [x] 9.8 Live rate lookup (#186)
 - [x] 9.9 Other Android versions and a language (#187, #188)
 - [x] 9.10 A large report (#190)
-- [ ] G9 passed (not ticked until the second half of R4 is reported and the owner merges the phase). On the owner's phone, 2026-12-21: all 39 flows pass; manual tests that pass: C1 to C3, C8, R1, R2, R4's first half, O1, B1, B2, S1, S5, A1, A4 (two cosmetic label glitches at the largest font, #206), A5, A6; S2 passes, except that the lock screen once did not cover the photo viewer of an unsaved receipt and could not be reproduced (suspected cause #203); failed: A2, a PDF with a text layer is read by OCR on Android 15 and later (#205); open: R4's second half (a receipt dated today, after 17:00 Berlin time); deferred by the owner, not failed: A3, until the next release. The three issues are fixed in PRs into `main` after the phase is merged
+- [x] G9 passed (phase 9 was merged into `main` on 2026-12-21). On the owner's phone, 2026-12-21: all 39 flows pass; manual tests that pass: C1 to C3, C8, R1, R2, R4 (both halves), O1, B1, B2, S1, S5, A1, A4 (two cosmetic label glitches at the largest font, #206), A5, A6; S2 passes, except that the lock screen once did not cover the photo viewer of an unsaved receipt and could not be reproduced (suspected cause #203); failed: A2, a PDF with a text layer is read by OCR on Android 15 and later (#205); deferred by the owner, not failed: A3, until the next release. The three issues are fixed in PRs into `main`
+
+### Phase 10: flows for the lines that are still uncovered, and the open issues (planned 2026-12-21)
+
+- [x] 10.1 The unit tests of `:app` run again (#210)
+- [x] 10.2 Lock screen over a restored dialog (#203)
+- [x] 10.3 Labels at the largest font (#206)
+- [x] 10.4 PDF with a text layer (#205)
+- [x] 10.5 Spelling of a known merchant, zeroes in a word (#201)
+- [x] 10.6 Masking of phone, tax and IBAN shapes (#173)
+- [x] 10.7 Names of the APKs (#169)
+- [x] 10.8 Pages and the misread report
+- [x] 10.9 The form and its pickers
+- [x] 10.10 The filter and the labels
+- [x] 10.11 Broken files
+- [x] 10.12 The self-test
+- [x] 10.13 PDFs in an isolated process (#167)
+- [x] 10.14 README, NOTES.md, TESTING.md, AGENTS.md
+- [x] 10.15 CI: the flows start when their build is done
+- [x] 10.16 The coverage pair in the release
+- [x] 10.17 The counters of the unit tests and the full coverage report
+- [ ] G10 passed

@@ -27,10 +27,14 @@ appId: app.sliptrail
 - assertVisible: "1 expense"
 - assertVisible: "Total 12.50 EUR"
 - tapOn: "Corner Cafe"
-- assertVisible: "Lunch"
+# At the largest font the form is longer than the screen, and the comment lies below it.
+- scrollUntilVisible:
+    element: "Lunch"
 - tapOn: "Back"
 - assertVisible: "Corner Cafe"
 - tapOn: "Corner Cafe"
+- scrollUntilVisible:
+    element: "Lunch"
 - tapOn: "Lunch"
 - eraseText: 50
 - inputText: "Lunch and tip"

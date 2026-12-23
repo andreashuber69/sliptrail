@@ -1,0 +1,17 @@
+# Part of flow 28, on Android 15 and later, with the helper still missing: the API 35 emulator gives the text layer of a PDF without
+# rectangles, and the page is read from that. Android 13 and 14 have no text layer, so they would need the helper.
+appId: app.sliptrail
+---
+- tapOn: "Back"
+- tapOn:
+    text: "Discard"
+    optional: true
+- tapOn: "Add expense"
+- tapOn: "Choose a PDF"
+- runFlow:
+    file: ../subflows/pick-file.yaml
+    env:
+      FILE: cafe-text.pdf
+- runFlow: ../subflows/read-pages.yaml
+- assertVisible: "Review receipt"
+- assertVisible: "9.80"

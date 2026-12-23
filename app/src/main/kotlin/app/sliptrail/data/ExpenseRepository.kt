@@ -27,8 +27,18 @@ class ExpenseRepository(private val dao: ExpenseDao, private val filesDir: File)
 
     suspend fun tagIds(id: Long) = dao.tagIds(id)
 
-    /** The category of the latest expense of [merchant], ignoring case; null when there is none, or [merchant] is blank. */
-    suspend fun latestCategoryOf(merchant: String): Long? = dao.latestCategoryOf(merchant)
+    /**
+     * The category of the latest expense of [merchant], ignoring case, accents and OCR's 0 for O ([folded]); null when
+     * there is none, or [merchant] is blank. The default for a new expense of that merchant.
+     */
+    suspend fun latestCategoryOf(merchant: String): Long? = dao.latestOf(merchant)?.categoryId
+
+    /**
+     * How the latest expense of [merchant] spells it, compared as by [latestCategoryOf]; null when there is none, or
+     * [merchant] is blank. A scan starts with it, so that a name that OCR misread in case, accents or a 0 for an O
+     * becomes the one saved before.
+     */
+    suspend fun storedSpellingOf(merchant: String): String? = dao.latestOf(merchant)?.merchant?.trim()
 
     /**
      * The earliest expense of the account [accountId] that is the same receipt as one with this date, time, total,
@@ -39,7 +49,7 @@ class ExpenseRepository(private val dao: ExpenseDao, private val filesDir: File)
 
     /**
      * The earliest other expense of the account that [edit] would make a duplicate, or null: also null when the edit
-     * leaves date, time, total, currency and merchant (ignoring case and accents) as they are, since it then adds no
+     * leaves date, time, total, currency and merchant (compared by [folded]) as they are, since it then adds no
      * duplicate, and when the expense is gone.
      */
     suspend fun duplicateAfter(edit: ExpenseEdit): Expense? {

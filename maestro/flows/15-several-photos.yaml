@@ -1,4 +1,5 @@
-# Two photos from the picker are the two pages of one receipt: the Pages screen lists them, and the review reads them as one (the total is on the second).
+# Two photos from the picker are the two pages of one receipt: the Pages screen lists them (a page opens in the photo viewer, a third photo is
+# added and removed again), and the review reads them as one (the total is on the second) and reports a misread page.
 appId: app.sliptrail
 ---
 - runFlow: ../subflows/start.yaml
@@ -21,9 +22,58 @@ appId: app.sliptrail
     timeout: 60000
 - assertVisible: "Page 1"
 - assertVisible: "Page 2"
+# The first page's thumbnail opens the photo viewer, which says which page it shows.
+- tapOn:
+    text: "Page 1"
+    leftOf: "Read"
+- assertVisible: "Page 1 of 2"
+- tapOn: "Close"
+# Add photo asks the picker again (the oldest image, the café receipt, is the third); Remove takes the page away again, so that the
+# review below reads the two hotel pages as before.
+- tapOn: "Add photo"
+- runFlow:
+    when:
+      visible: "Drag handle"
+    commands:
+      - swipe:
+          start: 50%, 25%
+          end: 50%, 5%
+      - tapOn:
+          text: "Dismiss"
+          optional: true
+- tapOn:
+    text: ".*Photo taken on.*"
+    index: 2
+- tapOn: "Done|Add \\(\\d+\\)"
+- extendedWaitUntil:
+    visible: "3 of 10 pages"
+    timeout: 60000
+- tapOn:
+    text: "Remove"
+    index: 2
+- assertVisible: "2 of 10 pages"
 - runFlow: ../subflows/read-pages.yaml
 - assertVisible: "Review receipt"
 - assertVisible: "456.00"
 - assertVisible: ".*SEEBLICK.*"
+# Report misread asks which of the two pages was misread, then shows the masked text of that page. Close and Copy both end the dialog.
+- scrollUntilVisible:
+    element: "Report misread"
+- tapOn: "Report misread"
+- assertVisible: "Which page was misread\\?"
+# The review's own thumbnails are called "Page 1 of 2" too, so the buttons are told apart by lying below the question.
+- tapOn:
+    text: "Page 1 of 2"
+    below: "Which page was misread\\?"
+- assertVisible: "Copy it into a new .*"
+- tapOn: "Close"
+- assertNotVisible: "Copy it into a new .*"
+- tapOn: "Report misread"
+- tapOn:
+    text: "Page 2 of 2"
+    below: "Which page was misread\\?"
+- assertVisible: "Copy it into a new .*"
+- tapOn: "Copy"
+- assertNotVisible: "Copy it into a new .*"
 - tapOn: "Save"
 - assertVisible: "456.00 EUR.*"

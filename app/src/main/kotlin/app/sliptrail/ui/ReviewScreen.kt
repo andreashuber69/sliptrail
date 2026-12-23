@@ -15,6 +15,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import app.sliptrail.core.parser.ParsedReceipt
 import app.sliptrail.data.AccountRepository
 import app.sliptrail.data.CategoryRepository
 import app.sliptrail.data.ExpenseRepository
@@ -49,8 +50,8 @@ fun ReviewScreen(
     val gone = remember(scanned) { gonePages(scanned, scanner::file) }
     val pages = remember(scanned) { scanned - gone.toSet() }
     val accountList by accounts.accounts.collectAsState(null)
-    val result by produceState<List<Result<Scan>>?>(null, pages) {
-        value = pages.map { id ->
+    val result by produceState<Read?>(null, pages) {
+        val read = pages.map { id ->
             try {
                 Result.success(scanner.read(id).await())
             } catch (e: CancellationException) {
@@ -59,6 +60,8 @@ fun ReviewScreen(
                 Result.failure(e)
             }
         }
+        val parsed = mergedReading(read.map { it.getOrNull()?.parsed })
+        value = Read(read, parsed, parsed?.merchant?.let { expenses.storedSpellingOf(it.value) })
     }
     val list = accountList
     val read = result
@@ -67,16 +70,22 @@ fun ReviewScreen(
     } else {
         val currency = list.first { it.id == accountId }.currency
         val review = remember(read, currency) {
-            val scans = read.map { it.getOrNull() }
-            val problem = listOfNotNull(gonePhotosNote(gone.size), readingProblem(read.map { page -> page.exceptionOrNull()?.let(::reason) }))
+            val scans = read.pages.map { it.getOrNull() }
+            val problem = listOfNotNull(gonePhotosNote(gone.size), readingProblem(read.pages.map { page -> page.exceptionOrNull()?.let(::reason) }))
                 .joinToString(" ").ifEmpty { null }
             val newPages = pages.zip(scans) { id, scan -> NewPage(scanner.file(id), scan?.lines) }
             val record = recordOf(scans.map { it?.record })
-            Review(newPages, draftOf(mergedReading(scans.map { it?.parsed }), currency), record?.first, record?.second ?: 1, problem)
+            Review(newPages, draftOf(read.parsed, currency, read.storedMerchant), record?.first, record?.second ?: 1, problem)
         }
         ExpenseForm(list, null, accountId, expenses, categories, tags, onBack, review)
     }
 }
+
+/**
+ * The scan of each page, or why it failed, what the pages read together, and how an earlier expense spells the merchant
+ * that was read, if one does.
+ */
+private class Read(val pages: List<Result<Scan>>, val parsed: ParsedReceipt?, val storedMerchant: String?)
 
 @Composable
 private fun Reading(onBack: () -> Unit) {

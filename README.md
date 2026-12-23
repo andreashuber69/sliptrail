@@ -6,6 +6,7 @@ SlipTrail is an Android app for keeping receipts. Photograph a paper receipt and
 
 - The only network request is the exchange-rate lookup. The app asks [Frankfurter](https://frankfurter.dev) for the ECB reference rate of a receipt's date; the request carries nothing but that date and two currency codes (the server sees your IP address, as any server does). Missing rates are fetched only while the app is open, and an expense shows "rate pending" until then.
 - Text recognition (Google's ML Kit, with the model bundled) runs in a second app, the OCR helper, which has no INTERNET permission. Android gives it no way to open a network connection, so what it reads cannot leave the phone. Android's app info lists the permissions of both apps.
+- A PDF is drawn in a process of its own that Android isolates from SlipTrail: it has no permissions and cannot open SlipTrail's files, so a damaged or hostile PDF cannot reach your expenses and photos.
 - No analytics, crash reporting, ads or other SDKs.
 - Photos, expenses and backups live on the phone. A backup is a ZIP file that you save wherever you choose, and you can protect it with a password.
 - SlipTrail asks for the camera when you open its built-in scanner or the camera app, which Android requires as well; once you have refused it for good, it offers to open its page in Android's settings. The photo picker needs no permission. Besides the network and the camera, it holds two more permissions: one lets Settings offer to uninstall the OCR helper, the other lets the app lock use Android's own prompt for your fingerprint, face or screen lock.
@@ -14,8 +15,8 @@ SlipTrail is an Android app for keeping receipts. Photograph a paper receipt and
 
 SlipTrail needs Android 13 or newer. A release on the [Releases page](https://github.com/andreashuber69/sliptrail/releases) has two APKs:
 
-- `app-release.apk` is SlipTrail.
-- `ocr-release.apk` is SlipTrail OCR, the helper that reads the text. It has no launcher icon. Scanning needs it; entering expenses by hand, the reports and backups do not.
+- `sliptrail-<version>.apk` is SlipTrail.
+- `sliptrail-ocr-<version>.apk` is SlipTrail OCR, the helper that reads the text. It has no launcher icon. Scanning needs it; entering expenses by hand, the reports and backups do not.
 
 1. Download both APKs to the phone.
 2. Open each one and install it. The first time, Android asks you to allow installs from the app that opened the file (browser or file manager).
@@ -34,7 +35,7 @@ To update, install both APKs of the newer release over the old ones. Your data s
 - **Accounts.** Each account has its own currency. A foreign amount is converted with the ECB reference rate for the receipt's date; you can type a rate instead, and must for a currency the ECB publishes none for. Expenses can be moved or copied between accounts, and an account can be deleted together with its expenses.
 - **Pages.** A receipt can have up to 10 photos, for a bill that runs over several slips or sheets. The camera app always ends on a Pages screen, the photo picker when you pick several images, and the built-in scanner when its Multi-page switch is on. There you add, remove and reorder the photos before the review, which reads one result from all pages. Pages are added while scanning, not to a saved expense.
 - **PDFs.** A PDF from the file picker or the Share menu becomes one page per PDF page, up to 10. On Android 15 and newer, a PDF that has text is read from that text; any other PDF, and every PDF on Android 13 and 14, is drawn and read like a photo. The app asks which account a shared file goes to before it reads anything.
-- **Merchant.** The parser reads the shop's name from the top of the receipt and marks it "Not sure" unless it is printed large and clearly stands out; you can always edit it. Many names read as a guess. A saved merchant is shown as the title of the expense in the list.
+- **Merchant.** The parser reads the shop's name from the top of the receipt and marks it "Not sure" unless it is printed large and clearly stands out; you can always edit it. Many names read as a guess. A merchant you have saved before is filled in as you spelled it then. A saved merchant is shown as the title of the expense in the list.
 - **Categories.** One list for the whole app (it starts with Meals, Lodging, Transport and Other) that you edit in Settings. An expense has one category or none; a new expense of a merchant you have used offers that merchant's latest category.
 - **Tags.** Any number of tags per expense, from one list that you edit in Settings; they stay with an expense when you move or copy it.
 - **Per expense.** An optional comment, and a share of the receipt (a half, a third, or your own fraction) when you pay only part of it. The report counts the share and prints the full total.
@@ -44,7 +45,7 @@ To update, install both APKs of the newer release over the old ones. Your data s
 - **CSV.** The report screen also makes a CSV file of the same expenses (comma or semicolon as the separator, UTF-8, opens in a spreadsheet). With "Include the receipt photos" it becomes a ZIP with the CSV and the photos.
 - **Backup.** Settings has backup and restore to a ZIP with the database and the photos of every page. You can protect a backup with a password (AES-256); a lost password cannot be recovered. The accounts screen reminds you of a backup after 7, 30 (the default) or 90 days, or never.
 - **Screenshots and lock.** Two switches in Settings, both off by default. "Block screenshots" hides the app in screenshots, screen recordings and the recent-apps view. "App lock" asks for your fingerprint, face or screen lock when the app opens and after more than a minute away. It hides the screens only: your data is not encrypted by it.
-- **Misreads.** "Report misread" on an expense copies a text-only report in which long digit runs and IBANs are masked. Paste it into a GitHub issue; each one becomes a test fixture.
+- **Misreads.** "Report misread" on an expense copies a text-only report in which long digit runs, phone and tax numbers and IBANs are masked. Paste it into a GitHub issue; each one becomes a test fixture.
 
 ## Build
 
