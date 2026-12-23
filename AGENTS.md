@@ -20,6 +20,7 @@ SlipTrail (the sliptrail repository) is a personal Android app that scans paper 
 - Kotlin, Jetpack Compose with Material 3, Room. Dependencies are wired by hand, no Hilt. JDK 21.
 - No WorkManager and no background work: missing exchange rates are fetched only while the app is open, and the rate shows as pending until then (owner, 2026-12-09).
 - Money is `Long` minor units plus an ISO currency code; exchange rates are `BigDecimal`.
+- `:app` gets its locale from `AppLocale` (the activity's configuration) and passes it on to `:core`; nothing else calls `Locale.getDefault()`, and no formatter relies on the default (phase 11).
 - Few dependencies; justify each new one in its PR.
 - R8 shrinks the release builds of `:app` and `:ocr` without renaming classes (`proguard-rules.pro`). Add a keep rule there only for what breaks, such as a class that a library or native code looks up by name.
   `scripts/check-ocr-apk.sh` runs in CI and before every release: it fails when R8 removed the constructor of an ML Kit component registrar, which broke every scan once and shows only on a phone.
