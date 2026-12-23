@@ -29,7 +29,7 @@ A new push to a PR cancels the running `maestro.yml`, `upgrade.yml`, `rates.yml`
 
 **`test.yml`** runs on JDK 21: `scripts/setup-android-sdk.sh`, `./gradlew test assembleDebug assembleRelease`, `scripts/check-ocr-apk.sh` and `scripts/check-apk-api.sh` on the unsigned release APKs, and uploads both debug APKs (1 day, as they are, not zipped), signed with the debug key, which cannot update an installed release.
 
-**`maestro.yml`** builds the APKs of the coverage build and of a release build, signed with a key made for the run, once each (`build (coverage)` and `build (release)`, two jobs), then runs the flows of `maestro/flows` on `SHARDS` emulators per build (`flows`, 2 × 8 jobs, `fail-fast: false`; each runs `scripts/maestro-device.sh --build <build> --apks apks --shard <n>/8`) and adds up the coverage counters of the coverage build (`coverage`, runs unless cancelled, writes its table to the run's summary). The emulator is Android 35, `google_apis`, x86_64, Pixel 6 profile, 4 GB and 3 cores; every job but `shards` has a 30 minute limit. The flows of a build start when that build is done, and `coverage` waits only for the coverage flows. A run takes about 19 minutes.
+**`maestro.yml`** builds the APKs of the coverage build and of a release build, signed with a key made for the run, once each (`build (coverage)` and `build (release)`, two jobs), then runs the flows of `maestro/flows` on `SHARDS` emulators per build (`flows`, 2 × 8 jobs, `fail-fast: false`; each runs `scripts/maestro-device.sh --build <build> --apks apks --shard <n>/8`) and adds up the coverage counters of the coverage build and of the unit tests, which it takes from the `test` run of the same commit (`coverage`, runs unless cancelled, writes its table to the run's summary; without the unit tests' counters the table says that it is of the flows alone). The emulator is Android 35, `google_apis`, x86_64, Pixel 6 profile, 4 GB and 3 cores; every job but `shards` has a 30 minute limit. The flows of a build start when that build is done, and `coverage` waits only for the coverage flows. A run takes about 19 minutes.
 
 **`upgrade.yml`** builds the app of the PR's base commit (in the release run: the last release; by hand: `old`) and the PR's app with one key (`build`, after `check`; skipped with the label `breaking-upgrade`), installs the old one on an emulator with `scripts/maestro-device.sh --build release --apks apks/old maestro/upgrade/update.yaml` and installs the new one over it (`NEW_APK`, `update`).
 
@@ -42,7 +42,7 @@ A new push to a PR cancels the running `maestro.yml`, `upgrade.yml`, `rates.yml`
 - Inputs of a manual run: `tag` (a version such as `v1.0.1`, which must match `v<major>.<minor>.<patch>` and must not exist yet) and `commit` (the full SHA to build). Agents start it with `gh workflow run release.yml --ref main -f tag=vX.Y.Z -f commit=<full SHA>`. A pushed `v0.*` tag takes the tag from the push and builds its commit.
 - Secrets: `KEYSTORE_BASE64`, `KEYSTORE_PASSWORD`, `KEY_ALIAS`, `KEY_PASSWORD`. The run stops when they are missing. The version name is the tag without the `v`.
 - It first needs `compat.yml` and `upgrade.yml` to pass on the commit (a pushed `v0.*` tag skips them); when one fails, fix the cause and start the run again, or re-run its failed jobs. Then it runs `./gradlew test assembleRelease`, the two APK checks and `./gradlew :app:assembleCoverage :ocr:assembleDebug` (arm64, the version of the release, both signed with the debug key that the run makes), and creates the release with the four APKs and generated notes. The coverage pair is `sliptrail-<version>.<code>-coverage.apk` and `sliptrail-ocr-<version>.<code>-debug.apk`. A `v0.*` tag publishes a pre-release (and creates the tag when it does not exist). Any other tag leaves a draft without a tag, and the owner's publishing creates the tag at the built commit; a new run for the same tag first deletes the old draft.
-- It needs `contents: write`; every other workflow has `contents: read`.
+- It needs `contents: write`; every other workflow has `contents: read`, and the `coverage` job of `maestro.yml` also `actions: read`, to take the unit tests' counters from the `test` run.
 
 ## What they leave
 
@@ -50,7 +50,7 @@ A new push to a PR cancels the running `maestro.yml`, `upgrade.yml`, `rates.yml`
 | --- | --- | --- | --- |
 | `flows-<build>-<shard>`, `flows-api<33 or 36>-<shard>` | `maestro.yml`, `compat.yml` | `build/maestro`: JUnit files and Maestro's own output | 14 days |
 | `update`, `rates` | `upgrade.yml`, `rates.yml` | The same, of that run | 14 days |
-| `coverage` | `maestro.yml` | The counters of the flows and the JaCoCo report | 14 days |
+| `coverage` | `maestro.yml` | The counters of the flows and of the unit tests, and the JaCoCo report | 14 days |
 | `unit-test-counters` | `test.yml` | The two `.exec` files of the unit tests of `:core` and `:app` | 14 days |
 | `apks-<build>`, `apks`, `counters-<shard>`, the debug APKs | all of them | Hand-overs between jobs | 1 day |
 
