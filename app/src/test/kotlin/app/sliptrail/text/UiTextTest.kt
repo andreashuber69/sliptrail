@@ -4,6 +4,7 @@ import app.sliptrail.R
 import app.sliptrail.strings.english
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
+import org.junit.Assert.assertNull
 import org.junit.Test
 
 class UiTextTest {
@@ -23,6 +24,15 @@ class UiTextTest {
     @Test
     fun anArgumentMayBeATextItself() {
         assertEquals("Delete Last backup today?", uiText(R.string.delete_title, uiText(R.string.backup_age_today)).english())
+    }
+
+    @Test
+    fun textsThatAreJoinedReadOneAfterTheOther() {
+        val joined = joinedText(listOf(uiText(R.string.backup_age_today), uiText(R.string.backup_age_yesterday)))
+
+        assertEquals("Last backup today Last backup yesterday", joined?.english())
+        assertEquals(joinedText(listOf(uiText(R.string.backup_age_today))), joinedText(listOf(uiText(R.string.backup_age_today))))
+        assertNull(joinedText(emptyList()))
     }
 
     @Test
