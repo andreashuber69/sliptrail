@@ -1,0 +1,92 @@
+name: coverage-manual
+
+# The coverage report of one commit with the manual tests of a phone: the counters of the flows and the unit tests that the
+# maestro and test runs of the commit kept (14 days), and those of the phone's coverage build, packed by
+# scripts/coverage-pack.py into the input `counters`. A PR that changes the workflow runs it too, with the CI counters packed
+# as a phone's would be, and so checks the way through. docs/TESTING.md has the steps.
+on:
+  workflow_dispatch:
+    inputs:
+      commit:
+        description: The full SHA that the coverage build on the phone was built from (the commit given to release.yml)
+        required: true
+      counters:
+        description: The counters of the phone, from scripts/coverage-pack.py
+        required: true
+  pull_request:
+    paths:
+      - ".github/workflows/coverage-manual.yml"
+      - "scripts/coverage-*"
+      - "scripts/fetch-artifact.sh"
+
+concurrency:
+  group: coverage-manual-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+jobs:
+  report:
+    runs-on: ubuntu-latest
+    # A PR's run waits for the maestro run of the same commit, which takes about 20 minutes.
+    timeout-minutes: 60
+    permissions:
+      contents: read
+      actions: read
+    env:
+      GH_TOKEN: ${{ github.token }}
+      COMMIT: ${{ inputs.commit || github.event.pull_request.head.sha }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.commit || github.sha }}
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: gradle
+      - run: scripts/setup-android-sdk.sh
+      - name: Take the counters of CI
+        env:
+          WAIT_MINUTES: 35
+        run: |
+          scripts/fetch-artifact.sh maestro.yml "$COMMIT" coverage "$RUNNER_TEMP/fetched/flows" || echo "::warning::No counters of the flows"
+          scripts/fetch-artifact.sh test.yml "$COMMIT" unit-test-counters "$RUNNER_TEMP/fetched/unit" || echo "::warning::No counters of the unit tests"
+          mkdir "$RUNNER_TEMP/ci" "$RUNNER_TEMP/phone"
+          find "$RUNNER_TEMP/fetched" -name '*.exec' -exec cp -t "$RUNNER_TEMP/ci" {} +
+          compgen -G "$RUNNER_TEMP/ci/*.exec" > /dev/null || { echo "::error::CI left no counters for $COMMIT (they are kept for 14 days)"; exit 1; }
+      - name: Take the counters of the phone
+        env:
+          COUNTERS: ${{ inputs.counters }}
+        run: |
+          # A PR has no phone: the counters of CI, packed as a phone's would be, show that the packer reads them.
+          if [ "$GITHUB_EVENT_NAME" = pull_request ]; then COUNTERS=$(scripts/coverage-pack.py "$RUNNER_TEMP"/ci/*.exec); fi
+          printf '%s' "$COUNTERS" | base64 -d | gunzip > "$RUNNER_TEMP/phone/manual.exec"
+      - name: Report the coverage
+        run: |
+          report() {  # report <name> <folder of counters>...
+            rm -rf app/build/coverage && mkdir -p app/build/coverage
+            for folder in "${@:2}"; do cp "$folder"/*.exec app/build/coverage; done
+            ./gradlew :app:coverageReport 2>&1 | tee "$RUNNER_TEMP/$1.log"
+            cp app/build/reports/coverage/coverage.xml "$RUNNER_TEMP/$1.xml"
+          }
+          # The phone alone, for the classes of its counters that are of another build: JaCoCo warns of them only when no
+          # other counters match the class.
+          report phone "$RUNNER_TEMP/phone"
+          report ci "$RUNNER_TEMP/ci"
+          report all "$RUNNER_TEMP/ci" "$RUNNER_TEMP/phone"
+          {
+            echo "Commit \`$COMMIT\`: the counters of the flows and the unit tests of CI, and of the phone."
+            echo
+            echo "Classes of the phone's counters that are of another build, and count as not run: $(grep -c 'Execution data for class' "$RUNNER_TEMP/phone.log" || true)"
+            echo
+            python3 scripts/coverage-summary.py "$RUNNER_TEMP/all.xml" "$RUNNER_TEMP/ci.xml"
+          } | tee -a "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: coverage-manual
+          path: |
+            app/build/coverage
+            app/build/reports/coverage
+          retention-days: 14
