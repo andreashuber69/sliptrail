@@ -282,7 +282,7 @@ private fun Summary(result: SearchResult, all: Int, accountCurrency: String) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
             // The form of the noun follows the number of all the expenses, which the count of those shown is "of".
             Text(
-                if (count == all) pluralStringResource(R.plurals.list_count, all, all) else pluralStringResource(R.plurals.list_count_of, all, all, count),
+                if (count == all) pluralStringResource(R.plurals.count_expenses, all, all) else pluralStringResource(R.plurals.list_count_of, all, all, count),
                 style = MaterialTheme.typography.titleSmall,
             )
             if (count > 0) Text(stringResource(R.string.list_total, formatMoney(result.totalMinor, accountCurrency, locale)), style = MaterialTheme.typography.titleSmall)

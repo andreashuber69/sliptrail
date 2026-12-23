@@ -288,10 +288,6 @@
     <string name="list_search_clear">Clear the search</string>
     <string name="list_filter">Filter</string>
     <string name="list_filter_count">Filter · %1$d</string>
-    <plurals name="list_count">
-        <item quantity="one">%1$d expense</item>
-        <item quantity="other">%1$d expenses</item>
-    </plurals>
     <plurals name="list_count_of">
         <item quantity="one">%2$d of %1$d expense</item>
         <item quantity="other">%2$d of %1$d expenses</item>
@@ -358,7 +354,6 @@
     <string name="pages_discard_title">Discard these photos?</string>
     <string name="pages_discard">Discard</string>
     <string name="pages_keep">Keep</string>
-    <string name="viewer_close">Close</string>
     <string name="viewer_cannot_open">The photo cannot be opened</string>
 
     <!-- What another app shared -->
@@ -402,4 +397,105 @@
     <string name="import_pdf_no_pages">The PDF has no pages</string>
     <string name="import_pdf_pages_cannot_draw">The pages of the PDF cannot be drawn</string>
     <string name="import_page_cannot_draw">The page could not be drawn</string>
+
+    <!-- Counts that sentences take as arguments -->
+    <plurals name="count_expenses">
+        <item quantity="one">%1$d expense</item>
+        <item quantity="other">%1$d expenses</item>
+    </plurals>
+    <plurals name="count_photos">
+        <item quantity="one">%1$d photo</item>
+        <item quantity="other">%1$d photos</item>
+    </plurals>
+    <plurals name="count_pages">
+        <item quantity="one">%1$d page</item>
+        <item quantity="other">%1$d pages</item>
+    </plurals>
+    <string name="action_close">Close</string>
+    <string name="photo_description">Receipt photo</string>
+    <string name="photo_enlarge">Enlarge the photo</string>
+
+    <!-- The backup screen -->
+    <string name="backup_title">Backup</string>
+    <string name="backup_explanation">A backup is one file with all accounts, expenses, exchange rates and receipt photos. It holds your receipts as they are, so keep it somewhere safe, or protect it with a password.</string>
+    <string name="backup_last">Last backup: %1$s</string>
+    <string name="backup_none">No backup made yet.</string>
+    <string name="backup_remind">Remind me of a backup</string>
+    <string name="backup_protect">Protect with a password</string>
+    <string name="backup_password">Password</string>
+    <string name="backup_password_repeat">Repeat password</string>
+    <string name="backup_passwords_differ">The passwords differ</string>
+    <string name="backup_password_warning">A lost password cannot be recovered. Without it nobody can open this backup, not even with help. Keep the password where you keep your others.</string>
+    <string name="backup_strength_weak">Weak. A longer phrase of several words is stronger.</string>
+    <string name="backup_strength_fair">Fair. A few more characters would make it stronger.</string>
+    <string name="backup_strength_strong">Strong.</string>
+    <string name="backup_create">Create backup</string>
+    <string name="backup_create_encrypted">Create encrypted backup</string>
+    <string name="backup_restore">Restore from backup</string>
+    <string name="backup_restore_title">Restore a backup?</string>
+    <string name="backup_restore_body">All accounts, expenses and photos on this phone are replaced by those in the backup. Create a backup first if you still need what is here.</string>
+    <string name="backup_choose">Choose backup</string>
+    <string name="backup_unlock_title">Password</string>
+    <string name="backup_unlock_body">This backup is encrypted. Enter the password it was made with.</string>
+    <string name="backup_wrong_password">Wrong password, or the backup is damaged</string>
+    <string name="backup_restore_confirm">Restore</string>
+    <string name="backup_saved">Backup saved: %1$s</string>
+    <string name="backup_saved_size">Backup saved: %1$s, %2$s</string>
+    <string name="backup_saved_encrypted">Encrypted backup saved: %1$s</string>
+    <string name="backup_saved_encrypted_size">Encrypted backup saved: %1$s, %2$s</string>
+    <string name="backup_restored">Restored %1$s</string>
+    <string name="backup_summary">%1$s, %2$s</string>
+    <string name="backup_summary_missing">%1$s, %2$s, %3$d missing</string>
+    <string name="backup_failed">Failed: %1$s</string>
+    <string name="backup_problem_not_a_backup">This is not a SlipTrail backup, or it is damaged.</string>
+    <string name="backup_problem_older">This backup was made by an older version of the app, which this version cannot restore.</string>
+    <string name="backup_problem_newer">This backup was made by a newer version of the app. Update the app first.</string>
+    <string name="backup_problem_damaged">This encrypted backup is damaged or cut off.</string>
+    <string name="backup_problem_password_required">This backup is encrypted. Enter its password.</string>
+    <string name="backup_problem_wrong_password">Wrong password, or the backup is damaged.</string>
+    <string name="backup_problem_password_lost">The password was lost. Create the backup again.</string>
+
+    <!-- The report screen -->
+    <string name="report_title">Report</string>
+    <string name="report_period">Period</string>
+    <string name="report_month">Month</string>
+    <string name="report_year">Year</string>
+    <string name="report_custom">Custom period</string>
+    <string name="report_no_expenses">No expenses yet.</string>
+    <string name="report_from">From %1$s</string>
+    <string name="report_to">To %1$s</string>
+    <string name="report_end_before_start">The end is before the start.</string>
+    <string name="report_tag">Tag</string>
+    <string name="report_all_expenses">All expenses</string>
+    <string name="report_paper">Paper</string>
+    <string name="report_margin_sides">Left and right</string>
+    <string name="report_margin_top_bottom">Top and bottom</string>
+    <string name="report_with_photos">Include the receipt photos</string>
+    <string name="report_csv_separator">CSV separator</string>
+    <string name="report_csv_comma">Comma</string>
+    <string name="report_csv_semicolon">Semicolon</string>
+    <string name="report_create_pdf">Create PDF</string>
+    <string name="report_create_csv">Create CSV</string>
+    <string name="report_without_rate">%1$d without a rate yet, left out of the total</string>
+    <string name="report_summary_zip">%1$s. The CSV then comes as a ZIP with the photos.</string>
+    <string name="report_saved">Saved %1$s</string>
+    <string name="report_saved_size">Saved %1$s, %2$s</string>
+    <string name="report_saved_zip">%1$s and %2$s</string>
+    <string name="report_saved_zip_missing">%1$s and %2$s (%3$d missing)</string>
+    <string name="report_no_memory">Not enough memory for the photos: try a shorter period, or none</string>
+    <string name="report_failed">Cannot create the %1$s: %2$s</string>
+
+    <!-- The dialog that shows a misread report before it is copied -->
+    <string name="misread_title">Misread report</string>
+    <string name="misread_hint">Copy it into a new \"Misread receipt\" issue. Names and long numbers are masked; check that nothing else identifies you.</string>
+    <string name="misread_copy">Copy</string>
+
+    <!-- The labels of the OCR self-test; what it finds out stays English -->
+    <string name="selftest_title">OCR self-test</string>
+    <string name="selftest_running">Running…</string>
+    <string name="selftest_passed">%1$d of %2$d checks passed</string>
+    <string name="selftest_run_again">Run again</string>
+    <string name="selftest_pick_photo">Pick a photo</string>
+    <string name="selftest_copy_report">Copy report</string>
+    <string name="selftest_not_run">Not run</string>
 </resources>
