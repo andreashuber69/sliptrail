@@ -4,6 +4,7 @@ import androidx.sqlite.driver.bundled.BundledSQLiteDriver
 import app.sliptrail.core.backup.BACKUP_FORMAT
 import app.sliptrail.core.backup.BackupException
 import app.sliptrail.core.backup.BackupManifest
+import app.sliptrail.core.backup.BackupProblem
 import app.sliptrail.core.backup.PasswordRequiredException
 import app.sliptrail.core.backup.WrongPasswordException
 import app.sliptrail.core.backup.encryptBackup
@@ -185,7 +186,7 @@ class LedgerBackupTest {
         val bytes = ByteArrayOutputStream().also { writeBackup(it, newer, database, listOf("photos/a.jpg"), source.files) }.toByteArray()
 
         val problem = runCatching { target.restore(bytes) }.exceptionOrNull()
-        assertTrue("$problem", problem is BackupException && "newer" in problem.message.orEmpty())
+        assertTrue("$problem", problem is BackupException && problem.problem == BackupProblem.NEWER)
         assertEquals(before, target.db.content())
         assertEquals(emptyList<String>(), target.photoFiles())
     }
@@ -201,7 +202,7 @@ class LedgerBackupTest {
         val bytes = ByteArrayOutputStream().also { writeBackup(it, old, database, listOf("photos/a.jpg"), source.files) }.toByteArray()
 
         val problem = runCatching { target.restore(bytes) }.exceptionOrNull()
-        assertTrue("$problem", problem is BackupException && "older" in problem.message.orEmpty())
+        assertTrue("$problem", problem is BackupException && problem.problem == BackupProblem.OLDER)
         assertEquals(before, target.db.content())
         assertEquals(emptyList<String>(), target.photoFiles())
     }
@@ -218,7 +219,7 @@ class LedgerBackupTest {
             val bytes = ByteArrayOutputStream().also { writeBackup(it, older, database, listOf("photos/a.jpg"), source.files) }.toByteArray()
 
             val problem = runCatching { target.restore(bytes) }.exceptionOrNull()
-            assertTrue("$problem", problem is BackupException && "older" in problem.message.orEmpty())
+            assertTrue("$problem", problem is BackupException && problem.problem == BackupProblem.OLDER)
             assertEquals(before, target.db.content())
             assertEquals(listOf("old.jpg"), target.photoFiles())
         }
@@ -334,7 +335,7 @@ class LedgerBackupTest {
         writeBackup(encryptBackup(out, "secret"), newer, database, listOf("photos/a.jpg"), source.files)
 
         val problem = runCatching { target.restore(out.toByteArray(), "secret") }.exceptionOrNull()
-        assertTrue("$problem", problem is BackupException && "newer" in problem.message.orEmpty())
+        assertTrue("$problem", problem is BackupException && problem.problem == BackupProblem.NEWER)
         assertEquals(before, target.db.content())
         assertEquals(emptyList<String>(), target.photoFiles())
         assertFailsWith<WrongPasswordException> { target.restore(out.toByteArray(), "wrong") }
