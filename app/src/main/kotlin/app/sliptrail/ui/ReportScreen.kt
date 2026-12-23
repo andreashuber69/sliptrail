@@ -8,6 +8,7 @@ import android.provider.OpenableColumns
 import android.text.format.Formatter
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -35,8 +36,11 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
+import app.sliptrail.R
 import app.sliptrail.core.report.CsvDelimiter
 import app.sliptrail.core.report.ExpenseReport
 import app.sliptrail.core.report.Margins
@@ -50,6 +54,11 @@ import app.sliptrail.data.AccountRepository
 import app.sliptrail.data.ExpenseRepository
 import app.sliptrail.data.toReportExpense
 import app.sliptrail.report.PdfReport
+import app.sliptrail.text.UiText
+import app.sliptrail.text.asString
+import app.sliptrail.text.joinedText
+import app.sliptrail.text.uiPlural
+import app.sliptrail.text.uiText
 import java.io.BufferedOutputStream
 import java.io.IOException
 import java.io.OutputStream
@@ -61,7 +70,7 @@ import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-private enum class PeriodKind(val label: String) { MONTH("Month"), YEAR("Year"), CUSTOM("Custom period") }
+private enum class PeriodKind(@StringRes val label: Int) { MONTH(R.string.report_month), YEAR(R.string.report_year), CUSTOM(R.string.report_custom) }
 
 private enum class Edge { FROM, TO }
 
@@ -103,6 +112,7 @@ private fun ReportForm(account: Account, repository: ExpenseRepository, onBack: 
     val locale = AppLocale.current()
     val scope = rememberCoroutineScope()
     val snackbar = remember { SnackbarHostState() }
+    val resources = LocalResources.current
     val expenses by remember(account.id) { repository.observeByAccount(account.id) }.collectAsState(null)
     var kind by rememberSaveable { mutableStateOf(PeriodKind.MONTH) }
     var month by rememberSaveable { mutableStateOf<YearMonth?>(null) }
@@ -155,26 +165,30 @@ private fun ReportForm(account: Account, repository: ExpenseRepository, onBack: 
                 when (output) {
                     Output.PDF -> {
                         val (pages, size) = saveFile(context, uri) { PdfReport(context.filesDir, locale).write(report, chosenPaper, chosenMargins, photos, LocalDate.now(), it) }
-                        "Saved $pages ${if (pages == 1) "page" else "pages"}" + size?.let { ", ${Formatter.formatShortFileSize(context, it)}" }.orEmpty()
+                        saved(context, uiPlural(R.plurals.count_pages, pages), size)
                     }
                     Output.CSV -> {
                         val (_, size) = saveFile(context, uri) { writeCsv(report, chosenDelimiter, it) }
-                        "Saved ${expenseCount(report)}" + size?.let { ", ${Formatter.formatShortFileSize(context, it)}" }.orEmpty()
+                        saved(context, uiPlural(R.plurals.count_expenses, report.rows.size), size)
                     }
                     Output.ZIP -> {
                         val (contents, size) = saveFile(context, uri) { writeCsvZip(report, chosenDelimiter, context.filesDir, it) }
-                        "Saved ${expenseCount(report)} and ${contents.photos} ${if (contents.photos == 1) "photo" else "photos"}" +
-                            (if (contents.missingPhotos > 0) " (${contents.missingPhotos} missing)" else "") +
-                            size?.let { ", ${Formatter.formatShortFileSize(context, it)}" }.orEmpty()
+                        val expenses = uiPlural(R.plurals.count_expenses, report.rows.size)
+                        val photoCount = uiPlural(R.plurals.count_photos, contents.photos)
+                        saved(
+                            context,
+                            if (contents.missingPhotos > 0) uiText(R.string.report_saved_zip_missing, expenses, photoCount, contents.missingPhotos) else uiText(R.string.report_saved_zip, expenses, photoCount),
+                            size,
+                        )
                     }
                 }
             } catch (e: OutOfMemoryError) {
-                "Not enough memory for the photos: try a shorter period, or none"
+                uiText(R.string.report_no_memory)
             } catch (e: Exception) {
-                "Cannot create the ${output.extension.uppercase()}: ${e.message}"
+                uiText(R.string.report_failed, output.extension.uppercase(), e.message.toString())
             }
             busy = false
-            snackbar.showSnackbar(message)
+            snackbar.showSnackbar(message.resolve(resources))
         }
     }
     val pickers = Output.entries.associateWith { output ->
@@ -199,7 +213,7 @@ private fun ReportForm(account: Account, repository: ExpenseRepository, onBack: 
         topBar = {
             Column {
                 LedgerTopAppBar(
-                    title = { Text("Report") },
+                    title = { Text(stringResource(R.string.report_title)) },
                     navigationIcon = { BackButton(onBack) },
                 )
                 if (busy) LinearProgressIndicator(Modifier.fillMaxWidth())
@@ -212,22 +226,30 @@ private fun ReportForm(account: Account, repository: ExpenseRepository, onBack: 
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             AccountLabel(account)
-            DropdownField("Period", kind, PeriodKind.entries, { it.label }, { kind = it })
+            DropdownField(stringResource(R.string.report_period), kind, PeriodKind.entries, { stringResource(it.label) }, { kind = it })
             when (kind) {
                 PeriodKind.MONTH ->
-                    if (shownMonth == null) Text("No expenses yet.") else DropdownField("Month", shownMonth, months, { formatMonth(it, locale) }, { month = it })
+                    if (shownMonth == null) {
+                        Text(stringResource(R.string.report_no_expenses))
+                    } else {
+                        DropdownField(stringResource(R.string.report_month), shownMonth, months, { formatMonth(it, locale) }, { month = it })
+                    }
                 PeriodKind.YEAR ->
-                    if (shownYear == null) Text("No expenses yet.") else DropdownField("Year", shownYear, years, { it.toString() }, { year = it })
+                    if (shownYear == null) {
+                        Text(stringResource(R.string.report_no_expenses))
+                    } else {
+                        DropdownField(stringResource(R.string.report_year), shownYear, years, { it.toString() }, { year = it })
+                    }
                 PeriodKind.CUSTOM -> {
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        OutlinedButton(onClick = { picking = Edge.FROM }, modifier = Modifier.weight(1f)) { Text("From ${formatDate(start, locale)}") }
-                        OutlinedButton(onClick = { picking = Edge.TO }, modifier = Modifier.weight(1f)) { Text("To ${formatDate(end, locale)}") }
+                        OutlinedButton(onClick = { picking = Edge.FROM }, modifier = Modifier.weight(1f)) { Text(stringResource(R.string.report_from, formatDate(start, locale))) }
+                        OutlinedButton(onClick = { picking = Edge.TO }, modifier = Modifier.weight(1f)) { Text(stringResource(R.string.report_to, formatDate(end, locale))) }
                     }
-                    if (period == null) Text("The end is before the start.", color = MaterialTheme.colorScheme.error)
+                    if (period == null) Text(stringResource(R.string.report_end_before_start), color = MaterialTheme.colorScheme.error)
                 }
             }
-            if (tags.isNotEmpty()) DropdownField("Tag", shownTag, listOf(null) + tags, { it ?: "All expenses" }, { tag = it })
-            DropdownField("Paper", paper, PaperSize.entries, { it.name }, {
+            if (tags.isNotEmpty()) DropdownField(stringResource(R.string.report_tag), shownTag, listOf(null) + tags, { it ?: stringResource(R.string.report_all_expenses) }, { tag = it })
+            DropdownField(stringResource(R.string.report_paper), paper, PaperSize.entries, { it.name }, {
                 paper = it
                 preferences.edit().putString(PAPER, it.name).apply()
             })
@@ -235,25 +257,25 @@ private fun ReportForm(account: Account, repository: ExpenseRepository, onBack: 
                 margin.takeIf { it != paper.defaultMargin }.also { preferences.edit().putMargin(key, it).apply() }
             }
             FieldPair(
-                { MarginField("Left and right", paper, margins.horizontal, it) { margin -> horizontal = keep(HORIZONTAL, margin) } },
-                { MarginField("Top and bottom", paper, margins.vertical, it) { margin -> vertical = keep(VERTICAL, margin) } },
+                { MarginField(stringResource(R.string.report_margin_sides), paper, margins.horizontal, it) { margin -> horizontal = keep(HORIZONTAL, margin) } },
+                { MarginField(stringResource(R.string.report_margin_top_bottom), paper, margins.vertical, it) { margin -> vertical = keep(VERTICAL, margin) } },
             )
             Row(
                 Modifier.fillMaxWidth().toggleable(withPhotos, role = Role.Checkbox, onValueChange = { withPhotos = it }),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 Checkbox(withPhotos, onCheckedChange = null)
-                Text("Include the receipt photos")
+                Text(stringResource(R.string.report_with_photos))
             }
-            DropdownField("CSV separator", delimiter, CsvDelimiter.entries, { it.label }, {
+            DropdownField(stringResource(R.string.report_csv_separator), delimiter, CsvDelimiter.entries, { stringResource(it.labelRes()) }, {
                 delimiter = it
                 preferences.edit().putString(DELIMITER, it.name).apply()
             })
-            if (report != null) Text(summary(report, withPhotos), style = MaterialTheme.typography.bodyMedium)
+            if (report != null) Text(summary(report, withPhotos).asString(), style = MaterialTheme.typography.bodyMedium)
             val ready = report != null && report.rows.isNotEmpty() && !busy
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                BrandButton(onClick = { pick(Output.PDF) }, enabled = ready, modifier = Modifier.weight(1f)) { Text("Create PDF") }
-                OutlinedButton(onClick = { pick(if (withPhotos) Output.ZIP else Output.CSV) }, enabled = ready, modifier = Modifier.weight(1f)) { Text("Create CSV") }
+                BrandButton(onClick = { pick(Output.PDF) }, enabled = ready, modifier = Modifier.weight(1f)) { Text(stringResource(R.string.report_create_pdf)) }
+                OutlinedButton(onClick = { pick(if (withPhotos) Output.ZIP else Output.CSV) }, enabled = ready, modifier = Modifier.weight(1f)) { Text(stringResource(R.string.report_create_csv)) }
             }
         }
     }
@@ -278,17 +300,22 @@ private fun MarginField(label: String, paper: PaperSize, margin: Float, modifier
     DropdownField(label, margin, options, { paper.marginText(it, locale) }, onSelect, modifier)
 }
 
-private fun summary(report: ExpenseReport, withPhotos: Boolean): String {
+private fun summary(report: ExpenseReport, withPhotos: Boolean): UiText {
     val rows = report.rows
     val parts = buildList {
-        add(if (rows.size == 1) "1 expense" else "${rows.size} expenses")
-        if (report.pendingCount > 0) add("${report.pendingCount} without a rate yet, left out of the total")
-        if (withPhotos) rows.sumOf { it.expense.pages.size }.let { add(if (it == 1) "1 photo" else "$it photos") }
+        add(uiPlural(R.plurals.count_expenses, rows.size))
+        if (report.pendingCount > 0) add(uiText(R.string.report_without_rate, report.pendingCount))
+        if (withPhotos) add(uiPlural(R.plurals.count_photos, rows.sumOf { it.expense.pages.size }))
     }
-    return parts.joinToString(", ") + if (withPhotos) ". The CSV then comes as a ZIP with the photos." else ""
+    val listed = joinedText(parts, ", ")!!
+    return if (withPhotos) uiText(R.string.report_summary_zip, listed) else listed
 }
 
-private fun expenseCount(report: ExpenseReport) = report.rows.size.let { if (it == 1) "1 expense" else "$it expenses" }
+/** What was saved, and how big the file is if its provider tells it. */
+private fun saved(context: Context, what: UiText, size: Long?): UiText =
+    if (size == null) uiText(R.string.report_saved, what) else uiText(R.string.report_saved_size, what, Formatter.formatShortFileSize(context, size))
+
+private fun CsvDelimiter.labelRes() = if (this == CsvDelimiter.COMMA) R.string.report_csv_comma else R.string.report_csv_semicolon
 
 /** A name for the new file, without anything that a file picker might object to. */
 private fun fileName(account: Account, period: ReportPeriod, extension: String) =

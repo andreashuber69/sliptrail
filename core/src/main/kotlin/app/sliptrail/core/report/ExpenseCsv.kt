@@ -14,9 +14,9 @@ import java.util.zip.ZipEntry
 import java.util.zip.ZipOutputStream
 
 /** What separates the cells of a CSV file: spreadsheets in countries with a decimal comma expect the semicolon. */
-enum class CsvDelimiter(val char: Char, val label: String) {
-    COMMA(',', "Comma"),
-    SEMICOLON(';', "Semicolon"),
+enum class CsvDelimiter(val char: Char) {
+    COMMA(','),
+    SEMICOLON(';'),
 }
 
 /** The CSV's name inside the ZIP that [writeCsvZip] makes. */
