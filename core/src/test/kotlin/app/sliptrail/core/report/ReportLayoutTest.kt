@@ -15,6 +15,9 @@ import kotlin.test.assertTrue
 /** Every character is as wide as half the font size, so that tests can count on where text breaks. */
 private val MEASURER = TextMeasurer { text, style -> text.length * style.size / 2 }
 
+/** The locale of a German report for someone in Germany. */
+private val GERMAN_LOCALE = reportLocale("de", Locale.GERMANY)
+
 /** The margins that most of these tests lay out with: 40 pt at the sides, 50 pt at the top and bottom. */
 private val MARGINS = Margins(40f, 50f)
 
@@ -625,6 +628,45 @@ class ReportLayoutTest {
                         )
                         is DrawRule -> assertTrue(draw.left == h && draw.right == paper.width - h && draw.y in v..paper.height - v, "$paper $margins $draw")
                     }
+                }
+            }
+        }
+    }
+
+    @Test
+    fun theGermanHeadingsStayApartAndInsideTheMarginsOnEachPaper() {
+        val expenses = listOf(
+            expense(1, "2026-11-02", 2001, share = Share.of(1, 2)!!),
+            expense(2, "2026-11-03", 1250, "CHF", "1.0696"),
+            expense(3, "2026-11-04", 500, "CHF"),
+        )
+        val headings = setOf("#", "Datum", "Notiz", "Betrag", "Anteil", "Kurs", "In EUR")
+        for (paper in PaperSize.entries) {
+            for (margins in marginsToTry(paper)) {
+                val row = layout(expenses, GERMAN_LOCALE, paper, margins, words = GermanReportTexts).texts().filter { it.style == TextStyle.Bold && it.text in headings }
+                assertEquals(headings, row.map { it.text }.toSet(), "$paper $margins")
+                val spans = row.map { if (it.rightAligned) it.x - MEASURER.width(it.text, it.style) to it.x else it.x to it.x + MEASURER.width(it.text, it.style) }.sortedBy { it.first }
+                assertTrue(spans.first().first >= margins.horizontal && spans.last().second <= paper.width - margins.horizontal, "$paper $margins $spans")
+                for ((before, after) in spans.zipWithNext()) assertTrue(before.second <= after.first, "$paper $margins $spans")
+            }
+        }
+    }
+
+    @Test
+    fun theGermanNotesUnderTheTotalTakeNoMoreThanTwoLinesEach() {
+        val notes = mapOf(
+            GermanReportTexts.pendingNote(1) to expense(1, "2026-11-02", 1250, "CHF"),
+            GermanReportTexts.shareNote to expense(1, "2026-11-02", 1250, share = Share.of(1, 2)!!),
+            GermanReportTexts.typedRateNote to expense(1, "2026-11-02", 1250, "CHF", "1.07", typed = true),
+            GermanReportTexts.ecbRateNote to expense(1, "2026-11-02", 1250, "CHF", "1.0696"),
+        )
+        for (paper in PaperSize.entries) {
+            for (margins in marginsToTry(paper)) {
+                for ((note, expense) in notes) {
+                    val lines = layout(listOf(expense), GERMAN_LOCALE, paper, margins, words = GermanReportTexts).texts()
+                        .filter { it.style == TextStyle.Small && !it.rightAligned && it.x == margins.horizontal && it.baseline < paper.height - margins.vertical }
+                    assertTrue(lines.size in 1..2, "$paper $margins ${lines.size} lines of $note")
+                    assertEquals(note, lines.joinToString(" ") { it.text }, "$paper $margins")
                 }
             }
         }
