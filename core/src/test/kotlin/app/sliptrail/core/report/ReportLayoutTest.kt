@@ -9,6 +9,7 @@ import java.util.Locale
 import kotlin.math.roundToInt
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 /** Every character is as wide as half the font size, so that tests can count on where text breaks. */
@@ -44,14 +45,32 @@ class ReportLayoutTest {
         paper: PaperSize = PaperSize.A4,
         margins: Margins = MARGINS,
         tag: String? = null,
+        words: ReportTexts = EnglishReportTexts,
         photoSize: ((String) -> PhotoSize?)? = null,
-    ): List<ReportPage> = layoutReport(buildReport("Travel", "EUR", november, expenses, tag), locale, paper, margins, created, MEASURER, photoSize)
+    ): List<ReportPage> = layoutReport(buildReport("Travel", "EUR", november, expenses, tag), locale, paper, margins, created, MEASURER, photoSize, words)
 
     private fun List<ReportPage>.texts() = flatMap { page -> page.draws.filterIsInstance<DrawText>() }
 
     private fun List<ReportPage>.noteLines() = texts().filter { it.x == 138f && it.style == TextStyle.Body }
 
     private fun many(count: Int) = (1..count).map { expense(it.toLong(), "2026-11-%02d".format(1 + it % 28), 1000L + it, comment = "Lunch $it") }
+
+    @Test
+    fun theWordsComeFromTheTextsThatAreGiven() {
+        val german = object : ReportTexts by EnglishReportTexts {
+            override val title = "Spesenbericht"
+            override val noExpenses = "Keine Ausgaben in diesem Zeitraum."
+            override fun total(count: Int) = "Summe ($count)"
+            override fun pageOf(page: Int, pages: Int) = "Seite $page von $pages"
+        }
+
+        val texts = layout(emptyList(), words = german).texts().map { it.text }
+
+        for (expected in listOf("Spesenbericht", "Keine Ausgaben in diesem Zeitraum.", "Summe (0)", "Seite 1 von 1")) {
+            assertTrue(expected in texts, "$expected is missing from $texts")
+        }
+        assertFalse("Expense report" in texts || "Page 1 of 1" in texts, "$texts")
+    }
 
     @Test
     fun aShortReportIsOnePageWithTitleRowsAndTotal() {
