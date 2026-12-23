@@ -27,8 +27,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import app.sliptrail.R
 import app.sliptrail.core.isoCurrencies
 import app.sliptrail.data.Account
 import java.time.Instant
@@ -41,7 +43,7 @@ import java.util.Locale
 /** The account that an expense or a report belongs to. It is fixed here: an expense changes account with Move. */
 @Composable
 fun AccountLabel(account: Account) {
-    Text("Account: ${account.name} (${account.currency})", style = MaterialTheme.typography.bodyLarge)
+    Text(stringResource(R.string.field_account, account.name, account.currency), style = MaterialTheme.typography.bodyLarge)
 }
 
 /** From this font scale on, a label no longer fits a field of half the width without breaking inside a word (#206). */
@@ -72,7 +74,7 @@ fun <T> DropdownField(
     label: String,
     value: T,
     options: List<T>,
-    text: (T) -> String,
+    text: @Composable (T) -> String,
     onSelect: (T) -> Unit,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
@@ -112,7 +114,7 @@ fun CurrencyField(value: String, onSelect: (String) -> Unit, modifier: Modifier 
             onValueChange = { query = it; expanded = true },
             enabled = enabled,
             singleLine = true,
-            label = { Text("Currency") },
+            label = { Text(stringResource(R.string.field_currency)) },
             placeholder = { Text(value) },
             trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded) },
             modifier = Modifier.menuAnchor(ExposedDropdownMenuAnchorType.PrimaryEditable, enabled).fillMaxWidth(),
@@ -123,7 +125,7 @@ fun CurrencyField(value: String, onSelect: (String) -> Unit, modifier: Modifier 
             modifier = Modifier.exposedDropdownSize(matchAnchorWidth = false),
         ) {
             val matches = currenciesMatching(query, locale)
-            if (matches.isEmpty()) DropdownMenuItem(text = { Text("No currency matches") }, onClick = {}, enabled = false)
+            if (matches.isEmpty()) DropdownMenuItem(text = { Text(stringResource(R.string.field_currency_none)) }, onClick = {}, enabled = false)
             for (code in matches) {
                 DropdownMenuItem(
                     text = { Text("$code  ${Currency.getInstance(code).getDisplayName(locale)}") },
@@ -153,9 +155,9 @@ fun DatePickerDialogFor(date: LocalDate, onPick: (LocalDate) -> Unit, onDismiss:
             TextButton(
                 enabled = state.selectedDateMillis != null,
                 onClick = { onPick(Instant.ofEpochMilli(state.selectedDateMillis!!).atZone(ZoneOffset.UTC).toLocalDate()) },
-            ) { Text("OK") }
+            ) { Text(stringResource(R.string.action_ok)) }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) } },
     ) { DatePicker(state) }
 }
 
@@ -165,12 +167,12 @@ fun TimePickerDialogFor(time: LocalTime?, onPick: (LocalTime?) -> Unit, onDismis
     val state = rememberTimePickerState(initialHour = time?.hour ?: 12, initialMinute = time?.minute ?: 0)
     TimePickerDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Time") },
-        confirmButton = { TextButton(onClick = { onPick(LocalTime.of(state.hour, state.minute)) }) { Text("OK") } },
+        title = { Text(stringResource(R.string.field_time_title)) },
+        confirmButton = { TextButton(onClick = { onPick(LocalTime.of(state.hour, state.minute)) }) { Text(stringResource(R.string.action_ok)) } },
         dismissButton = {
             Row {
-                TextButton(onClick = { onPick(null) }) { Text("No time") }
-                TextButton(onClick = onDismiss) { Text("Cancel") }
+                TextButton(onClick = { onPick(null) }) { Text(stringResource(R.string.field_time_none)) }
+                TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) }
             }
         },
     ) { TimePicker(state) }
