@@ -4,7 +4,7 @@ Dec 4, 2026 · @Andreas
 
 ## Summary
 
-The project in Claude Code built the app in phases 0 to 5: its coordinator (Opus 5.5) started threads that wrote the code, mostly on Sonnet 5.5, and the owner tested on the phone at each gate. Version 1.0.0 was published on 2026-12-13. This plan is the record of that build; since 1.0, work goes as small PRs straight into `main` without rows here (see [`NOTES.md`](NOTES.md), "After 1.0"), except for the batches planned on 2026-12-16, 2026-12-18, 2026-12-19 and 2026-12-21, phases 6 to 10 below.
+The project in Claude Code built the app in phases 0 to 5: its coordinator (Opus 5.5) started threads that wrote the code, mostly on Sonnet 5.5, and the owner tested on the phone at each gate. Version 1.0.0 was published on 2026-12-13. This plan is the record of that build; since 1.0, work goes as small PRs straight into `main` without rows here (see [`NOTES.md`](NOTES.md), "After 1.0"), except for the batches planned on 2026-12-16, 2026-12-18, 2026-12-19, 2026-12-21 and 2026-12-23, phases 6 to 11 below.
 
 The app:
 
@@ -19,7 +19,7 @@ The app:
 | --- | --- |
 | Text recognition | ML Kit bundled model in a separate OCR helper app without the INTERNET permission; the planned isolated process of the app failed at G0 (see [`NOTES.md`](NOTES.md)) |
 | Network use | Only the main app goes online, and only to fetch exchange rates from Frankfurter |
-| Distribution | Sideloaded APK for you on GrapheneOS; no store listing, no translations |
+| Distribution | Sideloaded APK for you on GrapheneOS; no store listing; English only until phase 11, which adds German |
 | Receipts | Any ISO currency (package 2.6; the plan began with the euro area plus CHF, GBP, PLN, CZK, HUF, RON, SEK, NOK, DKK and ISK); Latin script only, so Greek and Cyrillic receipts are out of scope |
 | Reports | One account per report, receipt photos appended, switchable per export |
 | Stack | Kotlin, Jetpack Compose, Room, Android's built-in PDF renderer; no WorkManager and no background work; minSdk 33, since every Pixel that GrapheneOS supports runs a newer Android |
@@ -44,6 +44,7 @@ The owner tested on the phone at each gate, and the coordinator stopped there un
 | G8, end of Phase 8 (release candidate) | The protocol of [`TESTING.md`](TESTING.md) on the phone: install the coverage build, run the automated flows with `scripts/maestro-device.sh`, do the manual tests, pull the coverage and read its report; then install the two APKs of the draft release over a pristine phone, run the flows again and do the release smoke list | 90–120 min |
 | G9, end of Phase 9 | `scripts/maestro-device.sh` on the phone with the coverage build, the new flows included (they change the phone's settings during the run and put them back), and the manual tests of [`TESTING.md`](TESTING.md) that are left | 45–60 min |
 | G10, end of Phase 10 (release candidate) | `scripts/maestro-device.sh` on the phone with the coverage build, the new flows included, and the coverage pulled and read (the lines of the six groups are covered); the fixes by hand (the lock screen after the app was restarted, the labels at the largest font, the PDF that failed A2); then the two APKs of the draft release over the build before, and A3 | 45–60 min |
+| G11, end of Phase 11 (release candidate) | The two APKs of the draft release over the build before; every screen with the app in German, once at the largest font, next to the English; a report in German from the English app and one in English from the German app, as PDF and CSV, with and without photos, on A4 and on Letter; then `scripts/maestro-device.sh` on the phone with the coverage build, and the coverage pulled and read | 45–60 min |
 
 On GrapheneOS the Network permission stays on for the main app, which needs it for exchange rates. The OCR helper can't use the network either way.
 
@@ -116,9 +117,9 @@ G0 changed the plan's shape: ML Kit would not run in an isolated process, so pac
 
 - Gate results arrive as PR comments and issues; each phase's coordinator reads them before anything else.
 
-## After 1.0: phases 6 to 10
+## After 1.0: phases 6 to 11
 
-On 2026-12-16 the owner compared SlipTrail with other receipt apps (the report "SlipTrail: features to take from competing receipt apps", a document in the project's claude.ai workspace, ranked for private use) and planned two batches of work. Phase 6 holds every feature that changes the database schema, so that the schema changes only once; phase 7 holds the other must-haves, which build on the new fields, and (2026-12-18) the should-haves. Both follow the coordinator rules below, with `phase-6` and `phase-7` branches and a status list at the end of this file. The report's other ideas wait. On 2026-12-18, after v1.2.0, the owner asked for phase 8: a complete test protocol (below). On 2026-12-19, once phase 8 was merged, the owner asked for phase 9: more of its manual tests as flows. On 2026-12-21, after G9, the owner pulled the coverage of all flows and manual tests and asked for phase 10: flows for the lines that a flow can still reach and, in the same phase, the open issues, bugs first.
+On 2026-12-16 the owner compared SlipTrail with other receipt apps (the report "SlipTrail: features to take from competing receipt apps", a document in the project's claude.ai workspace, ranked for private use) and planned two batches of work. Phase 6 holds every feature that changes the database schema, so that the schema changes only once; phase 7 holds the other must-haves, which build on the new fields, and (2026-12-18) the should-haves. Both follow the coordinator rules below, with `phase-6` and `phase-7` branches and a status list at the end of this file. The report's other ideas wait. On 2026-12-18, after v1.2.0, the owner asked for phase 8: a complete test protocol (below). On 2026-12-19, once phase 8 was merged, the owner asked for phase 9: more of its manual tests as flows. On 2026-12-21, after G9, the owner pulled the coverage of all flows and manual tests and asked for phase 10: flows for the lines that a flow can still reach and, in the same phase, the open issues, bugs first. On 2026-12-23, once phase 10 was merged, the owner asked for phase 11: the app and its reports in German next to English, the first language of #76.
 
 ### Phase 6: merchant, categories, tags and several photos
 
@@ -282,6 +283,50 @@ Starts after phase 9 was merged into `main` (2026-12-21). At G9 the owner ran ev
 | 10.17 | The counters of the unit tests are kept as a CI artifact, and `TESTING.md` says how to add CI's counters to those of a phone (owner, 2026-12-21) | Sonnet, Extra | The `test` run lists `unit-test-counters`, and the steps name what the report needs |
 
 Order: 10.1 first, so that every later PR runs the unit tests of `:app`; then the bugs 10.2 to 10.4, the enhancements 10.5 and 10.6, and the rest, 10.7 to 10.13, where 10.13, the biggest, comes last; 10.14 comes after them, and 10.15 to 10.17 after that, so that the draft release has them. A flow can be tried only in CI, so a flow that fails must not hold the others back: one PR each. G10 follows 10.14: the phase PR into `main` lists `Closes #N` for every issue the phase fixed and carries the gate's test steps as a comment; the owner runs the flows, tries the fixes on the phone, pulls the coverage and reads it, and does A3 on the draft.
+
+### Phase 11: German, and the choice of language (planned 2026-12-23)
+
+Starts after phase 10 was merged into `main` (2026-12-23). The owner asked for the app and its reports in German next to English, and for a report in a language other than the app's; #76 collected the question of languages. The work goes in two stages (owner, 2026-12-23): first every English text into resources and the code made language-neutral, with no change for the user, then German and the choice of language.
+
+| Decision (owner, 2026-12-23) | Choice |
+| --- | --- |
+| Two stages | Stage 1 puts every English text into resources and makes the code language-neutral. It changes nothing for the user, and the 42 flows, which match English text and run on a phone set to English, prove it. Stage 2 adds German and the choice of language. There is no gate after stage 1; a draft release can be made on request |
+| Languages | English, which stays the source, and German. A third language later is a `values-xx` folder, one entry for the report texts and a check of the parser's keywords, and no other code. Latin script, left to right, stays the rule of #76. #76 stays open for more languages: the phase's PRs say `Refs #76` |
+| Any language | A language is data, not code. Texts that count something are plural resources with every form a language needs, no sentence is built by joining pieces, numbers, dates and money follow a locale that is passed in, and the report's texts sit behind one interface with one entry per language |
+| App language | Android's per-app language: `locales_config.xml` lists English and German, so Android's own language page for SlipTrail works, and Settings gets a Language row (System default, English, Deutsch) that switches the whole app at once through the platform's `LocaleManager`. No permission, no dependency. Both come in stage 2 |
+| Report language | Chosen on the report screen: App language (the default), English or Deutsch, remembered with the other report options (preferences, not backups). It sets the report's texts, the CSV headings, the money format and the month name in the period. Dates stay 2026-11-05 and times stay HH:mm (#114 stays open). The CSV's values stay machine-readable: decimals with a dot. The report's locale is its language with the region of the app's locale (German on Switzerland reads 1’234.50, on Germany 1.234,50), DE without a region |
+| Where texts live | In string resources, one file per language, with plurals where a text counts something. Code outside the UI that makes a message (the import problems, the page-cap note, the backup summary) hands over a resource id and its arguments, not a sentence. A unit test compares every language folder with the English one (keys, placeholders, plural forms), and a CI check fails on a text literal in the UI code. From then on every new text goes into both languages |
+| Wording | German with "du", written by Claude and read by the owner at the gate. It starts with the key terms for the owner's OK (account, expense, receipt, category, tag, share, page, report), written over the complete English file |
+| Own names | Categories and tags appear as typed, in the app and in every report; the owner names the few that matter in the language reported in. The starter categories (four ordinary rows, not built in) are written in the app's language when a database is created (German: Essen, Unterkunft, Transport, Sonstiges); existing databases are not touched. Names per language are a later addition if the owner misses them: two small tables, so schema 5 with a `Migration(4, 5)`, a test and a restore that still reads format-3 backups, which can also give the four starters their German names. The reports take names as plain text from one function, `toReportExpense()`, so `:core` needs no change; the report would then group and filter by id, not by name |
+| Review hints | The "Not sure: …" reasons on the review screen come from `:core` as English sentences stitched from parts. They get a key-and-arguments seam that renders today's English, so the parser's output, its fixtures and the misread report do not change; Opus builds and reviews it, and it can be dropped without hurting the rest |
+| Stays English | The misread report and its header, the self-test's output, messages that the OCR helper returns, log lines, the licence texts and the app's name. The helper has no screens of its own |
+| Branches | `main` <- `phase-11` <- `wp/11-<slug>`. Work PRs may be merged into `phase-11` once CI is green (AGENTS.md); the owner merges `phase-11` into `main` after G11 |
+| Release | The phase changes the app, so it ends as a release candidate: the draft that the release run makes from the phase's last commit |
+| Unchanged | Schema, permissions, dependencies, network use, the OCR service and what the parser reads. A package that finds it must change one stops and asks. Not in the phase: other languages, translating receipts or comments, right-to-left scripts, a time format choice for the report (#114) |
+
+Stage 1: English in resources, code made language-neutral. There is no German yet.
+
+| ID | Work package | Model, effort | Done when |
+| --- | --- | --- | --- |
+| 11.1 | One source for the app's locale: an `AppLocale` read from the activity's configuration replaces every `Locale.getDefault()` in `:app` (the four direct calls in `Format.kt`, `ReportScreen.kt` and `PdfReport.kt`, and the formatters that use the default without naming it), and callers pass the locale on to `:core` | Sonnet, Extra | No `Locale.getDefault()` is left in `:app` outside `AppLocale`; flow 33 passes and also reads the German formats after an expense was typed in, which it could not before (NOTES.md, "R8"); the app runs as before |
+| 11.2 | Strings I: `UiText` (a resource id with arguments or a plural) for messages that code without a `Context` makes; `StringsTest` (every language folder against the English one: keys, placeholders, plural forms; it passes while there is only English); a CI check, like `check-apk-api.sh`, that fails on a text literal in `Text(`, `label`, `title` or `contentDescription` and on a hand-built plural; the rule in AGENTS.md that every text goes into resources; then Accounts, Settings (without the language rows), About, Categories, Tags, the lock screen and the backup reminder | Sonnet, Extra | The English text is byte-identical, so the 42 flows pass; the check fails on a literal planted in a test commit and passes on the files done so far |
+| 11.3 | Strings II: the expense form, review screen, expense list, filter and search, the duplicate dialog, the share chips and the check texts; the starter categories take their names from resources when a database is created (English only so far; the callback gets the names) | Sonnet, Extra | Every text on these screens is in resources; the 42 flows pass; a new database has the same four English categories as before, and a restored or existing one is unchanged |
+| 11.4 | Strings III: the in-app camera, the permission screens, the Pages screen, the photo viewer, the Shared screen, and the import problems raised by `ReceiptScanner`, `PdfPages` and `PageList` (22 messages and the page-cap note) | Sonnet, Extra | The same as 11.3 for these screens; an import problem is turned into text when it is shown, not when it was raised |
+| 11.5 | Strings IV: the backup and restore screens, the report screen, the labels of the self-test (its output stays English) and everything that is left; the counted texts (about 20 `if (n == 1)` places) become plural resources | Sonnet, Extra | The CI check passes with no exceptions; every counted text is a plural resource; the 42 flows pass |
+| 11.6 | Report texts in `:core`: a `ReportTexts` interface with the English entry (the table headings, the footnotes, "By category", "No category", "Page X of Y", the captions, the counts with the language's plural rule), used by `layoutReport` and by the CSV's heading row, and a report locale made from a language and the app's region | Sonnet, Extra | The English PDF and CSV are unchanged (the layout tests pin them); unit tests for the locale and for the plural rule |
+| 11.7 | Review hints: `Evidence` carries its reason as parts (a key and arguments) that render to exactly today's English, and the review screen's "Not sure: …" reads them from resources; the misread report stays English | Opus, Extra; Opus reviews the parser diff | The base-and-branch diff of every fixture's four fields and every reason is empty; the review screen shows the same English as before. Dropped, with the reasons staying English, if it does not pass after at most three CI rounds (as 9.10 and 10.13) |
+
+Stage 2: German and the choice of language. It starts when stage 1 is merged into `phase-11`.
+
+| ID | Work package | Model, effort | Done when |
+| --- | --- | --- | --- |
+| 11.8 | German texts of the app: the key terms for the owner's OK first, then `values-de` for every screen, the German starter categories and, if 11.7 was done, the German review hints. One PR with a commit per area, since the test wants the German file complete | Sonnet, Extra | `StringsTest` passes with a complete `values-de`; the PR lists the German beside the English, screen by screen, for the owner to read |
+| 11.9 | German report texts: `ReportTexts` for German and the German CSV headings | Sonnet, Extra | Layout tests with the German texts on A4 and Letter at the narrowest and widest margin show no heading cut off and the footnotes within their two lines; the English output is unchanged |
+| 11.10 | Language choices: `locales_config.xml` with its manifest attribute, Settings → Language, and "Language of the report" on the report screen (App language, English, Deutsch), remembered, which drives 11.6 and 11.9 | Sonnet, Extra | Switching the language in Settings changes the whole app at once and keeps a form that is open (as a rotation does); a report in German from an English app and one in English from a German app read right, in the PDF and the CSV |
+| 11.11 | Flows: 33 becomes a German-UI flow (words and formats, also after a typed expense); a flow for the report language (app English with a German report, app German with an English report: the PDF text through `pdftotext` as in flow 17, and the CSV heading); the Language row in flow 9 | Sonnet, Extra | The flows pass in both CI jobs and in `compat.yml` on Android 33 and 36; all other flows run in English as before |
+| 11.12 | README (languages and how to add one), NOTES.md (the decisions, the rule that no text is a literal, how to add a third language), TESTING.md (the German walk-through at the gate, the flow table) and the status list of this plan | Sonnet, Extra | They state nothing that phase 11 made false |
+
+Order: 11.1 goes first and alone, since every later package formats through it. 11.2 follows, because it brings the test, the CI check and `UiText`. 11.3, 11.4 and 11.5 run one after another as stacked PRs, since all three add to the same string file. 11.6 touches only `:core` and 11.7 only the parser and the check texts of the review screen (after 11.3), so both may run beside the strings packages. In stage 2, 11.8 and 11.9 touch different files and may run side by side; 11.10 follows both, 11.11 follows 11.10, and 11.12 comes last. G11 follows 11.12: the phase PR into `main` carries the gate's test steps as a comment, and the owner corrects the German then.
 
 ## Coordinator operating rules
 
@@ -509,3 +554,24 @@ Not in 1.0: the receipt currency picker for receipts in several currencies (defe
 - [x] 10.16 The coverage pair in the release
 - [x] 10.17 The counters of the unit tests and the full coverage report
 - [x] G10 passed (phase 10 was merged into `main` on 2026-12-23). On the owner's phone, 2026-12-22 and 2026-12-23, with the draft `v1.3.0`: all 42 flows pass (flow 1 after #232, which confirms the photo in the picker of the phone); the fixes by hand pass: S2 (#203), A4 (#206), A2 (#205); A3 passes. The combined coverage of the flows, the unit tests and the manual tests leaves 252 of 5,311 lines not run (95.3 %): the isolated PDF renderer, whose counters cannot be pulled, the camera, cancellation and failure paths, and a few lines left out on purpose
+
+### Phase 11: German, and the choice of language (planned 2026-12-23)
+
+Stage 1: English in resources, code made language-neutral
+
+- [ ] 11.1 One source for the app's locale
+- [ ] 11.2 Strings I: `UiText`, the test, the CI check, the first screens
+- [ ] 11.3 Strings II: form, review, list, filter, starter categories
+- [ ] 11.4 Strings III: camera, pages, viewer, imports
+- [ ] 11.5 Strings IV: backup, report screen, the rest, plurals
+- [ ] 11.6 Report texts in `:core` behind `ReportTexts`
+- [ ] 11.7 Review hints behind a key-and-arguments seam (may be dropped)
+
+Stage 2: German and the choice of language
+
+- [ ] 11.8 German texts of the app
+- [ ] 11.9 German report texts
+- [ ] 11.10 Language choices: Settings and the report screen
+- [ ] 11.11 Flows
+- [ ] 11.12 README, NOTES.md, TESTING.md
+- [ ] G11 passed
