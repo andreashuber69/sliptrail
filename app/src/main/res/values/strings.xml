@@ -73,4 +73,32 @@
         <item quantity="other">%1$d expenses have this tag. They are kept, without the tag.</item>
     </plurals>
 
+    <!-- Settings and About -->
+    <string name="settings_title">Settings</string>
+    <string name="settings_scan_explanation">Scanning takes this many photos, reads each one and keeps the one that reads best. 1 takes a single photo. The camera app and the photo picker give one photo for each page.</string>
+    <string name="settings_photos_per_scan">Photos per scan</string>
+    <string name="settings_categories">Categories</string>
+    <string name="settings_categories_hint">Add, rename or delete the categories of your expenses</string>
+    <string name="settings_tags">Tags</string>
+    <string name="settings_tags_hint">Add, rename or delete the tags of your expenses</string>
+    <string name="settings_screenshots">Block screenshots</string>
+    <string name="settings_screenshots_hint">Hides the app in screenshots, screen recordings and the list of recent apps</string>
+    <string name="settings_lock">App lock</string>
+    <string name="settings_lock_hint">Asks for your fingerprint, face or screen lock when the app opens and after more than a minute away, and shows no picture of the app in the recent-apps view. It only hides the screens: your expenses and photos are not encrypted by it, and the backups, reports and CSV files that you save or share are not locked.</string>
+    <string name="settings_lock_unavailable">Set a screen lock (PIN, pattern or password) in Android\'s settings first.</string>
+    <string name="settings_lock_switch_on">Switch the app lock on</string>
+    <string name="settings_backup">Backup and restore</string>
+    <string name="settings_backup_hint">Save everything to a file, or bring it back from one</string>
+    <string name="settings_remove_helper">Remove OCR helper</string>
+    <string name="settings_remove_helper_hint">Uninstall the app that reads the text on receipts</string>
+    <string name="settings_remove_helper_title">Remove the OCR helper?</string>
+    <string name="settings_remove_helper_body">The OCR helper app reads the text on your receipts. Without it, scanning stops working until you install it again. Your saved expenses and photos are not affected. Uninstalling SlipTrail leaves the helper behind, so remove it here first. Android asks you to confirm.</string>
+    <string name="settings_self_test">OCR self-test</string>
+    <string name="settings_self_test_hint">Check that the OCR helper reads text and cannot reach the network</string>
+    <string name="about_title">About</string>
+    <string name="about_app">SlipTrail %1$s</string>
+    <string name="about_helper">OCR helper %1$s</string>
+    <string name="about_helper_missing">OCR helper not installed</string>
+    <string name="about_libraries">Open-source libraries</string>
+
 </resources>
