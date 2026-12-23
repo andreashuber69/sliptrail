@@ -8,4 +8,21 @@
 <resources>
     <string name="app_name" translatable="false">SlipTrail</string>
 
+    <!-- Shared -->
+    <string name="action_back">Back</string>
+    <string name="action_cancel">Cancel</string>
+    <string name="action_delete">Delete</string>
+    <string name="action_ok">OK</string>
+    <string name="action_remove">Remove</string>
+    <string name="action_rename">Rename</string>
+    <string name="action_save">Save</string>
+    <string name="field_account">Account: %1$s (%2$s)</string>
+    <string name="field_currency">Currency</string>
+    <string name="field_currency_none">No currency matches</string>
+    <string name="field_name">Name</string>
+    <string name="field_options_for">Options for %1$s</string>
+    <string name="field_time_none">No time</string>
+    <string name="field_time_title">Time</string>
+    <string name="delete_title">Delete %1$s?</string>
+
 </resources>
