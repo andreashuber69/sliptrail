@@ -508,4 +508,4 @@ Not in 1.0: the receipt currency picker for receipts in several currencies (defe
 - [x] 10.15 CI: the flows start when their build is done
 - [x] 10.16 The coverage pair in the release
 - [x] 10.17 The counters of the unit tests and the full coverage report
-- [ ] G10 passed
+- [x] G10 passed (phase 10 was merged into `main` on 2026-12-23). On the owner's phone, 2026-12-22 and 2026-12-23, with the draft `v1.3.0`: all 42 flows pass (flow 1 after #232, which confirms the photo in the picker of the phone); the fixes by hand pass: S2 (#203), A4 (#206), A2 (#205); A3 passes. The combined coverage of the flows, the unit tests and the manual tests leaves 252 of 5,311 lines not run (95.3 %): the isolated PDF renderer, whose counters cannot be pulled, the camera, cancellation and failure paths, and a few lines left out on purpose
