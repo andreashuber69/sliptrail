@@ -53,9 +53,12 @@ jobs:
   check:
     runs-on: ubuntu-latest
     permissions:
+      contents: read
       pull-requests: read
     outputs:
       run: ${{ steps.check.outputs.run }}
+      key: ${{ steps.tree.outputs.key }}
+      skip: ${{ steps.tree.outputs.skip }}
     steps:
       - id: check
         env:
@@ -70,10 +73,20 @@ jobs:
             grep -qE '^app/schemas/|/LedgerDatabase\.kt$' <<< "$files" || run=false
           fi
           echo "run=$run" >> "$GITHUB_OUTPUT"
+      # A PR's new head commit with the content and the base that passed before (a rebase) runs nothing: scripts/tree-passed.sh.
+      - uses: actions/checkout@v7
+        if: steps.check.outputs.run == 'true'
+      - id: tree
+        if: steps.check.outputs.run == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ACTION: ${{ github.event.action }}
+          OLD: ${{ inputs.old || github.event.pull_request.base.sha }}
+        run: scripts/tree-passed.sh upgrade "$OLD"
 
   build:
     needs: check
-    if: "needs.check.outputs.run == 'true' && !contains(github.event.pull_request.labels.*.name, 'breaking-upgrade')"
+    if: "needs.check.outputs.run == 'true' && needs.check.outputs.skip != 'true' && !contains(github.event.pull_request.labels.*.name, 'breaking-upgrade')"
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -155,4 +168,19 @@ jobs:
         with:
           name: update
           path: build/maestro
+          retention-days: 14
+
+  # What a PR's later run finds, when it has the same content and base.
+  passed:
+    needs: [check, update]
+    if: github.event_name == 'pull_request' && needs.check.outputs.key != ''
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo "$KEY" > passed
+        env:
+          KEY: ${{ needs.check.outputs.key }}
+      - uses: actions/upload-artifact@v7
+        with:
+          name: passed-upgrade-${{ needs.check.outputs.key }}
+          path: passed
           retention-days: 14
