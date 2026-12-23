@@ -471,6 +471,8 @@
     <string name="report_end_before_start">Das Ende liegt vor dem Beginn.</string>
     <string name="report_tag">Label</string>
     <string name="report_all_expenses">Alle Auslagen</string>
+    <string name="report_language">Sprache des Berichts</string>
+    <string name="report_language_app">Sprache der App</string>
     <string name="report_paper">Papier</string>
     <string name="report_margin_sides">Links und rechts</string>
     <string name="report_margin_top_bottom">Oben und unten</string>
