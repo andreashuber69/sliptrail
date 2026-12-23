@@ -4,7 +4,7 @@
 Every text goes into app/src/main/res/values/strings.xml (and its translations) and is read with stringResource,
 pluralStringResource or, where no composable is at hand, UiText. This reads the sources, not an APK, and flags:
 - a string literal with a letter in the text argument of Text(, Check(, showSnackbar(, Toast.makeText(, DropdownField(,
-  MarginField(, OverflowButton(, LabelDialog( and AccountDialog(, and in the named arguments contentDescription, label,
+  MarginField(, OverflowButton(, LabelDialog(, AccountDialog( and AmountField(, and in the named arguments contentDescription, label,
   title, placeholder, supportingText, text, message and description (a lambda is read as the code it holds);
 - a choice between literals on a count: `if (n == 1) "photo" else "photos"`, `== 1 -> "photo"`;
 - Locale.getDefault( anywhere but in ui/AppLocale.kt, the one source of the app's locale.
@@ -17,7 +17,7 @@ from pathlib import Path
 
 SINKS = {
     "Text": [0], "Check": [0], "showSnackbar": [0], "makeText": [1], "DropdownField": [0], "MarginField": [0],
-    "OverflowButton": [0], "LabelDialog": [0, 1], "AccountDialog": [0],
+    "OverflowButton": [0], "LabelDialog": [0, 1], "AccountDialog": [0], "AmountField": [0],
 }
 NAMED = {"contentDescription", "label", "title", "placeholder", "supportingText", "text", "message", "description"}
 PENDING = {
@@ -151,8 +151,8 @@ def problems(code, name):
     code = blank(code)
     line = lambda offset: code.count("\n", 0, offset) + 1
     found = {}
-    for m in re.finditer(r"(?<![\w.])(" + "|".join(SINKS) + r")\(|\.(makeText)\(", code):
-        name = m.group(1) or m.group(2)
+    for m in re.finditer(r"(?<!\w)(" + "|".join(SINKS) + r")\(", code):
+        name = m.group(1)
         if re.match(r"\s*(?:private |internal |inline )*fun\b", code[max(0, m.start() - 20):m.start()]):
             continue
         for index, (offset, argument) in enumerate(arguments(code, m.end() - 1)):
