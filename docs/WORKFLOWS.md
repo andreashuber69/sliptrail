@@ -9,17 +9,18 @@ All of them are in `.github/workflows`. [`TESTING.md`](TESTING.md) says what the
 | `upgrade.yml` | A PR into `main` that changes the app, `:core` or the build; a PR into another branch that changes the schema or its migrations; the release run | `check`, `build`, `update` | Skipped by the label `breaking-upgrade` |
 | `rates.yml` | Once a week, by hand, a PR that changes it | `lookup` (only on such a PR) | The live service api.frankfurter.dev |
 | `compat.yml` | A PR into `main` that changes more than docs, the release run, once a week, by hand | `shards`, `build`, `flows (api <33 or 36>, <1 to 8>)` (only on a PR into `main`) | An emulator with KVM |
+| `coverage-manual.yml` | By hand, a PR that changes it | `report` (only on such a PR) | The `maestro` and `test` runs of the commit, not older than 14 days |
 | `release.yml` | A pushed tag `v0.*`, by hand | None | The four signing secrets; `compat.yml` and `upgrade.yml` must pass on the commit |
 
 ## What starts a workflow
 
-- **A PR** (`pull_request`): `test.yml` and `maestro.yml` for a PR into any branch; `compat.yml` and `upgrade.yml` for a PR into `main`, so that a work PR into a phase branch does not wait for them and the phase PR does not skip them; `rates.yml` when the PR changes its files. The paths are those of the whole PR against its base.
+- **A PR** (`pull_request`): `test.yml` and `maestro.yml` for a PR into any branch; `compat.yml` and `upgrade.yml` for a PR into `main`, so that a work PR into a phase branch does not wait for them and the phase PR does not skip them; `rates.yml` and `coverage-manual.yml` when the PR changes their files. The paths are those of the whole PR against its base.
   - `maestro.yml` and `compat.yml` skip a PR whose changes are all under `docs/` or end in `.md`.
   - `upgrade.yml` also runs when the label `breaking-upgrade` is added or removed, and when the PR changes `app/`, `core/`, `gradle/`, a root `*.gradle.kts`, `maestro/upgrade`, `maestro/subflows`, `maestro/data`, `scripts/maestro-device.sh` or the workflow itself. For a PR into another branch than `main` its job `check` lets the run go on only if the PR changes `app/schemas` or `LedgerDatabase.kt`: a broken migration is the one failure that loses data.
   - `rates.yml` runs for `maestro/rates/**` and itself.
 - **A push** to `main` or `phase-*`: `test.yml` and `maestro.yml`, so that what was merged into the branch is tested as it is (a PR's run only saw the branch as it was).
 - **A schedule** (`rates.yml` Mondays 05:23 UTC, `compat.yml` Tuesdays 05:41 UTC): GitHub fires schedules only for the default branch, so they start once `main` has the files.
-- **By hand** (`workflow_dispatch`): `rates.yml` takes no input, `compat.yml` an optional commit `ref`, `upgrade.yml` the commits `old` and `new` (`new` may be empty). In the browser: Actions, the workflow, Run workflow. With `gh`: `gh workflow run rates.yml --ref <branch>`. GitHub offers a manual run only for a workflow that is on the default branch.
+- **By hand** (`workflow_dispatch`): `rates.yml` takes no input, `compat.yml` an optional commit `ref`, `upgrade.yml` the commits `old` and `new` (`new` may be empty), `coverage-manual.yml` the `commit` and the phone's `counters`. In the browser: Actions, the workflow, Run workflow. With `gh`: `gh workflow run rates.yml --ref <branch>`. GitHub offers a manual run only for a workflow that is on the default branch.
 - **A tag**: `release.yml` runs for every pushed `v0.*` tag.
 - **The release run**: `release.yml` calls `compat.yml` and `upgrade.yml` (`workflow_call`) on the commit to build, and `upgrade.yml` takes the latest published release as the old build.
 
@@ -37,12 +38,14 @@ A new push to a PR cancels the running `maestro.yml`, `upgrade.yml`, `rates.yml`
 
 **`compat.yml`** builds the release APKs once (`build`, of `ref` or the commit that started the run) and runs the flows like `maestro.yml` on Android 33 and 36 (`flows`, 2 × 8 jobs, 40 minutes each).
 
+**`coverage-manual.yml`** (`report`, 60 minutes) takes the counters of the flows and the unit tests from the `maestro` and `test` runs of the commit with `scripts/fetch-artifact.sh`, the phone's from the input `counters` (`scripts/coverage-pack.py` made it), runs `:app:coverageReport` for the phone alone, for CI alone and for both, and writes to the summary the table of both, the lines that only the phone ran and the number of classes of the phone's counters that are of another build (only the run for the phone alone shows them, since JaCoCo warns of a class only when no other counters match it). A PR's run has no phone: it waits for the PR's `maestro` run and packs CI's own counters as a phone's would be, which checks the packer and the way through. How to use it: [`TESTING.md`](TESTING.md), "Coverage".
+
 **`release.yml`** builds and publishes both signed APKs of one commit, and the coverage build for the phone.
 
 - Inputs of a manual run: `tag` (a version such as `v1.0.1`, which must match `v<major>.<minor>.<patch>` and must not exist yet) and `commit` (the full SHA to build). Agents start it with `gh workflow run release.yml --ref main -f tag=vX.Y.Z -f commit=<full SHA>`. A pushed `v0.*` tag takes the tag from the push and builds its commit.
 - Secrets: `KEYSTORE_BASE64`, `KEYSTORE_PASSWORD`, `KEY_ALIAS`, `KEY_PASSWORD`. The run stops when they are missing. The version name is the tag without the `v`.
 - It first needs `compat.yml` and `upgrade.yml` to pass on the commit (a pushed `v0.*` tag skips them); when one fails, fix the cause and start the run again, or re-run its failed jobs. Then it runs `./gradlew test assembleRelease`, the two APK checks and `./gradlew :app:assembleCoverage :ocr:assembleDebug` (arm64, the version of the release, both signed with the debug key that the run makes), and creates the release with the four APKs and generated notes. The coverage pair is `sliptrail-<version>.<code>-coverage.apk` and `sliptrail-ocr-<version>.<code>-debug.apk`. A `v0.*` tag publishes a pre-release (and creates the tag when it does not exist). Any other tag leaves a draft without a tag, and the owner's publishing creates the tag at the built commit; a new run for the same tag first deletes the old draft.
-- It needs `contents: write`; every other workflow has `contents: read`, and the `coverage` job of `maestro.yml` also `actions: read`, to take the unit tests' counters from the `test` run.
+- It needs `contents: write`; every other workflow has `contents: read`, and the `coverage` job of `maestro.yml` and `coverage-manual.yml` also `actions: read`, to take counters from other runs.
 
 ## What they leave
 
@@ -51,6 +54,7 @@ A new push to a PR cancels the running `maestro.yml`, `upgrade.yml`, `rates.yml`
 | `flows-<build>-<shard>`, `flows-api<33 or 36>-<shard>` | `maestro.yml`, `compat.yml` | `build/maestro`: JUnit files and Maestro's own output | 14 days |
 | `update`, `rates` | `upgrade.yml`, `rates.yml` | The same, of that run | 14 days |
 | `coverage` | `maestro.yml` | The counters of the flows and of the unit tests, and the JaCoCo report | 14 days |
+| `coverage-manual` | `coverage-manual.yml` | The counters of CI and of the phone, and the JaCoCo report of all of them | 14 days |
 | `unit-test-counters` | `test.yml` | The two `.exec` files of the unit tests of `:core` and `:app` | 14 days |
 | `apks-<build>`, `apks`, `counters-<shard>`, the debug APKs | all of them | Hand-overs between jobs | 1 day |
 
