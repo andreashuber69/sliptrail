@@ -137,22 +137,20 @@ airplane() {
   grep -q "^global airplane_mode_on " "$settings_file" 2> /dev/null || echo "global airplane_mode_on $(adb shell settings get global airplane_mode_on | tr -d '\r')" >> "$settings_file"
   adb shell cmd connectivity airplane-mode "$([ "$1" = on ] && echo enable || echo disable)"
 }
-# The language of the app alone (Android 13 and later), so that Android's own pickers stay as they are: app_locale de-DE. The runner clears it again.
-app_locale() {
-  grep -q "^locale app_locale " "$settings_file" 2> /dev/null || echo "locale app_locale -" >> "$settings_file"
-  adb shell cmd locale set-app-locales app.sliptrail --locales "$1"
-}
+# The language of the app alone (Android 13 and later), so that Android's own pickers stay as they are: app_locale de-DE. The runner clears it
+# after every flow attempt, whoever set it (flow 9 chooses a language in Settings), so that no flow starts in a language left by another.
+app_locale() { adb shell cmd locale set-app-locales app.sliptrail --locales "$1"; }
 # Dark mode: night on|off. The runner puts it back as it was (yes, no or auto).
 night() {
   grep -q "^uimode night " "$settings_file" 2> /dev/null || echo "uimode night $(adb shell cmd uimode night | tr -d '\r' | sed 's/.*: //')" >> "$settings_file"
   adb shell cmd uimode night "$([ "$1" = on ] && echo yes || echo no)"
 }
 restore_settings() {
+  adb shell cmd locale set-app-locales app.sliptrail < /dev/null > /dev/null 2>&1
   [ -f "$settings_file" ] || return 0
   while read -r namespace key value; do
     # adb reads the standard input, which here is the list.
     if [ "$key" = night ]; then adb shell cmd uimode night "$value" < /dev/null
-    elif [ "$key" = app_locale ]; then adb shell cmd locale set-app-locales app.sliptrail < /dev/null
     elif [ "$key" = airplane_mode_on ]; then adb shell cmd connectivity airplane-mode "$([ "$value" = 1 ] && echo enable || echo disable)" < /dev/null
     elif [ "$value" = null ]; then adb shell settings delete "$namespace" "$key" < /dev/null > /dev/null
     else adb shell settings put "$namespace" "$key" "$value" < /dev/null; fi
