@@ -105,6 +105,9 @@ object EnglishReportTexts : ReportTexts {
     private fun expenses(count: Int) = if (count == 1) "1 expense" else "$count expenses"
 }
 
+/** The words of a report in [language], an ISO code such as "de"; English for any other. */
+fun reportTexts(language: String): ReportTexts = if (language == "de") GermanReportTexts else EnglishReportTexts
+
 /**
  * The locale of a report in [language], for a user whose app runs in [app]: the language's own, with the app's region if it
  * has one, so that a German report for someone in Switzerland writes its numbers and months as de-CH does.

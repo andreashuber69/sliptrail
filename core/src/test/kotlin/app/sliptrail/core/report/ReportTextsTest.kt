@@ -4,6 +4,7 @@ import java.text.DecimalFormatSymbols
 import java.util.Locale
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertSame
 
 class ReportTextsTest {
     @Test
@@ -28,6 +29,29 @@ class ReportTextsTest {
         assertEquals("Total (2 expenses)", EnglishReportTexts.total(2))
         assertEquals("1 expense without an exchange rate yet is not in the total.", EnglishReportTexts.pendingNote(1))
         assertEquals("3 expenses without an exchange rate yet are not in the total.", EnglishReportTexts.pendingNote(3))
+    }
+
+    @Test
+    fun germanCountsOneAsSingularAndEverythingElseAsPlural() {
+        assertEquals("Summe (1 Auslage)", GermanReportTexts.total(1))
+        assertEquals("Summe (0 Auslagen)", GermanReportTexts.total(0))
+        assertEquals("Summe (2 Auslagen)", GermanReportTexts.total(2))
+        assertEquals("1 Auslage ohne Wechselkurs ist noch nicht in der Summe.", GermanReportTexts.pendingNote(1))
+        assertEquals("3 Auslagen ohne Wechselkurs sind noch nicht in der Summe.", GermanReportTexts.pendingNote(3))
+    }
+
+    @Test
+    fun germanNamesThePagesOfAReceiptAndKeepsTheColumnsOfTheCsv() {
+        assertEquals("#4, Seite 2 von 3", GermanReportTexts.receiptPage(4, 2, 3))
+        assertEquals("Seite 1 von 5", GermanReportTexts.pageOf(1, 5))
+        assertEquals(EnglishReportTexts.csvHeadings.size, GermanReportTexts.csvHeadings.size)
+    }
+
+    @Test
+    fun aLanguageGetsItsOwnWordsAndEnglishIsTheRest() {
+        assertSame(GermanReportTexts, reportTexts("de"))
+        assertSame(EnglishReportTexts, reportTexts("en"))
+        assertSame(EnglishReportTexts, reportTexts("fr"))
     }
 
     @Test
