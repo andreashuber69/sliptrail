@@ -269,6 +269,8 @@ for flow in "${flows[@]}"; do
     if [ "$dump_ui" = all ] || { [ "$dump_ui" = failed ] && [ $status -ne 0 ]; }; then echo "Screen after $name:"; print_screen; fi
     [ $status -eq 0 ] && break
     echo "Why the app's last process ended:"; adb shell dumpsys activity exit-info app.sliptrail | grep -E "reason|description|timestamp" | head -6
+    echo "When the app's activity started and stopped (the phone's log, newest last):"
+    adb logcat -b events -v time -d | grep -E "wm_on_(create|restart|start|resume|paused|stop|destroy)_called.*app\.sliptrail" | tail -25 | cut -c1-200
     echo "The crashes in the phone's log:"
     adb logcat -b crash -d | tail -40 | cut -c1-220
     echo "End of Maestro's log:"; tail -n 12 "$out/$name/debug/maestro.log" 2> /dev/null | cut -c1-240
