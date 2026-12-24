@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  Swiss German: only what differs from German (values-de), which Android falls back to for every other text. For now that is ss in
-  place of ß; the numbers come from Android's own de-CH format (1’460.50). StringsTest holds the keys, placeholders and plural forms
-  to English like those of any language, but lets this file leave out what German has.
+  Swiss German: only what differs from German (values-de), which Android falls back to for every other text: ss in place of ß and the
+  quotation marks «…» in place of „…“. The numbers come from Android's own de-CH format (1’460.50). StringsTest holds the keys,
+  placeholders and plural forms to English like those of any language, but lets this file leave out what German has.
 -->
 <resources>
 
@@ -19,5 +19,13 @@
     <string name="action_close">Schliessen</string>
     <string name="photo_enlarge">Foto vergrössern</string>
     <string name="report_with_photos">Belegfotos einschliessen</string>
+
+    <string name="check_same_merchant_read_as">Gleicher Name wie bei einer früheren Auslage, gelesen als «%1$s».</string>
+    <string name="reason_labelled">beschriftet mit «%1$s»</string>
+    <string name="reason_kr_swedish">«kr» mit schwedischen Wörtern</string>
+    <string name="reason_kr_norwegian">«kr» mit norwegischen Wörtern</string>
+    <string name="reason_kr_danish">«kr» mit dänischen Wörtern</string>
+    <string name="reason_kr_icelandic">«kr» mit isländischen Wörtern</string>
+    <string name="misread_hint">Kopiere ihn in ein neues Issue «Misread receipt». Namen und lange Zahlen sind unkenntlich gemacht; prüfe, dass dich sonst nichts identifiziert.</string>
 
 </resources>
