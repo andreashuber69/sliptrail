@@ -20,6 +20,10 @@ appId: app.sliptrail
 - extendedWaitUntil:
     visible: "\\d+ Seiten? gespeichert.*"
     timeout: 60000
+# With the photos on, the CSV comes as a ZIP, even when the month has no photo (October has none); the CSV alone is what is read back.
+- scrollUntilVisible:
+    element: "Belegfotos einschließen"
+- tapOn: "Belegfotos einschließen"
 - scrollUntilVisible:
     element: "CSV erstellen"
 - tapOn: "CSV erstellen"
