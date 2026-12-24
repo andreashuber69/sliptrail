@@ -1,17 +1,24 @@
 package app.sliptrail.strings
 
-/** The plural forms that CLDR gives each language; a language that is added needs its row here. */
+/** The plural forms that CLDR gives each language, by its code without a region; a language that is added needs its row here. */
 internal val PLURAL_FORMS = mapOf(
     "en" to setOf("one", "other"),
     "de" to setOf("one", "other"),
 )
 
-/** What is wrong with the strings of [language] next to the [english] ones, one sentence each; empty if nothing. */
+/** The language tag of a `values-xx` or `values-xx-rYY` folder: "de" or "de-CH". */
+internal fun folderTag(folder: String) = folder.removePrefix("values-").replace("-r", "-")
+
+/**
+ * What is wrong with the strings of [language], a tag such as "de" or "de-CH", next to the [english] ones, one sentence each; empty if
+ * nothing. A language with a region only adds what differs from the language without it and so may leave out any text: Android falls
+ * back to the language's own.
+ */
 internal fun problems(language: String, english: Map<String, Entry>, translated: Map<String, Entry>): List<String> = buildList {
-    val forms = PLURAL_FORMS[language]
+    val forms = PLURAL_FORMS[language.substringBefore('-')]
     if (forms == null) add("$language: the plural forms of the language are not in PLURAL_FORMS")
     val needed = english.filterValues { it.translatable }
-    for (name in needed.keys - translated.keys) add("$language: $name is missing")
+    if ('-' !in language) for (name in needed.keys - translated.keys) add("$language: $name is missing")
     for (name in translated.keys - english.keys) add("$language: $name is not in the English file")
     for ((name, source) in needed) {
         val entry = translated[name] ?: continue

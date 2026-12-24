@@ -11,11 +11,11 @@ class LanguagesTest {
 
     @Test
     fun theLanguagesOfSettingsAreTheFoldersOfTheTextsAndTheEntriesOfLocalesConfig() {
-        val folders = res.listFiles { file -> file.name.startsWith("values-") && File(file, "strings.xml").exists() }.orEmpty().map { it.name.removePrefix("values-") }
+        val folders = res.listFiles { file -> file.name.startsWith("values-") && File(file, "strings.xml").exists() }.orEmpty().map { folderTag(it.name) }
         val offered = Regex("""<locale android:name="([^"]+)"""").findAll(File(res, "xml/locales_config.xml").readText()).map { it.groupValues[1] }.toList()
         val listed = Language.entries.map { it.tag }
         assertEquals("the folders of the texts", listed.sorted(), (folders + "en").sorted())
         assertEquals("locales_config.xml", listed.sorted(), offered.sorted())
-        assertEquals("PLURAL_FORMS", PLURAL_FORMS.keys.sorted(), listed.sorted())
+        assertEquals("PLURAL_FORMS", PLURAL_FORMS.keys.sorted(), listed.map { it.substringBefore('-') }.distinct().sorted())
     }
 }
