@@ -9,7 +9,7 @@
 06-search-and-filter 132
 07-duplicate-warning 105
 08-copy-and-move 116
-09-settings 40
+09-settings 48
 10-photo-import 162
 11-pdf-import 312
 12-share 132
@@ -33,7 +33,7 @@
 30-typed-rate 66
 31-backup-reminder 87
 32-install-order 17
-33-german 96
+33-german 130
 34-clock 68
 35-dark-mode 97
 36-large-font 90
@@ -43,3 +43,4 @@
 40-lock-restart 200
 41-form-pickers 130
 42-broken-files 150
+43-report-language 125
