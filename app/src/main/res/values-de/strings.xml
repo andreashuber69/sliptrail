@@ -89,7 +89,7 @@
     <string name="settings_screenshots">Screenshots blockieren</string>
     <string name="settings_screenshots_hint">Blendet die App in Screenshots, Bildschirmaufnahmen und der Liste der zuletzt verwendeten Apps aus</string>
     <string name="settings_lock">App-Sperre</string>
-    <string name="settings_lock_hint">Fragt beim Öffnen der App und nach mehr als einer Minute Abwesenheit nach deinem Fingerabdruck, deinem Gesicht oder der Bildschirmsperre und zeigt in der Übersicht der zuletzt verwendeten Apps kein Bild der App. Sie verdeckt nur die Bildschirme: Deine Auslagen und Fotos werden dadurch nicht verschlüsselt, und die Sicherungen, Berichte und CSV-Dateien, die du speicherst oder teilst, sind nicht gesperrt.</string>
+    <string name="settings_lock_hint">Fragt beim Öffnen der App und nach mehr als einer Minute Abwesenheit nach deinem Fingerabdruck, deinem Gesicht oder der Bildschirmsperre und zeigt in der Übersicht der zuletzt verwendeten Apps kein Bild der App. Sie verdeckt nur die Ansichten der App: Deine Auslagen und Fotos werden dadurch nicht verschlüsselt, und die Sicherungen, Berichte und CSV-Dateien, die du speicherst oder teilst, sind nicht gesperrt.</string>
     <string name="settings_lock_unavailable">Richte zuerst in den Android-Einstellungen eine Bildschirmsperre ein (PIN, Muster oder Passwort).</string>
     <string name="settings_lock_switch_on">App-Sperre einschalten</string>
     <string name="settings_backup">Sichern und Wiederherstellen</string>
