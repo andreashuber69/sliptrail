@@ -16,6 +16,13 @@ class StringsTest {
     fun theEnglishFileIsWellFormed() = assertEquals(emptyList<String>(), problems(english))
 
     @Test
+    fun swissGermanHasATextWhereGermanIsNotSwiss() {
+        val german = parseStrings(File(res, "values-de/strings.xml"))
+        val swiss = parseStrings(File(res, "values-de-rCH/strings.xml"))
+        assertEquals(emptyList<String>(), swissProblems(german, swiss))
+    }
+
+    @Test
     fun everyLanguageHasWhatEnglishHas() {
         val found = res.listFiles { file -> file.name.startsWith("values-") && File(file, "strings.xml").exists() }.orEmpty()
         val all = found.sortedBy { it.name }.flatMap { problems(folderTag(it.name), english, parseStrings(File(it, "strings.xml"))) }
