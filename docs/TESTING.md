@@ -150,6 +150,7 @@ Every flow starts from a pristine app (`subflows/start.yaml`) and assumes EUR ac
 | 40-lock-restart | The review's photo viewer open and the app lock on; after more than a minute in the background the process is killed (`am kill`), and the task comes back locked: no restored dialog lies above the lock screen (#203); after the PIN the viewer is there again |
 | 41-form-pickers | The date picker (a day of the month is picked) and the time picker (12:00, then "No time" again), a custom share (above 1/1 refused, 2/5 says what counts), and with two expenses in the account the swipe from one to the other ("Expense 1 of 2"), which an unsaved edit blocks with a note |
 | 42-broken-files | A picture cut off in its data, shared from another app ("Cannot read this file") and chosen from the photo picker ("Cannot read this image"); a ZIP file that is no backup, chosen to restore ("This is not a SlipTrail backup, or it is damaged"); the backup's password switch turned on and off again; the post script shares a file without a content Uri, which the app refuses without a question (its toast is not in the screen dump) |
+| 44-swiss-german | Deutsch (Schweiz) chosen in Settings (the row lists it next to Deutsch and shows it afterwards): the German words, but "Belegfotos einschliessen" with ss; amounts in the list as 1’234.50 EUR (Android's own de-CH format) and dates as 05.11.2026; the PDF report and the CSV in a ZIP follow the app (German words, amounts like 1’234.50 EUR) and are read back against the data (`check-report.py --language de --swiss`); an amount typed with a point is read as one and listed as 1’234.50 EUR |
 | 43-report-language | The report's own language: with the app in English, the report of November in German (PDF and the CSV in a ZIP with the German headings and the same values); with the app German, the choice stays German until another is made, and the report of October in English (PDF and CSV), which reads the number format of the app's region (1.234,50 EUR); the post script reads every file back against the data |
 
 The report flows restore `maestro/data/report-data.zip`, a format-3 backup of the invented account Demo (99 expenses over four months, five with photos, a CHF and an AED receipt, a split one, umlauts), so that nobody types a month in. `maestro/data/report_data.py` draws it from the schema JSON and the invented receipts, and `scripts/check-report.py` reads the same file to say what a report of it must hold. It restores like a backup of an older version once the schema moves on, which tests that too.
@@ -230,7 +231,7 @@ Flows 20 to 22 and 24 do the screenshot block, the app lock with the phone's PIN
 
 ### Languages (L)
 
-The German is written by Claude and read at G11 by the owner, who corrects it in `app/src/main/res/values-de/strings.xml` and `GermanReportTexts.kt`. The terms are in NOTES.md, "Languages (phase 11)". Flows 9, 33 and 43 check that the words and formats are there; whether they read well is for a person.
+The German is written by Claude and read at G11 by the owner, who corrects it in `app/src/main/res/values-de/strings.xml` and `GermanReportTexts.kt`. The terms are in NOTES.md, "Languages (phase 11)". Flows 9, 33, 43 and 44 check that the words and formats are there; whether they read well is for a person.
 
 | ID | Steps | Expected |
 | --- | --- | --- |
@@ -240,6 +241,7 @@ The German is written by Claude and read at G11 by the owner, who corrects it in
 | L4 | With the app in German, make the same report in English (Sprache des Berichts, English), as a PDF and a CSV | The words are English and fit; the amounts read the German region's way (1.234,50 EUR); the choice stays until it is changed |
 | L5 | On a phone whose Android language for the app is set before the first start (or after clearing the data), start SlipTrail in German | The starter categories are Essen, Unterkunft, Transport and Sonstiges; the database of an existing install is not touched |
 | L6 | Have a category and a tag of your own and make a report in each language | They print as typed in both |
+| L7 | In Settings choose Language, Deutsch (Schweiz). Open the screens that have ß in German (the review's hints for a name or an amount, the filter's error, the viewer, the report screen), make a report as a PDF and a CSV, type an amount with a point and with a comma, and look at the list | ss instead of ß everywhere (grösster Betrag, Schliessen, Foto vergrössern, Belegfotos einschliessen), every other text as in German; amounts read 1’234.50 EUR in the list and the report, both ways of typing are understood; with the app in English, the report in Deutsch (Schweiz) reads the same |
 
 ## Release smoke list
 
