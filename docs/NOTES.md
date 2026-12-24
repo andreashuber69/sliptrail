@@ -154,7 +154,7 @@ Languages (phase 11)
   2. `XxReportTexts` in `:core/report` and its line in `reportTexts()`; a test next to the German ones in `ReportTextsTest` and `ReportLayoutTest`.
   3. The enum `Language`, `locales_config.xml` and `PLURAL_FORMS`.
   4. The starter categories are the four `starter_category_*` strings, so the language gets them with its file.
-  5. Flows: 33 and 43 name the German words; a language of its own gets the same two flows (or they become a list of languages). `check-report.py` has its words in `WORDS`.
+  5. Flows: 33, 43 and 44 name the German words; a language of its own gets the same two flows (or they become a list of languages). `check-report.py` has its words in `WORDS`.
   6. The parser needs nothing: its keywords are about the receipts, not about the app's language.
   A variant for a region (Deutsch (Schweiz)) is the same without 1 and 2: `values-xx-rYY/strings.xml` with only the texts that differ, the tag `xx-YY` in the enum (`appLanguage()` matches the whole tag first, then the language, so de-AT stays Deutsch) and in `locales_config.xml`, and `LanguagesTest` maps the folder to the tag. Its numbers come from the locale, so a flow like 44 reads them back (`check-report.py --swiss`).
   Then the owner reads the new language at a gate, as for German.

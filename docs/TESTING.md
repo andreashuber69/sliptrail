@@ -193,7 +193,7 @@ A file copied over USB shows too. To draw them anew: `python3 maestro/data/gener
 
 ### Reports (O)
 
-Flows 17 to 19, 23, 33 and 43 make the reports of the demo account (33 and 43 in German as well, 43 in the language that the app is not in) and check what is in them (text, images and captions of every page, paper, margins, CSV cells, an overwritten file). Flow 37 makes the report of a month of 400 expenses with a large photo each. Flow 17 also checks that a bill of several pages is captioned "#7, page 2 of 3", that the photos follow the table's order, pair up and that the bill with fine print has a page of its own. What stays for a person is how a report looks and a spreadsheet.
+Flows 17 to 19, 23, 33, 43 and 44 make the reports of the demo account (33 and 43 in German as well, 43 in the language that the app is not in, 44 in Swiss German with its numbers) and check what is in them (text, images and captions of every page, paper, margins, CSV cells, an overwritten file). Flow 37 makes the report of a month of 400 expenses with a large photo each. Flow 17 also checks that a bill of several pages is captioned "#7, page 2 of 3", that the photos follow the table's order, pair up and that the bill with fine print has a page of its own. What stays for a person is how a report looks and a spreadsheet.
 
 | ID | Steps | Expected |
 | --- | --- | --- |
