@@ -28,6 +28,7 @@
     <!-- The languages, each named in itself -->
     <string name="language_english">English</string>
     <string name="language_german">Deutsch</string>
+    <string name="language_german_switzerland">Deutsch (Schweiz)</string>
 
     <!-- Accounts -->
     <string name="accounts_title">Accounts</string>

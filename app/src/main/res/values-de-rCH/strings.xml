@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Swiss German: only what differs from German (values-de), which Android falls back to for every other text. For now that is ss in
+  place of ß; the numbers come from Android's own de-CH format (1’460.50). StringsTest holds the keys, placeholders and plural forms
+  to English like those of any language, but lets this file leave out what German has.
+-->
+<resources>
+
+    <string name="reason_largest_amount">grösster Betrag</string>
+    <string name="reason_name_first_line">die erste Zeile oben, die wie ein Name aussieht; keine ist grösser gedruckt</string>
+    <string name="reason_name_tilted">die grösste Schrift oben, aber das Foto ist zu schief, um Schriftgrössen zu vergleichen</string>
+    <string name="reason_name_line_above">eine Zeile in grosser Schrift, aber eine Zeile darüber könnte der Name sein</string>
+    <string name="reason_name_small_beside">grosse Schrift oben, aber mit kleinerer Schrift daneben</string>
+    <string name="reason_name_largest">die grösste Schrift oben</string>
+    <string name="reason_name_as_large">eine Zeile in grosser Schrift, aber andere oben sind ungefähr so gross</string>
+    <string name="reason_page_larger_amount">Seite %1$d zeigt einen grösseren Betrag</string>
+    <string name="filter_amount_inverted">Der grösste Betrag liegt unter dem kleinsten.</string>
+    <string name="import_too_large">Die Datei ist grösser als %1$d MB</string>
+    <string name="action_close">Schliessen</string>
+    <string name="photo_enlarge">Foto vergrössern</string>
+    <string name="report_with_photos">Belegfotos einschliessen</string>
+
+</resources>

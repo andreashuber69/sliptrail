@@ -37,6 +37,16 @@ class ReportWordsTest {
     }
 
     @Test
+    fun swissGermanIsGermanWordsWithSwissNumbersWhateverTheRegionOfTheApp() {
+        for (app in listOf(Locale.US, Locale.GERMANY, Locale.forLanguageTag("de-CH"))) {
+            val swiss = reportWords(Language.GERMAN_SWITZERLAND, app)
+            assertEquals(Locale.forLanguageTag("de-CH"), swiss.locale)
+            assertSame(GermanReportTexts, swiss.texts)
+            assertEquals('.', DecimalFormatSymbols.getInstance(swiss.locale).decimalSeparator)
+        }
+    }
+
+    @Test
     fun theLanguageAndTheRegionOfTheReportDecideTheDecimalSeparator() {
         fun separator(language: Language, app: Locale) = DecimalFormatSymbols.getInstance(reportWords(language, app).locale).decimalSeparator
         assertEquals(',', separator(Language.GERMAN, Locale.US))
