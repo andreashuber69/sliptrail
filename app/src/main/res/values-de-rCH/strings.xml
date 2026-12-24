@@ -1,8 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  Swiss German: only what differs from German (values-de), which Android falls back to for every other text: ss in place of ß and the
-  quotation marks «…» in place of „…“. The numbers come from Android's own de-CH format (1’460.50). StringsTest holds the keys,
-  placeholders and plural forms to English like those of any language, but lets this file leave out what German has.
+  Swiss German: only what differs from German (values-de), which Android falls back to for every other text: ss in place of ß, the
+  quotation marks «…» in place of „…“ and the decimal point in a number that a text gives as an example. The numbers that the app
+  writes come from Android's own de-CH format (1’460.50). StringsTest holds the keys, placeholders and plural forms to English like
+  those of any language, lets this file leave out what German has, and requires a text here for every German one with ß, „…“ or a
+  decimal comma.
 -->
 <resources>
 
@@ -26,6 +28,7 @@
     <string name="reason_kr_norwegian">«kr» mit norwegischen Wörtern</string>
     <string name="reason_kr_danish">«kr» mit dänischen Wörtern</string>
     <string name="reason_kr_icelandic">«kr» mit isländischen Wörtern</string>
+    <string name="form_rate_invalid">Eine positive Zahl wie 1.0710</string>
     <string name="misread_hint">Kopiere ihn in ein neues Issue «Misread receipt». Namen und lange Zahlen sind unkenntlich gemacht; prüfe, dass dich sonst nichts identifiziert.</string>
 
 </resources>
