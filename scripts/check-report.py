@@ -2,11 +2,12 @@
 """Checks a report that the app saved (a PDF, a CSV or a ZIP) against the data it was made from: the account Demo of
 maestro/data/report-data.zip, which the report flows restore. Prints every difference and exits 1 if there is one.
 
-usage: check-report.py pdf FILE PERIOD [--tag TAG] [--paper A4|Letter] [--margins H V] [--no-photos] [--language de] [--decimal-comma]
+usage: check-report.py pdf FILE PERIOD [--tag TAG] [--paper A4|Letter] [--margins H V] [--no-photos] [--language de] [--decimal-comma | --swiss]
        check-report.py csv FILE PERIOD [--tag TAG] [--semicolon] [--language de]    (a ZIP with the photos is read as such)
 PERIOD is a month (2026-11), a year (2026) or days (2026-11-05..2026-11-20). --margins are in points. --language is the language of the
 report (en, or de for the words and the months of the German one), --decimal-comma says that its amounts read 1.234,50 EUR, not 1,234.50 EUR
-(the region of the app's language decides that, not the language of the report). The CSV's values are the same in every language.
+(the region of the app's language decides that, not the language of the report), --swiss that they read 1’234.50 EUR, as Android writes de-CH.
+The CSV's values are the same in every language.
 
 The PDF needs poppler's pdftotext, pdfinfo and pdfimages (Ubuntu: poppler-utils). What it holds is looked up in the text
 and the images of each page, not judged by eye: the layout itself is the unit tests' business (ReportLayoutTest).
@@ -66,7 +67,7 @@ WORDS = {
                 ["Januar", "Februar", "März", "April", "Mai", "Juni", "Juli", "August", "September", "Oktober", "November", "Dezember"]),
 }
 words = WORDS["en"]
-decimal_comma = False
+decimal_comma = swiss = False
 problems: list[str] = []
 
 
@@ -82,6 +83,8 @@ def squash(text: str) -> str:
 
 def money(minor: int, currency: str = "EUR") -> str:
     amount = f"{Decimal(minor) / 100:,.2f}"
+    if swiss:
+        amount = amount.replace(",", "\u2019")
     return f"{amount.translate(str.maketrans(',.', '.,')) if decimal_comma else amount} {currency}"
 
 
@@ -328,8 +331,9 @@ if __name__ == "__main__":
     parser.add_argument("--semicolon", action="store_true")
     parser.add_argument("--language", choices=list(WORDS), default="en")
     parser.add_argument("--decimal-comma", action="store_true")
+    parser.add_argument("--swiss", action="store_true")
     args = parser.parse_args()
-    words, decimal_comma = WORDS[args.language], args.decimal_comma
+    words, decimal_comma, swiss = WORDS[args.language], args.decimal_comma, args.swiss
     if args.kind == "pdf":
         check_pdf(args.file, args.period, args.tag, args.paper, tuple(args.margins) if args.margins else None, not args.no_photos)
     else:
