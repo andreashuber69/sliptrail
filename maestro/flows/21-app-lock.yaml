@@ -13,3 +13,5 @@ appId: app.sliptrail
 - assertVisible:
     checked: true
 - pressKey: home
+# The app must be out of sight for the whole minute: a Home that did not take would leave it on screen, and it would never lock.
+- assertNotVisible: "Photos per scan"
