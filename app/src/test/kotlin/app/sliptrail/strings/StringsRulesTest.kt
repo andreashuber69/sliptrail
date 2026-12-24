@@ -84,6 +84,26 @@ class StringsRulesTest {
     }
 
     @Test
+    fun aGermanTextWithSzQuotesOrADecimalCommaNeedsASwissOne() {
+        val german = strings(
+            """
+            <string name="a">Größe</string>
+            <string name="b">gelesen als „%1${'$'}s“</string>
+            <string name="c">wie 1,0710</string>
+            <string name="d">Hallo</string>
+            <plurals name="e"><item quantity="one">Ein Fuß</item><item quantity="other">%d Füße</item></plurals>
+            """,
+        )
+        assertEquals(emptyList<String>(), swissProblems(strings("""<string name="d">Hallo</string>"""), strings("")))
+        val missing = swissProblems(german, strings("""<string name="a">Grösse</string>""")).joinToString("\n")
+        for (name in listOf("b", "c", "e")) assertTrue(missing, "$name has ß" in missing)
+        assertTrue(missing, "a has" !in missing && "d has" !in missing)
+        val swiss = strings("""<string name="a">Größe</string><string name="b">als «%1${'$'}s»</string><string name="c">wie 1,0710</string>""")
+        val still = swissProblems(strings(""), swiss).joinToString("\n")
+        assertTrue(still, "a still has" in still && "c still has" in still && "b still has" !in still)
+    }
+
+    @Test
     fun theFolderOfALanguageIsItsTag() {
         assertEquals("de", folderTag("values-de"))
         assertEquals("de-CH", folderTag("values-de-rCH"))
