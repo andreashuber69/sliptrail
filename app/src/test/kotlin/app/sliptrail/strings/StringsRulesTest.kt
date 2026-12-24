@@ -66,6 +66,30 @@ class StringsRulesTest {
     }
 
     @Test
+    fun aLanguageWithARegionMayLeaveOutTextsButNotChangeWhatItHas() {
+        val swiss = strings(
+            """
+            <string name="a">Grüezi</string>
+            <string name="b">%1${'$'}s hat %2${'$'}d</string>
+            <string name="e">Zuviel</string>
+            <plurals name="c"><item quantity="other">%d Auslagen</item></plurals>
+            """,
+        )
+        assertEquals(emptyList<String>(), problems("de-CH", english, strings("""<string name="a">Grüezi</string>""")))
+        assertEquals(emptyList<String>(), problems("de-CH", english, strings("")))
+        val found = problems("de-CH", english, swiss).joinToString("\n")
+        assertTrue(found, "e is not in the English file" in found)
+        assertTrue(found, "c has the forms [other]" in found)
+        assertTrue(found, "is missing" !in found)
+    }
+
+    @Test
+    fun theFolderOfALanguageIsItsTag() {
+        assertEquals("de", folderTag("values-de"))
+        assertEquals("de-CH", folderTag("values-de-rCH"))
+    }
+
+    @Test
     fun aLanguageWithoutItsPluralFormsListedIsReported() {
         assertTrue("xx: the plural forms" in problems("xx", english, english).first())
     }
