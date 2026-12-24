@@ -44,3 +44,4 @@
 41-form-pickers 130
 42-broken-files 150
 43-report-language 125
+44-swiss-german 130
