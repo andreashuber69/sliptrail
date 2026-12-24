@@ -1,5 +1,6 @@
 package app.sliptrail.core.report
 
+import app.sliptrail.core.formatMoney
 import java.text.DecimalFormatSymbols
 import java.util.Locale
 import kotlin.test.Test
@@ -14,12 +15,21 @@ class ReportTextsTest {
         assertEquals(Locale.forLanguageTag("en-DE"), reportLocale("en", Locale.forLanguageTag("de-DE")))
         assertEquals(Locale.GERMAN, reportLocale("de", Locale.ENGLISH))
         assertEquals(Locale.GERMAN, reportLocale("de", Locale.ROOT))
+        // A tag with a region keeps it, whatever the app's region is.
+        assertEquals(Locale.forLanguageTag("de-CH"), reportLocale("de-CH", Locale.GERMANY))
+        assertEquals(Locale.forLanguageTag("de-CH"), reportLocale("de-CH", Locale.ROOT))
     }
 
     @Test
     fun theRegionDecidesTheNumberFormat() {
         assertEquals(',', DecimalFormatSymbols.getInstance(reportLocale("de", Locale.ENGLISH)).decimalSeparator)
         assertEquals('.', DecimalFormatSymbols.getInstance(reportLocale("de", Locale.forLanguageTag("fr-CH"))).decimalSeparator)
+    }
+
+    @Test
+    fun swissGermanWritesNumbersTheSwissWayAndGermanTheGermanWay() {
+        assertEquals("1\u2019234.50 EUR", formatMoney(123450, "EUR", reportLocale("de-CH", Locale.GERMANY)))
+        assertEquals("1.234,50 EUR", formatMoney(123450, "EUR", reportLocale("de", Locale.GERMANY)))
     }
 
     @Test
@@ -52,6 +62,8 @@ class ReportTextsTest {
         assertSame(GermanReportTexts, reportTexts("de"))
         assertSame(EnglishReportTexts, reportTexts("en"))
         assertSame(EnglishReportTexts, reportTexts("fr"))
+        assertSame(GermanReportTexts, reportTexts("de-CH"))
+        assertSame(EnglishReportTexts, reportTexts("en-CH"))
     }
 
     @Test

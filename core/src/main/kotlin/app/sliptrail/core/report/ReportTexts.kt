@@ -105,11 +105,18 @@ object EnglishReportTexts : ReportTexts {
     private fun expenses(count: Int) = if (count == 1) "1 expense" else "$count expenses"
 }
 
-/** The words of a report in [language], an ISO code such as "de"; English for any other. */
-fun reportTexts(language: String): ReportTexts = if (language == "de") GermanReportTexts else EnglishReportTexts
+/**
+ * The words of a report in the language of [tag], a language tag such as "de" or "de-CH"; English for any other. A region does not
+ * change the words: Swiss German reads as German, and the only difference of its app texts, ss for ß, is none in the report.
+ */
+fun reportTexts(tag: String): ReportTexts = if (Locale.forLanguageTag(tag).language == "de") GermanReportTexts else EnglishReportTexts
 
 /**
- * The locale of a report in [language], for a user whose app runs in [app]: the language's own, with the app's region if it
- * has one, so that a German report for someone in Switzerland writes its numbers and months as de-CH does.
+ * The locale of a report in the language of [tag], for a user whose app runs in [app]: the language's own, with the region of the
+ * tag, or else of the app, so that a German report for someone in Switzerland writes its numbers and months as de-CH does, and "de-CH"
+ * does so for everyone.
  */
-fun reportLocale(language: String, app: Locale): Locale = Locale.Builder().setLanguage(language).setRegion(app.country).build()
+fun reportLocale(tag: String, app: Locale): Locale {
+    val language = Locale.forLanguageTag(tag)
+    return Locale.Builder().setLanguage(language.language).setRegion(language.country.ifEmpty { app.country }).build()
+}
