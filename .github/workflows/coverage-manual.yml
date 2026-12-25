@@ -82,7 +82,8 @@ jobs:
             echo
             echo "Classes of the phone's counters that are of another build, and count as not run: $(grep -c 'Execution data for class' "$RUNNER_TEMP/phone.log" || true)"
             echo
-            python3 scripts/coverage-summary.py "$RUNNER_TEMP/all.xml" "$RUNNER_TEMP/ci.xml"
+            # --missed goes last: the script of an older commit, which this workflow may report on, ignores what follows its two files.
+            python3 scripts/coverage-summary.py "$RUNNER_TEMP/all.xml" "$RUNNER_TEMP/ci.xml" --missed
           } | tee -a "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v7
         with:
