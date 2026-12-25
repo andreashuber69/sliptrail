@@ -2,7 +2,9 @@ package app.sliptrail.ui
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
@@ -21,6 +23,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.DialogProperties
 import app.sliptrail.R
 import app.sliptrail.core.search.ExpenseFilter
 import app.sliptrail.data.ExpenseDetails
@@ -40,10 +43,14 @@ internal fun filterChoices(list: List<ExpenseDetails>) = FilterChoices(
 
 private enum class FilterEdge { FROM, TO }
 
+/** The date buttons hold a whole date, which no longer fits beside the other one once the font is larger than the default. */
+private const val STACK_DATES_FROM_FONT_SCALE = 1f
+
 /**
  * The filters of the expense list: a date range, an amount range in the account's currency, a category, a tag and a
  * receipt currency. Each change is passed to [onChange] at once, so the list behind the dialog follows; a choice that
- * the account's expenses cannot match is not offered.
+ * the account's expenses cannot match is not offered. The dialog is as wide as the screen allows (up to 560 dp), so that
+ * the texts of a large font have room.
  */
 @Composable
 fun FilterDialog(filter: ExpenseFilter, accountCurrency: String, choices: FilterChoices, onChange: (ExpenseFilter) -> Unit, onDismiss: () -> Unit) {
@@ -58,29 +65,40 @@ fun FilterDialog(filter: ExpenseFilter, accountCurrency: String, choices: Filter
     val maxMinor = parseMinor(max, accountCurrency)
     AlertDialog(
         onDismissRequest = onDismiss,
+        modifier = Modifier.widthIn(max = 560.dp).fillMaxWidth().padding(16.dp),
+        properties = DialogProperties(usePlatformDefaultWidth = false),
         title = { Text(stringResource(R.string.filter_title)) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedButton(onClick = { picking = FilterEdge.FROM }, modifier = Modifier.weight(1f)) {
-                        Text(from?.let { stringResource(R.string.filter_from, formatDate(it, locale)) } ?: stringResource(R.string.filter_from_any))
-                    }
-                    OutlinedButton(onClick = { picking = FilterEdge.TO }, modifier = Modifier.weight(1f)) {
-                        Text(to?.let { stringResource(R.string.filter_to, formatDate(it, locale)) } ?: stringResource(R.string.filter_to_any))
-                    }
-                }
+                FieldPair(
+                    { modifier ->
+                        OutlinedButton(onClick = { picking = FilterEdge.FROM }, modifier = modifier) {
+                            Text(from?.let { stringResource(R.string.filter_from, formatDate(it, locale)) } ?: stringResource(R.string.filter_from_any))
+                        }
+                    },
+                    { modifier ->
+                        OutlinedButton(onClick = { picking = FilterEdge.TO }, modifier = modifier) {
+                            Text(to?.let { stringResource(R.string.filter_to, formatDate(it, locale)) } ?: stringResource(R.string.filter_to_any))
+                        }
+                    },
+                    stackFrom = STACK_DATES_FROM_FONT_SCALE,
+                )
                 if (from != null && to != null && to.isBefore(from)) Text(stringResource(R.string.filter_end_before_start), color = MaterialTheme.colorScheme.error)
                 if (from != null || to != null) TextButton(onClick = { onChange(filter.copy(from = null, to = null)) }) { Text(stringResource(R.string.filter_any_date)) }
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    AmountField(stringResource(R.string.filter_amount_from), min, minMinor != null || min.isBlank(), Modifier.weight(1f)) {
-                        min = it
-                        onChange(filter.copy(minMinor = parseMinor(it, accountCurrency)))
-                    }
-                    AmountField(stringResource(R.string.filter_amount_to), max, maxMinor != null || max.isBlank(), Modifier.weight(1f)) {
-                        max = it
-                        onChange(filter.copy(maxMinor = parseMinor(it, accountCurrency)))
-                    }
-                }
+                FieldPair(
+                    { modifier ->
+                        AmountField(stringResource(R.string.filter_amount_from), min, minMinor != null || min.isBlank(), modifier) {
+                            min = it
+                            onChange(filter.copy(minMinor = parseMinor(it, accountCurrency)))
+                        }
+                    },
+                    { modifier ->
+                        AmountField(stringResource(R.string.filter_amount_to), max, maxMinor != null || max.isBlank(), modifier) {
+                            max = it
+                            onChange(filter.copy(maxMinor = parseMinor(it, accountCurrency)))
+                        }
+                    },
+                )
                 Text(
                     if (minMinor != null && maxMinor != null && maxMinor < minMinor) {
                         stringResource(R.string.filter_amount_inverted)
