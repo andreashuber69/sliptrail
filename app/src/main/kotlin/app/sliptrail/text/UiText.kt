@@ -15,27 +15,18 @@ import androidx.compose.ui.platform.LocalResources
 sealed interface UiText {
     fun resolve(resources: Resources): String
 
-    class Res(@StringRes private val id: Int, private val args: List<Any>) : UiText {
+    data class Res(@StringRes private val id: Int, private val args: List<Any>) : UiText {
         override fun resolve(resources: Resources): String = resources.getString(id, *resolved(args, resources))
-        override fun equals(other: Any?) = other is Res && id == other.id && args == other.args
-        override fun hashCode() = 31 * id + args.hashCode()
-        override fun toString() = "UiText.Res($id, $args)"
     }
 
     /** A text that counts something: the plural resource [id] in the form that [count] needs; [count] is its first argument. */
-    class Plural(@PluralsRes private val id: Int, private val count: Int, private val args: List<Any>) : UiText {
+    data class Plural(@PluralsRes private val id: Int, private val count: Int, private val args: List<Any>) : UiText {
         override fun resolve(resources: Resources): String = resources.getQuantityString(id, count, count, *resolved(args, resources))
-        override fun equals(other: Any?) = other is Plural && id == other.id && count == other.count && args == other.args
-        override fun hashCode() = 31 * (31 * id + count) + args.hashCode()
-        override fun toString() = "UiText.Plural($id, $count, $args)"
     }
 
     /** Texts that read one after the other, [separator] between them: each is a sentence of its own. */
-    class Joined(private val parts: List<UiText>, private val separator: String) : UiText {
+    data class Joined(private val parts: List<UiText>, private val separator: String) : UiText {
         override fun resolve(resources: Resources): String = parts.joinToString(separator) { it.resolve(resources) }
-        override fun equals(other: Any?) = other is Joined && separator == other.separator && parts == other.parts
-        override fun hashCode() = 31 * separator.hashCode() + parts.hashCode()
-        override fun toString() = "UiText.Joined($parts)"
     }
 }
 
