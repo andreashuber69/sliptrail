@@ -225,6 +225,7 @@ internal fun ExpenseForm(
     // The earlier expense that this one would repeat, while the user is asked whether to save it anyway.
     var duplicate by remember { mutableStateOf<Expense?>(null) }
     val checks = draft?.checks.orEmpty().filterKeys { it !in edited }
+    val notes = draft?.notes.orEmpty().filterKeys { it !in edited }
     var pickingDate by rememberSaveable { mutableStateOf(false) }
     var pickingTime by rememberSaveable { mutableStateOf(false) }
     var confirmingDelete by rememberSaveable { mutableStateOf(false) }
@@ -387,6 +388,7 @@ internal fun ExpenseForm(
                 singleLine = true,
             )
             checks[Part.MERCHANT]?.let { Check(stringResource(R.string.form_check_merchant, it.asString())) }
+            notes[Part.MERCHANT]?.let { Note(stringResource(R.string.form_check_merchant, it.asString())) }
             CategoryField(categoryList, categoryId, onSelect = { categoryId = it; categoryPicked = true }, onAdd = { addingCategory = true }, Modifier.fillMaxWidth())
             TagField(tagList.orEmpty(), chosenTags, onToggle = { tagIds = if (it in chosenTags) chosenTags - it else chosenTags + it }, onAdd = { addingTag = true })
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -656,6 +658,12 @@ internal fun categoryAfterLookup(picked: Boolean, current: Long?, default: Long?
 @Composable
 private fun Check(text: String) {
     Text(text, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
+}
+
+/** A note about a part of the form that the scan settled: it asks for nothing, so it is not red. */
+@Composable
+private fun Note(text: String) {
+    Text(text, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
 }
 
 /**
