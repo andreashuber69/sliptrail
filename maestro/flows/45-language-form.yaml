@@ -1,0 +1,23 @@
+# The app's language changed while an expense form is open, as Android's own page for the app does it (the post script sets it, as flow 33 does): the form
+# is still there with what was typed, now in German, and saves. Part 2 is parts/45-language-form-2.yaml.
+appId: app.sliptrail
+---
+- runFlow: ../subflows/start.yaml
+- runFlow:
+    file: ../subflows/new-account.yaml
+    env:
+      NAME: Household
+- tapOn: "Household"
+- tapOn: "Add expense"
+- tapOn: "Enter by hand"
+- assertVisible: "New expense"
+- tapOn: "Merchant"
+- inputText: "Corner Cafe"
+- tapOn: "Amount"
+- inputText: "12.50"
+- hideKeyboard
+- scrollUntilVisible:
+    element: "Comment"
+- tapOn: "Comment"
+- inputText: "Lunch"
+- hideKeyboard
