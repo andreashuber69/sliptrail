@@ -1,0 +1,36 @@
+# German chosen in Settings, which gives the app's locale a language and no region, and the report made in English: its words are English, and its amounts
+# read the English way (1,234.50 EUR), since a report takes the region of its number format only from an app locale that has one (flow 43 sets de-DE,
+# which reads 1.234,50 EUR). The post script reads the PDF and the CSV (a ZIP, since the photos are on) back against the data they were made from.
+appId: app.sliptrail
+---
+- runFlow: ../subflows/start.yaml
+- runFlow: ../subflows/restore-demo.yaml
+- tapOn: "Settings"
+- tapOn: "System default"
+- tapOn: "Deutsch"
+- assertVisible: "Fotos pro Scan"
+- tapOn: "Zurück"
+- tapOn: "Demo"
+- tapOn: "Bericht"
+- runFlow: ../subflows/a4-paper.yaml
+- assertVisible: "November 2026"
+- scrollUntilVisible:
+    element: "Sprache des Berichts"
+- assertVisible: "Sprache der App"
+- tapOn: "Sprache der App"
+- tapOn: "English"
+- assertNotVisible: "Sprache der App"
+- scrollUntilVisible:
+    element: "PDF erstellen"
+- tapOn: "PDF erstellen"
+- runFlow: ../subflows/save-in-downloads.yaml
+- extendedWaitUntil:
+    visible: "\\d+ Seiten gespeichert.*"
+    timeout: 60000
+- scrollUntilVisible:
+    element: "CSV erstellen"
+- tapOn: "CSV erstellen"
+- runFlow: ../subflows/save-in-downloads.yaml
+- extendedWaitUntil:
+    visible: "69 Auslagen.*gespeichert.*"
+    timeout: 60000
