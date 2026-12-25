@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Downloads the APKs of a release, a draft included, with gh (signed in to an account that can read the repository): the coverage
 # pair of the full test run (sliptrail-<version>-coverage.apk and sliptrail-ocr-<version>-debug.apk) or the signed release pair.
-# Files that are in DIR already are kept. `scripts/maestro-device.sh --release TAG` calls this.
+# Files that are in DIR already are kept, except the APKs of an earlier build of the same draft (each build has its own build number in
+# the file names), which are removed. `scripts/maestro-device.sh --release TAG` and `scripts/install-release-apks.sh` call this.
 # Usage: scripts/fetch-release-apks.sh TAG coverage|release DIR
 set -euo pipefail
 
@@ -26,3 +27,8 @@ while read -r id name; do
   gh api -H "Accept: application/octet-stream" "repos/$repo/releases/assets/$id" > "$DIR/$name.part"
   mv "$DIR/$name.part" "$DIR/$name"
 done <<< "$assets"
+# What an earlier build of the draft left in DIR would be found before the new one (maestro-device.sh takes the first match).
+for file in "$DIR"/*.apk; do
+  name=${file##*/}
+  if [[ $name =~ $NAMES ]] && ! grep -qF " $name" <<< "$assets"; then rm "$file"; fi
+done
