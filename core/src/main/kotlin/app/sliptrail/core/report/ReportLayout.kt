@@ -154,7 +154,7 @@ fun layoutReport(
     created: LocalDate,
     measurer: TextMeasurer,
     photoSize: ((String) -> PhotoSize?)?,
-    texts: ReportTexts = EnglishReportTexts,
+    texts: ReportTexts,
 ): List<ReportPage> {
     // The share column only appears if some receipt is split, so that an ordinary report looks as before.
     val shareColumn = report.rows.any { !it.expense.share.isAll }
