@@ -6,7 +6,7 @@ usage: check-report.py pdf FILE PERIOD [--tag TAG] [--paper A4|Letter] [--margin
        check-report.py csv FILE PERIOD [--tag TAG] [--semicolon] [--language de]    (a ZIP with the photos is read as such)
 PERIOD is a month (2026-11), a year (2026) or days (2026-11-05..2026-11-20). --margins are in points. --language is the language of the
 report (en, or de for the words and the months of the German one), --decimal-comma says that its amounts read 1.234,50 EUR, not 1,234.50 EUR
-(the region of the app's language decides that, not the language of the report), --swiss that they read 1’234.50 EUR, as Android writes de-CH.
+(the region of the app's language decides that, not the language of the report), --swiss that they read 1’234.50 or 1'234.50 EUR, as Android writes de-CH.
 The CSV's values are the same in every language.
 
 The PDF needs poppler's pdftotext, pdfinfo and pdfimages (Ubuntu: poppler-utils). What it holds is looked up in the text
@@ -77,8 +77,9 @@ def fail(message: str) -> None:
 
 def squash(text: str) -> str:
     """The text without any white space, and with ligatures such as the "fi" of a font written out: the extracted text breaks lines and
-    spaces where a layout, not the data, says so, and keeps the font's glyphs."""
-    return re.sub(r"\s+", "", unicodedata.normalize("NFKC", text))
+    spaces where a layout, not the data, says so, and keeps the font's glyphs. The curly apostrophe is the straight one, since Android's
+    de-CH writes 1’234.50 on the emulators and 1'234.50 on a phone."""
+    return re.sub(r"\s+", "", unicodedata.normalize("NFKC", text).replace("\u2019", "'"))
 
 
 def money(minor: int, currency: str = "EUR") -> str:
