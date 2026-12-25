@@ -825,6 +825,19 @@ class ReportLayoutTest {
         assertEquals(texts.indexOf("Period: November 2026") + 1, texts.indexOf("Tag: trip"))
     }
 
+    @Test
+    fun theGermanReportNamesTheTagAndTheShareOfAPhoto() {
+        val expenses = listOf(
+            expense(1, "2026-11-02", 9000, tags = listOf("trip"), photo = "photos/1.jpg", share = Share.of(1, 3)!!),
+            expense(2, "2026-11-03", 2000),
+        )
+        val pages = layout(expenses, GERMAN_LOCALE, tag = "trip", words = GermanReportTexts) { photo(0.5f) }
+        val texts = pages.texts().map { it.text }
+        assertTrue("Label: trip" in texts, "$texts")
+        assertEquals(texts.indexOf("Zeitraum: November 2026") + 1, texts.indexOf("Label: trip"))
+        assertTrue("#1 · 2026-11-02 · 90,00 EUR · Anteil 1/3" in pages.drop(1).texts().map { it.text }, "$texts")
+    }
+
     /** An expense of several pages, one for each of the [kinds] of receipt; the pages are named after the kind, the expense and the page. */
     private fun bundle(id: Int, vararg kinds: String, comment: String = "") = expense(
         id.toLong(), "2026-11-%02d".format(id), 100, comment = comment,
