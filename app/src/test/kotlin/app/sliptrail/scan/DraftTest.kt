@@ -33,6 +33,7 @@ class DraftTest {
         assertEquals(2345L, draft.amountMinor)
         assertEquals("CHF", draft.currency)
         assertEquals(emptyMap<Part, UiText>(), draft.checks)
+        assertEquals(emptyMap<Part, UiText>(), draft.notes)
     }
 
     @Test
@@ -100,25 +101,30 @@ class DraftTest {
 
         val misread = draftOf(merchant("cAfe Beispiel", Confidence.LOW), "EUR", "Café Beispiel")
         assertEquals("Café Beispiel", misread.merchant)
-        assertEquals("Same name as an earlier expense, read as \"cAfe Beispiel\".", misread.checks[Part.MERCHANT]?.english())
+        assertEquals("Same name as an earlier expense, read as \"cAfe Beispiel\".", misread.notes[Part.MERCHANT]?.english())
+        assertNull(misread.checks[Part.MERCHANT])
 
         val sureButSpelledOtherwise = draftOf(merchant("CAFÉ BEISPIEL", Confidence.MEDIUM), "EUR", "Café Beispiel")
         assertEquals("Café Beispiel", sureButSpelledOtherwise.merchant)
-        assertEquals("Same name as an earlier expense, read as \"CAFÉ BEISPIEL\".", sureButSpelledOtherwise.checks[Part.MERCHANT]?.english())
+        assertEquals("Same name as an earlier expense, read as \"CAFÉ BEISPIEL\".", sureButSpelledOtherwise.notes[Part.MERCHANT]?.english())
+        assertNull(sureButSpelledOtherwise.checks[Part.MERCHANT])
 
-        // A guess spelled as before is still marked, with the earlier expense as the reason to trust it.
+        // A guess spelled as before needs no check: the earlier expense is the reason to trust it.
         val guess = draftOf(merchant("Café Beispiel", Confidence.LOW), "EUR", "Café Beispiel")
         assertEquals("Café Beispiel", guess.merchant)
-        assertEquals("Same name as an earlier expense.", guess.checks[Part.MERCHANT]?.english())
+        assertEquals("Same name as an earlier expense.", guess.notes[Part.MERCHANT]?.english())
+        assertNull(guess.checks[Part.MERCHANT])
 
         val sure = draftOf(merchant("Café Beispiel", Confidence.MEDIUM), "EUR", "Café Beispiel")
         assertEquals("Café Beispiel", sure.merchant)
         assertNull(sure.checks[Part.MERCHANT])
+        assertNull(sure.notes[Part.MERCHANT])
 
         // Without a merchant read there is nothing to spell.
         val none = draftOf(ParsedReceipt(null, null, null, null), "EUR", "Café Beispiel")
         assertNull(none.merchant)
         assertNull(none.checks[Part.MERCHANT])
+        assertNull(none.notes[Part.MERCHANT])
     }
 
     @Test

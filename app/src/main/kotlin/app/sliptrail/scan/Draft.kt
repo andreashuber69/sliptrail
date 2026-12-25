@@ -15,8 +15,10 @@ enum class Part { DATE, TIME, AMOUNT, CURRENCY, MERCHANT }
 
 /**
  * What a scan makes of the expense form: starting values, and for each part that the user should check, why.
- * A null [date], [amountMinor] or [merchant] means the receipt showed none. [currency] is the account's when none was
- * found. [otherDates] are the other dates that the receipt showed, best first, for the user to pick instead.
+ * A part has a note instead when the scan settled it and the user need not look at it, as with a merchant that an
+ * earlier expense spells. A null [date], [amountMinor] or [merchant] means the receipt showed none. [currency] is the
+ * account's when none was found. [otherDates] are the other dates that the receipt showed, best first, for the user to
+ * pick instead.
  */
 class Draft(
     val date: LocalDate?,
@@ -25,6 +27,7 @@ class Draft(
     val currency: String,
     val merchant: String?,
     val checks: Map<Part, UiText>,
+    val notes: Map<Part, UiText>,
     val otherDates: List<LocalDate> = emptyList(),
 )
 
@@ -35,6 +38,7 @@ class Draft(
  */
 fun draftOf(parsed: ParsedReceipt?, accountCurrency: String, storedMerchant: String? = null): Draft {
     val checks = linkedMapOf<Part, UiText>()
+    val notes = linkedMapOf<Part, UiText>()
 
     fun <T> value(part: Part, field: Field<T>?, missing: Int?): T? {
         when {
@@ -55,7 +59,8 @@ fun draftOf(parsed: ParsedReceipt?, accountCurrency: String, storedMerchant: Str
     val read = value(Part.MERCHANT, parsed?.merchant, null)
     val stored = storedMerchant?.takeIf { read != null }
     if (stored != null && (stored != read || Part.MERCHANT in checks)) {
-        checks[Part.MERCHANT] = if (stored == read) uiText(R.string.check_same_merchant) else uiText(R.string.check_same_merchant_read_as, read.orEmpty())
+        checks -= Part.MERCHANT
+        notes[Part.MERCHANT] = if (stored == read) uiText(R.string.check_same_merchant) else uiText(R.string.check_same_merchant_read_as, read.orEmpty())
     }
-    return Draft(date, time, amountMinor, currency, stored ?: read, checks, parsed?.date?.alternatives.orEmpty())
+    return Draft(date, time, amountMinor, currency, stored ?: read, checks, notes, parsed?.date?.alternatives.orEmpty())
 }
