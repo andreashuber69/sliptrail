@@ -17,10 +17,11 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
 import app.sliptrail.R
 import app.sliptrail.data.ScanRecord
+import app.sliptrail.fullVersion
 
-/** The installed app's version name and code, for the misread report. */
+/** The installed app's full version, for the settings and the misread report. */
 internal fun appVersion(context: Context): String =
-    context.packageManager.getPackageInfo(context.packageName, PackageInfoFlags.of(0)).let { "${it.versionName} (${it.longVersionCode})" }
+    context.packageManager.getPackageInfo(context.packageName, PackageInfoFlags.of(0)).let { fullVersion(it.versionName, it.longVersionCode) }
 
 /**
  * The misread report's sentence on how the receipt was scanned, from its [record], which describes the page [recordPage], the first unless that one could not be read. Without
