@@ -1,4 +1,4 @@
-# Creating, refusing a name twice, renaming and deleting an account.
+# Creating, refusing a name twice, renaming and deleting an account; the report screen of an account without expenses.
 appId: app.sliptrail
 ---
 - runFlow: ../subflows/start.yaml
@@ -9,6 +9,17 @@ appId: app.sliptrail
       NAME: Household
 - assertNotVisible: "No accounts yet.*"
 - assertVisible: "EUR"
+# Its report screen, with no expense to report on, says so for a month and for a year.
+- tapOn: "Household"
+- tapOn: "Report"
+- assertVisible: "No expenses yet."
+- tapOn: "Period"
+- tapOn: "Year"
+- assertNotVisible: "Month"
+- assertVisible: "No expenses yet."
+- tapOn: "Back"
+- tapOn: "Back"
+- assertVisible: "Household"
 - tapOn: "New account"
 - tapOn: "Name"
 - inputText: "Household"
