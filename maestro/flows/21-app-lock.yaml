@@ -13,5 +13,10 @@ appId: app.sliptrail
 - assertVisible:
     checked: true
 - pressKey: home
-# The app must be out of sight for the whole minute: a Home that did not take would leave it on screen, and it would never lock.
+# The app must be out of sight for the whole minute: Home once more if it is still there, and the flow fails if it stays (it would never lock).
+- runFlow:
+    when:
+      visible: "Photos per scan"
+    commands:
+      - pressKey: home
 - assertNotVisible: "Photos per scan"
