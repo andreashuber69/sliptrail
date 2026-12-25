@@ -39,14 +39,14 @@ class FixtureTest {
             // The value may have spaces, as a shop's name does.
             val confidence = spec.substringAfterLast(' ').takeIf { word -> Confidence.entries.any { it.name == word } }
             val value = if (confidence == null) spec else spec.substringBeforeLast(' ')
-            val got = field?.let { "${it.value} (${it.evidence.reason})" }
+            val got = field?.let { "${it.value} (${it.evidence.reason.english})" }
             when {
                 value == "-" -> if (field != null) mismatches += "$name: expected none, got $got"
                 field == null -> mismatches += "$name: expected $value, got none"
                 !same(field.value, read(value)) -> mismatches += "$name: expected $value, got $got"
                 confidence != null && field.confidence.name != confidence ->
                     mismatches += "$name: expected confidence $confidence, got ${field.confidence} for $got"
-                page != null && !field.evidence.reason.endsWith(page) -> mismatches += "$name: expected $page, got $got"
+                page != null && !field.evidence.reason.english.endsWith(page) -> mismatches += "$name: expected $page, got $got"
             }
         }
         compare("date", result.date, LocalDate::parse)

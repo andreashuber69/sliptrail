@@ -1,0 +1,508 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  The German texts of the app, in the informal "du" form. English (values/strings.xml) is the source: the keys, the placeholders and the
+  structure follow it, and StringsTest holds the two together. Key terms, approved by the owner on 2026-12-23: Konto (account),
+  Auslage (expense), Beleg (receipt), Kategorie (category), Label (tag), teilen and Anteil (share), Seite (page), Bericht (report).
+-->
+<resources>
+
+    <!-- Shared -->
+    <string name="action_back">Zurück</string>
+    <string name="action_cancel">Abbrechen</string>
+    <string name="action_delete">Löschen</string>
+    <string name="action_ok">OK</string>
+    <string name="action_remove">Entfernen</string>
+    <string name="action_rename">Umbenennen</string>
+    <string name="action_save">Speichern</string>
+    <string name="field_account">Konto: %1$s (%2$s)</string>
+    <string name="field_currency">Währung</string>
+    <string name="field_currency_none">Keine Währung passt</string>
+    <string name="field_name">Name</string>
+    <string name="field_options_for">Optionen für %1$s</string>
+    <string name="field_time_none">Keine Uhrzeit</string>
+    <string name="field_time_title">Uhrzeit</string>
+    <string name="delete_title">%1$s löschen?</string>
+
+    <!-- The languages, each named in itself -->
+    <string name="language_english">English</string>
+    <string name="language_german">Deutsch</string>
+    <string name="language_german_switzerland">Deutsch (Schweiz)</string>
+
+    <!-- Accounts -->
+    <string name="accounts_title">Konten</string>
+    <string name="accounts_settings">Einstellungen</string>
+    <string name="accounts_new">Neues Konto</string>
+    <string name="accounts_rename">Konto umbenennen</string>
+    <string name="accounts_empty">Noch keine Konten. Lege für jeden Geldbeutel und jede Karte eins an: Die Auslagen werden in die Währung des Kontos umgerechnet.</string>
+    <string name="accounts_name_taken">Ein anderes Konto hat diesen Namen</string>
+    <string name="accounts_backup_hint">Tippe, um eine Sicherung zu erstellen oder die Erinnerung dort zu ändern</string>
+    <plurals name="accounts_delete_title">
+        <item quantity="one">%2$s mit %1$d Auslage löschen?</item>
+        <item quantity="other">%2$s mit %1$d Auslagen löschen?</item>
+    </plurals>
+    <string name="accounts_delete_body">Die Belegfotos werden ebenfalls gelöscht. Das lässt sich nicht rückgängig machen. Erstelle daher zuerst eine Sicherung, falls du sie später noch brauchst.</string>
+
+    <!-- The backup reminder: what the last backup was, and when it reminds -->
+    <string name="backup_age_none">Noch keine Sicherung</string>
+    <string name="backup_age_today">Letzte Sicherung heute</string>
+    <string name="backup_age_yesterday">Letzte Sicherung gestern</string>
+    <plurals name="backup_age_days">
+        <item quantity="one">Letzte Sicherung vor %1$d Tag</item>
+        <item quantity="other">Letzte Sicherung vor %1$d Tagen</item>
+    </plurals>
+    <string name="backup_interval_never">Nie</string>
+    <plurals name="backup_interval_days">
+        <item quantity="one">Nach %1$d Tag</item>
+        <item quantity="other">Nach %1$d Tagen</item>
+    </plurals>
+
+    <!-- Categories and tags -->
+    <string name="categories_title">Kategorien</string>
+    <string name="categories_new">Neue Kategorie</string>
+    <string name="categories_rename">Kategorie umbenennen</string>
+    <string name="categories_empty">Noch keine Kategorien. Lege welche an, um deine Auslagen zu ordnen.</string>
+    <string name="categories_name_taken">Eine andere Kategorie hat diesen Namen</string>
+    <plurals name="categories_delete_body">
+        <item quantity="one">%1$d Auslage hat diese Kategorie. Sie bleibt erhalten, ohne Kategorie.</item>
+        <item quantity="other">%1$d Auslagen haben diese Kategorie. Sie bleiben erhalten, ohne Kategorie.</item>
+    </plurals>
+    <string name="tags_title">Labels</string>
+    <string name="tags_new">Neues Label</string>
+    <string name="tags_rename">Label umbenennen</string>
+    <string name="tags_empty">Noch keine Labels. Lege welche an, um Auslagen zu markieren, zum Beispiel nach Reise oder Projekt.</string>
+    <string name="tags_name_taken">Ein anderes Label hat diesen Namen</string>
+    <plurals name="tags_delete_body">
+        <item quantity="one">%1$d Auslage hat dieses Label. Sie bleibt erhalten, ohne das Label.</item>
+        <item quantity="other">%1$d Auslagen haben dieses Label. Sie bleiben erhalten, ohne das Label.</item>
+    </plurals>
+
+    <!-- Settings and About -->
+    <string name="settings_title">Einstellungen</string>
+    <string name="settings_language">Sprache</string>
+    <string name="settings_language_system">Systemstandard</string>
+    <string name="settings_scan_explanation">Beim Scannen werden so viele Fotos aufgenommen, jedes wird gelesen, und das am besten lesbare bleibt erhalten. Bei 1 wird ein einzelnes Foto aufgenommen. Die Kamera-App und die Fotoauswahl liefern ein Foto pro Seite.</string>
+    <string name="settings_photos_per_scan">Fotos pro Scan</string>
+    <string name="settings_categories">Kategorien</string>
+    <string name="settings_categories_hint">Kategorien deiner Auslagen hinzufügen, umbenennen oder löschen</string>
+    <string name="settings_tags">Labels</string>
+    <string name="settings_tags_hint">Labels deiner Auslagen hinzufügen, umbenennen oder löschen</string>
+    <string name="settings_screenshots">Screenshots blockieren</string>
+    <string name="settings_screenshots_hint">Blendet die App in Screenshots, Bildschirmaufnahmen und der Liste der zuletzt verwendeten Apps aus</string>
+    <string name="settings_lock">App-Sperre</string>
+    <string name="settings_lock_hint">Fragt beim Öffnen der App und nach mehr als einer Minute Abwesenheit nach deinem Fingerabdruck, deinem Gesicht oder der Bildschirmsperre und zeigt in der Übersicht der zuletzt verwendeten Apps kein Bild der App. Sie verdeckt nur die Ansichten der App: Deine Auslagen und Fotos werden dadurch nicht verschlüsselt, und die Sicherungen, Berichte und CSV-Dateien, die du speicherst oder teilst, sind nicht gesperrt.</string>
+    <string name="settings_lock_unavailable">Richte zuerst in den Android-Einstellungen eine Bildschirmsperre ein (PIN, Muster oder Passwort).</string>
+    <string name="settings_lock_switch_on">App-Sperre einschalten</string>
+    <string name="settings_backup">Sichern und Wiederherstellen</string>
+    <string name="settings_backup_hint">Alles in einer Datei speichern oder aus einer Datei wiederherstellen</string>
+    <string name="settings_remove_helper">OCR-Helfer entfernen</string>
+    <string name="settings_remove_helper_hint">Die App deinstallieren, die den Text auf Belegen liest</string>
+    <string name="settings_remove_helper_title">OCR-Helfer entfernen?</string>
+    <string name="settings_remove_helper_body">Die OCR-Helfer-App liest den Text auf deinen Belegen. Ohne sie funktioniert das Scannen erst wieder, wenn du sie erneut installierst. Deine gespeicherten Auslagen und Fotos sind davon nicht betroffen. Wenn du SlipTrail deinstallierst, bleibt der Helfer zurück. Entferne ihn daher zuerst hier. Android bittet dich, das zu bestätigen.</string>
+    <string name="settings_self_test">OCR-Selbsttest</string>
+    <string name="settings_self_test_hint">Prüft, ob der OCR-Helfer Text liest und das Netzwerk nicht erreichen kann</string>
+    <string name="about_title">Info</string>
+    <string name="about_app">SlipTrail %1$s</string>
+    <string name="about_helper">OCR-Helfer %1$s</string>
+    <string name="about_helper_missing">OCR-Helfer nicht installiert</string>
+    <string name="about_libraries">Open-Source-Bibliotheken</string>
+
+    <!-- The lock screen -->
+    <string name="lock_title">SlipTrail ist gesperrt</string>
+    <string name="lock_unlock">Entsperren</string>
+    <string name="lock_prompt">SlipTrail entsperren</string>
+    <!-- Shared by screens of expenses and pages -->
+    <string name="field_account_name_currency">%1$s (%2$s)</string>
+    <string name="field_page_of">Seite %1$d von %2$d</string>
+
+    <!-- The expense form -->
+    <string name="form_title">Auslage</string>
+    <string name="form_title_new">Neue Auslage</string>
+    <string name="form_title_of">Auslage %1$d von %2$d</string>
+    <string name="form_more_options">Weitere Optionen</string>
+    <string name="form_copy_menu">In Konto kopieren…</string>
+    <string name="form_move_menu">In Konto verschieben…</string>
+    <string name="form_copy_title">In Konto kopieren</string>
+    <string name="form_move_title">In Konto verschieben</string>
+    <string name="form_copied">Kopiert nach %1$s</string>
+    <plurals name="form_cannot_save">
+        <item quantity="one">Das Foto kann nicht gespeichert werden: %2$s</item>
+        <item quantity="other">Die Fotos können nicht gespeichert werden: %2$s</item>
+    </plurals>
+    <plurals name="form_cannot_copy">
+        <item quantity="one">Das Foto kann nicht kopiert werden: %2$s</item>
+        <item quantity="other">Die Fotos können nicht kopiert werden: %2$s</item>
+    </plurals>
+    <string name="form_swipe_blocked">Wischen ist aus, solange es ungespeicherte Änderungen gibt</string>
+    <string name="form_merchant">Händler</string>
+    <string name="form_category">Kategorie</string>
+    <string name="form_category_none">Keine</string>
+    <string name="form_category_add">Kategorie hinzufügen…</string>
+    <string name="form_tags">Labels</string>
+    <string name="form_tag_add">Label hinzufügen…</string>
+    <string name="form_dates_on_receipt">Daten auf dem Beleg</string>
+    <string name="form_amount">Betrag</string>
+    <string name="form_amount_invalid">Ein positiver Betrag, der in %1$s passt</string>
+    <string name="form_share">Anteil des Belegs, der zählt</string>
+    <string name="form_share_custom">Eigener</string>
+    <string name="form_share_fraction">Bruch, zum Beispiel 2/5</string>
+    <string name="form_share_invalid">Höchstens 1/1, mit einem Nenner bis %1$d</string>
+    <string name="form_share_counts">Zählt %1$s von %2$s</string>
+    <string name="form_comment">Kommentar</string>
+    <string name="form_rate">Kurs: %1$s pro %2$s (optional)</string>
+    <string name="form_rate_invalid">Eine positive Zahl wie 1,0710</string>
+    <string name="form_rate_hint">Leer: Der EZB-Kurs wird abgerufen. Wenn die EZB keinen für %1$s hat, gib einen ein</string>
+    <string name="form_rate_typed">1 %1$s = %2$s %3$s (eingegeben)</string>
+    <string name="form_rate_ecb">1 %1$s = %2$s %3$s (EZB)</string>
+    <string name="form_rate_converted">= %1$s</string>
+    <string name="form_rate_converted_share">= %1$s (Anteil %2$s)</string>
+    <string name="form_rate_lines">%1$s\n%2$s</string>
+    <string name="form_rate_after_saving">Der Kurs wird nach dem Speichern abgerufen.</string>
+    <string name="form_rate_pending">Kurs ausstehend: Er wird abgerufen, solange die App offen ist. Wenn die EZB keinen für %1$s hat, gib oben einen ein.</string>
+    <string name="form_report_misread">Lesefehler melden</string>
+    <string name="form_report_clip_label">Lesefehler-Bericht</string>
+    <string name="form_report_which_page">Welche Seite wurde falsch gelesen?</string>
+    <string name="form_duplicate_title">Schon gespeichert?</string>
+    <string name="form_duplicate_body">Dieses Konto hat schon eine Auslage mit gleichem Datum, gleicher Uhrzeit, gleichem Gesamtbetrag, gleicher Währung und gleichem Händler:\n%1$s</string>
+    <string name="form_save_anyway">Trotzdem speichern</string>
+    <string name="form_discard_scan_title">Diesen Scan verwerfen?</string>
+    <string name="form_discard_changes_title">Änderungen verwerfen?</string>
+    <string name="form_discard_expense_title">Diese Auslage verwerfen?</string>
+    <string name="form_discard_changes_body">Deine Änderungen an dieser Auslage gehen verloren.</string>
+    <string name="form_discard_entered_body">Was du eingegeben hast, geht verloren.</string>
+    <string name="form_discard">Verwerfen</string>
+    <string name="form_keep">Behalten</string>
+    <string name="form_delete_title">Diese Auslage löschen?</string>
+    <string name="form_check_merchant">Händler: %1$s</string>
+    <string name="form_check_date">Datum: %1$s</string>
+    <string name="form_check_time">Uhrzeit: %1$s</string>
+    <string name="form_check_amount">Betrag: %1$s</string>
+    <string name="form_check_currency">Währung: %1$s</string>
+
+    <!-- What a scan says about a part of the form that the user should check -->
+    <string name="check_no_date">Kein Datum gefunden. Das heutige Datum ist eingetragen.</string>
+    <string name="check_no_currency">Keine Währung gefunden. Die Währung des Kontos ist eingetragen.</string>
+    <string name="check_no_total">Kein Gesamtbetrag gefunden.</string>
+    <string name="check_not_sure">Nicht sicher: %1$s.</string>
+    <string name="check_does_not_fit">Gelesen: %1$s. Das passt nicht zu %2$s.</string>
+    <string name="check_same_merchant">Gleicher Name wie bei einer früheren Auslage.</string>
+    <string name="check_same_merchant_read_as">Gleicher Name wie bei einer früheren Auslage, gelesen als „%1$s“.</string>
+
+    <!-- Why a scan is not sure of a part, after "Not sure:": the parser's reasons, one per key of Reason.Key in :core -->
+    <string name="reason_and">%1$s; %2$s</string>
+    <string name="reason_on_page">%1$s (Seite %2$d)</string>
+    <string name="reason_list">%1$s, %2$s</string>
+    <string name="reason_only_date">einziges Datum auf dem Beleg</string>
+    <string name="reason_only_time">einzige Uhrzeit auf dem Beleg</string>
+    <plurals name="reason_best_placed_dates">
+        <item quantity="one">am besten platziert unter %1$d Datum</item>
+        <item quantity="other">am besten platziert unter %1$d verschiedenen Daten</item>
+    </plurals>
+    <plurals name="reason_best_placed_times">
+        <item quantity="one">am besten platziert unter %1$d Uhrzeit</item>
+        <item quantity="other">am besten platziert unter %1$d verschiedenen Uhrzeiten</item>
+    </plurals>
+    <plurals name="reason_latest_dates">
+        <item quantity="one">jüngstes von %1$d Datum</item>
+        <item quantity="other">jüngstes von %1$d verschiedenen Daten</item>
+    </plurals>
+    <plurals name="reason_latest_times">
+        <item quantity="one">späteste von %1$d Uhrzeit</item>
+        <item quantity="other">späteste von %1$d verschiedenen Uhrzeiten</item>
+    </plurals>
+    <string name="reason_other_year_cut_off">das Jahr eines anderen Datums ist womöglich abgeschnitten</string>
+    <string name="reason_year_cut_off">das Jahr ist womöglich abgeschnitten</string>
+    <string name="reason_month_lost_one">der Monat könnte 11 sein: Es fehlt womöglich eine Ziffer</string>
+    <string name="reason_day_lost_one">beim Tag fehlt womöglich eine führende 1</string>
+    <string name="reason_time_digit_misread">die letzte Ziffer der Uhrzeit ist womöglich falsch gelesen</string>
+    <string name="reason_all_dates_future">alle Daten auf dem Beleg liegen in der Zukunft</string>
+    <string name="reason_placed_date_future">das Datum neben einer Uhrzeit oder Beschriftung liegt in der Zukunft</string>
+    <string name="reason_only_date_up_to_today">einziges Datum bis heute</string>
+    <string name="reason_labelled">beschriftet mit „%1$s“</string>
+    <string name="reason_matches">passt zu %1$s</string>
+    <string name="reason_ignoring">Beträge in %1$s werden ignoriert</string>
+    <string name="reason_cash_paid">bar gegeben</string>
+    <string name="reason_cash_minus_change">Bar minus Rückgeld</string>
+    <string name="reason_card_payment">Kartenzahlung</string>
+    <string name="reason_subtotal">Zwischensumme</string>
+    <plurals name="reason_items_sum">
+        <item quantity="one">Summe von %1$d Position</item>
+        <item quantity="other">Summe von %1$d Positionen</item>
+    </plurals>
+    <string name="reason_second_total_row">zweite Summenzeile</string>
+    <string name="reason_no_total_row">keine Summenzeile</string>
+    <string name="reason_cash_paid_minus_change">bar gegeben minus Rückgeld</string>
+    <string name="reason_largest_amount">größter Betrag</string>
+    <string name="reason_three_decimals">ein ganzer Betrag in einer Währung mit drei Dezimalstellen, vielleicht als Tausender gelesen</string>
+    <string name="reason_kr_swedish">„kr“ mit schwedischen Wörtern</string>
+    <string name="reason_kr_norwegian">„kr“ mit norwegischen Wörtern</string>
+    <string name="reason_kr_danish">„kr“ mit dänischen Wörtern</string>
+    <string name="reason_kr_icelandic">„kr“ mit isländischen Wörtern</string>
+    <string name="reason_currencies">der Beleg zeigt mehrere Währungen: %1$s</string>
+    <string name="reason_sign_on_total">Währungszeichen in der Summenzeile</string>
+    <plurals name="reason_sign_on_rows">
+        <item quantity="one">Währungszeichen in %1$d Zeile</item>
+        <item quantity="other">Währungszeichen in %1$d Zeilen</item>
+    </plurals>
+    <string name="reason_no_sign">kein Währungszeichen; aus USt-Nummern und Steuerwörtern erraten</string>
+    <string name="reason_name_first_line">die erste Zeile oben, die wie ein Name aussieht; keine ist größer gedruckt</string>
+    <string name="reason_name_tilted">die größte Schrift oben, aber das Foto ist zu schief, um Schriftgrößen zu vergleichen</string>
+    <string name="reason_name_line_above">eine Zeile in großer Schrift, aber eine Zeile darüber könnte der Name sein</string>
+    <string name="reason_name_small_beside">große Schrift oben, aber mit kleinerer Schrift daneben</string>
+    <string name="reason_name_largest">die größte Schrift oben</string>
+    <string name="reason_name_as_large">eine Zeile in großer Schrift, aber andere oben sind ungefähr so groß</string>
+    <plurals name="reason_pages_dates">
+        <item quantity="one">jüngstes von %1$d Datum auf den Seiten</item>
+        <item quantity="other">jüngstes von %1$d verschiedenen Daten auf den Seiten</item>
+    </plurals>
+    <plurals name="reason_pages_times">
+        <item quantity="one">späteste von %1$d Uhrzeit auf den Seiten</item>
+        <item quantity="other">späteste von %1$d verschiedenen Uhrzeiten auf den Seiten</item>
+    </plurals>
+    <string name="reason_page_larger_amount">Seite %1$d zeigt einen größeren Betrag</string>
+    <string name="reason_page_surer_amount">Seite %1$d ist sich bei einem anderen Betrag sicherer</string>
+    <string name="reason_page_unread">auf Seite %1$d konnte nichts gelesen werden</string>
+    <string name="reason_pages_currencies">die Seiten zeigen mehrere Währungen: %1$s</string>
+
+    <!-- What the form says is thrown away or deleted with the pages of a receipt -->
+    <plurals name="note_scan_discard">
+        <item quantity="one">Das Foto und das, was daraus gelesen wurde, gehen verloren.</item>
+        <item quantity="other">Die %1$d Fotos und das, was daraus gelesen wurde, gehen verloren.</item>
+    </plurals>
+    <string name="note_cannot_undo">Das lässt sich nicht rückgängig machen.</string>
+    <plurals name="note_photos_deleted">
+        <item quantity="one">Das Foto wird ebenfalls gelöscht.</item>
+        <item quantity="other">Die %1$d Fotos werden ebenfalls gelöscht.</item>
+    </plurals>
+
+    <!-- The review of a scan -->
+    <string name="review_title">Beleg prüfen</string>
+    <string name="review_reading">Beleg wird gelesen…</string>
+
+    <!-- The expense list, its search and its filter -->
+    <string name="list_report">Bericht</string>
+    <string name="list_add">Auslage hinzufügen</string>
+    <string name="list_scan">Beleg scannen</string>
+    <string name="list_camera_app">Kamera-App verwenden</string>
+    <string name="list_choose_photo">Foto auswählen</string>
+    <string name="list_choose_pdf">PDF auswählen</string>
+    <string name="list_enter_by_hand">Von Hand eingeben</string>
+    <string name="list_empty">Noch keine Auslagen.</string>
+    <string name="list_no_match">Keine Auslage passt.</string>
+    <string name="list_clear_filters">Suche und Filter zurücksetzen</string>
+    <string name="list_search">Auslagen durchsuchen</string>
+    <string name="list_search_clear">Suche löschen</string>
+    <string name="list_filter">Filter</string>
+    <string name="list_filter_count">Filter · %1$d</string>
+    <plurals name="list_count_of">
+        <item quantity="one">%2$d von %1$d Auslage</item>
+        <item quantity="other">%2$d von %1$d Auslagen</item>
+    </plurals>
+    <string name="list_total">Summe %1$s</string>
+    <string name="list_without_rate">%1$d noch ohne Kurs, nicht in der Summe</string>
+    <string name="list_rate_pending">Kurs ausstehend</string>
+    <string name="list_share">Anteil %1$s</string>
+    <string name="list_cannot_read_image">Dieses Bild kann nicht gelesen werden</string>
+    <string name="filter_title">Filter</string>
+    <string name="filter_from">Ab %1$s</string>
+    <string name="filter_from_any">Ab einem beliebigen Datum</string>
+    <string name="filter_to">Bis %1$s</string>
+    <string name="filter_to_any">Bis zu einem beliebigen Datum</string>
+    <string name="filter_end_before_start">Das Ende liegt vor dem Beginn.</string>
+    <string name="filter_any_date">Beliebiges Datum</string>
+    <string name="filter_amount_from">Betrag ab</string>
+    <string name="filter_amount_to">Betrag bis</string>
+    <string name="filter_amount_inverted">Der größte Betrag liegt unter dem kleinsten.</string>
+    <string name="filter_amount_hint">Dein Anteil in %1$s, so wie ihn die Summe zählt.</string>
+    <string name="filter_category">Kategorie</string>
+    <string name="filter_all_categories">Alle Kategorien</string>
+    <string name="filter_tag">Label</string>
+    <string name="filter_all_tags">Alle Labels</string>
+    <string name="filter_currency">Belegwährung</string>
+    <string name="filter_all_currencies">Alle Währungen</string>
+    <string name="filter_done">Fertig</string>
+    <string name="filter_clear">Filter zurücksetzen</string>
+
+    <!-- The categories that a new database starts with -->
+    <string name="starter_category_meals">Essen</string>
+    <string name="starter_category_lodging">Unterkunft</string>
+    <string name="starter_category_transport">Transport</string>
+    <string name="starter_category_other">Sonstiges</string>
+
+    <!-- The in-app camera and the camera permission -->
+    <string name="camera_cannot_open">Die Kamera kann nicht geöffnet werden</string>
+    <string name="camera_cannot_take">Das Foto kann nicht aufgenommen werden</string>
+    <plurals name="camera_status">
+        <item quantity="one">Foto wird aufgenommen</item>
+        <item quantity="other">Ruhig halten: Foto %2$d von %1$d</item>
+    </plurals>
+    <string name="camera_outline">Das Foto wird auf den Umriss zugeschnitten</string>
+    <string name="camera_no_outline">Kein Umriss: Das ganze Foto bleibt erhalten. Ein Beleg auf dunklerem Untergrund funktioniert am besten.</string>
+    <string name="camera_multi_page">Mehrseitig</string>
+    <string name="camera_take">Foto aufnehmen</string>
+    <string name="capture_needs_permission">Zum Aufnehmen von Fotos wird die Kamera-Berechtigung benötigt.</string>
+    <string name="capture_refused_for_good">Zum Aufnehmen von Fotos wird die Kamera-Berechtigung benötigt, und Android fragt nicht mehr danach.</string>
+    <string name="capture_no_camera_app">Keine Kamera-App gefunden</string>
+    <string name="capture_settings">Einstellungen</string>
+
+    <!-- The Pages screen of a scan, and the viewer of its photos -->
+    <string name="pages_title">Seiten</string>
+    <string name="pages_none">Noch keine Fotos.</string>
+    <string name="pages_count">%1$d von %2$d Seiten</string>
+    <string name="pages_page">Seite %1$d</string>
+    <string name="pages_reading">Wird gelesen…</string>
+    <string name="pages_read">Gelesen</string>
+    <string name="pages_not_read">Konnte nicht gelesen werden</string>
+    <string name="pages_up">Nach oben</string>
+    <string name="pages_down">Nach unten</string>
+    <string name="pages_add_photo">Foto hinzufügen</string>
+    <string name="pages_done">Fertig</string>
+    <string name="pages_discard_title">Diese Fotos verwerfen?</string>
+    <string name="pages_discard">Verwerfen</string>
+    <string name="pages_keep">Behalten</string>
+    <string name="viewer_cannot_open">Das Foto kann nicht geöffnet werden</string>
+
+    <!-- What another app shared -->
+    <string name="shared_title">Zu welchem Konto hinzufügen?</string>
+    <string name="shared_no_account">Lege zuerst ein Konto an und teile dann erneut.</string>
+    <plurals name="shared_count">
+        <item quantity="one">%1$d Datei mit SlipTrail geteilt</item>
+        <item quantity="other">%1$d Dateien mit SlipTrail geteilt</item>
+    </plurals>
+    <string name="shared_cannot_read">SlipTrail konnte das Geteilte nicht lesen</string>
+
+    <!-- What is said about images and pages that were left out or could not be read -->
+    <plurals name="note_images_skipped">
+        <item quantity="one">%1$d der Bilder konnte nicht gelesen werden</item>
+        <item quantity="other">%1$d der Bilder konnten nicht gelesen werden</item>
+    </plurals>
+    <plurals name="note_pages_cut">
+        <item quantity="one">%1$d weitere Seite passte nicht und wurde weggelassen</item>
+        <item quantity="other">%1$d weitere Seiten passten nicht und wurden weggelassen</item>
+    </plurals>
+    <plurals name="note_photos_gone">
+        <item quantity="one">Ein Foto war nicht mehr da und wurde weggelassen.</item>
+        <item quantity="other">%1$d Fotos waren nicht mehr da und wurden weggelassen.</item>
+    </plurals>
+    <string name="note_receipt_not_read">Der Beleg konnte nicht gelesen werden: %1$s. Fülle die Felder selbst aus.</string>
+    <string name="note_page_not_read">Seite %1$d konnte nicht gelesen werden: %2$s.</string>
+
+    <!-- Why a file cannot be imported -->
+    <string name="import_cannot_open">Die Datei kann nicht geöffnet werden</string>
+    <string name="import_too_large">Die Datei ist größer als %1$d MB</string>
+    <string name="import_cannot_read">Die Datei kann nicht gelesen werden</string>
+    <string name="import_gone">Die Datei ist weg</string>
+    <plurals name="import_cannot_read_files">
+        <item quantity="one">Diese Datei kann nicht gelesen werden</item>
+        <item quantity="other">Diese Dateien können nicht gelesen werden</item>
+    </plurals>
+    <string name="import_pdf_cannot_read">Das PDF konnte nicht gelesen werden</string>
+    <string name="import_pdf_password">Das PDF ist durch ein Passwort geschützt</string>
+    <string name="import_pdf_damaged">Das PDF ist beschädigt und kann nicht geöffnet werden</string>
+    <string name="import_pdf_too_slow">Das Lesen des PDFs hat zu lange gedauert</string>
+    <string name="import_pdf_no_pages">Das PDF hat keine Seiten</string>
+    <string name="import_pdf_pages_cannot_draw">Die Seiten des PDFs können nicht dargestellt werden</string>
+    <string name="import_page_cannot_draw">Die Seite konnte nicht dargestellt werden</string>
+
+    <!-- Counts that sentences take as arguments -->
+    <plurals name="count_expenses">
+        <item quantity="one">%1$d Auslage</item>
+        <item quantity="other">%1$d Auslagen</item>
+    </plurals>
+    <plurals name="count_photos">
+        <item quantity="one">%1$d Foto</item>
+        <item quantity="other">%1$d Fotos</item>
+    </plurals>
+    <plurals name="count_pages">
+        <item quantity="one">%1$d Seite</item>
+        <item quantity="other">%1$d Seiten</item>
+    </plurals>
+    <string name="action_close">Schließen</string>
+    <string name="photo_description">Belegfoto</string>
+    <string name="photo_enlarge">Foto vergrößern</string>
+
+    <!-- The backup screen -->
+    <string name="backup_title">Sicherung</string>
+    <string name="backup_explanation">Eine Sicherung ist eine einzige Datei mit allen Konten, Auslagen, Wechselkursen und Belegfotos. Sie enthält deine Belege so, wie sie sind. Bewahre sie daher an einem sicheren Ort auf oder schütze sie mit einem Passwort.</string>
+    <string name="backup_last">Letzte Sicherung: %1$s</string>
+    <string name="backup_none">Noch keine Sicherung erstellt.</string>
+    <string name="backup_remind">An eine Sicherung erinnern</string>
+    <string name="backup_protect">Mit einem Passwort schützen</string>
+    <string name="backup_password">Passwort</string>
+    <string name="backup_password_repeat">Passwort wiederholen</string>
+    <string name="backup_passwords_differ">Die Passwörter unterscheiden sich</string>
+    <string name="backup_password_warning">Ein verlorenes Passwort lässt sich nicht wiederherstellen. Ohne es kann niemand diese Sicherung öffnen, auch nicht mit Hilfe. Bewahre das Passwort dort auf, wo du auch deine anderen aufbewahrst.</string>
+    <string name="backup_strength_weak">Schwach. Ein längerer Satz aus mehreren Wörtern ist stärker.</string>
+    <string name="backup_strength_fair">Mittel. Ein paar Zeichen mehr würden es stärker machen.</string>
+    <string name="backup_strength_strong">Stark.</string>
+    <string name="backup_create">Sicherung erstellen</string>
+    <string name="backup_create_encrypted">Verschlüsselte Sicherung erstellen</string>
+    <string name="backup_restore">Aus Sicherung wiederherstellen</string>
+    <string name="backup_restore_title">Sicherung wiederherstellen?</string>
+    <string name="backup_restore_body">Alle Konten, Auslagen und Fotos auf diesem Telefon werden durch die aus der Sicherung ersetzt. Erstelle zuerst eine Sicherung, falls du das, was jetzt hier ist, noch brauchst.</string>
+    <string name="backup_choose">Sicherung auswählen</string>
+    <string name="backup_unlock_title">Passwort</string>
+    <string name="backup_unlock_body">Diese Sicherung ist verschlüsselt. Gib das Passwort ein, mit dem sie erstellt wurde.</string>
+    <string name="backup_wrong_password">Falsches Passwort, oder die Sicherung ist beschädigt</string>
+    <string name="backup_restore_confirm">Wiederherstellen</string>
+    <string name="backup_saved">Sicherung gespeichert: %1$s</string>
+    <string name="backup_saved_size">Sicherung gespeichert: %1$s, %2$s</string>
+    <string name="backup_saved_encrypted">Verschlüsselte Sicherung gespeichert: %1$s</string>
+    <string name="backup_saved_encrypted_size">Verschlüsselte Sicherung gespeichert: %1$s, %2$s</string>
+    <string name="backup_restored">%1$s wiederhergestellt</string>
+    <string name="backup_summary">%1$s, %2$s</string>
+    <string name="backup_summary_missing">%1$s, %2$s, %3$d fehlen</string>
+    <string name="backup_failed">Fehlgeschlagen: %1$s</string>
+    <string name="backup_problem_not_a_backup">Das ist keine SlipTrail-Sicherung, oder sie ist beschädigt.</string>
+    <string name="backup_problem_older">Diese Sicherung wurde mit einer älteren Version der App erstellt, die diese Version nicht wiederherstellen kann.</string>
+    <string name="backup_problem_newer">Diese Sicherung wurde mit einer neueren Version der App erstellt. Aktualisiere zuerst die App.</string>
+    <string name="backup_problem_damaged">Diese verschlüsselte Sicherung ist beschädigt oder abgeschnitten.</string>
+    <string name="backup_problem_password_required">Diese Sicherung ist verschlüsselt. Gib ihr Passwort ein.</string>
+    <string name="backup_problem_wrong_password">Falsches Passwort, oder die Sicherung ist beschädigt.</string>
+    <string name="backup_problem_password_lost">Das Passwort ging verloren. Erstelle die Sicherung erneut.</string>
+
+    <!-- The report screen -->
+    <string name="report_title">Bericht</string>
+    <string name="report_period">Zeitraum</string>
+    <string name="report_month">Monat</string>
+    <string name="report_year">Jahr</string>
+    <string name="report_custom">Eigener Zeitraum</string>
+    <string name="report_no_expenses">Noch keine Auslagen.</string>
+    <string name="report_from">Ab %1$s</string>
+    <string name="report_to">Bis %1$s</string>
+    <string name="report_end_before_start">Das Ende liegt vor dem Beginn.</string>
+    <string name="report_tag">Label</string>
+    <string name="report_all_expenses">Alle Auslagen</string>
+    <string name="report_language">Sprache des Berichts</string>
+    <string name="report_language_app">Sprache der App</string>
+    <string name="report_paper">Papier</string>
+    <string name="report_margin_sides">Links und rechts</string>
+    <string name="report_margin_top_bottom">Oben und unten</string>
+    <string name="report_with_photos">Belegfotos einschließen</string>
+    <string name="report_csv_separator">CSV-Trennzeichen</string>
+    <string name="report_csv_comma">Komma</string>
+    <string name="report_csv_semicolon">Semikolon</string>
+    <string name="report_create_pdf">PDF erstellen</string>
+    <string name="report_create_csv">CSV erstellen</string>
+    <string name="report_without_rate">%1$d noch ohne Kurs, nicht in der Summe</string>
+    <string name="report_summary_zip">%1$s. Die CSV-Datei kommt dann als ZIP mit den Fotos.</string>
+    <string name="report_saved">%1$s gespeichert</string>
+    <string name="report_saved_size">%1$s gespeichert, %2$s</string>
+    <string name="report_saved_zip">%1$s und %2$s</string>
+    <string name="report_saved_zip_missing">%1$s und %2$s (%3$d fehlen)</string>
+    <string name="report_no_memory">Nicht genug Speicher für die Fotos: Versuche einen kürzeren Zeitraum oder keine Fotos</string>
+    <string name="report_failed">%1$s konnte nicht erstellt werden: %2$s</string>
+
+    <!-- The dialog that shows a misread report before it is copied -->
+    <string name="misread_title">Lesefehler-Bericht</string>
+    <string name="misread_hint">Kopiere ihn in ein neues Issue „Misread receipt“. Namen und lange Zahlen sind unkenntlich gemacht; prüfe, dass dich sonst nichts identifiziert.</string>
+    <string name="misread_copy">Kopieren</string>
+
+    <!-- The labels of the OCR self-test; what it finds out stays English -->
+    <string name="selftest_title">OCR-Selbsttest</string>
+    <string name="selftest_running">Läuft…</string>
+    <string name="selftest_passed">%1$d von %2$d Prüfungen bestanden</string>
+    <string name="selftest_run_again">Erneut ausführen</string>
+    <string name="selftest_pick_photo">Foto auswählen</string>
+    <string name="selftest_copy_report">Bericht kopieren</string>
+    <string name="selftest_not_run">Nicht ausgeführt</string>
+</resources>

@@ -1,0 +1,31 @@
+# The language of a report is its own choice: with the app in English the report of November is made in German, as a PDF and as a CSV (a ZIP, since
+# the photos are on); the post script sets the app to German, where part 2 (parts/43-report-language-2.yaml) makes the report of October in English,
+# and reads each file back against the data it was made from (scripts/check-report.py).
+appId: app.sliptrail
+---
+- runFlow: ../subflows/start.yaml
+- runFlow: ../subflows/restore-demo.yaml
+- tapOn: "Demo"
+- tapOn: "Report"
+- runFlow: ../subflows/a4-paper.yaml
+- assertVisible: "November 2026"
+- scrollUntilVisible:
+    element: "Language of the report"
+- assertVisible: "App language"
+- tapOn: "App language"
+- tapOn: "Deutsch"
+- assertNotVisible: "App language"
+- scrollUntilVisible:
+    element: "Create PDF"
+- tapOn: "Create PDF"
+- runFlow: ../subflows/save-in-downloads.yaml
+- extendedWaitUntil:
+    visible: "Saved \\d+ pages.*"
+    timeout: 60000
+- scrollUntilVisible:
+    element: "Create CSV"
+- tapOn: "Create CSV"
+- runFlow: ../subflows/save-in-downloads.yaml
+- extendedWaitUntil:
+    visible: "Saved 69 expenses and 5 photos.*"
+    timeout: 60000

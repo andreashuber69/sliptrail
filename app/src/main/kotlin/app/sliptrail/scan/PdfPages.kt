@@ -11,10 +11,14 @@ import android.os.IBinder
 import android.os.ParcelFileDescriptor
 import android.os.RemoteException
 import android.os.SharedMemory
+import androidx.annotation.StringRes
+import app.sliptrail.R
 import app.sliptrail.core.parser.OcrLine
 import app.sliptrail.core.pdf.PageRect
 import app.sliptrail.core.pdf.TextRun
 import app.sliptrail.core.pdf.textLayerLines
+import app.sliptrail.text.UiText
+import app.sliptrail.text.uiText
 import java.io.File
 import java.io.IOException
 import java.util.UUID
@@ -28,8 +32,10 @@ import java.util.concurrent.TimeoutException
 /** A file from another app is copied only up to this size: a receipt is a few pages, and the rest could fill the cache. */
 const val MAX_FILE_BYTES = 50L * 1024 * 1024
 
-/** Why a PDF or image cannot be used, in words for the user. */
-class ImportProblem(message: String, cause: Throwable? = null) : Exception(message, cause)
+/** Why a PDF or image cannot be used: the [text] for the user, which is turned into words only when it is shown. */
+class ImportProblem(val text: UiText, cause: Throwable? = null) : Exception(cause) {
+    constructor(@StringRes id: Int, cause: Throwable? = null) : this(uiText(id), cause)
+}
 
 /** A page of a PDF drawn to [image], and the lines of its text layer if it has one that reads as text, which stand in for OCR. */
 class PdfPage(val image: Bitmap, val lines: List<OcrLine>?)
@@ -40,7 +46,7 @@ class PdfPage(val image: Bitmap, val lines: List<OcrLine>?)
  */
 fun copyFile(resolver: ContentResolver, uri: Uri, target: File, limit: Long = MAX_FILE_BYTES) {
     try {
-        val input = resolver.openInputStream(uri) ?: throw ImportProblem("The file cannot be opened")
+        val input = resolver.openInputStream(uri) ?: throw ImportProblem(R.string.import_cannot_open)
         input.use { source ->
             target.parentFile?.mkdirs()
             target.outputStream().use { sink ->
@@ -50,14 +56,14 @@ fun copyFile(resolver: ContentResolver, uri: Uri, target: File, limit: Long = MA
                     val read = source.read(buffer)
                     if (read < 0) break
                     total += read
-                    if (total > limit) throw ImportProblem("The file is larger than ${limit / (1024 * 1024)} MB")
+                    if (total > limit) throw ImportProblem(uiText(R.string.import_too_large, limit / (1024 * 1024)))
                     sink.write(buffer, 0, read)
                 }
             }
         }
     } catch (e: Throwable) {
         target.delete()
-        throw if (e is IOException || e is SecurityException) ImportProblem("The file cannot be read", e) else e
+        throw if (e is IOException || e is SecurityException) ImportProblem(R.string.import_cannot_read, e) else e
     }
 }
 
@@ -73,7 +79,7 @@ class PdfPages(private val context: Context, file: File) : AutoCloseable {
         }
 
         override fun onServiceDisconnected(name: ComponentName) {
-            connected.completeExceptionally(ImportProblem("The PDF could not be read"))
+            connected.completeExceptionally(ImportProblem(R.string.import_pdf_cannot_read))
         }
 
         override fun onBindingDied(name: ComponentName) = onServiceDisconnected(name)
@@ -95,28 +101,28 @@ class PdfPages(private val context: Context, file: File) : AutoCloseable {
         val name = "pdf_${UUID.randomUUID().toString().replace('-', '_')}"
         bound = context.bindIsolatedService(Intent(context, PdfRenderService::class.java), Context.BIND_AUTO_CREATE, name, Runnable::run, connection)
         try {
-            if (!bound) throw ImportProblem("The PDF could not be read")
+            if (!bound) throw ImportProblem(R.string.import_pdf_cannot_read)
             service = try {
                 connected.get(START_SECONDS, TimeUnit.SECONDS)
             } catch (e: ExecutionException) {
-                throw e.cause as? ImportProblem ?: ImportProblem("The PDF could not be read", e)
+                throw e.cause as? ImportProblem ?: ImportProblem(R.string.import_pdf_cannot_read, e)
             } catch (e: TimeoutException) {
-                throw ImportProblem("The PDF could not be read", e)
+                throw ImportProblem(R.string.import_pdf_cannot_read, e)
             }
             count = ParcelFileDescriptor.open(file, ParcelFileDescriptor.MODE_READ_ONLY).use { descriptor ->
                 try {
                     call(START_SECONDS) { service.open(descriptor) }
                 } catch (e: SecurityException) {
-                    throw ImportProblem("The PDF is protected by a password", e)
+                    throw ImportProblem(R.string.import_pdf_password, e)
                 } catch (e: IllegalArgumentException) {
-                    throw ImportProblem("The PDF is damaged and cannot be opened", e)
+                    throw ImportProblem(R.string.import_pdf_damaged, e)
                 } catch (e: RuntimeException) {
-                    throw ImportProblem("The PDF could not be read", e)
+                    throw ImportProblem(R.string.import_pdf_cannot_read, e)
                 } catch (e: RemoteException) {
-                    throw ImportProblem("The PDF could not be read", e)
+                    throw ImportProblem(R.string.import_pdf_cannot_read, e)
                 }
             }
-            if (count < 0) throw ImportProblem("The PDF could not be read")
+            if (count < 0) throw ImportProblem(R.string.import_pdf_cannot_read)
         } catch (e: Throwable) {
             unbind()
             throw e
@@ -131,16 +137,16 @@ class PdfPages(private val context: Context, file: File) : AutoCloseable {
         val page = try {
             call(PAGE_SECONDS) { service.draw(index, maxEdge) }
         } catch (e: RemoteException) {
-            throw ImportProblem("The PDF could not be read", e)
+            throw ImportProblem(R.string.import_pdf_cannot_read, e)
         } catch (e: RuntimeException) {
-            throw ImportProblem("The page could not be drawn", e)
+            throw ImportProblem(R.string.import_page_cannot_draw, e)
         }
         val memory = page.pixels
         try {
             val width = page.width
             val height = page.height
             if (width !in 1..maxEdge || height !in 1..maxEdge || memory == null || memory.size < width.toLong() * height * 4) {
-                throw ImportProblem("The page could not be drawn")
+                throw ImportProblem(R.string.import_page_cannot_draw)
             }
             val image = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
             try {
@@ -190,9 +196,9 @@ class PdfPages(private val context: Context, file: File) : AutoCloseable {
         } catch (e: TimeoutException) {
             task.cancel(true)
             unbind()
-            throw ImportProblem("The PDF took too long to read", e)
+            throw ImportProblem(R.string.import_pdf_too_slow, e)
         } catch (e: ExecutionException) {
-            throw e.cause as? Exception ?: ImportProblem("The PDF could not be read", e.cause)
+            throw e.cause as? Exception ?: ImportProblem(R.string.import_pdf_cannot_read, e.cause)
         }
     }
 

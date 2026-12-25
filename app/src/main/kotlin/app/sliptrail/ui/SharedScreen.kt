@@ -20,7 +20,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import app.sliptrail.R
 import app.sliptrail.data.AccountRepository
 import app.sliptrail.data.MAX_PAGES
 import app.sliptrail.scan.FileImport
@@ -47,6 +51,7 @@ fun SharedScreen(
     val list by accounts.accounts.collectAsState(null)
     val scope = rememberCoroutineScope()
     val snackbar = remember { SnackbarHostState() }
+    val resources = LocalResources.current
     var importing by remember { mutableStateOf(false) }
 
     fun import(accountId: Long) {
@@ -57,7 +62,7 @@ fun SharedScreen(
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                snackbar.showSnackbar(importFailure(e))
+                snackbar.showSnackbar(importFailure(e).resolve(resources))
             } finally {
                 importing = false
             }
@@ -67,7 +72,7 @@ fun SharedScreen(
     Scaffold(
         topBar = {
             Column {
-                LedgerTopAppBar(title = { Text("Add to which account?") }, navigationIcon = { BackButton(onBack) })
+                LedgerTopAppBar(title = { Text(stringResource(R.string.shared_title)) }, navigationIcon = { BackButton(onBack) })
                 if (importing) LinearProgressIndicator(Modifier.fillMaxWidth())
             }
         },
@@ -76,12 +81,12 @@ fun SharedScreen(
         val accountList = list
         when {
             accountList == null -> Unit
-            accountList.isEmpty() -> Text("Create an account first, then share again.", Modifier.padding(padding).padding(16.dp))
+            accountList.isEmpty() -> Text(stringResource(R.string.shared_no_account), Modifier.padding(padding).padding(16.dp))
             else -> LazyColumn(Modifier.padding(padding)) {
                 item {
                     val count = files.size + skipped + cut
                     Text(
-                        if (count == 1) "1 file shared with SlipTrail" else "$count files shared with SlipTrail",
+                        pluralStringResource(R.plurals.shared_count, count, count),
                         Modifier.padding(16.dp),
                         style = MaterialTheme.typography.bodyMedium,
                     )

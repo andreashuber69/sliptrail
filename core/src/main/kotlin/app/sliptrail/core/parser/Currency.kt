@@ -5,6 +5,7 @@ import app.sliptrail.core.isoCurrencies
 import app.sliptrail.core.parser.Confidence.HIGH
 import app.sliptrail.core.parser.Confidence.LOW
 import app.sliptrail.core.parser.Confidence.MEDIUM
+import app.sliptrail.core.parser.Reason.Key
 import app.sliptrail.core.targetCurrencies
 
 /** Whether receipts in [currency] usually print amounts without cents: it has no minor unit, or is HUF. */
@@ -36,8 +37,7 @@ internal fun findCurrency(rows: List<Row>): Field<String>? {
         val code = nordicCodes.filter { it in scores }.maxByOrNull { scores.getValue(it) }
             ?: nordic(rows.joinToString("\n") { it.text })
             ?: return null
-        val reason = "“kr” with ${nordicLanguage.getValue(code)} words"
-        return Field(code, MEDIUM, Evidence(rowsOf.getValue(KR).flatMap { it.lines }, reason))
+        return Field(code, MEDIUM, Evidence(rowsOf.getValue(KR).flatMap { it.lines }, Reason(nordicLanguage.getValue(code))))
     }
     val rivals = scores.filter { it.key != best.key && it.value * 2 > best.value }.entries.sortedByDescending { it.value }
     val confidence = when {
@@ -47,9 +47,9 @@ internal fun findCurrency(rows: List<Row>): Field<String>? {
     }
     val several = (listOf(best.key) + rivals.map { it.key }).filter { it != KR }
     val reason = when {
-        several.size > 1 -> "the receipt shows several currencies: ${several.joinToString(", ")}"
-        best.key in onTotal -> "currency sign on the total row"
-        else -> "currency sign on ${rowsOf.getValue(best.key).size} row(s)"
+        several.size > 1 -> Reason(Key.CURRENCIES, listOf(listed(several)))
+        best.key in onTotal -> Reason(Key.SIGN_ON_TOTAL)
+        else -> Reason(Key.SIGN_ON_ROWS, listOf(rowsOf.getValue(best.key).size))
     }
     return Field(best.key, confidence, Evidence(rowsOf.getValue(best.key).flatMap { it.lines }, reason))
 }
@@ -122,7 +122,8 @@ private val signs = listOf(
 
 private val nordicCodes = listOf("SEK", "NOK", "DKK", "ISK")
 
-private val nordicLanguage = mapOf("SEK" to "Swedish", "NOK" to "Norwegian", "DKK" to "Danish", "ISK" to "Icelandic")
+/** The reason that names the language whose words settle "kr". */
+private val nordicLanguage = mapOf("SEK" to Key.KR_SWEDISH, "NOK" to Key.KR_NORWEGIAN, "DKK" to Key.KR_DANISH, "ISK" to Key.KR_ICELANDIC)
 
 private val nordicWords = mapOf(
     "SEK" to Keywords(
@@ -220,5 +221,5 @@ private fun guessFromCues(rows: List<Row>): Field<String>? {
     val best = scores.maxByOrNull { it.value } ?: return null
     if (scores.count { it.value == best.value } > 1) return null
     val lines = hits.filter { it.first.currency == best.key }.flatMap { it.second.lines }.distinct()
-    return Field(best.key, LOW, Evidence(lines, "no currency sign; guessed from VAT numbers and tax words"))
+    return Field(best.key, LOW, Evidence(lines, Reason(Key.NO_SIGN)))
 }

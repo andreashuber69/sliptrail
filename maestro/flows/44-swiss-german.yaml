@@ -1,0 +1,49 @@
+# Deutsch (Schweiz): Settings offers it next to Deutsch, and with it the app reads German with ss for ß ("Belegfotos einschliessen"), writes its amounts the
+# way Android does for de-CH (1’234.50 EUR, with a straight apostrophe on some phones) and understands an amount typed with a point. The report follows
+# the app: the PDF and the CSV of November, which the post script reads back against the data they were made from (scripts/check-report.py).
+appId: app.sliptrail
+---
+- runFlow: ../subflows/start.yaml
+- runFlow: ../subflows/restore-demo.yaml
+- tapOn: "Settings"
+- tapOn: "System default"
+- assertVisible: "Deutsch"
+- tapOn: "Deutsch (Schweiz)"
+- assertVisible: "Fotos pro Scan"
+- assertVisible: "Deutsch \\(Schweiz\\)"
+- tapOn: "Zurück"
+- tapOn: "Demo"
+- assertVisible: ".*\\d{2}\\.\\d{2}\\.\\d{4}.*"
+- assertVisible: "Summe \\d{1,3}(['’]\\d{3})*\\.\\d{2} EUR"
+- tapOn: "Bericht"
+- runFlow: ../subflows/a4-paper.yaml
+- assertVisible: "November 2026"
+- scrollUntilVisible:
+    element: "Belegfotos einschliessen"
+- assertNotVisible: "Belegfotos einschließen"
+- scrollUntilVisible:
+    element: "PDF erstellen"
+- tapOn: "PDF erstellen"
+- runFlow: ../subflows/save-in-downloads.yaml
+- extendedWaitUntil:
+    visible: "\\d+ Seiten gespeichert.*"
+    timeout: 60000
+- scrollUntilVisible:
+    element: "CSV erstellen"
+- tapOn: "CSV erstellen"
+- runFlow: ../subflows/save-in-downloads.yaml
+- extendedWaitUntil:
+    visible: "69 Auslagen.*gespeichert.*"
+    timeout: 60000
+- tapOn: "Zurück"
+- tapOn: "Auslage hinzufügen"
+- tapOn: "Von Hand eingeben"
+- tapOn: "Händler"
+- inputText: "Kasehof"
+- tapOn: "Betrag"
+- inputText: "1234.50"
+- hideKeyboard
+- tapOn: "Speichern"
+- assertVisible: "Kasehof"
+# The point was taken as the decimal separator, and the list writes the amount the Swiss way.
+- assertVisible: "1['’]234\\.50 EUR · \\d{2}\\.\\d{2}\\.\\d{4}.*"

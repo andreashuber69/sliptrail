@@ -228,7 +228,7 @@ class ReceiptParserTest {
         val date = parse("08.12.2026\nSumme 5,00\n15.12.2026\n03.12.2026").date
         assertEquals(LocalDate.of(2026, 12, 15), date?.value)
         assertEquals(Confidence.LOW, date?.confidence)
-        assertEquals("latest of 3 different dates", date?.evidence?.reason)
+        assertEquals("latest of 3 different dates", date?.evidence?.reason?.english)
         assertEquals(listOf(LocalDate.of(2026, 12, 8), LocalDate.of(2026, 12, 3)), date?.alternatives)
     }
 
@@ -239,7 +239,7 @@ class ReceiptParserTest {
         val date = parse(text, today = LocalDate.of(2026, 12, 10)).date
         assertEquals(LocalDate.of(2026, 11, 28), date?.value)
         assertEquals(Confidence.LOW, date?.confidence)
-        assertEquals("the year may be cut off", date?.evidence?.reason)
+        assertEquals("the year may be cut off", date?.evidence?.reason?.english)
         assertEquals(LocalDate.of(2025, 11, 28), parse(text, today = LocalDate.of(2026, 11, 26)).date?.value)
     }
 
@@ -257,7 +257,7 @@ class ReceiptParserTest {
         val date = parse("28.11.2026\nCharge 1.12.202", today).date
         assertEquals(LocalDate.of(2026, 11, 28), date?.value)
         assertEquals(Confidence.LOW, date?.confidence)
-        assertEquals("another date's year may be cut off", date?.evidence?.reason)
+        assertEquals("another date's year may be cut off", date?.evidence?.reason?.english)
         assertEquals(listOf(LocalDate.of(2026, 12, 1)), date?.alternatives)
         // With no plain date it is the pick, and the latest of two such dates wins.
         assertEquals(LocalDate.of(2026, 12, 1), parse("Charge 1.12.202\n28.11.202", today).date?.value)
@@ -282,7 +282,7 @@ class ReceiptParserTest {
         val date = parse("08.12.2026\nSumme 5,00\n15.12.2026", today = LocalDate.of(2026, 12, 10)).date
         assertEquals(LocalDate.of(2026, 12, 8), date?.value)
         assertEquals(Confidence.HIGH, date?.confidence)
-        assertEquals("the only date up to today", date?.evidence?.reason)
+        assertEquals("the only date up to today", date?.evidence?.reason?.english)
         assertEquals(emptyList(), date?.alternatives)
     }
 
@@ -291,7 +291,7 @@ class ReceiptParserTest {
         val date = parse("08.12.2028 14:37\nSumme 5,00\nKunde seit 01.03.2019", today = LocalDate.of(2026, 12, 10)).date
         assertEquals(LocalDate.of(2019, 3, 1), date?.value)
         assertEquals(Confidence.LOW, date?.confidence)
-        assertEquals("the date next to a time or label is in the future", date?.evidence?.reason)
+        assertEquals("the date next to a time or label is in the future", date?.evidence?.reason?.english)
     }
 
     @Test
@@ -313,7 +313,7 @@ class ReceiptParserTest {
         val date = parse("08.12.2026\nSumme 5,00\n15.12.2026", today = LocalDate.of(2026, 11, 1)).date
         assertEquals(LocalDate.of(2026, 12, 15), date?.value)
         assertEquals(Confidence.LOW, date?.confidence)
-        assertEquals("every date on the receipt is in the future", date?.evidence?.reason)
+        assertEquals("every date on the receipt is in the future", date?.evidence?.reason?.english)
         assertEquals(listOf(LocalDate.of(2026, 12, 8)), date?.alternatives)
     }
 
@@ -321,7 +321,7 @@ class ReceiptParserTest {
     fun timeKeepsTheLatestOfSeveral() {
         val receipt = parse("08.12.2026\nSumme 5,00\n14:37\n15:02")
         assertEquals(LocalTime.of(15, 2), receipt.time?.value)
-        assertEquals("latest of 2 different times", receipt.time?.evidence?.reason)
+        assertEquals("latest of 2 different times", receipt.time?.evidence?.reason?.english)
         assertEquals(listOf(LocalTime.of(14, 37)), receipt.time?.alternatives)
     }
 
@@ -329,10 +329,10 @@ class ReceiptParserTest {
     fun aPlacedTimeBeatsALaterOne() {
         val onTheDateRow = parse("08.12.2026 14:37\nSumme 5,00\nGedruckt 16:05").time
         assertEquals(LocalTime.of(14, 37), onTheDateRow?.value)
-        assertEquals("best placed of 2 different times", onTheDateRow?.evidence?.reason)
+        assertEquals("best placed of 2 different times", onTheDateRow?.evidence?.reason?.english)
         val labelled = parse("08.12.2026\nSumme 5,00\nZeit 14:37\n16:05").time
         assertEquals(LocalTime.of(14, 37), labelled?.value)
-        assertEquals("best placed of 2 different times", labelled?.evidence?.reason)
+        assertEquals("best placed of 2 different times", labelled?.evidence?.reason?.english)
     }
 
     @Test
@@ -504,7 +504,7 @@ class ReceiptParserTest {
         // The "838.06 CHF" line shares its row with a fee of the other column.
         val receipt = parseReceipt(listOf(at("Amount sent", 100, 100), at("838.06 CHF", 100, 160), at("Fee 2.37 CHF", 700, 150)))
         assertEquals(BigDecimal("838.06"), receipt.total?.value)
-        assertEquals("labelled “amount”", receipt.total?.evidence?.reason)
+        assertEquals("labelled “amount”", receipt.total?.evidence?.reason?.english)
         assertEquals(listOf("Amount sent", "838.06 CHF"), receipt.total?.evidence?.lines?.map { it.text })
     }
 
@@ -571,13 +571,13 @@ class ReceiptParserTest {
         )
         assertEquals("CHF", receipt.currency?.value)
         assertEquals(BigDecimal("838.06"), receipt.total?.value)
-        assertEquals("labelled “amount”; ignoring amounts in USD", receipt.total?.evidence?.reason)
+        assertEquals("labelled “amount”; ignoring amounts in USD", receipt.total?.evidence?.reason?.english)
     }
 
     @Test
     fun anAmountAwayFromTheLabelsEdgeIsNotUnderTheLabel() {
         val receipt = parseReceipt(listOf(at("Total", 100, 100), at("Bread", 100, 160), at("12.50", 700, 160), at("4.00", 700, 220)))
-        assertEquals("no total row; largest amount", receipt.total?.evidence?.reason)
+        assertEquals("no total row; largest amount", receipt.total?.evidence?.reason?.english)
         assertEquals(BigDecimal("12.50"), receipt.total?.value)
     }
 
@@ -587,7 +587,7 @@ class ReceiptParserTest {
         assertEquals("CHF", receipt.currency?.value)
         assertEquals(BigDecimal("838.06"), receipt.total?.value)
         assertEquals(Confidence.LOW, receipt.total?.confidence)
-        assertEquals("labelled “amount”; ignoring amounts in EUR", receipt.total?.evidence?.reason)
+        assertEquals("labelled “amount”; ignoring amounts in EUR", receipt.total?.evidence?.reason?.english)
     }
 
     @Test
@@ -596,14 +596,14 @@ class ReceiptParserTest {
         assertEquals("CHF", receipt.currency?.value)
         assertEquals(BigDecimal("52.00"), receipt.total?.value)
         assertEquals(Confidence.LOW, receipt.total?.confidence)
-        assertEquals("the receipt shows several currencies: CHF, EUR", receipt.currency?.evidence?.reason)
+        assertEquals("the receipt shows several currencies: CHF, EUR", receipt.currency?.evidence?.reason?.english)
     }
 
     @Test
     fun anAmountInAnotherCurrencyUnderALabelIsNoItemOfTheTotal() {
         val total = parse("Amount received\n5.00 EUR\nFee 1.00 CHF\nFee 4.00 CHF\nTotal CHF 5.00").total
         assertEquals(BigDecimal("5.00"), total?.value)
-        assertEquals("labelled “total”; matches sum of 2 items; ignoring amounts in EUR", total?.evidence?.reason)
+        assertEquals("labelled “total”; matches sum of 2 items; ignoring amounts in EUR", total?.evidence?.reason?.english)
     }
 
     @Test

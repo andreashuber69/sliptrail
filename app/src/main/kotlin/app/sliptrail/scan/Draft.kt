@@ -1,9 +1,12 @@
 package app.sliptrail.scan
 
+import app.sliptrail.R
 import app.sliptrail.core.parser.Confidence
 import app.sliptrail.core.parser.Field
 import app.sliptrail.core.parser.ParsedReceipt
 import app.sliptrail.core.toMinorUnits
+import app.sliptrail.text.UiText
+import app.sliptrail.text.uiText
 import java.time.LocalDate
 import java.time.LocalTime
 
@@ -21,7 +24,7 @@ class Draft(
     val amountMinor: Long?,
     val currency: String,
     val merchant: String?,
-    val checks: Map<Part, String>,
+    val checks: Map<Part, UiText>,
     val otherDates: List<LocalDate> = emptyList(),
 )
 
@@ -31,29 +34,28 @@ class Draft(
  * the reading was not sure of it.
  */
 fun draftOf(parsed: ParsedReceipt?, accountCurrency: String, storedMerchant: String? = null): Draft {
-    val checks = linkedMapOf<Part, String>()
+    val checks = linkedMapOf<Part, UiText>()
 
-    fun <T> value(part: Part, field: Field<T>?, missing: String?): T? {
+    fun <T> value(part: Part, field: Field<T>?, missing: Int?): T? {
         when {
-            field == null -> if (missing != null) checks[part] = missing
-            field.confidence == Confidence.LOW -> checks[part] = "Not sure: ${field.evidence.reason}."
+            field == null -> if (missing != null) checks[part] = uiText(missing)
+            field.confidence == Confidence.LOW -> checks[part] = uiText(R.string.check_not_sure, field.evidence.reason.uiText())
         }
         return field?.value
     }
 
-    val date = value(Part.DATE, parsed?.date, "No date found. Today's date is filled in.")
+    val date = value(Part.DATE, parsed?.date, R.string.check_no_date)
     val time = value(Part.TIME, parsed?.time, null)
-    val currency = value(Part.CURRENCY, parsed?.currency, "No currency found. The account's currency is filled in.")
-        ?: accountCurrency
-    val total = value(Part.AMOUNT, parsed?.total, "No total found.")
+    val currency = value(Part.CURRENCY, parsed?.currency, R.string.check_no_currency) ?: accountCurrency
+    val total = value(Part.AMOUNT, parsed?.total, R.string.check_no_total)
     val amountMinor = total?.let { toMinorUnits(it, currency) }
     if (total != null && amountMinor == null) {
-        checks[Part.AMOUNT] = "Read ${total.toPlainString()}, which does not fit $currency."
+        checks[Part.AMOUNT] = uiText(R.string.check_does_not_fit, total.toPlainString(), currency)
     }
     val read = value(Part.MERCHANT, parsed?.merchant, null)
     val stored = storedMerchant?.takeIf { read != null }
     if (stored != null && (stored != read || Part.MERCHANT in checks)) {
-        checks[Part.MERCHANT] = if (stored == read) "Same name as an earlier expense." else "Same name as an earlier expense, read as \"$read\"."
+        checks[Part.MERCHANT] = if (stored == read) uiText(R.string.check_same_merchant) else uiText(R.string.check_same_merchant_read_as, read.orEmpty())
     }
     return Draft(date, time, amountMinor, currency, stored ?: read, checks, parsed?.date?.alternatives.orEmpty())
 }

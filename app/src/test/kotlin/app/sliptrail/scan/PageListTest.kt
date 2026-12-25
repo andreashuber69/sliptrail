@@ -1,6 +1,8 @@
 package app.sliptrail.scan
 
+import app.sliptrail.R
 import app.sliptrail.data.MAX_PAGES
+import app.sliptrail.strings.english
 import java.io.File
 import kotlin.io.path.createTempDirectory
 import org.junit.Assert.assertEquals
@@ -71,28 +73,28 @@ class PageListTest {
 
     @Test
     fun theDeleteNoteFitsTheNumberOfPhotos() {
-        assertEquals("Its photo is deleted too.", photosDeletedNote(1))
-        assertEquals("Its 3 photos are deleted too.", photosDeletedNote(3))
-        assertEquals("This cannot be undone.", photosDeletedNote(0))
+        assertEquals("Its photo is deleted too.", photosDeletedNote(1).english())
+        assertEquals("Its 3 photos are deleted too.", photosDeletedNote(3).english())
+        assertEquals("This cannot be undone.", photosDeletedNote(0).english())
     }
 
     @Test
     fun theDiscardNoteFitsTheNumberOfPhotos() {
-        assertEquals("The photo and what was read from it are thrown away.", scanDiscardNote(1))
-        assertEquals("The 2 photos and what was read from them are thrown away.", scanDiscardNote(2))
+        assertEquals("The photo and what was read from it are thrown away.", scanDiscardNote(1).english())
+        assertEquals("The 2 photos and what was read from them are thrown away.", scanDiscardNote(2).english())
     }
 
     @Test
     fun skippedImagesAreSaidOnlyWhenThereAreSome() {
         assertNull(skippedImagesNote(0))
-        assertEquals("2 of the images could not be read", skippedImagesNote(2))
+        assertEquals("2 of the images could not be read", skippedImagesNote(2)?.english())
     }
 
     @Test
     fun cutPagesAreSaidOnlyWhenThereAreSome() {
         assertNull(cutPagesNote(0))
-        assertEquals("1 more page did not fit and was left out", cutPagesNote(1))
-        assertEquals("5 more pages did not fit and were left out", cutPagesNote(5))
+        assertEquals("1 more page did not fit and was left out", cutPagesNote(1)?.english())
+        assertEquals("5 more pages did not fit and were left out", cutPagesNote(5)?.english())
     }
 
     @Test
@@ -105,8 +107,8 @@ class PageListTest {
 
     @Test
     fun anImportProblemSpeaksForItselfAndOtherFailuresDoNot() {
-        assertEquals("The PDF is protected by a password", importFailure(ImportProblem("The PDF is protected by a password")))
-        assertEquals("Cannot read this file", importFailure(IllegalStateException("decoder: bad header")))
+        assertEquals("The PDF is protected by a password", importFailure(ImportProblem(R.string.import_pdf_password)).english())
+        assertEquals("Cannot read this file", importFailure(IllegalStateException("decoder: bad header")).english())
     }
 
     @Test
@@ -126,7 +128,7 @@ class PageListTest {
     @Test
     fun goneFilesAreSaidOnlyWhenThereAreSome() {
         assertNull(gonePhotosNote(0))
-        assertEquals("A photo was no longer there and was left out.", gonePhotosNote(1))
-        assertEquals("3 photos were no longer there and were left out.", gonePhotosNote(3))
+        assertEquals("A photo was no longer there and was left out.", gonePhotosNote(1)?.english())
+        assertEquals("3 photos were no longer there and were left out.", gonePhotosNote(3)?.english())
     }
 }

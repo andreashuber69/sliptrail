@@ -25,7 +25,7 @@ fun main() {
         val lines = OcrLine.parse(block.second.joinToString("\n"))
         val receipt = parseReceipt(lines, block.first)
         fun <T> value(field: Field<T>?) = if (field == null) "-|-" else "${field.value}|${field.confidence}"
-        fun <T> reason(field: Field<T>?) = field?.evidence?.reason.orEmpty()
+        fun <T> reason(field: Field<T>?) = field?.evidence?.reason?.english.orEmpty()
         println(
             "$name|${value(receipt.date)}|${value(receipt.time)}|${value(receipt.total)}|${value(receipt.currency)}" +
                 "|turns=${uprightTurns(lines)}|D:${reason(receipt.date)}; T:${reason(receipt.time)}; " +

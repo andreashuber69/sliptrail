@@ -14,7 +14,9 @@ import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import app.sliptrail.R
 import app.sliptrail.core.parser.ParsedReceipt
 import app.sliptrail.data.AccountRepository
 import app.sliptrail.data.CategoryRepository
@@ -29,6 +31,7 @@ import app.sliptrail.scan.gonePhotosNote
 import app.sliptrail.scan.mergedReading
 import app.sliptrail.scan.readingProblem
 import app.sliptrail.scan.recordOf
+import app.sliptrail.text.joinedText
 import kotlin.coroutines.cancellation.CancellationException
 
 /**
@@ -71,8 +74,7 @@ fun ReviewScreen(
         val currency = list.first { it.id == accountId }.currency
         val review = remember(read, currency) {
             val scans = read.pages.map { it.getOrNull() }
-            val problem = listOfNotNull(gonePhotosNote(gone.size), readingProblem(read.pages.map { page -> page.exceptionOrNull()?.let(::reason) }))
-                .joinToString(" ").ifEmpty { null }
+            val problem = joinedText(listOfNotNull(gonePhotosNote(gone.size), readingProblem(read.pages.map { page -> page.exceptionOrNull()?.let(::reason) })))
             val newPages = pages.zip(scans) { id, scan -> NewPage(scanner.file(id), scan?.lines) }
             val record = recordOf(scans.map { it?.record })
             Review(newPages, draftOf(read.parsed, currency, read.storedMerchant), record?.first, record?.second ?: 1, problem)
@@ -90,7 +92,7 @@ private class Read(val pages: List<Result<Scan>>, val parsed: ParsedReceipt?, va
 @Composable
 private fun Reading(onBack: () -> Unit) {
     Scaffold(
-        topBar = { LedgerTopAppBar(title = { Text("Review receipt") }, navigationIcon = { BackButton(onBack) }) },
+        topBar = { LedgerTopAppBar(title = { Text(stringResource(R.string.review_title)) }, navigationIcon = { BackButton(onBack) }) },
     ) { padding ->
         Column(
             Modifier.padding(padding).fillMaxSize(),
@@ -98,7 +100,7 @@ private fun Reading(onBack: () -> Unit) {
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             CircularProgressIndicator()
-            Text("Reading the receipt…")
+            Text(stringResource(R.string.review_reading))
         }
     }
 }

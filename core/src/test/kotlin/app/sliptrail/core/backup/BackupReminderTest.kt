@@ -50,10 +50,10 @@ class BackupReminderTest {
 
     @Test
     fun saysHowOldTheLastBackupIs() {
-        assertEquals("No backup yet", backupAge(now, null))
-        assertEquals("Last backup today", backupAge(now, daysAgo(0, 3600)))
-        assertEquals("Last backup yesterday", backupAge(now, daysAgo(1, 60)))
-        assertEquals("Last backup 31 days ago", backupAge(now, daysAgo(31)))
-        assertEquals("Last backup today", backupAge(now, now.plusSeconds(60)))
+        assertEquals(BackupAge.None, backupAge(now, null))
+        assertEquals(BackupAge.Today, backupAge(now, daysAgo(0, 3600)))
+        assertEquals(BackupAge.Yesterday, backupAge(now, daysAgo(1, 60)))
+        assertEquals(BackupAge.DaysAgo(31), backupAge(now, daysAgo(31)))
+        assertEquals(BackupAge.Today, backupAge(now, now.plusSeconds(60)))
     }
 }

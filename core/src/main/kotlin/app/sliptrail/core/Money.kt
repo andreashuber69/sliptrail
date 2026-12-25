@@ -41,7 +41,7 @@ fun fractionDigits(currency: String): Int = when (currency) {
 }
 
 /** For example "1,234.50 EUR": the locale's separators, then the currency code. */
-fun formatMoney(minor: Long, currency: String, locale: Locale = Locale.getDefault()): String {
+fun formatMoney(minor: Long, currency: String, locale: Locale): String {
     val digits = fractionDigits(currency)
     val format = NumberFormat.getNumberInstance(locale).apply {
         minimumFractionDigits = digits

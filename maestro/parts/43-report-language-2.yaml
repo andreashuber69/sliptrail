@@ -1,0 +1,33 @@
+# Part 2 of flow 43: the app has been set to German, and the report keeps the language chosen in part 1 (German) until another is chosen: the report of
+# October is made in English, as a PDF and as a CSV. The system dialogs stay English.
+appId: app.sliptrail
+---
+- launchApp
+- tapOn: "Demo"
+- tapOn: "Bericht"
+- tapOn: "November 2026"
+- tapOn: "Oktober 2026"
+- scrollUntilVisible:
+    element: "Sprache des Berichts"
+- assertVisible: "Deutsch"
+- tapOn: "Deutsch"
+- tapOn: "English"
+- assertNotVisible: "Deutsch"
+- scrollUntilVisible:
+    element: "PDF erstellen"
+- tapOn: "PDF erstellen"
+- runFlow: ../subflows/save-in-downloads.yaml
+- extendedWaitUntil:
+    visible: "\\d+ Seiten? gespeichert.*"
+    timeout: 60000
+# With the photos on, the CSV comes as a ZIP, even when the month has no photo (October has none); the CSV alone is what is read back.
+- scrollUntilVisible:
+    element: "Belegfotos einschließen"
+- tapOn: "Belegfotos einschließen"
+- scrollUntilVisible:
+    element: "CSV erstellen"
+- tapOn: "CSV erstellen"
+- runFlow: ../subflows/save-in-downloads.yaml
+- extendedWaitUntil:
+    visible: "20 Auslagen gespeichert.*"
+    timeout: 60000

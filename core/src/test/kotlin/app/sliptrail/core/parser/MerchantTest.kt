@@ -32,7 +32,7 @@ class MerchantTest {
         val merchant = merchant("Kassenbon", "Bäckerei Beispiel", "Filiale Musterstadt", *items)
         assertEquals("Bäckerei Beispiel", merchant?.value)
         assertEquals(Confidence.LOW, merchant?.confidence)
-        assertEquals("the first line at the top that looks like a name; none is printed larger", merchant?.evidence?.reason)
+        assertEquals("the first line at the top that looks like a name; none is printed larger", merchant?.evidence?.reason?.english)
     }
 
     @Test
@@ -42,7 +42,7 @@ class MerchantTest {
             val merchant = printed(*top.toTypedArray(), *items)
             assertEquals("BEISPIEL", merchant?.value, top.toString())
             assertEquals(Confidence.LOW, merchant?.confidence, top.toString())
-            assertEquals("a line in large print, but others at the top are about as large", merchant?.evidence?.reason)
+            assertEquals("a line in large print, but others at the top are about as large", merchant?.evidence?.reason?.english)
         }
     }
 
@@ -52,7 +52,7 @@ class MerchantTest {
         val merchant = printed("Gasthof Beispiel", "Dorfplatz 3, 6020 Innsbruck", "Tisch 4   08.12.2026 19:42", "^SPEISEN", *items)
         assertEquals("SPEISEN", merchant?.value)
         assertEquals(Confidence.LOW, merchant?.confidence)
-        assertEquals("a line in large print, but a line above it may be the name", merchant?.evidence?.reason)
+        assertEquals("a line in large print, but a line above it may be the name", merchant?.evidence?.reason?.english)
     }
 
     @Test
@@ -66,7 +66,7 @@ class MerchantTest {
             val merchant = printed(*top.toTypedArray(), *items)
             assertEquals(top.last().removePrefix("^"), merchant?.value, top.toString())
             assertEquals(Confidence.LOW, merchant?.confidence, top.toString())
-            assertEquals("a line in large print, but a line above it may be the name", merchant?.evidence?.reason)
+            assertEquals("a line in large print, but a line above it may be the name", merchant?.evidence?.reason?.english)
         }
     }
 
@@ -77,7 +77,7 @@ class MerchantTest {
         for (angle in listOf(-40.0, 40.0)) {
             val merchant = parseReceipt(drawReceipt(receipt, angle, 1), testToday).merchant
             assertEquals(Confidence.LOW, merchant?.confidence, "$angle°")
-            assertEquals("the largest print at the top, but the photo is too tilted to compare print sizes", merchant?.evidence?.reason)
+            assertEquals("the largest print at the top, but the photo is too tilted to compare print sizes", merchant?.evidence?.reason?.english)
         }
     }
 
@@ -153,7 +153,7 @@ class MerchantTest {
         ) + items.mapIndexed { i, item -> OcrLine(item, Box(0, 320 + 90 * i, 600, 380 + 90 * i)) }
         val merchant = parseReceipt(lines, testToday).merchant
         assertEquals(Confidence.LOW, merchant?.confidence, merchant?.value)
-        assertEquals("large print at the top, but with smaller print beside it", merchant?.evidence?.reason)
+        assertEquals("large print at the top, but with smaller print beside it", merchant?.evidence?.reason?.english)
     }
 
     @Test
