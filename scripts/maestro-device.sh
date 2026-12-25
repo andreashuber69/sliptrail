@@ -265,8 +265,9 @@ for flow in "${flows[@]}"; do
     if [ $status -eq 0 ] && [ -x "${flow%.yaml}.post.sh" ]; then
       "${flow%.yaml}.post.sh" || { echo "Checking what $name left on the device failed"; status=1; }
     fi
-    release_pin; restore_settings; ensure_helper
+    # The screen first: putting the settings back takes the app's language away and the PIN, which changes what the app shows.
     if [ "$dump_ui" = all ] || { [ "$dump_ui" = failed ] && [ $status -ne 0 ]; }; then echo "Screen after $name:"; print_screen; fi
+    release_pin; restore_settings; ensure_helper
     [ $status -eq 0 ] && break
     echo "Why the app's last process ended:"; adb shell dumpsys activity exit-info app.sliptrail | grep -E "reason|description|timestamp" | head -6
     echo "When the app's activity started and stopped (the phone's log, newest last):"
