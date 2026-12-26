@@ -257,29 +257,66 @@ On the release APKs of the commit (step 9 of Part 1), in this order, about 20 mi
 
 ## Part 3: Setting up
 
-### What the computer needs
+### The computer
 
-The runner, the flows' scripts and the build are bash and Python 3: a Linux computer, as in CI (Ubuntu); nothing else has been tried. The phone or emulator hangs off it with adb.
+A Linux computer, as in CI (Ubuntu 24.04 here): the runner, the flows' scripts and the build are bash and Python 3, and nothing else has been tried. Once per computer; step 3 of Part 1 checks what is needed each time.
 
-| Needs | For | How |
-| --- | --- | --- |
-| `adb`, on the `PATH` | everything the runner does on the device | the Android platform tools |
-| A JDK 21, not only a JRE | the Gradle build, which wants exactly 21 (it looks in `JAVA_HOME`, the `PATH` and the usual install folders, and downloads none); Maestro alone needs 17 or later | `./gradlew -q javaToolchains` must list a 21 with `Is JDK: true`; after installing one, run `./gradlew --stop`, since a running daemon keeps the old answer |
-| The Android SDK | the build | `scripts/setup-android-sdk.sh`, once |
-| Maestro 2.13.0 | running the flows | `curl -fsSL https://get.maestro.mobile.dev \| MAESTRO_VERSION=2.13.0 bash`, the release `maestro.yml` downloads; the runner finds it in `~/.maestro/bin`, so it needs no `PATH` entry |
-| Python 3, the standard library only | the screen printer, the coverage summary, the screenshot checks (flows 20, 35), the report checks and the large report's backup (flow 37) | usually installed |
-| poppler's `pdftotext`, `pdfinfo` and `pdfimages` | the flows that read the PDFs the app saved (17, 18, 23, 33, 43): `scripts/check-report.py` stops when one is missing | Ubuntu and Debian: `sudo apt-get install poppler-utils`; CI installs it |
-| `gh`, signed in to an account that can read the repository | `--release` of the runner downloads the APKs of a release, a draft too | <https://cli.github.com>, `gh auth login` |
-| `tar` and `curl`, and a network | `tar` pulls the coverage of the coverage build; `curl` asks the live rate service in the live rate check | usually installed |
+1. **The tools of the distribution**, Ubuntu and Debian:
+
+   ```
+   sudo apt-get install git curl tar python3 adb openjdk-21-jdk poppler-utils
+   ```
+
+   `adb` runs everything the runner does on the device (any other install of the Android platform tools will do, on the `PATH`). The JDK is a full 21 (a JRE is not enough): Maestro needs 17 or later, the Gradle build exactly 21. poppler's `pdftotext`, `pdfinfo` and `pdfimages` serve the flows that read the PDFs the app saved (17, 18, 23, 33, 43): `scripts/check-report.py` stops when one is missing. Python 3 needs only its standard library; `tar` pulls the coverage and `curl` asks the live rate service.
+2. **The GitHub CLI**, signed in: install it from <https://cli.github.com>, then `gh auth login`. The runner downloads the APKs of a release, a draft too, with it, and `scripts/coverage-manual.sh` starts a workflow, so the account needs write access to the repository.
+
+   ```
+   gh api repos/andreashuber69/sliptrail --jq .permissions.push
+   ```
+
+   **You should see** `true`. **If not**, the account cannot start workflows: ask the owner of the repository for write access.
+3. **The repository**:
+
+   ```
+   git clone https://github.com/andreashuber69/sliptrail.git
+   cd sliptrail
+   ```
+4. **Maestro 2.13.0**, the version that `maestro.yml` downloads:
+
+   ```
+   curl -fsSL https://get.maestro.mobile.dev | MAESTRO_VERSION=2.13.0 bash
+   ~/.maestro/bin/maestro --version
+   ```
+
+   **You should see** `2.13.0`. The runner finds Maestro in `~/.maestro/bin`, so it needs no `PATH` entry.
+5. **To build the app yourself as well** (a release only downloads its APKs, so skip this for one): the Android SDK, once, with `scripts/setup-android-sdk.sh`, and a JDK 21 that Gradle finds (it looks in `JAVA_HOME`, the `PATH` and the usual install folders, and downloads none): `./gradlew -q javaToolchains` must list a 21 with `Is JDK: true`. After installing a JDK, run `./gradlew --stop`, since a running daemon keeps the old answer.
 
 A flow that needs a tool the computer lacks fails in its post script, after the app part has passed: when only the flows that read PDFs fail, check poppler first. The invented receipts and PDFs in `maestro/data` are committed, so the flows need nothing to make them; only to draw them anew (`generate.py`, `report_data.py`, `odd_pdfs.py`) takes Pillow, pypdf, cryptography and the DejaVu Sans Mono font (`pip install pillow pypdf cryptography`).
 
-### Setting up
+### The phone and the emulator
 
 A **pristine** device is assumed: no SlipTrail data, no other receipts or PDFs in the picker, the system language English (United States) and no screen lock. The runner sets the three animation scales to 0 and "Stay awake" (the screen stays on while the phone is plugged in) for the run and puts them back, and gives the phone the PIN 1234 for the app-lock flows 21 and 22 and removes it after each flow; it refuses a phone that has a screen lock already, so as never to remove one that is not its own. If a run is killed hard (kill -9) the PIN stays: `adb shell locksettings clear --old 1234`.
 
-- **Emulator.** An API 35 `google_apis` x86_64 image (`sdkmanager "system-images;android-35;google_apis;x86_64"`, `avdmanager create avd -n sliptrail -k "system-images;android-35;google_apis;x86_64" -d pixel_6`), on a computer with KVM, HAXM or Hyper-V, with 4 GB of RAM and 3 cores or more for it (with less, CI's emulators went offline after 15 minutes). The APKs must contain x86_64: build with `-Pabi=x86_64`. CI does this; the cloud sessions have no KVM and cannot.
-- **Phone.** The dedicated test phone: developer options, USB debugging, the computer trusted. The default build is arm64-v8a, which the phones run. Maestro puts its driver app on the phone (`dev.mobile.maestro`) and may ask to allow it.
+**The phone**, the dedicated test phone (the default build is arm64-v8a, which the phones run):
+
+1. Turn on developer options (Settings, About phone, tap the build number seven times) and, in them, **USB debugging**.
+2. Connect it to the computer with a data cable and allow the computer on the phone ("Allow USB debugging?", and "Always allow from this computer").
+
+   ```
+   adb devices
+   ```
+
+   **You should see** the phone with the state `device`. **If not**: `unauthorized` means that the prompt on the phone has not been confirmed (unplug, plug in, look at the screen); an empty list is the cable (one for charging only has no data) or USB debugging. With several devices attached, name one: `export ANDROID_SERIAL=<serial from adb devices>`.
+3. Make it pristine: remove the app and the helper if they are installed (`adb uninstall app.sliptrail; adb uninstall app.sliptrail.ocr`), set the system language to English (United States), take off the screen lock (in Settings, Security; the menus differ by phone) and remove other receipts and PDFs, which would show in the pickers. The manual test S2 needs a screen lock and a fingerprint: set them for that test, and take the lock off again before the next flow run.
+4. Try it with one flow, with the tag of a release (a draft too):
+
+   ```
+   scripts/maestro-device.sh --release v1.4.0 maestro/flows/03-expense-by-hand.yaml
+   ```
+
+   **You should see** the two apps installed, `passed 03-expense-by-hand` and `0 of 1 flows failed`. Maestro puts its driver app on the phone (`dev.mobile.maestro`) and may ask to allow it. **If not**, the runner says what it lacks (adb, Maestro, a device) or prints the screen the flow left; "Running the flows" and "Maintaining the flows" in Part 4 have the troubleshooting.
+
+**An emulator** instead of a phone, for your own builds only (the APKs of a release are arm64, which it cannot run): an API 35 `google_apis` x86_64 image (`sdkmanager "system-images;android-35;google_apis;x86_64"`, `avdmanager create avd -n sliptrail -k "system-images;android-35;google_apis;x86_64" -d pixel_6`), on a computer with KVM, HAXM or Hyper-V, with 4 GB of RAM and 3 cores or more for it (with less, CI's emulators went offline after 15 minutes). The APKs must contain x86_64: build with `-Pabi=x86_64`. CI does this; the cloud sessions have no KVM and cannot.
 
 ## Part 4: Reference
 
