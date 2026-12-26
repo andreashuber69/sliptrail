@@ -13,7 +13,7 @@ How SlipTrail is tested and released, from the JVM tests to the checks that only
 
 The steps from a branch that passed CI to a published release. A release is a draft that `release.yml` builds from one commit, tested on the phone, merged, then published. Two kinds of work end in one: a phase (the work PRs are merged into `phase-N`, and the PR `phase-N` into `main` carries the gate's steps as a comment: the gate's test is this part) and small PRs or a stack of them into `main`. The steps are the same for both; step 11 says where they differ.
 
-In this part **you** are the owner, at the computer with the phone attached ([Part 3](#part-3-setting-up) sets both up); an agent can do steps 1, 2, 7 and 13. Every command runs in the checkout of the repository, in a terminal where `TAG` is set to the new version, such as `TAG=v1.4.0`.
+In this part **you** are the owner, at the computer with the phone attached ([Part 3](#part-3-setting-up) sets both up); an agent can do steps 1, 2, 7 and 14. Every command runs in the checkout of the repository, in a terminal where `TAG` is set to the new version, such as `TAG=v1.4.0`.
 
 | Step | What | Takes |
 | --- | --- | --- |
@@ -28,8 +28,9 @@ In this part **you** are the owner, at the computer with the phone attached ([Pa
 | 9 | Run the smoke list on the release pair | 20 minutes |
 | 10 | Record the result | 10 minutes |
 | 11 | Merge | |
-| 12 | Publish the draft | 2 minutes |
-| 13 | Record the release in the docs | |
+| 12 | Check that `main` holds the built commit | 2 minutes |
+| 13 | Publish the draft | 2 minutes |
+| 14 | Record the release in the docs | |
 
 Three orders matter, and the steps name them: the counters are pulled before a test that clears the app's data (step 5), the screen lock of S2 comes after every test that runs a flow (step 5), and the manual coverage is sent before the release pair replaces the coverage build (steps 6 and 8).
 
@@ -145,25 +146,34 @@ Add the coverage table (the summary of step 6) and the build that was tested (`$
 
 ### Step 11: Merge
 
-Merge with **Create a merge commit**, the only method that `main` allows. A merge commit keeps the commits of the branch with their hashes, so the commit that was built and tested is in the history of `main` afterwards, and the tag will point at it: the draft's target stays as it is.
+Merge with **Create a merge commit**, the only method that `main` allows. A merge commit keeps the commits of the branch, so the commit that was built and tested should be in the history of `main` afterwards, and the tag will point at it: the draft's target stays as it is (step 12 checks it).
 
 The ruleset of `main` requires the branch to be up to date with it. If GitHub says that it is not, `main` has moved on since step 1: rebase the branch (never merge `main` into it) and build a new draft, since the rebase gave its commits new hashes and the draft was built from commits that will not be in `main`: step 2 again with the new SHA, then the steps from 4 on for what changed.
 
 - **A phase**: merge the PR `phase-N` into `main`, after the gate's result is on it. No PR into `phase-N` may be open (AGENTS.md).
 - **One PR**: merge it, after the result is on it.
-- **A stack of PRs**: merge from the top. The draft was built from the head of the top PR, and merging the bottom PR first would leave the next one behind `main` (the merge commit is not in its history), so that it had to be rebased. Merge the top PR into the branch below it, that PR into the one below it, and so on; the bottom PR goes into `main` last. Nothing is rebased, every PR is a merge commit, and the loops nest without crossing. The checks of the PRs below skip the flows when their content passed already (WORKFLOWS.md).
+- **A stack of PRs**: the draft was built from the head of the topmost PR that belongs to the release. GitHub merges a stack as a group that starts at the lowest PR that is not merged yet, in one operation, with one merge commit per PR: choose that topmost PR and merge it, and everything below it goes in with it. Do not merge the bottom PR alone first: GitHub then rebases the PRs above it, and the built commit is lost. The PRs above the group, which are not part of the release, are rebased by GitHub afterwards.
 
-**You should see** the built commit in the history of `main`:
+### Step 12: Check that `main` holds the built commit
 
 ```
 git fetch origin && git merge-base --is-ancestor $SHA origin/main && echo "the built commit is in main"
 ```
 
-**If not**, the branch was rebased after the draft was built, or what was merged is not the branch's head: do not publish; start again at step 2 with the commit that is in `main` now.
+**You should see** the line. Go on to step 13.
 
-### Step 12: Publish the draft
+**If not**, the commits did not keep their hashes (GitHub rebased them, or the branch was rebased after the draft was built). The tag would point at a commit that is not on `main`. Compare what `main` holds with what was built; the two trees must be equal:
 
-On GitHub, Releases, the draft, Edit, then **Publish release**. Leave the target as it is: it is the built commit, which is in `main` now, and publishing creates the tag `$TAG` there.
+```
+gh api repos/andreashuber69/sliptrail/git/commits/$SHA --jq .tree.sha
+gh api repos/andreashuber69/sliptrail/commits/main --jq .commit.tree.sha
+```
+
+If they are equal, `main` holds exactly what was tested: publish in step 13 with the target set to `main`. If they differ, `main` holds something that the draft was not built from: `git diff --stat $SHA origin/main` says what. If it is only docs, treat them as equal; anything else is not what was tested, so do not publish: start again at step 2 with the commit that is in `main` now.
+
+### Step 13: Publish the draft
+
+On GitHub, Releases, the draft, Edit, then **Publish release**. Leave the target as it is, the built commit: publishing creates the tag `$TAG` there. If step 12 had to compare trees, set **Target** to `main` first, right after step 12, so that `main` has not moved.
 
 **You should see** a release titled `$TAG.<run number>` with its four APKs, and the tag on `main`:
 
@@ -171,9 +181,9 @@ On GitHub, Releases, the draft, Edit, then **Publish release**. Leave the target
 git fetch --tags origin && git merge-base --is-ancestor $TAG origin/main && echo "$TAG is on main"
 ```
 
-**If it is not on `main`**, step 11's check was skipped or failed, and the tag stays where it is: a published tag is not reused (AGENTS.md).
+**If it is not on `main`**, step 12 was skipped or misread, and the tag stays where it is: a published tag is not reused (AGENTS.md).
 
-### Step 13: Record the release in the docs
+### Step 14: Record the release in the docs
 
 An agent records the result beside the gate in `PLAN.md` (what passed, what the owner skipped or deferred, the coverage numbers) and the release in NOTES.md ("After 1.0"). For a phase the first docs PR of the next one ticks the gate (AGENTS.md).
 
