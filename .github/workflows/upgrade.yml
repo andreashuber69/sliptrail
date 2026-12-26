@@ -5,6 +5,7 @@ name: upgrade
 # are still good (maestro/upgrade). A PR that is meant to drop the data gets the label breaking-upgrade, which skips the job.
 # It runs for a PR into main, for a PR into another branch that changes the schema or its migrations (the one failure that loses
 # data), and in the release run (release.yml), where the old build is the last release. By hand, `old` and `new` name the commits.
+# The base of a stacked PR is the branch below it, not the base of its stack that `github.base_ref` names.
 # docs/TESTING.md has the protocol.
 on:
   workflow_dispatch:
@@ -64,7 +65,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           EVENT: ${{ github.event_name }}
-          BASE: ${{ github.base_ref }}
+          BASE: ${{ github.event.pull_request.base.ref }}
           PR: ${{ github.event.pull_request.number }}
         run: |
           run=true
