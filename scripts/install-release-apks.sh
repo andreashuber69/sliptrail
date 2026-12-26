@@ -4,6 +4,8 @@
 # build/release-apks/TAG (the folder of `scripts/maestro-device.sh --release TAG`); an earlier install is updated, its data kept.
 # --uninstall removes the app and the OCR helper first, which deletes their data (and the coverage counters: pull them first with
 # scripts/coverage-pull.sh); it is needed when the installed build carries another key, as the coverage build does against the release.
+# With the coverage build it also deletes app/build/coverage, the counters pulled so far, so that a new test session starts with none;
+# with the release build it leaves them, since they may not have been sent yet (the smoke tests on the release APKs do not count).
 # Usage: scripts/install-release-apks.sh TAG coverage|release [--uninstall]
 set -euo pipefail
 
@@ -32,6 +34,7 @@ done
 if [ "$uninstall" = 1 ]; then
   adb uninstall app.sliptrail > /dev/null 2>&1 || true
   adb uninstall app.sliptrail.ocr > /dev/null 2>&1 || true
+  if [ "$build" = coverage ] && [ -d "$root/app/build/coverage" ]; then rm -r "$root/app/build/coverage"; echo "Deleted app/build/coverage"; fi
 fi
 # The helper first, as the flows do; the two can go in either order.
 for apk in "${apks[1]}" "${apks[0]}"; do
