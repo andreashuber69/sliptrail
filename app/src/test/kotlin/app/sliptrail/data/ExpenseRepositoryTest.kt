@@ -20,8 +20,9 @@ import org.junit.Test
 
 class ExpenseRepositoryTest {
     private val db = testDatabase()
+    private val dao = db.expenses()
     private val filesDir = Files.createTempDirectory("files").toFile()
-    private val repository = ExpenseRepository(db.expenses(), filesDir)
+    private val repository = ExpenseRepository(dao, filesDir)
 
     @After
     fun deleteFiles() {
@@ -32,14 +33,13 @@ class ExpenseRepositoryTest {
     fun addsAndEditsAnExpense() = runTest {
         val account = db.newAccount()
         val id = repository.add(expense(account))
-        val saved = repository.get(id)!!
+        val saved = dao.get(id)!!
 
-        repository.update(ExpenseEdit(id, account.id, saved.date, null, 500, "CHF", Share.ALL, "tea", "Shop", null))
+        repository.updateWithRate(ExpenseEdit(id, account.id, saved.date, null, 500, "CHF", Share.ALL, "tea", "Shop", null), null, emptyList())
 
         val edited = saved.copy(amountMinor = 500, currency = "CHF", comment = "tea", merchant = "Shop")
-        assertEquals(edited, repository.observe(id).first())
         assertEquals(listOf(edited), repository.expensesOf(account.id))
-        assertEquals(listOf(PendingRate(id, saved.date, "CHF", "EUR")), repository.pendingRate())
+        assertEquals(listOf(PendingRate(id, saved.date, "CHF", "EUR")), dao.pendingRate())
     }
 
     @Test
@@ -47,11 +47,11 @@ class ExpenseRepositoryTest {
         val account = db.newAccount()
         assertFailsWith<IllegalArgumentException> { repository.add(expense(account, currency = "XYZ")) }
         val id = repository.add(expense(account))
-        val saved = repository.get(id)!!
+        val saved = dao.get(id)!!
         assertFailsWith<IllegalArgumentException> {
-            repository.update(ExpenseEdit(id, account.id, saved.date, null, 1, "chf", Share.ALL, "", "", null))
+            repository.updateWithRate(ExpenseEdit(id, account.id, saved.date, null, 1, "chf", Share.ALL, "", "", null), null, emptyList())
         }
-        assertEquals(saved, repository.get(id))
+        assertEquals(saved, dao.get(id))
     }
 
     @Test
@@ -68,32 +68,32 @@ class ExpenseRepositoryTest {
     @Test
     fun rejectsATypedRateThatIsNotPositiveOnEdit() = runTest {
         val account = db.newAccount()
-        val saved = repository.get(repository.add(expense(account, currency = "CHF")))!!
+        val saved = dao.get(repository.add(expense(account, currency = "CHF")))!!
         val edit = ExpenseEdit(saved.id, account.id, saved.date, null, 500, "CHF", Share.ALL, "", "", null)
 
         for (bad in listOf(BigDecimal.ZERO, BigDecimal("-1.1"))) {
             assertFailsWith<IllegalArgumentException> { repository.updateWithRate(edit, bad, emptyList()) }
         }
-        assertEquals(saved, repository.get(saved.id))
+        assertEquals(saved, dao.get(saved.id))
 
         repository.updateWithRate(edit, BigDecimal("1.1"), emptyList())
-        assertEquals(saved.copy(amountMinor = 500, rate = BigDecimal("1.1"), rateManual = true), repository.get(saved.id))
+        assertEquals(saved.copy(amountMinor = 500, rate = BigDecimal("1.1"), rateManual = true), dao.get(saved.id))
     }
 
     @Test
     fun reportsWhetherAFetchedRateWasStored() = runTest {
         val account = db.newAccount()
-        val saved = repository.get(repository.add(expense(account, currency = "CHF")))!!
+        val saved = dao.get(repository.add(expense(account, currency = "CHF")))!!
         val rate = BigDecimal("1.0710")
 
         assertFalse(repository.setFetchedRate(saved.id, saved.date.plusDays(1), "CHF", "EUR", rate))
         assertTrue(repository.setFetchedRate(saved.id, saved.date, "CHF", "EUR", rate))
-        assertEquals(rate, repository.get(saved.id)!!.rate)
+        assertEquals(rate, dao.get(saved.id)!!.rate)
 
-        repository.clearRate(saved.id)
-        repository.setManualRate(saved.id, BigDecimal("1.2"))
+        dao.clearRate(saved.id)
+        dao.setManualRate(saved.id, BigDecimal("1.2"))
         assertFalse(repository.setFetchedRate(saved.id, saved.date, "CHF", "EUR", rate))
-        assertEquals(BigDecimal("1.2"), repository.get(saved.id)!!.rate)
+        assertEquals(BigDecimal("1.2"), dao.get(saved.id)!!.rate)
     }
 
     @Test
@@ -131,7 +131,7 @@ class ExpenseRepositoryTest {
 
         val id = repository.addWithPhotos(expense(account), listOf(NewPage(scan, "lines 1"), NewPage(second, null)))
 
-        val photos = repository.photos(id)
+        val photos = dao.photos(id)
         assertEquals(listOf("lines 1", null), photos.map { it.ocrText })
         for (photo in photos) assertTrue(Regex("photos/[0-9a-f-]{36}\\.jpg").matches(photo.path))
         assertEquals(listOf("jpeg", "jpeg 2"), photos.map { File(filesDir, it.path).readText() })
@@ -176,7 +176,7 @@ class ExpenseRepositoryTest {
 
         assertEquals(emptyList<Expense>(), repository.expensesOf(account.id))
         val id = repository.addWithPhotos(expense(account), List(MAX_PAGES) { NewPage(scan, null) })
-        assertEquals(MAX_PAGES, repository.photos(id).size)
+        assertEquals(MAX_PAGES, dao.photos(id).size)
     }
 
     @Test
@@ -184,7 +184,7 @@ class ExpenseRepositoryTest {
         val account = db.newAccount()
         val scan = File(filesDir, "scan.jpg").apply { writeText("jpeg") }
         val id = repository.addWithPhotos(expense(account), listOf(NewPage(scan, null)))
-        val photo = File(filesDir, repository.photos(id).single().path)
+        val photo = File(filesDir, dao.photos(id).single().path)
 
         val caller = launch(start = CoroutineStart.UNDISPATCHED) { repository.delete(id) }
         caller.cancel()
@@ -204,7 +204,7 @@ class ExpenseRepositoryTest {
         caller.join()
 
         val saved = repository.expensesOf(account.id).single()
-        assertEquals("jpeg", File(filesDir, repository.photos(saved.id).single().path).readText())
+        assertEquals("jpeg", File(filesDir, dao.photos(saved.id).single().path).readText())
     }
 
     @Test
@@ -213,7 +213,7 @@ class ExpenseRepositoryTest {
         val second = db.newAccount("Second")
         val scan = File(filesDir, "scan.jpg").apply { writeText("jpeg") }
         val id = repository.addWithPhotos(expense(first), listOf(NewPage(scan, null)))
-        val path = repository.photos(id).single().path
+        val path = dao.photos(id).single().path
 
         repository.move(id, second.id)
 
@@ -290,11 +290,11 @@ class ExpenseRepositoryTest {
         categories.delete(gone)
 
         val added = repository.add(expense(account).copy(categoryId = gone))
-        repository.update(repository.get(id)!!.let { ExpenseEdit(id, it.accountId, it.date, null, 500, "EUR", Share.ALL, "", "Shop", gone) })
+        repository.updateWithRate(dao.get(id)!!.let { ExpenseEdit(id, it.accountId, it.date, null, 500, "EUR", Share.ALL, "", "Shop", gone) }, null, emptyList())
 
-        assertNull(repository.get(added)!!.categoryId)
-        assertEquals("Shop", repository.get(id)!!.merchant)
-        assertNull(repository.get(id)!!.categoryId)
+        assertNull(dao.get(added)!!.categoryId)
+        assertEquals("Shop", dao.get(id)!!.merchant)
+        assertNull(dao.get(id)!!.categoryId)
     }
 
     @Test
@@ -304,8 +304,8 @@ class ExpenseRepositoryTest {
         val scan = File(filesDir, "scan.jpg").apply { writeText("jpeg") }
         val id = repository.addWithPhotos(expense(first), listOf(NewPage(scan, null)))
         val copyId = repository.copy(id, second.id)!!
-        val original = File(filesDir, repository.photos(id).single().path)
-        val copy = File(filesDir, repository.photos(copyId).single().path)
+        val original = File(filesDir, dao.photos(id).single().path)
+        val copy = File(filesDir, dao.photos(copyId).single().path)
 
         repository.delete(id)
         assertFalse(original.exists())
@@ -314,7 +314,7 @@ class ExpenseRepositoryTest {
         val again = repository.copy(copyId, first.id)!!
         repository.delete(copyId)
         assertFalse(copy.exists())
-        assertTrue(File(filesDir, repository.photos(again).single().path).exists())
+        assertTrue(File(filesDir, dao.photos(again).single().path).exists())
     }
 
     @Test
@@ -325,7 +325,7 @@ class ExpenseRepositoryTest {
 
         val copyId = repository.copy(id, second.id)!!
 
-        assertEquals(emptyList<ExpensePhoto>(), repository.photos(copyId))
+        assertEquals(emptyList<ExpensePhoto>(), dao.photos(copyId))
         assertEquals(false, File(filesDir, "photos").exists())
     }
 
@@ -415,7 +415,7 @@ class ExpenseRepositoryTest {
             earlier.copy(amountMinor = 99),
             earlier.copy(currency = "CHF"),
             earlier.copy(merchant = "Kiosk"),
-        ).map { repository.get(repository.add(it))!! }
+        ).map { dao.get(repository.add(it))!! }
 
         for (expense in nearby) {
             assertNull(repository.duplicateAfter(expense.edit().copy(comment = "x", merchant = expense.merchant.uppercase())))
@@ -428,7 +428,7 @@ class ExpenseRepositoryTest {
     fun anEditThatChangesNoneOfTheFieldsOfTheMatchIsNotChecked() = runTest {
         val account = db.newAccount()
         repository.add(expense(account))
-        val second = repository.get(repository.add(expense(account)))!!
+        val second = dao.get(repository.add(expense(account)))!!
 
         // The two are duplicates of each other already, but a comment, category or share is no reason to ask again.
         assertNull(repository.duplicateAfter(second.edit().copy(comment = "tea", categoryId = 1, share = Share.of(1, 2)!!)))
@@ -439,7 +439,7 @@ class ExpenseRepositoryTest {
     @Test
     fun anEditIsNotItsOwnDuplicateAndAGoneExpenseIsNotChecked() = runTest {
         val account = db.newAccount()
-        val saved = repository.get(repository.add(expense(account)))!!
+        val saved = dao.get(repository.add(expense(account)))!!
 
         assertNull(repository.duplicateAfter(saved.edit().copy(amountMinor = 7)))
         assertNull(repository.duplicateAfter(saved.edit().copy(id = saved.id + 1, amountMinor = 7)))
