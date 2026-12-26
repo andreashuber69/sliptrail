@@ -621,7 +621,7 @@ Stage 2: German and the choice of language
 - [x] 12.7 Docs that state wrong or outdated things
 - [x] 12.8 `AGENTS.md` and `TESTING.md` no longer repeat `WORKFLOWS.md`
 - [x] 12.9 One check that a file stays in the app's folder
-- [ ] 12.10 Repository methods that only tests call
+- [x] 12.10 Repository methods that only tests call
 - [ ] 12.11 One "adding a language"
 - [ ] 12.12 Unclear wording
 - [ ] 12.13 Shared CI steps
