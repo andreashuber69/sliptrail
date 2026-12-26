@@ -36,7 +36,7 @@ while [ $# -gt 0 ]; do
 done
 PATH=$PATH:$HOME/.maestro/bin # where Maestro's installer puts it
 command -v adb > /dev/null || { echo "adb is not on the PATH"; exit 2; }
-command -v maestro > /dev/null || { echo "maestro was not found (see docs/TESTING.md)"; exit 2; }
+command -v maestro > /dev/null || { echo "maestro was not found (see Part 3 of docs/TESTING.md)"; exit 2; }
 [ "$(adb devices | grep -cw device)" -eq 1 ] || [ -n "${ANDROID_SERIAL:-}" ] || { echo "Connect exactly one device, or set ANDROID_SERIAL"; exit 2; }
 out=$root/build/maestro
 data=$root/maestro/data
@@ -117,7 +117,7 @@ run_maestro() { maestro ${ANDROID_SERIAL:+--device "$ANDROID_SERIAL"} test "$@";
 pin_file=$out/pin-set
 set_pin() {
   release_pin
-  adb shell locksettings set-pin 1234 | grep -q "Pin set" || { echo "The phone has a screen lock already: remove it first (docs/TESTING.md)"; return 1; }
+  adb shell locksettings set-pin 1234 | grep -q "Pin set" || { echo "The phone has a screen lock already: remove it first (docs/TESTING.md, Part 3)"; return 1; }
   touch "$pin_file"
 }
 release_pin() {
