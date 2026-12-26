@@ -50,12 +50,17 @@ fun AccountLabel(account: Account) {
 private const val STACK_FROM_FONT_SCALE = 1.5f
 
 /**
- * Two fields side by side: [first] takes what [second] leaves, which is [secondWidth] wide, or half of the row. At a very large
- * font the two stack instead, each as wide as the screen. Each field gets the modifier that places it.
+ * Two fields side by side: [first] takes what [second] leaves, which is [secondWidth] wide, or half of the row. Above the font
+ * scale [stackFrom] the two stack instead, each as wide as the row. Each field gets the modifier that places it.
  */
 @Composable
-fun FieldPair(first: @Composable (Modifier) -> Unit, second: @Composable (Modifier) -> Unit, secondWidth: Dp? = null) {
-    if (LocalDensity.current.fontScale > STACK_FROM_FONT_SCALE) {
+fun FieldPair(
+    first: @Composable (Modifier) -> Unit,
+    second: @Composable (Modifier) -> Unit,
+    secondWidth: Dp? = null,
+    stackFrom: Float = STACK_FROM_FONT_SCALE,
+) {
+    if (LocalDensity.current.fontScale > stackFrom) {
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             first(Modifier.fillMaxWidth())
             second(Modifier.fillMaxWidth())
