@@ -613,7 +613,7 @@ Stage 2: German and the choice of language
 ### Phase 12: cleanup (started 2026-12-26)
 
 - [x] 12.1 A failed save keeps the file it was replacing
-- [ ] 12.2 A typed rate goes with a change of currency
+- [x] 12.2 A typed rate goes with a change of currency
 - [ ] 12.3 The misread report masks the total in its table
 - [ ] 12.4 A backup or restore goes on through a rotation
 - [ ] 12.5 The release run stops on a check that did not pass
