@@ -289,7 +289,7 @@
     <string name="list_empty">Noch keine Auslagen.</string>
     <string name="list_no_match">Keine Auslage passt.</string>
     <string name="list_clear_filters">Suche und Filter zurücksetzen</string>
-    <string name="list_search">Auslagen durchsuchen</string>
+    <string name="list_search">Suchen</string>
     <string name="list_search_clear">Suche löschen</string>
     <string name="list_filter">Filter</string>
     <string name="list_filter_count">Filter · %1$d</string>
@@ -304,9 +304,9 @@
     <string name="list_cannot_read_image">Dieses Bild kann nicht gelesen werden</string>
     <string name="filter_title">Filter</string>
     <string name="filter_from">Ab %1$s</string>
-    <string name="filter_from_any">Ab einem beliebigen Datum</string>
+    <string name="filter_from_any">Ab beliebigem Datum</string>
     <string name="filter_to">Bis %1$s</string>
-    <string name="filter_to_any">Bis zu einem beliebigen Datum</string>
+    <string name="filter_to_any">Bis zu beliebigem Datum</string>
     <string name="filter_end_before_start">Das Ende liegt vor dem Beginn.</string>
     <string name="filter_any_date">Beliebiges Datum</string>
     <string name="filter_amount_from">Betrag ab</string>

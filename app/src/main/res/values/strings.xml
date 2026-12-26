@@ -291,7 +291,7 @@
     <string name="list_empty">No expenses yet.</string>
     <string name="list_no_match">No expense matches.</string>
     <string name="list_clear_filters">Clear search and filters</string>
-    <string name="list_search">Search expenses</string>
+    <string name="list_search">Search</string>
     <string name="list_search_clear">Clear the search</string>
     <string name="list_filter">Filter</string>
     <string name="list_filter_count">Filter · %1$d</string>
