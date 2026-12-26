@@ -3,7 +3,9 @@ name: compat
 # The flows of maestro/flows on other Android versions than the one that maestro.yml tests (35): the minimum, 33, and the newest, 36, with the
 # release build, on SHARDS emulators each. A flow that differs between versions (the pickers and settings pages are the system's) is listed in
 # docs/TESTING.md. It is not a check of a PR into a work or phase branch: it runs for a PR into main, in the release run (release.yml),
-# once a week and by hand, on the commit in `ref` (default: the one that started the run).
+# once a week and by hand, on the commit in `ref` (default: the one that started the run). GitHub matches `branches` of a stacked PR
+# against the base of its stack, so the job `check` lets only a PR that targets main itself (the lowest of its stack) and the top PR
+# of a stack, which holds everything below it, go on.
 on:
   workflow_dispatch:
     inputs:
@@ -38,6 +40,9 @@ env:
 jobs:
   # A PR's new head commit with the content that passed before (a rebase) runs nothing: scripts/tree-passed.sh.
   check:
+    if: >-
+      github.event_name != 'pull_request' || github.event.pull_request.base.ref == 'main' ||
+      (github.event.pull_request.stack != null && github.event.pull_request.stack.position == github.event.pull_request.stack.size)
     runs-on: ubuntu-latest
     outputs:
       key: ${{ steps.tree.outputs.key }}
@@ -53,6 +58,7 @@ jobs:
         run: scripts/tree-passed.sh compat
 
   shards:
+    needs: check
     runs-on: ubuntu-latest
     outputs:
       list: ${{ steps.list.outputs.list }}

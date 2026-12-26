@@ -5,6 +5,8 @@ name: upgrade
 # are still good (maestro/upgrade). A PR that is meant to drop the data gets the label breaking-upgrade, which skips the job.
 # It runs for a PR into main, for a PR into another branch that changes the schema or its migrations (the one failure that loses
 # data), and in the release run (release.yml), where the old build is the last release. By hand, `old` and `new` name the commits.
+# The base of a stacked PR is the branch below it, not the base of its stack that `github.base_ref` names. The top PR of a stack holds
+# everything below it, so it runs like a PR into main, with the base of the stack (main) as the old build.
 # docs/TESTING.md has the protocol.
 on:
   workflow_dispatch:
@@ -44,6 +46,8 @@ permissions:
   contents: read
 
 env:
+  TOP: ${{ github.event.pull_request.stack != null && github.event.pull_request.stack.position == github.event.pull_request.stack.size }}
+  OLD: ${{ inputs.old || (github.event.pull_request.stack != null && github.event.pull_request.stack.position == github.event.pull_request.stack.size && github.event.pull_request.stack.base.sha) || github.event.pull_request.base.sha }}
   MAESTRO_VERSION: 2.13.0
   MAESTRO_SHA256: ccc536679ed35e3a84b7e9e5c364f2371204c291fb331fec8c00e3e496dda5ff
   MAESTRO_CLI_NO_ANALYTICS: 1
@@ -64,11 +68,11 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           EVENT: ${{ github.event_name }}
-          BASE: ${{ github.base_ref }}
+          BASE: ${{ github.event.pull_request.base.ref }}
           PR: ${{ github.event.pull_request.number }}
         run: |
           run=true
-          if [ "$EVENT" = pull_request ] && [ "$BASE" != main ]; then
+          if [ "$EVENT" = pull_request ] && [ "$BASE" != main ] && [ "$TOP" != true ]; then
             files=$(gh api "repos/$GITHUB_REPOSITORY/pulls/$PR/files" --paginate --jq '.[].filename')
             grep -qE '^app/schemas/|/LedgerDatabase\.kt$' <<< "$files" || run=false
           fi
@@ -81,7 +85,6 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           ACTION: ${{ github.event.action }}
-          OLD: ${{ inputs.old || github.event.pull_request.base.sha }}
         run: scripts/tree-passed.sh upgrade "$OLD"
 
   build:
@@ -96,7 +99,7 @@ jobs:
           path: new
       - uses: actions/checkout@v7
         with:
-          ref: ${{ inputs.old || github.event.pull_request.base.sha }}
+          ref: ${{ env.OLD }}
           path: old
       - uses: actions/setup-java@v6
         with:
