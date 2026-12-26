@@ -28,14 +28,14 @@ The time per photo is printed by `tesseract_run.py` (single thread; on a phone o
 
 ## First result: Tesseract 5.3.4 against ML Kit (2026-12-12)
 
-31 receipts from the owner's backup, photographed with v0.4.2 (single shot), mostly Swiss till slips, card slips and a few label-printer and restaurant slips. 45 Tesseract configurations were tried: page segmentation 3, 4, 6 and 11; no preprocessing, grayscale with contrast stretch, adaptive threshold, scales of 30 to 100 %; DPI hint, dictionaries off, preserve spaces; language sets; fast against best models. Numbers on main at 32a4115 (receipts right of those scored):
+31 receipts from the owner's backup, photographed with v0.4.2 (single shot), mostly Swiss register slips, card slips and a few label-printer and restaurant slips. 45 Tesseract configurations were tried: page segmentation 3, 4, 6 and 11; no preprocessing, grayscale with contrast stretch, adaptive threshold, scales of 30 to 100 %; DPI hint, dictionaries off, preserve spaces; language sets; fast against best models. Numbers on main at 32a4115 (receipts right of those scored):
 
 | | date | time | total | currency | receipts with a silent wrong field |
 | --- | --- | --- | --- | --- | --- |
 | ML Kit, stored lines | 30/31 | 27/30 | 31/31 | 28/31 | 1 |
 | Tesseract, fast models, PSM 6, 50 % size | 25/31 | 20/30 | 26/31 | 27/31 | 7 |
 
-Tesseract's total was wrong but flagged in 4 of its 5 misses. Of the 31 receipts ML Kit gets all four fields right on 26, Tesseract on 18. The same run on the parser of phase-4 gave Tesseract 25, 21, 26, 27 and 6 receipts with a silent wrong field. Neighbouring configurations differ by 2 to 4 per field, because each one misreads other lines, so treat differences of one to three as noise. The configuration was chosen on these same receipts, so Tesseract's numbers are on the optimistic side.
+Tesseract's total was wrong but flagged in 4 of its 5 misses. Of the 31 receipts ML Kit gets all four fields right on 26, Tesseract on 18. The same run on the parser of phase-4 gave Tesseract 25, 21, 26, 27 and 6 receipts with a silent wrong field. Neighboring configurations differ by 2 to 4 per field, because each one misreads other lines, so treat differences of one to three as noise. The configuration was chosen on these same receipts, so Tesseract's numbers are on the optimistic side.
 
 What mattered:
 
@@ -51,7 +51,7 @@ Verdict: a Tesseract helper was not worth building then. Reaching ML Kit's level
 ## Limits of this comparison
 
 - 31 receipts of one person: Swiss and German print, mostly one currency.
-- The parser was tuned on ML Kit's output for these very receipts, which favours ML Kit. A pass that tunes it for another engine would narrow the gap somewhat.
+- The parser was tuned on ML Kit's output for these very receipts, which favors ML Kit. A pass that tunes it for another engine would narrow the gap somewhat.
 - Tesseract 5.5.x, other open-source engines and any run on a phone were not tried.
 - Multi-shot (best of two or three photos) was not part of the comparison.
 - `score.py` assumes two-decimal currencies when it compares totals.
