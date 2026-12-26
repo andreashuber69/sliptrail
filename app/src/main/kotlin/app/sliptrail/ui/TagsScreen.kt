@@ -4,16 +4,13 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.produceState
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -23,7 +20,6 @@ import androidx.compose.ui.unit.dp
 import app.sliptrail.R
 import app.sliptrail.data.TagRepository
 import app.sliptrail.text.UiText
-import app.sliptrail.text.asString
 import app.sliptrail.text.uiPlural
 import app.sliptrail.text.uiText
 import kotlinx.coroutines.launch
@@ -55,19 +51,9 @@ fun TagsScreen(repository: TagRepository, onBack: () -> Unit) {
         LabelDialog(stringResource(R.string.tags_rename), stringResource(R.string.tags_name_taken), tag.name, onDismiss = { renaming = null }) { repository.rename(tag.id, it) }
     }
     list.firstOrNull { it.id == deleting }?.let { tag ->
-        val count by produceState<Int?>(null, tag.id) { value = repository.expenseCount(tag.id) }
-        val (title, body) = deleteTagPrompt(tag.name, count ?: 0)
-        AlertDialog(
-            onDismissRequest = { deleting = null },
-            title = { Text(title.asString()) },
-            text = body?.let { { Text(it.asString()) } },
-            confirmButton = {
-                TextButton(enabled = count != null, onClick = { deleting = null; scope.launch { repository.delete(tag.id) } }) {
-                    Text(stringResource(R.string.action_delete))
-                }
-            },
-            dismissButton = { TextButton(onClick = { deleting = null }) { Text(stringResource(R.string.action_cancel)) } },
-        )
+        DeleteDialog(tag.id, repository::expenseCount, { deleteTagPrompt(tag.name, it) }, onDismiss = { deleting = null }) {
+            scope.launch { repository.delete(tag.id) }
+        }
     }
 }
 

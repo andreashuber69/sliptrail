@@ -1,24 +1,17 @@
 package app.sliptrail.ui
 
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.produceState
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -28,7 +21,6 @@ import androidx.compose.ui.unit.dp
 import app.sliptrail.R
 import app.sliptrail.data.CategoryRepository
 import app.sliptrail.text.UiText
-import app.sliptrail.text.asString
 import app.sliptrail.text.uiPlural
 import app.sliptrail.text.uiText
 import kotlinx.coroutines.launch
@@ -62,19 +54,9 @@ fun CategoriesScreen(repository: CategoryRepository, onBack: () -> Unit) {
         LabelDialog(stringResource(R.string.categories_rename), stringResource(R.string.categories_name_taken), category.name, onDismiss = { renaming = null }) { repository.rename(category.id, it) }
     }
     list.firstOrNull { it.id == deleting }?.let { category ->
-        val count by produceState<Int?>(null, category.id) { value = repository.expenseCount(category.id) }
-        val (title, body) = deleteCategoryPrompt(category.name, count ?: 0)
-        AlertDialog(
-            onDismissRequest = { deleting = null },
-            title = { Text(title.asString()) },
-            text = body?.let { { Text(it.asString()) } },
-            confirmButton = {
-                TextButton(enabled = count != null, onClick = { deleting = null; scope.launch { repository.delete(category.id) } }) {
-                    Text(stringResource(R.string.action_delete))
-                }
-            },
-            dismissButton = { TextButton(onClick = { deleting = null }) { Text(stringResource(R.string.action_cancel)) } },
-        )
+        DeleteDialog(category.id, repository::expenseCount, { deleteCategoryPrompt(category.name, it) }, onDismiss = { deleting = null }) {
+            scope.launch { repository.delete(category.id) }
+        }
     }
 }
 
@@ -85,16 +67,7 @@ internal fun deleteCategoryPrompt(name: String, expenses: Int): Pair<UiText, UiT
 /** A row of a list of categories or tags, with the menu to rename and delete it. */
 @Composable
 internal fun LabelRow(name: String, onRename: () -> Unit, onDelete: () -> Unit) {
-    var menu by remember { mutableStateOf(false) }
     ListItem(
-        trailingContent = {
-            Box {
-                OverflowButton(stringResource(R.string.field_options_for, name)) { menu = true }
-                DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
-                    DropdownMenuItem(text = { Text(stringResource(R.string.action_rename)) }, onClick = { menu = false; onRename() })
-                    DropdownMenuItem(text = { Text(stringResource(R.string.action_delete)) }, onClick = { menu = false; onDelete() })
-                }
-            }
-        },
+        trailingContent = { RowMenu(name, onRename, onDelete) },
     ) { Text(name) }
 }
