@@ -17,6 +17,7 @@ import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertNotEquals
+import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
 class BackupEnvelopeTest {
@@ -167,26 +168,26 @@ class BackupEnvelopeTest {
         for (at in positions) {
             val problem = refused(flipped(sealed, at))
             // The cipher cannot tell a wrong password from a damaged first chunk, but later chunks prove the password right.
-            if (at >= 28 + chunk) assertFalse(problem is WrongPasswordException, "byte $at") else assertTrue(problem.message.orEmpty().isNotEmpty())
+            if (at >= 28 + chunk) assertFalse(problem is WrongPasswordException, "byte $at") else assertNotNull(problem.problem)
         }
     }
 
     @Test
     fun aHeaderThatIsNotOursIsRefusedBeforeAnyHashing() {
         val sealed = seal(plain(10))
-        assertEquals(NOT_A_BACKUP, refused(flipped(sealed, 3)).message)
-        assertEquals(NOT_A_BACKUP, refused(sealed.copyOf(20)).message)
-        assertEquals(NOT_A_BACKUP, refused(sealed.copyOf(0)).message)
-        assertEquals(NOT_A_BACKUP, refused("PK".toByteArray()).message)
+        assertEquals(BackupProblem.NOT_A_BACKUP, refused(flipped(sealed, 3)).problem)
+        assertEquals(BackupProblem.NOT_A_BACKUP, refused(sealed.copyOf(20)).problem)
+        assertEquals(BackupProblem.NOT_A_BACKUP, refused(sealed.copyOf(0)).problem)
+        assertEquals(BackupProblem.NOT_A_BACKUP, refused("PK".toByteArray()).problem)
         val version = sealed.copyOf().also { it[7] = 0 }
-        assertEquals(NOT_A_BACKUP, refused(version).message)
-        assertEquals(NEWER, refused(sealed.copyOf().also { it[7] = 2 }).message)
-        assertEquals(NEWER, refused(sealed.copyOf().also { it[7] = -1 }).message)
+        assertEquals(BackupProblem.NOT_A_BACKUP, refused(version).problem)
+        assertEquals(BackupProblem.NEWER, refused(sealed.copyOf().also { it[7] = 2 }).problem)
+        assertEquals(BackupProblem.NEWER, refused(sealed.copyOf().also { it[7] = -1 }).problem)
         // Rounds of 0 or past the limit, which would keep a phone busy for minutes.
         for (rounds in listOf(0, -1, Int.MAX_VALUE, 4 * ROUNDS + 1)) {
             val bytes = sealed.copyOf().also { ByteBuffer.wrap(it).putInt(8, rounds) }
             val started = System.nanoTime()
-            assertEquals(NOT_A_BACKUP, refused(bytes).message, "$rounds rounds")
+            assertEquals(BackupProblem.NOT_A_BACKUP, refused(bytes).problem, "$rounds rounds")
             assertTrue(System.nanoTime() - started < 1_000_000_000L)
         }
     }

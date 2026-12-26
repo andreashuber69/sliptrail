@@ -66,6 +66,21 @@ class ExpenseCsvTest {
         parse(text(csv(report(*expenses), delimiter)), delimiter.char).drop(1)
 
     @Test
+    fun theHeadingsComeFromTheTextsThatAreGiven() {
+        val german = object : ReportTexts by EnglishReportTexts {
+            override val csvHeadings = List(12) { "Spalte ${it + 1}" }
+            override val csvPhotos = "Fotos"
+        }
+
+        val plain = ByteArrayOutputStream().also { writeCsv(report(), CsvDelimiter.SEMICOLON, it, german) }.toByteArray()
+        val zip = ByteArrayOutputStream().also { writeCsvZip(report(), CsvDelimiter.SEMICOLON, filesDir, it, german) }.toByteArray()
+
+        assertEquals("Spalte 1;Spalte 2;Spalte 3;Spalte 4;Spalte 5;Spalte 6;Spalte 7;Spalte 8;Spalte 9;Spalte 10;Spalte 11;Spalte 12\r\n", text(plain))
+        val entry = ZipInputStream(ByteArrayInputStream(zip)).use { it.nextEntry; String(it.readBytes(), Charsets.UTF_8) }
+        assertEquals("\uFEFFSpalte 1;Spalte 2;Spalte 3;Spalte 4;Spalte 5;Spalte 6;Spalte 7;Spalte 8;Spalte 9;Spalte 10;Spalte 11;Spalte 12;Fotos\r\n", entry)
+    }
+
+    @Test
     fun writesAHeaderAndOneLinePerExpense() {
         val lunch = expense(
             1, "2026-11-03", 1250, time = "12:30", comment = "Lunch", merchant = "Bäckerei Müller", category = "Meals", tags = listOf("work", "trip"),

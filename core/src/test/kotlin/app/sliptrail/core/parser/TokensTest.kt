@@ -213,7 +213,7 @@ class TokensTest {
     fun readsATimeWhoseLastDigitOcrReadAsALookalike() {
         assertEquals(listOf(LocalTime.of(20, 26)), times("20:2b"))
         assertEquals(listOf(LocalTime.of(19, 37)), times("17/11/2026 19:3/-R"))
-        assertEquals("the last digit of the time may be misread", tokenize("20:2b").times.single().doubt)
+        assertEquals("the last digit of the time may be misread", tokenize("20:2b").times.single().doubt?.english)
         assertEquals(null, tokenize("20:26").times.single().doubt)
         // A fraction, a letter that follows the digits, or a minute that can't exist is no time.
         assertEquals(emptyList(), times("Mehl 1:3/4"))

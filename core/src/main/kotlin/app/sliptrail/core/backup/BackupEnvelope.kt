@@ -41,18 +41,14 @@ internal const val ROUNDS = 600_000
 // A damaged or hostile header must not keep the phone hashing for minutes: Android's PBKDF2 is Java code and slower than the JVM's.
 private const val MAX_ROUNDS = 4 * ROUNDS
 
-private const val WRONG_PASSWORD = "Wrong password, or the backup is damaged."
-private const val PASSWORD_REQUIRED = "This backup is encrypted. Enter its password."
-private const val DAMAGED = "This encrypted backup is damaged or cut off."
-
 /** The backup is encrypted and no password was given. */
-class PasswordRequiredException : BackupException(PASSWORD_REQUIRED)
+class PasswordRequiredException : BackupException(BackupProblem.PASSWORD_REQUIRED)
 
 /**
  * The first chunk does not check: the password is wrong or the file is damaged, which the cipher cannot tell apart. A damaged
  * later chunk is a plain [BackupException], since the password has been proven right by then.
  */
-class WrongPasswordException : BackupException(WRONG_PASSWORD)
+class WrongPasswordException : BackupException(BackupProblem.WRONG_PASSWORD)
 
 /** Whether the backup that [input] reads is encrypted. Needs a stream that can [InputStream.mark], and leaves it at its start. */
 fun isEncryptedBackup(input: InputStream): Boolean {
@@ -146,11 +142,11 @@ internal class DecryptingInputStream(source: InputStream, password: String) : In
     private var done = false
 
     init {
-        if (header.size < HEADER_SIZE || !header.copyOf(MAGIC.size).contentEquals(MAGIC)) throw BackupException(NOT_A_BACKUP)
+        if (header.size < HEADER_SIZE || !header.copyOf(MAGIC.size).contentEquals(MAGIC)) throw BackupException(BackupProblem.NOT_A_BACKUP)
         val version = header[MAGIC.size].toInt() and 0xff
-        if (version > VERSION) throw BackupException(NEWER)
+        if (version > VERSION) throw BackupException(BackupProblem.NEWER)
         val rounds = ByteBuffer.wrap(header, MAGIC.size + 1, 4).int
-        if (version < 1 || rounds !in 1..MAX_ROUNDS) throw BackupException(NOT_A_BACKUP)
+        if (version < 1 || rounds !in 1..MAX_ROUNDS) throw BackupException(BackupProblem.NOT_A_BACKUP)
         key = key(password, header.copyOfRange(HEADER_SIZE - SALT_SIZE, HEADER_SIZE), rounds)
     }
 
@@ -176,7 +172,7 @@ internal class DecryptingInputStream(source: InputStream, password: String) : In
     // Reads the next chunk. It is the last one if the file ends in it or right after it.
     private fun open() {
         val size = input.readNBytes(sealed, 0, sealed.size)
-        if (size < TAG_SIZE) throw BackupException(DAMAGED)
+        if (size < TAG_SIZE) throw BackupException(BackupProblem.DAMAGED)
         var last = size < sealed.size
         if (!last) {
             val next = input.read()
@@ -185,7 +181,7 @@ internal class DecryptingInputStream(source: InputStream, password: String) : In
         try {
             plain = cipher(Cipher.DECRYPT_MODE, key, header, chunks, last).doFinal(sealed, 0, size)
         } catch (e: BadPaddingException) {
-            throw if (chunks == 0) WrongPasswordException() else BackupException(DAMAGED, e)
+            throw if (chunks == 0) WrongPasswordException() else BackupException(BackupProblem.DAMAGED, e)
         }
         at = 0
         chunks = Math.incrementExact(chunks)

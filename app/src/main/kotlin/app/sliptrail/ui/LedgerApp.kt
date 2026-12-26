@@ -15,6 +15,7 @@ import app.sliptrail.LedgerApplication
 import app.sliptrail.scan.PageSource
 import app.sliptrail.scan.goesToReview
 import app.sliptrail.selftest.SelfTestScreen
+import app.sliptrail.text.UiText
 import java.io.Serializable
 
 /** A screen. A [Serializable] route lets the back stack survive rotation and process death. */
@@ -72,7 +73,7 @@ fun LedgerApp(app: LedgerApplication) {
         }
     }
     // What the list says when it is shown again, such as that an expense was copied.
-    var notice by remember { mutableStateOf<String?>(null) }
+    var notice by remember { mutableStateOf<UiText?>(null) }
     val open = { route: Route -> stack = stack + route }
     val back = {
         val top = stack.last()

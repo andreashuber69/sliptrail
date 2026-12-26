@@ -1,0 +1,12 @@
+# Part 3 of flow 33: a pristine app that starts in German (the post script cleared its data, the language stays) makes its starter categories in German
+# when it creates the database, and says its words in Settings.
+appId: app.sliptrail
+---
+- launchApp
+- assertVisible: "Konten"
+- tapOn: "Einstellungen"
+- tapOn: "Kategorien"
+- assertVisible: "Essen"
+- assertVisible: "Unterkunft"
+- assertVisible: "Transport"
+- assertVisible: "Sonstiges"

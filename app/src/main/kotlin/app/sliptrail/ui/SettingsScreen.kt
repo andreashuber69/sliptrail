@@ -25,10 +25,12 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.LifecycleOwner
+import app.sliptrail.R
 import app.sliptrail.ocr.ocrHelperUninstallIntent
 import app.sliptrail.ocr.ocrHelperVersion
 import app.sliptrail.privacy.AppLock
@@ -42,60 +44,54 @@ import kotlinx.coroutines.launch
 fun SettingsScreen(multiShot: MultiShot, screenshots: ScreenshotBlock, lock: AppLock, onCategories: () -> Unit, onTags: () -> Unit, onBackup: () -> Unit, onSelfTest: () -> Unit, onBack: () -> Unit) {
     val context = LocalContext.current
     val helperVersion = rememberHelperVersion()
+    var language by rememberSaveable { mutableStateOf(context.appLanguage()) }
     var count by rememberSaveable { mutableStateOf(multiShot.count) }
     var removingHelper by rememberSaveable { mutableStateOf(false) }
     val blocked by screenshots.blocked.collectAsState()
     val lockState by lock.state.collectAsState()
     val canLock by lock.available.collectAsState()
     val scope = rememberCoroutineScope()
+    val lockPrompt = stringResource(R.string.settings_lock_switch_on)
 
-    Scaffold(topBar = { LedgerTopAppBar(title = { Text("Settings") }, navigationIcon = { BackButton(onBack) }) }) { padding ->
+    Scaffold(topBar = { LedgerTopAppBar(title = { Text(stringResource(R.string.settings_title)) }, navigationIcon = { BackButton(onBack) }) }) { padding ->
         Column(Modifier.padding(padding).verticalScroll(rememberScrollState())) {
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Text(
-                    "Scanning takes this many photos, reads each one and keeps the one that reads best. " +
-                        "1 takes a single photo. The camera app and the photo picker give one photo for each page.",
-                )
-                DropdownField("Photos per scan", count, MultiShot.COUNTS.toList(), { it.toString() }, { count = it; multiShot.count = it })
+                DropdownField(stringResource(R.string.settings_language), language, listOf(null) + Language.entries, { it?.let { stringResource(it.label) } ?: stringResource(R.string.settings_language_system) }, {
+                    language = it
+                    context.setAppLanguage(it)
+                })
+                Text(stringResource(R.string.settings_scan_explanation))
+                DropdownField(stringResource(R.string.settings_photos_per_scan), count, MultiShot.COUNTS.toList(), { it.toString() }, { count = it; multiShot.count = it })
             }
-            ListItem(onClick = onCategories, supportingContent = { Text("Add, rename or delete the categories of your expenses") }) {
-                Text("Categories")
+            ListItem(onClick = onCategories, supportingContent = { Text(stringResource(R.string.settings_categories_hint)) }) {
+                Text(stringResource(R.string.settings_categories))
             }
-            ListItem(onClick = onTags, supportingContent = { Text("Add, rename or delete the tags of your expenses") }) {
-                Text("Tags")
+            ListItem(onClick = onTags, supportingContent = { Text(stringResource(R.string.settings_tags_hint)) }) {
+                Text(stringResource(R.string.settings_tags))
             }
             ListItem(
                 blocked,
                 screenshots::block,
                 trailingContent = { Switch(blocked, onCheckedChange = null) },
-                supportingContent = { Text("Hides the app in screenshots, screen recordings and the list of recent apps") },
-            ) { Text("Block screenshots") }
+                supportingContent = { Text(stringResource(R.string.settings_screenshots_hint)) },
+            ) { Text(stringResource(R.string.settings_screenshots)) }
             ListItem(
                 lockState.enabled,
-                { on -> if (!on) lock.enable(false) else scope.launch { if (authenticate(context, "Switch the app lock on")) lock.enable(true) } },
+                { on -> if (!on) lock.enable(false) else scope.launch { if (authenticate(context, lockPrompt)) lock.enable(true) } },
                 enabled = canLock,
                 trailingContent = { Switch(lockState.enabled, onCheckedChange = null, enabled = canLock) },
-                supportingContent = {
-                    Text(
-                        if (canLock) {
-                            "Asks for your fingerprint, face or screen lock when the app opens and after more than a minute away, and shows no picture of the app in the recent-apps view. " +
-                                "It only hides the screens: your expenses and photos are not encrypted by it, and the backups, reports and CSV files that you save or share are not locked."
-                        } else {
-                            "Set a screen lock (PIN, pattern or password) in Android's settings first."
-                        },
-                    )
-                },
-            ) { Text("App lock") }
-            ListItem(onClick = onBackup, supportingContent = { Text("Save everything to a file, or bring it back from one") }) {
-                Text("Backup and restore")
+                supportingContent = { Text(stringResource(if (canLock) R.string.settings_lock_hint else R.string.settings_lock_unavailable)) },
+            ) { Text(stringResource(R.string.settings_lock)) }
+            ListItem(onClick = onBackup, supportingContent = { Text(stringResource(R.string.settings_backup_hint)) }) {
+                Text(stringResource(R.string.settings_backup))
             }
             if (helperVersion != null) {
-                ListItem(onClick = { removingHelper = true }, supportingContent = { Text("Uninstall the app that reads the text on receipts") }) {
-                    Text("Remove OCR helper")
+                ListItem(onClick = { removingHelper = true }, supportingContent = { Text(stringResource(R.string.settings_remove_helper_hint)) }) {
+                    Text(stringResource(R.string.settings_remove_helper))
                 }
             }
-            ListItem(onClick = onSelfTest, supportingContent = { Text("Check that the OCR helper reads text and cannot reach the network") }) {
-                Text("OCR self-test")
+            ListItem(onClick = onSelfTest, supportingContent = { Text(stringResource(R.string.settings_self_test_hint)) }) {
+                Text(stringResource(R.string.settings_self_test))
             }
             HorizontalDivider()
             About(appVersion(context), helperVersion)
@@ -105,18 +101,12 @@ fun SettingsScreen(multiShot: MultiShot, screenshots: ScreenshotBlock, lock: App
     if (removingHelper) {
         AlertDialog(
             onDismissRequest = { removingHelper = false },
-            title = { Text("Remove the OCR helper?") },
-            text = {
-                Text(
-                    "The OCR helper app reads the text on your receipts. Without it, scanning stops working until you " +
-                        "install it again. Your saved expenses and photos are not affected. Uninstalling SlipTrail " +
-                        "leaves the helper behind, so remove it here first. Android asks you to confirm.",
-                )
-            },
+            title = { Text(stringResource(R.string.settings_remove_helper_title)) },
+            text = { Text(stringResource(R.string.settings_remove_helper_body)) },
             confirmButton = {
-                TextButton(onClick = { removingHelper = false; context.startActivity(ocrHelperUninstallIntent()) }) { Text("Remove") }
+                TextButton(onClick = { removingHelper = false; context.startActivity(ocrHelperUninstallIntent()) }) { Text(stringResource(R.string.action_remove)) }
             },
-            dismissButton = { TextButton(onClick = { removingHelper = false }) { Text("Cancel") } },
+            dismissButton = { TextButton(onClick = { removingHelper = false }) { Text(stringResource(R.string.action_cancel)) } },
         )
     }
 }
@@ -124,11 +114,11 @@ fun SettingsScreen(multiShot: MultiShot, screenshots: ScreenshotBlock, lock: App
 @Composable
 private fun About(appVersion: String, helperVersion: String?) {
     Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text("About", style = MaterialTheme.typography.titleMedium)
-        Text("SlipTrail $appVersion")
-        Text("OCR helper ${helperVersion ?: "not installed"}")
+        Text(stringResource(R.string.about_title), style = MaterialTheme.typography.titleMedium)
+        Text(stringResource(R.string.about_app, appVersion))
+        Text(if (helperVersion != null) stringResource(R.string.about_helper, helperVersion) else stringResource(R.string.about_helper_missing))
         Text(APP_LICENCE)
-        Text("Open-source libraries", style = MaterialTheme.typography.titleSmall)
+        Text(stringResource(R.string.about_libraries), style = MaterialTheme.typography.titleSmall)
         for (library in LIBRARIES) {
             Column {
                 Text(library.name)

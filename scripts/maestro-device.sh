@@ -137,22 +137,20 @@ airplane() {
   grep -q "^global airplane_mode_on " "$settings_file" 2> /dev/null || echo "global airplane_mode_on $(adb shell settings get global airplane_mode_on | tr -d '\r')" >> "$settings_file"
   adb shell cmd connectivity airplane-mode "$([ "$1" = on ] && echo enable || echo disable)"
 }
-# The language of the app alone (Android 13 and later), so that Android's own pickers stay as they are: app_locale de-DE. The runner clears it again.
-app_locale() {
-  grep -q "^locale app_locale " "$settings_file" 2> /dev/null || echo "locale app_locale -" >> "$settings_file"
-  adb shell cmd locale set-app-locales app.sliptrail --locales "$1"
-}
+# The language of the app alone (Android 13 and later), so that Android's own pickers stay as they are: app_locale de-DE. The runner clears it
+# after every flow attempt, whoever set it (flow 9 chooses a language in Settings), so that no flow starts in a language left by another.
+app_locale() { adb shell cmd locale set-app-locales app.sliptrail --locales "$1"; }
 # Dark mode: night on|off. The runner puts it back as it was (yes, no or auto).
 night() {
   grep -q "^uimode night " "$settings_file" 2> /dev/null || echo "uimode night $(adb shell cmd uimode night | tr -d '\r' | sed 's/.*: //')" >> "$settings_file"
   adb shell cmd uimode night "$([ "$1" = on ] && echo yes || echo no)"
 }
 restore_settings() {
+  adb shell cmd locale set-app-locales app.sliptrail < /dev/null > /dev/null 2>&1
   [ -f "$settings_file" ] || return 0
   while read -r namespace key value; do
     # adb reads the standard input, which here is the list.
     if [ "$key" = night ]; then adb shell cmd uimode night "$value" < /dev/null
-    elif [ "$key" = app_locale ]; then adb shell cmd locale set-app-locales app.sliptrail < /dev/null
     elif [ "$key" = airplane_mode_on ]; then adb shell cmd connectivity airplane-mode "$([ "$value" = 1 ] && echo enable || echo disable)" < /dev/null
     elif [ "$value" = null ]; then adb shell settings delete "$namespace" "$key" < /dev/null > /dev/null
     else adb shell settings put "$namespace" "$key" "$value" < /dev/null; fi
@@ -267,10 +265,13 @@ for flow in "${flows[@]}"; do
     if [ $status -eq 0 ] && [ -x "${flow%.yaml}.post.sh" ]; then
       "${flow%.yaml}.post.sh" || { echo "Checking what $name left on the device failed"; status=1; }
     fi
-    release_pin; restore_settings; ensure_helper
+    # The screen first: putting the settings back takes the app's language away and the PIN, which changes what the app shows.
     if [ "$dump_ui" = all ] || { [ "$dump_ui" = failed ] && [ $status -ne 0 ]; }; then echo "Screen after $name:"; print_screen; fi
+    release_pin; restore_settings; ensure_helper
     [ $status -eq 0 ] && break
     echo "Why the app's last process ended:"; adb shell dumpsys activity exit-info app.sliptrail | grep -E "reason|description|timestamp" | head -6
+    echo "When the app's activity started and stopped (the phone's log, newest last):"
+    adb logcat -b events -v time -d | grep -E "wm_on_(create|restart|start|resume|paused|stop|destroy)_called.*app\.sliptrail" | tail -25 | cut -c1-200
     echo "The crashes in the phone's log:"
     adb logcat -b crash -d | tail -40 | cut -c1-220
     echo "End of Maestro's log:"; tail -n 12 "$out/$name/debug/maestro.log" 2> /dev/null | cut -c1-240

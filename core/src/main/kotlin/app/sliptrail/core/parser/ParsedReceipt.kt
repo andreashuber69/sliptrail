@@ -35,4 +35,4 @@ enum class Confidence {
 }
 
 /** The lines a value was read from, for highlighting on the photo, and the rules that chose it. */
-data class Evidence(val lines: List<OcrLine>, val reason: String)
+data class Evidence(val lines: List<OcrLine>, val reason: Reason)

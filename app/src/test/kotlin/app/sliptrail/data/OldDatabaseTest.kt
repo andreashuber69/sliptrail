@@ -6,6 +6,7 @@ import androidx.sqlite.SQLiteConnection
 import androidx.sqlite.driver.bundled.BundledSQLiteDriver
 import androidx.sqlite.execSQL
 import app.sliptrail.core.Share
+import app.sliptrail.strings.EnglishResources
 import java.io.File
 import java.time.Instant
 import java.time.LocalDate
@@ -22,6 +23,8 @@ class OldDatabaseTest {
     val folder = TemporaryFolder()
 
     private val driver = BundledSQLiteDriver()
+
+    private val starters = starterCategoryNames(EnglishResources)
 
     /**
      * A file as version 1 of the app left it (schemas/.../1.json), with an account and an expense in it, or with
@@ -80,7 +83,7 @@ class OldDatabaseTest {
     }
 
     private fun open(file: File, photos: File = folder.root.resolve("photos")) =
-        Room.databaseBuilder<LedgerDatabase>(file.path).setDriver(driver).withStarterCategories().allowDroppingOldVersions(photos).build()
+        Room.databaseBuilder<LedgerDatabase>(file.path).setDriver(driver).withStarterCategories(starters).allowDroppingOldVersions(photos, starters).build()
 
     @Test
     fun aVersion1Or2FileIsEmptiedAndThenTakesSharesAndScanRecords() = runTest {
@@ -114,7 +117,7 @@ class OldDatabaseTest {
         assertEquals(0, db.expenses().count())
         assertEquals(null, db.exchangeRates().find(LocalDate.of(2026, 12, 1), "EUR", "CHF"))
         assertEquals(emptyList<String>(), photos.list()!!.toList())
-        assertEquals(STARTER_CATEGORIES.sorted(), db.categories().observeAll().first().map { it.name })
+        assertEquals(starters.sorted(), db.categories().observeAll().first().map { it.name })
         assertEquals(4, db.schemaVersion())
         // It works as a new database does.
         val account = db.newAccount()
@@ -126,7 +129,7 @@ class OldDatabaseTest {
         val again = open(file, photos)
         assertEquals(listOf("photos/b.jpg"), again.expenses().photoPaths())
         assertEquals(listOf("b.jpg"), photos.list()!!.toList())
-        assertEquals(STARTER_CATEGORIES.size, again.categories().observeAll().first().size)
+        assertEquals(starters.size, again.categories().observeAll().first().size)
         again.close()
     }
 
@@ -138,8 +141,8 @@ class OldDatabaseTest {
         val crash = object : RoomDatabase.Callback() {
             override suspend fun onOpen(connection: SQLiteConnection) = throw IllegalStateException("crash")
         }
-        val crashed = Room.databaseBuilder<LedgerDatabase>(file.path).setDriver(driver).addCallback(crash).withStarterCategories()
-            .allowDroppingOldVersions(photos).build()
+        val crashed = Room.databaseBuilder<LedgerDatabase>(file.path).setDriver(driver).addCallback(crash).withStarterCategories(starters)
+            .allowDroppingOldVersions(photos, starters).build()
         assertFailsWith<Exception> { crashed.accounts().observeAll().first() }
         crashed.close()
         driver.open(file.path).use { connection ->
@@ -150,12 +153,12 @@ class OldDatabaseTest {
 
         val db = open(file, photos)
 
-        assertEquals(STARTER_CATEGORIES.sorted(), db.categories().observeAll().first().map { it.name })
+        assertEquals(starters.sorted(), db.categories().observeAll().first().map { it.name })
         assertEquals(emptyList<String>(), photos.list()!!.toList())
         db.close()
         // The marker is gone with the work, so the next open adds nothing.
         val again = open(file, photos)
-        assertEquals(STARTER_CATEGORIES.size, again.categories().observeAll().first().size)
+        assertEquals(starters.size, again.categories().observeAll().first().size)
         again.close()
     }
 

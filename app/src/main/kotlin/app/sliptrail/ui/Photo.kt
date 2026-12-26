@@ -12,7 +12,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import app.sliptrail.R
 import java.io.File
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -27,8 +29,8 @@ fun Photo(file: File, onClick: () -> Unit, modifier: Modifier = Modifier) {
     preview?.let {
         Image(
             it,
-            "Receipt photo",
-            modifier.fillMaxWidth().heightIn(max = 360.dp).clickable(onClickLabel = "Enlarge the photo", onClick = onClick),
+            stringResource(R.string.photo_description),
+            modifier.fillMaxWidth().heightIn(max = 360.dp).clickable(onClickLabel = stringResource(R.string.photo_enlarge), onClick = onClick),
             contentScale = ContentScale.Fit,
         )
     }
@@ -39,7 +41,7 @@ fun Photo(file: File, onClick: () -> Unit, modifier: Modifier = Modifier) {
 fun Thumbnail(file: File, description: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
     val preview by produceState<ImageBitmap?>(null, file) { value = withContext(Dispatchers.IO) { decodePreview(file, THUMBNAIL_EDGE) } }
     preview?.let {
-        Image(it, description, modifier.clickable(onClickLabel = "Enlarge the photo", onClick = onClick), contentScale = ContentScale.Fit)
+        Image(it, description, modifier.clickable(onClickLabel = stringResource(R.string.photo_enlarge), onClick = onClick), contentScale = ContentScale.Fit)
     }
 }
 

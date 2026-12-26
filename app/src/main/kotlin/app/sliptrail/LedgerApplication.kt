@@ -12,6 +12,7 @@ import app.sliptrail.data.ExpenseRepository
 import app.sliptrail.data.LedgerDatabase
 import app.sliptrail.data.TagRepository
 import app.sliptrail.data.allowDroppingOldVersions
+import app.sliptrail.data.starterCategoryNames
 import app.sliptrail.data.withStarterCategories
 import app.sliptrail.rates.RateFetcher
 import app.sliptrail.privacy.AppLock
@@ -23,10 +24,11 @@ import app.sliptrail.scan.ShareInbox
 /** Holds the database and the repositories; dependencies are wired by hand. */
 class LedgerApplication : Application() {
     private val database by lazy {
+        val starters = starterCategoryNames(resources)
         Room.databaseBuilder<LedgerDatabase>(this, getDatabasePath("ledger.db").path)
             .setDriver(AndroidSQLiteDriver())
-            .withStarterCategories()
-            .allowDroppingOldVersions(filesDir.resolve("photos"))
+            .withStarterCategories(starters)
+            .allowDroppingOldVersions(filesDir.resolve("photos"), starters)
             .build()
     }
 

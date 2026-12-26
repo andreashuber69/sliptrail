@@ -1,8 +1,18 @@
-# Screenshot blocking is off by default and the choice stays after the app has been stopped; the other entries of Settings, and where they lead.
+# Screenshot blocking is off by default and the choice stays after the app has been stopped; the other entries of Settings, and where they lead;
+# the language of the app, which Settings changes at once, on the screen that is open.
 appId: app.sliptrail
 ---
 - runFlow: ../subflows/start.yaml
 - tapOn: "Settings"
+- assertVisible: "Photos per scan"
+- assertVisible: "Language"
+- assertVisible: "System default"
+- tapOn: "System default"
+- tapOn: "Deutsch"
+- assertVisible: "Fotos pro Scan"
+- assertVisible: "Einstellungen"
+- tapOn: "Deutsch"
+- tapOn: "Systemstandard"
 - assertVisible: "Photos per scan"
 - assertVisible: "Categories"
 - assertVisible: "Tags"

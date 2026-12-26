@@ -1,4 +1,510 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!--
+  Every text of the app, English, which is the source of the others (docs/NOTES.md, "Languages"). Keys read
+  <screen>_<what>, shared ones action_* and field_*. A text that counts something is a <plurals> with a form for every
+  quantity of every language, not an "if (n == 1)"; a text with two or more placeholders numbers them (%1$s, %2$d), so that
+  a language may put them in another order. No sentence is built from pieces: a part that varies is a placeholder.
+-->
 <resources>
-    <string name="app_name">SlipTrail</string>
+    <string name="app_name" translatable="false">SlipTrail</string>
+
+    <!-- Shared -->
+    <string name="action_back">Back</string>
+    <string name="action_cancel">Cancel</string>
+    <string name="action_delete">Delete</string>
+    <string name="action_ok">OK</string>
+    <string name="action_remove">Remove</string>
+    <string name="action_rename">Rename</string>
+    <string name="action_save">Save</string>
+    <string name="field_account">Account: %1$s (%2$s)</string>
+    <string name="field_currency">Currency</string>
+    <string name="field_currency_none">No currency matches</string>
+    <string name="field_name">Name</string>
+    <string name="field_options_for">Options for %1$s</string>
+    <string name="field_time_none">No time</string>
+    <string name="field_time_title">Time</string>
+    <string name="delete_title">Delete %1$s?</string>
+
+    <!-- The languages, each named in itself -->
+    <string name="language_english">English</string>
+    <string name="language_german">Deutsch</string>
+    <string name="language_german_switzerland">Deutsch (Schweiz)</string>
+
+    <!-- Accounts -->
+    <string name="accounts_title">Accounts</string>
+    <string name="accounts_settings">Settings</string>
+    <string name="accounts_new">New account</string>
+    <string name="accounts_rename">Rename account</string>
+    <string name="accounts_empty">No accounts yet. Add one for each wallet or card: its expenses are converted to its currency.</string>
+    <string name="accounts_name_taken">Another account has this name</string>
+    <string name="accounts_backup_hint">Tap to make one, or change the reminder there</string>
+    <plurals name="accounts_delete_title">
+        <item quantity="one">Delete %2$s and its %1$d expense?</item>
+        <item quantity="other">Delete %2$s and its %1$d expenses?</item>
+    </plurals>
+    <string name="accounts_delete_body">The receipt photos are deleted too. This can\'t be undone, so make a backup first if you may need them again.</string>
+
+    <!-- The backup reminder: what the last backup was, and when it reminds -->
+    <string name="backup_age_none">No backup yet</string>
+    <string name="backup_age_today">Last backup today</string>
+    <string name="backup_age_yesterday">Last backup yesterday</string>
+    <plurals name="backup_age_days">
+        <item quantity="one">Last backup %1$d day ago</item>
+        <item quantity="other">Last backup %1$d days ago</item>
+    </plurals>
+    <string name="backup_interval_never">Never</string>
+    <plurals name="backup_interval_days">
+        <item quantity="one">After %1$d day</item>
+        <item quantity="other">After %1$d days</item>
+    </plurals>
+
+    <!-- Categories and tags -->
+    <string name="categories_title">Categories</string>
+    <string name="categories_new">New category</string>
+    <string name="categories_rename">Rename category</string>
+    <string name="categories_empty">No categories yet. Add some to sort your expenses.</string>
+    <string name="categories_name_taken">Another category has this name</string>
+    <plurals name="categories_delete_body">
+        <item quantity="one">%1$d expense has this category. It is kept, without a category.</item>
+        <item quantity="other">%1$d expenses have this category. They are kept, without a category.</item>
+    </plurals>
+    <string name="tags_title">Tags</string>
+    <string name="tags_new">New tag</string>
+    <string name="tags_rename">Rename tag</string>
+    <string name="tags_empty">No tags yet. Add some to mark expenses, for example by trip or project.</string>
+    <string name="tags_name_taken">Another tag has this name</string>
+    <plurals name="tags_delete_body">
+        <item quantity="one">%1$d expense has this tag. It is kept, without the tag.</item>
+        <item quantity="other">%1$d expenses have this tag. They are kept, without the tag.</item>
+    </plurals>
+
+    <!-- Settings and About -->
+    <string name="settings_title">Settings</string>
+    <string name="settings_language">Language</string>
+    <string name="settings_language_system">System default</string>
+    <string name="settings_scan_explanation">Scanning takes this many photos, reads each one and keeps the one that reads best. 1 takes a single photo. The camera app and the photo picker give one photo for each page.</string>
+    <string name="settings_photos_per_scan">Photos per scan</string>
+    <string name="settings_categories">Categories</string>
+    <string name="settings_categories_hint">Add, rename or delete the categories of your expenses</string>
+    <string name="settings_tags">Tags</string>
+    <string name="settings_tags_hint">Add, rename or delete the tags of your expenses</string>
+    <string name="settings_screenshots">Block screenshots</string>
+    <string name="settings_screenshots_hint">Hides the app in screenshots, screen recordings and the list of recent apps</string>
+    <string name="settings_lock">App lock</string>
+    <string name="settings_lock_hint">Asks for your fingerprint, face or screen lock when the app opens and after more than a minute away, and shows no picture of the app in the recent-apps view. It only hides the screens: your expenses and photos are not encrypted by it, and the backups, reports and CSV files that you save or share are not locked.</string>
+    <string name="settings_lock_unavailable">Set a screen lock (PIN, pattern or password) in Android\'s settings first.</string>
+    <string name="settings_lock_switch_on">Switch the app lock on</string>
+    <string name="settings_backup">Backup and restore</string>
+    <string name="settings_backup_hint">Save everything to a file, or bring it back from one</string>
+    <string name="settings_remove_helper">Remove OCR helper</string>
+    <string name="settings_remove_helper_hint">Uninstall the app that reads the text on receipts</string>
+    <string name="settings_remove_helper_title">Remove the OCR helper?</string>
+    <string name="settings_remove_helper_body">The OCR helper app reads the text on your receipts. Without it, scanning stops working until you install it again. Your saved expenses and photos are not affected. Uninstalling SlipTrail leaves the helper behind, so remove it here first. Android asks you to confirm.</string>
+    <string name="settings_self_test">OCR self-test</string>
+    <string name="settings_self_test_hint">Check that the OCR helper reads text and cannot reach the network</string>
+    <string name="about_title">About</string>
+    <string name="about_app">SlipTrail %1$s</string>
+    <string name="about_helper">OCR helper %1$s</string>
+    <string name="about_helper_missing">OCR helper not installed</string>
+    <string name="about_libraries">Open-source libraries</string>
+
+    <!-- The lock screen -->
+    <string name="lock_title">SlipTrail is locked</string>
+    <string name="lock_unlock">Unlock</string>
+    <string name="lock_prompt">Unlock SlipTrail</string>
+    <!-- Shared by screens of expenses and pages -->
+    <string name="field_account_name_currency">%1$s (%2$s)</string>
+    <string name="field_page_of">Page %1$d of %2$d</string>
+
+    <!-- The expense form -->
+    <string name="form_title">Expense</string>
+    <string name="form_title_new">New expense</string>
+    <string name="form_title_of">Expense %1$d of %2$d</string>
+    <string name="form_more_options">More options</string>
+    <string name="form_copy_menu">Copy to account…</string>
+    <string name="form_move_menu">Move to account…</string>
+    <string name="form_copy_title">Copy to account</string>
+    <string name="form_move_title">Move to account</string>
+    <string name="form_copied">Copied to %1$s</string>
+    <plurals name="form_cannot_save">
+        <item quantity="one">Cannot save the photo: %2$s</item>
+        <item quantity="other">Cannot save the photos: %2$s</item>
+    </plurals>
+    <plurals name="form_cannot_copy">
+        <item quantity="one">Cannot copy the photo: %2$s</item>
+        <item quantity="other">Cannot copy the photos: %2$s</item>
+    </plurals>
+    <string name="form_swipe_blocked">Swiping is off while there are unsaved changes</string>
+    <string name="form_merchant">Merchant</string>
+    <string name="form_category">Category</string>
+    <string name="form_category_none">None</string>
+    <string name="form_category_add">Add category…</string>
+    <string name="form_tags">Tags</string>
+    <string name="form_tag_add">Add tag…</string>
+    <string name="form_dates_on_receipt">Dates on the receipt</string>
+    <string name="form_amount">Amount</string>
+    <string name="form_amount_invalid">A positive amount that fits %1$s</string>
+    <string name="form_share">Share of the receipt that counts</string>
+    <string name="form_share_custom">Custom</string>
+    <string name="form_share_fraction">Fraction, for example 2/5</string>
+    <string name="form_share_invalid">At most 1/1, with a denominator up to %1$d</string>
+    <string name="form_share_counts">Counts %1$s of %2$s</string>
+    <string name="form_comment">Comment</string>
+    <string name="form_rate">Rate: %1$s per %2$s (optional)</string>
+    <string name="form_rate_invalid">A positive number like 1.0710</string>
+    <string name="form_rate_hint">Empty: the ECB rate is looked up. If the ECB has none for %1$s, type one</string>
+    <string name="form_rate_typed">1 %1$s = %2$s %3$s (typed)</string>
+    <string name="form_rate_ecb">1 %1$s = %2$s %3$s (ECB)</string>
+    <string name="form_rate_converted">= %1$s</string>
+    <string name="form_rate_converted_share">= %1$s (share %2$s)</string>
+    <string name="form_rate_lines">%1$s\n%2$s</string>
+    <string name="form_rate_after_saving">The rate is looked up after saving.</string>
+    <string name="form_rate_pending">Rate pending: it is looked up while the app is open. If the ECB has none for %1$s, type one above.</string>
+    <string name="form_report_misread">Report misread</string>
+    <string name="form_report_clip_label">Misread report</string>
+    <string name="form_report_which_page">Which page was misread?</string>
+    <string name="form_duplicate_title">Already saved?</string>
+    <string name="form_duplicate_body">This account already has an expense with the same date, time, total, currency and merchant:\n%1$s</string>
+    <string name="form_save_anyway">Save anyway</string>
+    <string name="form_discard_scan_title">Discard this scan?</string>
+    <string name="form_discard_changes_title">Discard changes?</string>
+    <string name="form_discard_expense_title">Discard this expense?</string>
+    <string name="form_discard_changes_body">Your changes to this expense are thrown away.</string>
+    <string name="form_discard_entered_body">What you entered is thrown away.</string>
+    <string name="form_discard">Discard</string>
+    <string name="form_keep">Keep</string>
+    <string name="form_delete_title">Delete this expense?</string>
+    <string name="form_check_merchant">Merchant: %1$s</string>
+    <string name="form_check_date">Date: %1$s</string>
+    <string name="form_check_time">Time: %1$s</string>
+    <string name="form_check_amount">Amount: %1$s</string>
+    <string name="form_check_currency">Currency: %1$s</string>
+
+    <!-- What a scan says about a part of the form that the user should check -->
+    <string name="check_no_date">No date found. Today\'s date is filled in.</string>
+    <string name="check_no_currency">No currency found. The account\'s currency is filled in.</string>
+    <string name="check_no_total">No total found.</string>
+    <string name="check_not_sure">Not sure: %1$s.</string>
+    <string name="check_does_not_fit">Read %1$s, which does not fit %2$s.</string>
+    <string name="check_same_merchant">Same name as an earlier expense.</string>
+    <string name="check_same_merchant_read_as">Same name as an earlier expense, read as \"%1$s\".</string>
+
+    <!-- Why a scan is not sure of a part, after "Not sure:": the parser's reasons, one per key of Reason.Key in :core -->
+    <string name="reason_and">%1$s; %2$s</string>
+    <string name="reason_on_page">%1$s (page %2$d)</string>
+    <string name="reason_list">%1$s, %2$s</string>
+    <string name="reason_only_date">the receipt\'s only date</string>
+    <string name="reason_only_time">the receipt\'s only time</string>
+    <plurals name="reason_best_placed_dates">
+        <item quantity="one">best placed of %1$d different date</item>
+        <item quantity="other">best placed of %1$d different dates</item>
+    </plurals>
+    <plurals name="reason_best_placed_times">
+        <item quantity="one">best placed of %1$d different time</item>
+        <item quantity="other">best placed of %1$d different times</item>
+    </plurals>
+    <plurals name="reason_latest_dates">
+        <item quantity="one">latest of %1$d different date</item>
+        <item quantity="other">latest of %1$d different dates</item>
+    </plurals>
+    <plurals name="reason_latest_times">
+        <item quantity="one">latest of %1$d different time</item>
+        <item quantity="other">latest of %1$d different times</item>
+    </plurals>
+    <string name="reason_other_year_cut_off">another date\'s year may be cut off</string>
+    <string name="reason_year_cut_off">the year may be cut off</string>
+    <string name="reason_month_lost_one">the month may be 11: a digit may be missing</string>
+    <string name="reason_day_lost_one">the day may have lost a leading 1</string>
+    <string name="reason_time_digit_misread">the last digit of the time may be misread</string>
+    <string name="reason_all_dates_future">every date on the receipt is in the future</string>
+    <string name="reason_placed_date_future">the date next to a time or label is in the future</string>
+    <string name="reason_only_date_up_to_today">the only date up to today</string>
+    <string name="reason_labelled">labelled “%1$s”</string>
+    <string name="reason_matches">matches %1$s</string>
+    <string name="reason_ignoring">ignoring amounts in %1$s</string>
+    <string name="reason_cash_paid">cash paid</string>
+    <string name="reason_cash_minus_change">cash minus change</string>
+    <string name="reason_card_payment">card payment</string>
+    <string name="reason_subtotal">subtotal</string>
+    <plurals name="reason_items_sum">
+        <item quantity="one">sum of %1$d item</item>
+        <item quantity="other">sum of %1$d items</item>
+    </plurals>
+    <string name="reason_second_total_row">second total row</string>
+    <string name="reason_no_total_row">no total row</string>
+    <string name="reason_cash_paid_minus_change">cash paid minus change</string>
+    <string name="reason_largest_amount">largest amount</string>
+    <string name="reason_three_decimals">a whole amount in a currency with three decimals, maybe read as thousands</string>
+    <string name="reason_kr_swedish">“kr” with Swedish words</string>
+    <string name="reason_kr_norwegian">“kr” with Norwegian words</string>
+    <string name="reason_kr_danish">“kr” with Danish words</string>
+    <string name="reason_kr_icelandic">“kr” with Icelandic words</string>
+    <string name="reason_currencies">the receipt shows several currencies: %1$s</string>
+    <string name="reason_sign_on_total">currency sign on the total row</string>
+    <plurals name="reason_sign_on_rows">
+        <item quantity="one">currency sign on %1$d row(s)</item>
+        <item quantity="other">currency sign on %1$d row(s)</item>
+    </plurals>
+    <string name="reason_no_sign">no currency sign; guessed from VAT numbers and tax words</string>
+    <string name="reason_name_first_line">the first line at the top that looks like a name; none is printed larger</string>
+    <string name="reason_name_tilted">the largest print at the top, but the photo is too tilted to compare print sizes</string>
+    <string name="reason_name_line_above">a line in large print, but a line above it may be the name</string>
+    <string name="reason_name_small_beside">large print at the top, but with smaller print beside it</string>
+    <string name="reason_name_largest">the largest print at the top</string>
+    <string name="reason_name_as_large">a line in large print, but others at the top are about as large</string>
+    <plurals name="reason_pages_dates">
+        <item quantity="one">latest of %1$d different date on the pages</item>
+        <item quantity="other">latest of %1$d different dates on the pages</item>
+    </plurals>
+    <plurals name="reason_pages_times">
+        <item quantity="one">latest of %1$d different time on the pages</item>
+        <item quantity="other">latest of %1$d different times on the pages</item>
+    </plurals>
+    <string name="reason_page_larger_amount">page %1$d shows a larger amount</string>
+    <string name="reason_page_surer_amount">page %1$d is surer of another amount</string>
+    <string name="reason_page_unread">nothing could be read on page %1$d</string>
+    <string name="reason_pages_currencies">the pages show several currencies: %1$s</string>
+
+    <!-- What the form says is thrown away or deleted with the pages of a receipt -->
+    <plurals name="note_scan_discard">
+        <item quantity="one">The photo and what was read from it are thrown away.</item>
+        <item quantity="other">The %1$d photos and what was read from them are thrown away.</item>
+    </plurals>
+    <string name="note_cannot_undo">This cannot be undone.</string>
+    <plurals name="note_photos_deleted">
+        <item quantity="one">Its photo is deleted too.</item>
+        <item quantity="other">Its %1$d photos are deleted too.</item>
+    </plurals>
+
+    <!-- The review of a scan -->
+    <string name="review_title">Review receipt</string>
+    <string name="review_reading">Reading the receipt…</string>
+
+    <!-- The expense list, its search and its filter -->
+    <string name="list_report">Report</string>
+    <string name="list_add">Add expense</string>
+    <string name="list_scan">Scan a receipt</string>
+    <string name="list_camera_app">Use the camera app</string>
+    <string name="list_choose_photo">Choose a photo</string>
+    <string name="list_choose_pdf">Choose a PDF</string>
+    <string name="list_enter_by_hand">Enter by hand</string>
+    <string name="list_empty">No expenses yet.</string>
+    <string name="list_no_match">No expense matches.</string>
+    <string name="list_clear_filters">Clear search and filters</string>
+    <string name="list_search">Search expenses</string>
+    <string name="list_search_clear">Clear the search</string>
+    <string name="list_filter">Filter</string>
+    <string name="list_filter_count">Filter · %1$d</string>
+    <plurals name="list_count_of">
+        <item quantity="one">%2$d of %1$d expense</item>
+        <item quantity="other">%2$d of %1$d expenses</item>
+    </plurals>
+    <string name="list_total">Total %1$s</string>
+    <string name="list_without_rate">%1$d without a rate yet, left out of the total</string>
+    <string name="list_rate_pending">rate pending</string>
+    <string name="list_share">share %1$s</string>
+    <string name="list_cannot_read_image">Cannot read this image</string>
+    <string name="filter_title">Filter</string>
+    <string name="filter_from">From %1$s</string>
+    <string name="filter_from_any">From any date</string>
+    <string name="filter_to">To %1$s</string>
+    <string name="filter_to_any">To any date</string>
+    <string name="filter_end_before_start">The end is before the start.</string>
+    <string name="filter_any_date">Any date</string>
+    <string name="filter_amount_from">Amount from</string>
+    <string name="filter_amount_to">Amount to</string>
+    <string name="filter_amount_inverted">The largest amount is below the smallest.</string>
+    <string name="filter_amount_hint">Your share in %1$s, as the total counts it.</string>
+    <string name="filter_category">Category</string>
+    <string name="filter_all_categories">All categories</string>
+    <string name="filter_tag">Tag</string>
+    <string name="filter_all_tags">All tags</string>
+    <string name="filter_currency">Receipt currency</string>
+    <string name="filter_all_currencies">All currencies</string>
+    <string name="filter_done">Done</string>
+    <string name="filter_clear">Clear filters</string>
+
+    <!-- The categories that a new database starts with -->
+    <string name="starter_category_meals">Meals</string>
+    <string name="starter_category_lodging">Lodging</string>
+    <string name="starter_category_transport">Transport</string>
+    <string name="starter_category_other">Other</string>
+
+    <!-- The in-app camera and the camera permission -->
+    <string name="camera_cannot_open">Cannot open the camera</string>
+    <string name="camera_cannot_take">Cannot take the photo</string>
+    <plurals name="camera_status">
+        <item quantity="one">Taking the photo</item>
+        <item quantity="other">Hold still: photo %2$d of %1$d</item>
+    </plurals>
+    <string name="camera_outline">The photo will be cropped to the outline</string>
+    <string name="camera_no_outline">No outline: the whole photo is kept. A receipt on a darker surface works best.</string>
+    <string name="camera_multi_page">Multi-page</string>
+    <string name="camera_take">Take photo</string>
+    <string name="capture_needs_permission">Taking photos needs the camera permission.</string>
+    <string name="capture_refused_for_good">Taking photos needs the camera permission, and Android no longer asks for it.</string>
+    <string name="capture_no_camera_app">No camera app found</string>
+    <string name="capture_settings">Settings</string>
+
+    <!-- The Pages screen of a scan, and the viewer of its photos -->
+    <string name="pages_title">Pages</string>
+    <string name="pages_none">No photos yet.</string>
+    <string name="pages_count">%1$d of %2$d pages</string>
+    <string name="pages_page">Page %1$d</string>
+    <string name="pages_reading">Reading…</string>
+    <string name="pages_read">Read</string>
+    <string name="pages_not_read">Could not be read</string>
+    <string name="pages_up">Up</string>
+    <string name="pages_down">Down</string>
+    <string name="pages_add_photo">Add photo</string>
+    <string name="pages_done">Done</string>
+    <string name="pages_discard_title">Discard these photos?</string>
+    <string name="pages_discard">Discard</string>
+    <string name="pages_keep">Keep</string>
+    <string name="viewer_cannot_open">The photo cannot be opened</string>
+
+    <!-- What another app shared -->
+    <string name="shared_title">Add to which account?</string>
+    <string name="shared_no_account">Create an account first, then share again.</string>
+    <plurals name="shared_count">
+        <item quantity="one">%1$d file shared with SlipTrail</item>
+        <item quantity="other">%1$d files shared with SlipTrail</item>
+    </plurals>
+    <string name="shared_cannot_read">SlipTrail could not read what was shared</string>
+
+    <!-- What is said about images and pages that were left out or could not be read -->
+    <plurals name="note_images_skipped">
+        <item quantity="one">%1$d of the images could not be read</item>
+        <item quantity="other">%1$d of the images could not be read</item>
+    </plurals>
+    <plurals name="note_pages_cut">
+        <item quantity="one">%1$d more page did not fit and was left out</item>
+        <item quantity="other">%1$d more pages did not fit and were left out</item>
+    </plurals>
+    <plurals name="note_photos_gone">
+        <item quantity="one">A photo was no longer there and was left out.</item>
+        <item quantity="other">%1$d photos were no longer there and were left out.</item>
+    </plurals>
+    <string name="note_receipt_not_read">The receipt could not be read: %1$s. Fill in the fields yourself.</string>
+    <string name="note_page_not_read">Page %1$d could not be read: %2$s.</string>
+
+    <!-- Why a file cannot be imported -->
+    <string name="import_cannot_open">The file cannot be opened</string>
+    <string name="import_too_large">The file is larger than %1$d MB</string>
+    <string name="import_cannot_read">The file cannot be read</string>
+    <string name="import_gone">The file is gone</string>
+    <plurals name="import_cannot_read_files">
+        <item quantity="one">Cannot read this file</item>
+        <item quantity="other">Cannot read these files</item>
+    </plurals>
+    <string name="import_pdf_cannot_read">The PDF could not be read</string>
+    <string name="import_pdf_password">The PDF is protected by a password</string>
+    <string name="import_pdf_damaged">The PDF is damaged and cannot be opened</string>
+    <string name="import_pdf_too_slow">The PDF took too long to read</string>
+    <string name="import_pdf_no_pages">The PDF has no pages</string>
+    <string name="import_pdf_pages_cannot_draw">The pages of the PDF cannot be drawn</string>
+    <string name="import_page_cannot_draw">The page could not be drawn</string>
+
+    <!-- Counts that sentences take as arguments -->
+    <plurals name="count_expenses">
+        <item quantity="one">%1$d expense</item>
+        <item quantity="other">%1$d expenses</item>
+    </plurals>
+    <plurals name="count_photos">
+        <item quantity="one">%1$d photo</item>
+        <item quantity="other">%1$d photos</item>
+    </plurals>
+    <plurals name="count_pages">
+        <item quantity="one">%1$d page</item>
+        <item quantity="other">%1$d pages</item>
+    </plurals>
+    <string name="action_close">Close</string>
+    <string name="photo_description">Receipt photo</string>
+    <string name="photo_enlarge">Enlarge the photo</string>
+
+    <!-- The backup screen -->
+    <string name="backup_title">Backup</string>
+    <string name="backup_explanation">A backup is one file with all accounts, expenses, exchange rates and receipt photos. It holds your receipts as they are, so keep it somewhere safe, or protect it with a password.</string>
+    <string name="backup_last">Last backup: %1$s</string>
+    <string name="backup_none">No backup made yet.</string>
+    <string name="backup_remind">Remind me of a backup</string>
+    <string name="backup_protect">Protect with a password</string>
+    <string name="backup_password">Password</string>
+    <string name="backup_password_repeat">Repeat password</string>
+    <string name="backup_passwords_differ">The passwords differ</string>
+    <string name="backup_password_warning">A lost password cannot be recovered. Without it nobody can open this backup, not even with help. Keep the password where you keep your others.</string>
+    <string name="backup_strength_weak">Weak. A longer phrase of several words is stronger.</string>
+    <string name="backup_strength_fair">Fair. A few more characters would make it stronger.</string>
+    <string name="backup_strength_strong">Strong.</string>
+    <string name="backup_create">Create backup</string>
+    <string name="backup_create_encrypted">Create encrypted backup</string>
+    <string name="backup_restore">Restore from backup</string>
+    <string name="backup_restore_title">Restore a backup?</string>
+    <string name="backup_restore_body">All accounts, expenses and photos on this phone are replaced by those in the backup. Create a backup first if you still need what is here.</string>
+    <string name="backup_choose">Choose backup</string>
+    <string name="backup_unlock_title">Password</string>
+    <string name="backup_unlock_body">This backup is encrypted. Enter the password it was made with.</string>
+    <string name="backup_wrong_password">Wrong password, or the backup is damaged</string>
+    <string name="backup_restore_confirm">Restore</string>
+    <string name="backup_saved">Backup saved: %1$s</string>
+    <string name="backup_saved_size">Backup saved: %1$s, %2$s</string>
+    <string name="backup_saved_encrypted">Encrypted backup saved: %1$s</string>
+    <string name="backup_saved_encrypted_size">Encrypted backup saved: %1$s, %2$s</string>
+    <string name="backup_restored">Restored %1$s</string>
+    <string name="backup_summary">%1$s, %2$s</string>
+    <string name="backup_summary_missing">%1$s, %2$s, %3$d missing</string>
+    <string name="backup_failed">Failed: %1$s</string>
+    <string name="backup_problem_not_a_backup">This is not a SlipTrail backup, or it is damaged.</string>
+    <string name="backup_problem_older">This backup was made by an older version of the app, which this version cannot restore.</string>
+    <string name="backup_problem_newer">This backup was made by a newer version of the app. Update the app first.</string>
+    <string name="backup_problem_damaged">This encrypted backup is damaged or cut off.</string>
+    <string name="backup_problem_password_required">This backup is encrypted. Enter its password.</string>
+    <string name="backup_problem_wrong_password">Wrong password, or the backup is damaged.</string>
+    <string name="backup_problem_password_lost">The password was lost. Create the backup again.</string>
+
+    <!-- The report screen -->
+    <string name="report_title">Report</string>
+    <string name="report_period">Period</string>
+    <string name="report_month">Month</string>
+    <string name="report_year">Year</string>
+    <string name="report_custom">Custom period</string>
+    <string name="report_no_expenses">No expenses yet.</string>
+    <string name="report_from">From %1$s</string>
+    <string name="report_to">To %1$s</string>
+    <string name="report_end_before_start">The end is before the start.</string>
+    <string name="report_tag">Tag</string>
+    <string name="report_all_expenses">All expenses</string>
+    <string name="report_language">Language of the report</string>
+    <string name="report_language_app">App language</string>
+    <string name="report_paper">Paper</string>
+    <string name="report_margin_sides">Left and right</string>
+    <string name="report_margin_top_bottom">Top and bottom</string>
+    <string name="report_with_photos">Include the receipt photos</string>
+    <string name="report_csv_separator">CSV separator</string>
+    <string name="report_csv_comma">Comma</string>
+    <string name="report_csv_semicolon">Semicolon</string>
+    <string name="report_create_pdf">Create PDF</string>
+    <string name="report_create_csv">Create CSV</string>
+    <string name="report_without_rate">%1$d without a rate yet, left out of the total</string>
+    <string name="report_summary_zip">%1$s. The CSV then comes as a ZIP with the photos.</string>
+    <string name="report_saved">Saved %1$s</string>
+    <string name="report_saved_size">Saved %1$s, %2$s</string>
+    <string name="report_saved_zip">%1$s and %2$s</string>
+    <string name="report_saved_zip_missing">%1$s and %2$s (%3$d missing)</string>
+    <string name="report_no_memory">Not enough memory for the photos: try a shorter period, or none</string>
+    <string name="report_failed">Cannot create the %1$s: %2$s</string>
+
+    <!-- The dialog that shows a misread report before it is copied -->
+    <string name="misread_title">Misread report</string>
+    <string name="misread_hint">Copy it into a new \"Misread receipt\" issue. Names and long numbers are masked; check that nothing else identifies you.</string>
+    <string name="misread_copy">Copy</string>
+
+    <!-- The labels of the OCR self-test; what it finds out stays English -->
+    <string name="selftest_title">OCR self-test</string>
+    <string name="selftest_running">Running…</string>
+    <string name="selftest_passed">%1$d of %2$d checks passed</string>
+    <string name="selftest_run_again">Run again</string>
+    <string name="selftest_pick_photo">Pick a photo</string>
+    <string name="selftest_copy_report">Copy report</string>
+    <string name="selftest_not_run">Not run</string>
 </resources>

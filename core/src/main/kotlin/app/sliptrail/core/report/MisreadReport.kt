@@ -24,7 +24,7 @@ fun misreadReport(lines: List<OcrLine>, entered: Entered, scan: String): String 
     fun row(name: String, field: Field<*>?, entered: String?): String {
         val read = (field?.value as? java.math.BigDecimal)?.toPlainString() ?: field?.value?.toString()
         val numbers = field?.evidence?.lines.orEmpty().map { e -> lines.indexOfFirst { it === e } + 1 }.filter { it > 0 }.distinct().sorted()
-        val why = field?.let { "${it.evidence.reason} (line${if (numbers.size == 1) "" else "s"} ${numbers.joinToString()})" }
+        val why = field?.let { "${it.evidence.reason.english} (line${if (numbers.size == 1) "" else "s"} ${numbers.joinToString()})" }
         return "| $name | ${read ?: "none"} | ${entered ?: "none"} | ${field?.confidence ?: ""} | ${why ?: ""} |"
     }
 

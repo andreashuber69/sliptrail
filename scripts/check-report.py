@@ -2,16 +2,18 @@
 """Checks a report that the app saved (a PDF, a CSV or a ZIP) against the data it was made from: the account Demo of
 maestro/data/report-data.zip, which the report flows restore. Prints every difference and exits 1 if there is one.
 
-usage: check-report.py pdf FILE PERIOD [--tag TAG] [--paper A4|Letter] [--margins H V] [--no-photos]
-       check-report.py csv FILE PERIOD [--tag TAG] [--semicolon]    (a ZIP with the photos is read as such)
-PERIOD is a month (2026-11), a year (2026) or days (2026-11-05..2026-11-20). --margins are in points.
+usage: check-report.py pdf FILE PERIOD [--tag TAG] [--paper A4|Letter] [--margins H V] [--no-photos] [--language de] [--decimal-comma | --swiss]
+       check-report.py csv FILE PERIOD [--tag TAG] [--semicolon] [--language de]    (a ZIP with the photos is read as such)
+PERIOD is a month (2026-11), a year (2026) or days (2026-11-05..2026-11-20). --margins are in points. --language is the language of the
+report (en, or de for the words and the months of the German one), --decimal-comma says that its amounts read 1.234,50 EUR, not 1,234.50 EUR
+(the region of the app's language decides that, not the language of the report), --swiss that they read 1’234.50 or 1'234.50 EUR, as Android writes de-CH.
+The CSV's values are the same in every language.
 
 The PDF needs poppler's pdftotext, pdfinfo and pdfimages (Ubuntu: poppler-utils). What it holds is looked up in the text
 and the images of each page, not judged by eye: the layout itself is the unit tests' business (ReportLayoutTest).
 """
 import argparse
 import csv
-import datetime
 import io
 import re
 import shutil
@@ -22,14 +24,50 @@ import tempfile
 import unicodedata
 import zipfile
 import zlib
+from dataclasses import dataclass
 from decimal import ROUND_HALF_UP, Decimal
 from fractions import Fraction
 from pathlib import Path
 
 DATA = Path(__file__).resolve().parent.parent / "maestro/data/report-data.zip"
 PAPERS = {"A4": (595, 842, 25 / 25.4 * 72), "Letter": (612, 792, 72.0)}
-HEADER = ["Date", "Time", "Merchant", "Category", "Tags", "Comment", "Receipt amount", "Receipt currency", "Share", "Rate", "Account amount",
-          "Account currency"]
+
+@dataclass
+class Words:
+    """What a report says in one language (core's EnglishReportTexts and GermanReportTexts)."""
+    title: str
+    account: str
+    period: str
+    tag: str
+    table: tuple[str, ...]
+    total: str
+    by_category: str
+    no_category: str
+    notes: tuple[str, str, str]
+    page: str
+    receipt_page: str
+    photos: str
+    header: list[str]
+    months: list[str]
+
+
+WORDS = {
+    "en": Words("Expense report", "Account: {} ({})", "Period: {}", "Tag: {}", ("Date", "Note", "Amount", "InEUR"), "Total ({} expenses)",
+                "By category", "No category", ("* Rate entered by hand.", "Other rates: ECB reference rate", "Amount is the whole receipt"),
+                "Page {} of {}", "#{}, page {} of {}", "Photos",
+                ["Date", "Time", "Merchant", "Category", "Tags", "Comment", "Receipt amount", "Receipt currency", "Share", "Rate",
+                 "Account amount", "Account currency"],
+                ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"]),
+    "de": Words("Auslagenabrechnung", "Konto: {} ({})", "Zeitraum: {}", "Label: {}", ("Datum", "Notiz", "Betrag", "InEUR"), "Summe ({} Auslagen)",
+                "Nach Kategorie", "Ohne Kategorie",
+                ("* Kurs von Hand eingegeben.", "Übrige Kurse: Referenzkurs der EZB", "Der Betrag ist der ganze Beleg"),
+                "Seite {} von {}", "#{}, Seite {} von {}", "Fotos",
+                ["Datum", "Uhrzeit", "Händler", "Kategorie", "Labels", "Kommentar", "Belegbetrag", "Belegwährung", "Anteil", "Kurs",
+                 "Kontobetrag", "Kontowährung"],
+                ["Januar", "Februar", "März", "April", "Mai", "Juni", "Juli", "August", "September", "Oktober", "November", "Dezember"]),
+}
+words = WORDS["en"]
+decimal_comma = swiss = False
 problems: list[str] = []
 
 
@@ -39,12 +77,16 @@ def fail(message: str) -> None:
 
 def squash(text: str) -> str:
     """The text without any white space, and with ligatures such as the "fi" of a font written out: the extracted text breaks lines and
-    spaces where a layout, not the data, says so, and keeps the font's glyphs."""
-    return re.sub(r"\s+", "", unicodedata.normalize("NFKC", text))
+    spaces where a layout, not the data, says so, and keeps the font's glyphs. The curly apostrophe is the straight one, since Android's
+    de-CH writes 1’234.50 on the emulators and 1'234.50 on a phone."""
+    return re.sub(r"\s+", "", unicodedata.normalize("NFKC", text).replace("\u2019", "'"))
 
 
 def money(minor: int, currency: str = "EUR") -> str:
-    return f"{Decimal(minor) / 100:,.2f} {currency}"
+    amount = f"{Decimal(minor) / 100:,.2f}"
+    if swiss:
+        amount = amount.replace(",", "\u2019")
+    return f"{amount.translate(str.maketrans(',.', '.,')) if decimal_comma else amount} {currency}"
 
 
 class Row:
@@ -64,7 +106,7 @@ class Row:
 
     def caption(self, index: int) -> str:
         """What the report prints above the photo of page [index] (from 0), without white space."""
-        number = f"#{self.number}" if len(self.photos) == 1 else f"#{self.number}, page {index + 1} of {len(self.photos)}"
+        number = f"#{self.number}" if len(self.photos) == 1 else words.receipt_page.format(self.number, index + 1, len(self.photos))
         return squash(f"{number} · {self.date} · {self.amount_text}")
 
 
@@ -96,7 +138,7 @@ def expected_rows(period: str, tag: str | None) -> list[Row]:
 def label(period: str) -> str:
     if ".." in period:
         return period.replace("..", " – ")
-    return period if len(period) == 4 else datetime.date.fromisoformat(period + "-01").strftime("%B %Y")
+    return period if len(period) == 4 else f"{words.months[int(period[5:7]) - 1]} {period[:4]}"
 
 
 def run(*command: str) -> subprocess.CompletedProcess:
@@ -132,7 +174,7 @@ def check_pdf(path: str, period: str, tag: str | None, paper: str, margins: tupl
     first = texts[0] if texts else ""
 
     # What the first page says about the report, and the rows of the table, each with its number, date, merchant and amounts.
-    for line in ("Expense report", f"Account: Demo (EUR)", f"Period: {label(period)}") + ((f"Tag: {tag}",) if tag else ()):
+    for line in (words.title, words.account.format("Demo", "EUR"), words.period.format(label(period))) + ((words.tag.format(tag),) if tag else ()):
         if squash(line) not in squash(first):
             fail(f"The first page lacks “{line}”")
     table_pages = set()
@@ -152,26 +194,26 @@ def check_pdf(path: str, period: str, tag: str | None, paper: str, margins: tupl
     if len(rows) > 60 and last_table_page < 1:
         fail("A table of this size should run over onto a second page")
     for number in range(last_table_page + 1):
-        for word in ("Date", "Note", "Amount", "InEUR"):
+        for word in words.table:
             if word not in squash(texts[number]):
                 fail(f"Table page {number + 1} lacks the header word “{word}”")
 
     # The total, the by-category block that adds up to it, the footnotes.
     total = sum(row.converted for row in rows)
-    if squash(f"Total ({len(rows)} expenses){money(total)}") not in everything:
-        fail(f"No “Total ({len(rows)} expenses) {money(total)}”")
+    if squash(f"{words.total.format(len(rows))}{money(total)}") not in everything:
+        fail(f"No “{words.total.format(len(rows))} {money(total)}”")
     by_category: dict[str | None, int] = {}
     for row in rows:
         by_category[row.category] = by_category.get(row.category, 0) + row.converted
     if any(by_category):
-        if "Bycategory" not in everything:
-            fail("No “By category” block")
+        if squash(words.by_category) not in everything:
+            fail(f"No “{words.by_category}” block")
         for category, minor in by_category.items():
-            if squash(f"{category or 'No category'}{money(minor)}") not in everything:
-                fail(f"By category: no “{category or 'No category'} {money(minor)}”")
-    notes = {"* Rate entered by hand.": any(r.currency != "EUR" and r.manual for r in rows),
-             "Other rates: ECB reference rate": any(r.currency != "EUR" and not r.manual for r in rows),
-             "Amount is the whole receipt": any(r.share != "1/1" for r in rows)}
+            if squash(f"{category or words.no_category}{money(minor)}") not in everything:
+                fail(f"{words.by_category}: no “{category or words.no_category} {money(minor)}”")
+    notes = {words.notes[0]: any(r.currency != "EUR" and r.manual for r in rows),
+             words.notes[1]: any(r.currency != "EUR" and not r.manual for r in rows),
+             words.notes[2]: any(r.share != "1/1" for r in rows)}
     for note, wanted in notes.items():
         if (squash(note) in everything) != wanted:
             fail(f"The footnote “{note}” {'is missing' if wanted else 'should not be there'}")
@@ -179,8 +221,8 @@ def check_pdf(path: str, period: str, tag: str | None, paper: str, margins: tupl
     # The footer of every page.
     footer = squash(f"Demo · {label(period)}")
     for number, text in enumerate(texts, 1):
-        if footer not in squash(text) or f"Page{number}of{pages}" not in squash(text):
-            fail(f"Page {number} lacks its footer “Demo · {label(period)}” and “Page {number} of {pages}”")
+        if footer not in squash(text) or squash(words.page.format(number, pages)) not in squash(text):
+            fail(f"Page {number} lacks its footer “Demo · {label(period)}” and “{words.page.format(number, pages)}”")
 
     # The photos: one image for each, in the pages after the table, each with its caption and the comment below it.
     wanted = [(row, index, name) for row in rows for index, name in enumerate(row.photos)] if photos else []
@@ -258,7 +300,7 @@ def check_csv(path: str, period: str, tag: str | None, semicolon: bool) -> None:
         fail("The lines do not end with CRLF")
     cells = list(csv.reader(io.StringIO(text, newline=""), delimiter=";" if semicolon else ","))
     header, body = cells[0], cells[1:]
-    if header != HEADER + (["Photos"] if names else []):
+    if header != words.header + ([words.photos] if names else []):
         fail(f"The header is {header}")
     if len(body) != len(rows):
         fail(f"{len(body)} rows, {len(rows)} expected")
@@ -288,7 +330,11 @@ if __name__ == "__main__":
     parser.add_argument("--margins", nargs=2, type=float)
     parser.add_argument("--no-photos", action="store_true")
     parser.add_argument("--semicolon", action="store_true")
+    parser.add_argument("--language", choices=list(WORDS), default="en")
+    parser.add_argument("--decimal-comma", action="store_true")
+    parser.add_argument("--swiss", action="store_true")
     args = parser.parse_args()
+    words, decimal_comma, swiss = WORDS[args.language], args.decimal_comma, args.swiss
     if args.kind == "pdf":
         check_pdf(args.file, args.period, args.tag, args.paper, tuple(args.margins) if args.margins else None, not args.no_photos)
     else:

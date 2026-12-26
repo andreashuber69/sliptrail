@@ -144,7 +144,7 @@ private val TIME = DateTimeFormatter.ofPattern("HH:mm")
  * every page of a receipt with its number and page. A photo whose text would be too small to read at that size
  * gets a page of its own, if the page makes it larger. The expense's comment goes below its photo, which is scaled
  * down if there is no room left for it; the table then shows one line of it. [photoSize] returns a photo's size, or
- * null if it can't be read.
+ * null if it can't be read. Its words come from [texts], its numbers and dates from [locale].
  */
 fun layoutReport(
     report: ExpenseReport,
@@ -154,6 +154,7 @@ fun layoutReport(
     created: LocalDate,
     measurer: TextMeasurer,
     photoSize: ((String) -> PhotoSize?)?,
+    texts: ReportTexts = EnglishReportTexts,
 ): List<ReportPage> {
     // The share column only appears if some receipt is split, so that an ordinary report looks as before.
     val shareColumn = report.rows.any { !it.expense.share.isAll }
@@ -164,20 +165,22 @@ fun layoutReport(
     fun tableHeader() {
         val base = pager.y + 10f
         pager.text("#", grid.left, base, TextStyle.Bold)
-        pager.text("Date", grid.dateX, base, TextStyle.Bold)
-        pager.text("Note", grid.noteX, base, TextStyle.Bold)
-        pager.text("Amount", grid.amountRight, base, TextStyle.Bold, rightAligned = true)
-        if (shareColumn) pager.text("Share", grid.shareRight, base, TextStyle.Bold, rightAligned = true)
-        pager.text("Rate", grid.rateDigitsRight, base, TextStyle.Bold, rightAligned = true)
-        pager.text("In $currency", grid.right, base, TextStyle.Bold, rightAligned = true)
+        pager.text(texts.date, grid.dateX, base, TextStyle.Bold)
+        pager.text(texts.note, grid.noteX, base, TextStyle.Bold)
+        pager.text(texts.amount, grid.amountRight, base, TextStyle.Bold, rightAligned = true)
+        if (shareColumn) pager.text(texts.share, grid.shareRight, base, TextStyle.Bold, rightAligned = true)
+        pager.text(texts.rate, grid.rateDigitsRight, base, TextStyle.Bold, rightAligned = true)
+        pager.text(texts.inCurrency(currency), grid.right, base, TextStyle.Bold, rightAligned = true)
         pager.y += LINE + 5f
         pager.rule(pager.y, heavy = true)
         pager.y += 2f
     }
 
-    pager.text("Expense report", grid.left, pager.y + 16f, TextStyle.Title)
+    pager.text(texts.title, grid.left, pager.y + 16f, TextStyle.Title)
     pager.y += 36f
-    val header = listOfNotNull("Account: ${report.accountName} ($currency)", "Period: ${report.period.label(locale)}", report.tag?.let { "Tag: $it" }, "Created: $created")
+    val header = listOfNotNull(
+        texts.account(report.accountName, currency), texts.period(report.period.label(locale)), report.tag?.let(texts::tag), texts.created(created),
+    )
     for (line in header) {
         pager.text(pager.fit(line, grid.right - grid.left, TextStyle.Body), grid.left, pager.y + 9f, TextStyle.Body)
         pager.y += LINE + 2f
@@ -186,7 +189,7 @@ fun layoutReport(
     tableHeader()
 
     if (report.rows.isEmpty()) {
-        pager.text("No expenses in this period.", grid.left, pager.y + 16f, TextStyle.Italic)
+        pager.text(texts.noExpenses, grid.left, pager.y + 16f, TextStyle.Italic)
         pager.y += 24f
     }
     for (row in report.rows) {
@@ -217,7 +220,7 @@ fun layoutReport(
             val converted = formatMoney(row.convertedMinor, currency, locale)
             pager.text(pager.fit(converted, CONVERTED_WIDTH, TextStyle.Body), grid.right, base, TextStyle.Body, rightAligned = true)
         } else {
-            pager.text("rate pending", grid.right, base, TextStyle.Italic, rightAligned = true)
+            pager.text(texts.ratePending, grid.right, base, TextStyle.Italic, rightAligned = true)
         }
         pager.y += height
         pager.rule(pager.y)
@@ -225,19 +228,15 @@ fun layoutReport(
 
     val counted = report.rows.size - report.pendingCount
     val notes = buildList {
-        if (report.pendingCount > 0) {
-            add("${expenses(report.pendingCount)} without an exchange rate yet ${if (report.pendingCount == 1) "is" else "are"} not in the total.")
-        }
-        if (shareColumn) add("Amount is the whole receipt; only its share counts in the total.")
-        if (report.rows.any { it.expense.rateTyped && it.expense.currency != currency }) add("* Rate entered by hand.")
-        if (report.rows.any { !it.expense.rateTyped && it.expense.rate != null && it.expense.currency != currency }) {
-            add("Other rates: ECB reference rate of the receipt date, or of the last day before it that has one.")
-        }
+        if (report.pendingCount > 0) add(texts.pendingNote(report.pendingCount))
+        if (shareColumn) add(texts.shareNote)
+        if (report.rows.any { it.expense.rateTyped && it.expense.currency != currency }) add(texts.typedRateNote)
+        if (report.rows.any { !it.expense.rateTyped && it.expense.rate != null && it.expense.currency != currency }) add(texts.ecbRateNote)
     }.flatMap { pager.wrap(it, grid.right - grid.left, TextStyle.Small, MAX_NOTE_LINES) }
     pager.ensure(40f + notes.size * (LINE - 1f))
     pager.y += 4f
     pager.rule(pager.y, heavy = true)
-    pager.text("Total (${expenses(counted)})", grid.dateX, pager.y + 14f, TextStyle.Bold)
+    pager.text(texts.total(counted), grid.dateX, pager.y + 14f, TextStyle.Bold)
     pager.text(formatMoney(report.totalMinor, currency, locale), grid.right, pager.y + 14f, TextStyle.Bold, rightAligned = true)
     pager.y += LINE + 14f
     for (line in notes) {
@@ -248,11 +247,11 @@ fun layoutReport(
     if (report.byCategory.isNotEmpty()) {
         pager.ensure(2 * LINE + 6f)
         pager.y += 6f
-        pager.text("By category", grid.dateX, pager.y + 10f, TextStyle.Bold)
+        pager.text(texts.byCategory, grid.dateX, pager.y + 10f, TextStyle.Bold)
         pager.y += LINE + 2f
         for (total in report.byCategory) {
             pager.ensure(LINE)
-            pager.text(pager.fit(total.category ?: "No category", grid.right - grid.dateX - 90f, TextStyle.Body), grid.dateX, pager.y + 9f, TextStyle.Body)
+            pager.text(pager.fit(total.category ?: texts.noCategory, grid.right - grid.dateX - 90f, TextStyle.Body), grid.dateX, pager.y + 9f, TextStyle.Body)
             pager.text(formatMoney(total.totalMinor, currency, locale), grid.right, pager.y + 9f, TextStyle.Body, rightAligned = true)
             pager.y += LINE
         }
@@ -273,7 +272,7 @@ fun layoutReport(
         for (page in photoPages(groups)) {
             pager.newPage()
             page.forEachIndexed { i, photo ->
-                photoCell(grid, pager, photo, grid.left + i * (grid.cellWidth + GUTTER), if (photo.fullPage) grid.fullWidth else grid.cellWidth, locale)
+                photoCell(grid, pager, photo, grid.left + i * (grid.cellWidth + GUTTER), if (photo.fullPage) grid.fullWidth else grid.cellWidth, locale, texts)
             }
         }
     }
@@ -282,7 +281,7 @@ fun layoutReport(
     return pager.pages.mapIndexed { index, draws ->
         ReportPage(
             draws + DrawText(footer, grid.left, grid.footer, TextStyle.Small) +
-                DrawText("Page ${index + 1} of ${pager.pages.size}", grid.right, grid.footer, TextStyle.Small, rightAligned = true),
+                DrawText(texts.pageOf(index + 1, pager.pages.size), grid.right, grid.footer, TextStyle.Small, rightAligned = true),
         )
     }
 }
@@ -338,17 +337,17 @@ private fun MutableList<MutableList<Photo>>.add(photo: Photo) {
     if (open == null || open.size == 2 || open[0].fullPage || photo.fullPage) add(mutableListOf(photo)) else open += photo
 }
 
-private fun photoCell(grid: Grid, pager: Pager, photo: Photo, left: Float, cellWidth: Float, locale: Locale) {
+private fun photoCell(grid: Grid, pager: Pager, photo: Photo, left: Float, cellWidth: Float, locale: Locale, texts: ReportTexts) {
     val expense = photo.row.expense
     // A receipt of several pages names the page; one of a single page keeps the caption it always had.
-    val number = if (expense.pages.size == 1) "#${photo.row.number}" else "#${photo.row.number}, page ${photo.index + 1} of ${expense.pages.size}"
+    val number = if (expense.pages.size == 1) "#${photo.row.number}" else texts.receiptPage(photo.row.number, photo.index + 1, expense.pages.size)
     val caption = "$number · ${expense.date} · ${formatMoney(expense.amountMinor, expense.currency, locale)}" +
-        (if (expense.share.isAll) "" else " · share ${expense.share}")
+        (if (expense.share.isAll) "" else " · ${texts.shareCaption(expense.share.toString())}")
     pager.text(pager.fit(caption, cellWidth, TextStyle.Small), left, grid.top + 8f, TextStyle.Small)
     val size = photo.size
     val bottom: Float
     if (size == null) {
-        pager.text("Photo unavailable", left, grid.photoTop + 10f, TextStyle.Italic)
+        pager.text(texts.photoUnavailable, left, grid.photoTop + 10f, TextStyle.Italic)
         bottom = grid.photoTop + 12f
     } else {
         val width = grid.fitWidth(cellWidth, size.aspect, grid.commentHeight(photo.comment.size))
@@ -363,8 +362,6 @@ private fun photoCell(grid: Grid, pager: Pager, photo: Photo, left: Float, cellW
 private fun String.oneLine() = lines().joinToString(" ")
 
 private fun dateAndTime(expense: ReportExpense) = expense.date.toString() + expense.time?.let { " ${TIME.format(it)}" }.orEmpty()
-
-private fun expenses(count: Int) = if (count == 1) "1 expense" else "$count expenses"
 
 /** The rate as printed: plain digits, at most 8 decimals, no trailing zeros, the locale's decimal separator. */
 private fun rateText(rate: BigDecimal, locale: Locale): String =

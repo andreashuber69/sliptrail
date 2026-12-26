@@ -14,18 +14,13 @@ import java.util.zip.ZipEntry
 import java.util.zip.ZipOutputStream
 
 /** What separates the cells of a CSV file: spreadsheets in countries with a decimal comma expect the semicolon. */
-enum class CsvDelimiter(val char: Char, val label: String) {
-    COMMA(',', "Comma"),
-    SEMICOLON(';', "Semicolon"),
+enum class CsvDelimiter(val char: Char) {
+    COMMA(','),
+    SEMICOLON(';'),
 }
 
 /** The CSV's name inside the ZIP that [writeCsvZip] makes. */
 const val CSV_ENTRY = "expenses.csv"
-
-private val HEADER = listOf(
-    "Date", "Time", "Merchant", "Category", "Tags", "Comment", "Receipt amount", "Receipt currency", "Share", "Rate", "Account amount",
-    "Account currency",
-)
 
 // A spreadsheet runs a text cell that starts with one of these as a formula, and OCR text can start that way.
 private const val FORMULA_START = "=+-@\t\r\n"
@@ -39,10 +34,10 @@ fun csvPhotoName(row: ReportRow, page: Int) = "photos/${row.number}-${page + 1}.
  * Writes the rows of [report] to [out] as CSV in UTF-8 with a byte-order mark, so that Excel reads umlauts, and closes
  * it: one line per expense, oldest first, under a header. The amounts are the ones of the PDF: the receipt's total, and
  * the share that counts in the account's currency, empty while the rate is pending, so that the last column adds up to
- * the report's total. The share is a decimal because a spreadsheet turns "1/3" into a date.
+ * the report's total. The share is a decimal because a spreadsheet turns "1/3" into a date. The headings are those of [texts].
  */
-fun writeCsv(report: ExpenseReport, delimiter: CsvDelimiter, out: OutputStream) {
-    OutputStreamWriter(out, Charsets.UTF_8).buffered().use { writeRows(report, delimiter, null, it) }
+fun writeCsv(report: ExpenseReport, delimiter: CsvDelimiter, out: OutputStream, texts: ReportTexts = EnglishReportTexts) {
+    OutputStreamWriter(out, Charsets.UTF_8).buffered().use { writeRows(report, delimiter, texts, null, it) }
 }
 
 /** What [writeCsvZip] put in the ZIP: [missingPhotos] are pages whose file is gone, unreadable or outside the files directory. */
@@ -54,7 +49,7 @@ data class CsvZipContents(val photos: Int, val missingPhotos: Int)
  * is left out of the column and counted. The photos are streamed one at a time from [filesDir], which the pages' paths
  * are relative to.
  */
-fun writeCsvZip(report: ExpenseReport, delimiter: CsvDelimiter, filesDir: File, out: OutputStream): CsvZipContents {
+fun writeCsvZip(report: ExpenseReport, delimiter: CsvDelimiter, filesDir: File, out: OutputStream, texts: ReportTexts = EnglishReportTexts): CsvZipContents {
     val root = filesDir.normalize()
     val files = report.rows.associateWith { row ->
         row.expense.pages.mapIndexedNotNull { index, page ->
@@ -65,7 +60,7 @@ fun writeCsvZip(report: ExpenseReport, delimiter: CsvDelimiter, filesDir: File, 
     ZipOutputStream(out).use { zip ->
         zip.putNextEntry(ZipEntry(CSV_ENTRY))
         val writer = OutputStreamWriter(zip, Charsets.UTF_8)
-        writeRows(report, delimiter, { row -> files.getValue(row).map { it.first } }, writer)
+        writeRows(report, delimiter, texts, { row -> files.getValue(row).map { it.first } }, writer)
         writer.flush()
         for ((name, file) in files.values.flatten()) zip.putStored(name, file)
     }
@@ -73,11 +68,11 @@ fun writeCsvZip(report: ExpenseReport, delimiter: CsvDelimiter, filesDir: File, 
 }
 
 /** The lines of the CSV; a [photoNames] gives the extra column "Photos" with the names it returns for a row. */
-private fun writeRows(report: ExpenseReport, delimiter: CsvDelimiter, photoNames: ((ReportRow) -> List<String>)?, out: Writer) {
+private fun writeRows(report: ExpenseReport, delimiter: CsvDelimiter, texts: ReportTexts, photoNames: ((ReportRow) -> List<String>)?, out: Writer) {
     val separator = delimiter.char
     fun line(cells: List<String>) = out.write(cells.joinToString(separator.toString()) { cell(it, separator) } + "\r\n")
     out.write('\uFEFF'.code)
-    line(HEADER + listOfNotNull("Photos".takeIf { photoNames != null }))
+    line(texts.csvHeadings + listOfNotNull(texts.csvPhotos.takeIf { photoNames != null }))
     for (row in report.rows) {
         val expense = row.expense
         val sameCurrency = expense.currency == report.currency

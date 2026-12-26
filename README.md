@@ -31,12 +31,13 @@ To update, install both APKs of the newer release over the old ones. Your data s
 ## What it does
 
 - **Scan.** The built-in scanner outlines the receipt as you hold the phone over it and takes two photos by default, keeping the one that reads better (Settings, Photos per scan). You can also use the camera app, pick a photo or a PDF, share an image or a PDF to SlipTrail from another app, or enter an expense by hand.
-- **Read.** The parser finds date, time, total and currency. A field it is unsure of is marked "Not sure" with the reason, and when a receipt shows several dates, the others are offered as chips. It reads Latin-script receipts in any ISO currency; the app is in English only.
+- **Read.** The parser finds date, time, total and currency. A field it is unsure of is marked "Not sure" with the reason, and when a receipt shows several dates, the others are offered as chips. It reads Latin-script receipts in any ISO currency, whatever language the app speaks.
+- **Languages.** The app speaks English, German ("du") and Swiss German (Deutsch (Schweiz): the German texts with ss for ß and «…» for „…“, and numbers the way Android writes them for Switzerland, 1’234.50). Settings, Language, or Android's own page for the app's language, switches the whole app at once and keeps a form that is open. A report has a language of its own (App language, English, Deutsch or Deutsch (Schweiz), on the report screen): it sets the words, the CSV headings, the number format and the month names; dates stay 2026-11-05, times 14:30, and the values of a CSV stay plain numbers. The categories and tags you make print as you typed them. The misread report, the OCR self-test and the helper's messages stay in English.
 - **Accounts.** Each account has its own currency. A foreign amount is converted with the ECB reference rate for the receipt's date; you can type a rate instead, and must for a currency the ECB publishes none for. Expenses can be moved or copied between accounts, and an account can be deleted together with its expenses.
 - **Pages.** A receipt can have up to 10 photos, for a bill that runs over several slips or sheets. The camera app always ends on a Pages screen, the photo picker when you pick several images, and the built-in scanner when its Multi-page switch is on. There you add, remove and reorder the photos before the review, which reads one result from all pages. Pages are added while scanning, not to a saved expense.
 - **PDFs.** A PDF from the file picker or the Share menu becomes one page per PDF page, up to 10. On Android 15 and newer, a PDF that has text is read from that text; any other PDF, and every PDF on Android 13 and 14, is drawn and read like a photo. The app asks which account a shared file goes to before it reads anything.
 - **Merchant.** The parser reads the shop's name from the top of the receipt and marks it "Not sure" unless it is printed large and clearly stands out; you can always edit it. Many names read as a guess. A merchant you have saved before is filled in as you spelled it then. A saved merchant is shown as the title of the expense in the list.
-- **Categories.** One list for the whole app (it starts with Meals, Lodging, Transport and Other) that you edit in Settings. An expense has one category or none; a new expense of a merchant you have used offers that merchant's latest category.
+- **Categories.** One list for the whole app (it starts with Meals, Lodging, Transport and Other, or Essen, Unterkunft, Transport and Sonstiges when the app first starts in German) that you edit in Settings. An expense has one category or none; a new expense of a merchant you have used offers that merchant's latest category.
 - **Tags.** Any number of tags per expense, from one list that you edit in Settings; they stay with an expense when you move or copy it.
 - **Per expense.** An optional comment, and a share of the receipt (a half, a third, or your own fraction) when you pay only part of it. The report counts the share and prints the full total.
 - **Search and filter.** The expense list has a search field (every word must occur in the merchant, the comment, the category, a tag or the text read from the photos; case and accents do not matter) and a filter for dates, amounts, category, tag and receipt currency. A line under it shows how many expenses are listed and their total, counted as the report counts it.
@@ -57,6 +58,19 @@ You need JDK 21 and the Android SDK (platform 37.1, build tools 36.0.0). `script
 ```
 
 The modules are `:core` (parser, money and report model, no Android), `:app`, `:ocr` (the helper) and `:ocr-api` (the AIDL interface they share). Debug builds carry the debug key and cannot update an installed release. `assembleRelease` signs with the keystore named by the environment variables `KEYSTORE_FILE`, `KEYSTORE_PASSWORD`, `KEY_ALIAS` and `KEY_PASSWORD`, and leaves the APKs unsigned without them.
+
+## Adding a language
+
+A language is a folder of texts and a few lines of code; the details and the reasons are in [`docs/NOTES.md`](docs/NOTES.md), "Languages". In short:
+
+1. Copy `app/src/main/res/values/strings.xml` to `values-xx/strings.xml` and translate every text. Keep the placeholders, and write the plural forms the language has: `StringsTest` fails on any difference from English.
+2. In `:core`, write `XxReportTexts` next to `GermanReportTexts` (the report's headings, notes and CSV headings) and give it to `reportTexts()`.
+3. Add the language to the enum `Language` and its name, in itself, as `language_<name>` to every strings file; to `app/src/main/res/xml/locales_config.xml`; and to `PLURAL_FORMS` of the tests. `LanguagesTest` fails until all of them agree.
+4. Run `./gradlew test`, `python3 scripts/check-strings.py` and flows 9, 33 and 43 (adapt flow 33 and 43 to read the new words).
+
+A variant of a language for a region (Deutsch (Schweiz) is `values-de-rCH`, the tag `de-CH`) only needs the texts that differ in `values-xx-rYY`: Android takes the others from `values-xx`, and `reportTexts()` reads the language of the tag. It is steps 3 and 4, with the tag `xx-YY`.
+
+Every text that a user reads is a string resource: a new screen or message gets its texts in every language file in the same PR.
 
 [`docs/TESTING.md`](docs/TESTING.md) describes the tests: the unit tests, the Maestro flows that run on an emulator or a phone (in CI also on Android 33 and 36), the checks of an update and of the live exchange rate, a build that records code coverage, and the manual tests.
 

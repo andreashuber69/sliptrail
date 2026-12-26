@@ -8,6 +8,7 @@ import android.graphics.Matrix
 import android.net.Uri
 import android.os.ParcelFileDescriptor
 import androidx.core.content.FileProvider
+import app.sliptrail.R
 import app.sliptrail.core.outline.Quad
 import app.sliptrail.core.parser.Box
 import app.sliptrail.core.parser.OcrLine
@@ -22,6 +23,7 @@ import app.sliptrail.core.pdf.pagesToRead
 import app.sliptrail.data.MAX_PAGES
 import app.sliptrail.data.ScanRecord
 import app.sliptrail.ocr.withOcrService
+import app.sliptrail.text.uiPlural
 import java.io.File
 import java.nio.file.Files
 import java.nio.file.StandardCopyOption
@@ -181,7 +183,7 @@ class ReceiptScanner(private val context: Context, val multiShot: MultiShot) {
 
     private suspend fun importPdfFile(file: File, room: Int): FileImport = PdfPages(context, file).use { pdf ->
         val count = pdf.count
-        if (count == 0) throw ImportProblem("The PDF has no pages")
+        if (count == 0) throw ImportProblem(R.string.import_pdf_no_pages)
         val taken = pagesToRead(count, room)
         val ids = mutableListOf<String>()
         var failed = 0
@@ -196,7 +198,7 @@ class ReceiptScanner(private val context: Context, val multiShot: MultiShot) {
                 failed++
             }
         }
-        if (ids.isEmpty() && taken > 0) throw ImportProblem("The pages of the PDF cannot be drawn")
+        if (ids.isEmpty() && taken > 0) throw ImportProblem(R.string.import_pdf_pages_cannot_draw)
         FileImport(ids, failed, count - taken)
     }
 
@@ -264,7 +266,7 @@ class ReceiptScanner(private val context: Context, val multiShot: MultiShot) {
                 val file = stagedFile(id)
                 val left = room - pages.size
                 try {
-                    if (!file.isFile) throw ImportProblem("The file is gone")
+                    if (!file.isFile) throw ImportProblem(R.string.import_gone)
                     when {
                         file.inputStream().use { hasPdfHeader(it.readNBytes(1024)) } -> importPdfFile(file, left).let {
                             pages += it.ids
@@ -286,7 +288,7 @@ class ReceiptScanner(private val context: Context, val multiShot: MultiShot) {
             pages.forEach(::discard)
             throw e
         }
-        if (pages.isEmpty()) throw (problem as? ImportProblem) ?: ImportProblem("Cannot read ${if (ids.size == 1) "this file" else "these files"}", problem)
+        if (pages.isEmpty()) throw (problem as? ImportProblem) ?: ImportProblem(uiPlural(R.plurals.import_cannot_read_files, ids.size), problem)
         FileImport(pages, failed, cut)
     }
 

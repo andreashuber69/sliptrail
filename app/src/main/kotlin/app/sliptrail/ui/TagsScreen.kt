@@ -18,8 +18,14 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import app.sliptrail.R
 import app.sliptrail.data.TagRepository
+import app.sliptrail.text.UiText
+import app.sliptrail.text.asString
+import app.sliptrail.text.uiPlural
+import app.sliptrail.text.uiText
 import kotlinx.coroutines.launch
 
 /** The tags that expenses can have: add, rename and delete them. They are the same for every account. */
@@ -33,41 +39,38 @@ fun TagsScreen(repository: TagRepository, onBack: () -> Unit) {
     val list = tags.orEmpty()
 
     Scaffold(
-        topBar = { LedgerTopAppBar(title = { Text("Tags") }, navigationIcon = { BackButton(onBack) }) },
-        floatingActionButton = { ExtendedFloatingActionButton(onClick = { creating = true }) { Text("New tag") } },
+        topBar = { LedgerTopAppBar(title = { Text(stringResource(R.string.tags_title)) }, navigationIcon = { BackButton(onBack) }) },
+        floatingActionButton = { ExtendedFloatingActionButton(onClick = { creating = true }) { Text(stringResource(R.string.tags_new)) } },
     ) { padding ->
         if (tags?.isEmpty() == true) {
-            Text("No tags yet. Add some to mark expenses, for example by trip or project.", Modifier.padding(padding).padding(16.dp))
+            Text(stringResource(R.string.tags_empty), Modifier.padding(padding).padding(16.dp))
         }
         LazyColumn(Modifier.padding(padding), contentPadding = PaddingValues(bottom = 88.dp)) {
             items(list, key = { it.id }) { tag -> LabelRow(tag.name, onRename = { renaming = tag.id }, onDelete = { deleting = tag.id }) }
         }
     }
 
-    if (creating) LabelDialog("New tag", "tag", null, onDismiss = { creating = false }) { repository.create(it) != null }
+    if (creating) LabelDialog(stringResource(R.string.tags_new), stringResource(R.string.tags_name_taken), null, onDismiss = { creating = false }) { repository.create(it) != null }
     list.firstOrNull { it.id == renaming }?.let { tag ->
-        LabelDialog("Rename tag", "tag", tag.name, onDismiss = { renaming = null }) { repository.rename(tag.id, it) }
+        LabelDialog(stringResource(R.string.tags_rename), stringResource(R.string.tags_name_taken), tag.name, onDismiss = { renaming = null }) { repository.rename(tag.id, it) }
     }
     list.firstOrNull { it.id == deleting }?.let { tag ->
         val count by produceState<Int?>(null, tag.id) { value = repository.expenseCount(tag.id) }
         val (title, body) = deleteTagPrompt(tag.name, count ?: 0)
         AlertDialog(
             onDismissRequest = { deleting = null },
-            title = { Text(title) },
-            text = body?.let { { Text(it) } },
+            title = { Text(title.asString()) },
+            text = body?.let { { Text(it.asString()) } },
             confirmButton = {
-                TextButton(enabled = count != null, onClick = { deleting = null; scope.launch { repository.delete(tag.id) } }) { Text("Delete") }
+                TextButton(enabled = count != null, onClick = { deleting = null; scope.launch { repository.delete(tag.id) } }) {
+                    Text(stringResource(R.string.action_delete))
+                }
             },
-            dismissButton = { TextButton(onClick = { deleting = null }) { Text("Cancel") } },
+            dismissButton = { TextButton(onClick = { deleting = null }) { Text(stringResource(R.string.action_cancel)) } },
         )
     }
 }
 
 /** The title and the body of the confirmation: expenses, which are kept without the tag, are named only when there are some. */
-internal fun deleteTagPrompt(name: String, expenses: Int): Pair<String, String?> =
-    if (expenses == 0) {
-        "Delete $name?" to null
-    } else {
-        "Delete $name?" to "${if (expenses == 1) "1 expense has" else "$expenses expenses have"} this tag. " +
-            "${if (expenses == 1) "It is" else "They are"} kept, without the tag."
-    }
+internal fun deleteTagPrompt(name: String, expenses: Int): Pair<UiText, UiText?> =
+    uiText(R.string.delete_title, name) to if (expenses == 0) null else uiPlural(R.plurals.tags_delete_body, expenses)

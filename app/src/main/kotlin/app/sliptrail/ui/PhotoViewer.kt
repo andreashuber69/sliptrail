@@ -38,10 +38,12 @@ import androidx.compose.ui.input.pointer.positionChanged
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import app.sliptrail.R
 import java.io.File
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -64,7 +66,7 @@ fun PhotoViewer(files: List<File>, start: Int, onClose: () -> Unit) {
             HorizontalPager(pager, Modifier.fillMaxSize(), key = { files[it].path }) { page -> PhotoPage(files[page]) }
             if (files.size > 1) {
                 Text(
-                    "Page ${pager.currentPage + 1} of ${files.size}",
+                    stringResource(R.string.field_page_of, pager.currentPage + 1, files.size),
                     Modifier.align(Alignment.TopEnd).windowInsetsPadding(WindowInsets.systemBars).padding(16.dp),
                     color = Color.White,
                 )
@@ -73,7 +75,7 @@ fun PhotoViewer(files: List<File>, start: Int, onClose: () -> Unit) {
                 onClick = onClose,
                 modifier = Modifier.align(Alignment.TopStart).windowInsetsPadding(WindowInsets.systemBars),
                 colors = ButtonDefaults.textButtonColors(containerColor = Color.Black.copy(alpha = 0.6f), contentColor = Color.White),
-            ) { Text("Close") }
+            ) { Text(stringResource(R.string.action_close)) }
         }
     }
 }
@@ -85,7 +87,7 @@ private fun PhotoPage(file: File) {
         val ready = decoded
         when {
             ready == null -> CircularProgressIndicator(Modifier.align(Alignment.Center), color = Color.White)
-            ready.image == null -> Text("The photo cannot be opened", Modifier.align(Alignment.Center), color = Color.White)
+            ready.image == null -> Text(stringResource(R.string.viewer_cannot_open), Modifier.align(Alignment.Center), color = Color.White)
             else -> ZoomableImage(ready.image)
         }
     }
@@ -124,7 +126,7 @@ private fun ZoomableImage(image: ImageBitmap) {
     ) {
         Image(
             image,
-            "Receipt photo",
+            stringResource(R.string.photo_description),
             Modifier.fillMaxSize().graphicsLayer {
                 scaleX = zoom.scale
                 scaleY = zoom.scale

@@ -71,7 +71,7 @@ fun readBackup(input: InputStream, filesDir: File, database: File, check: (Backu
                 val current = manifest
                 when {
                     current == null -> {
-                        if (name != MANIFEST) throw BackupException(NOT_A_BACKUP)
+                        if (name != MANIFEST) throw BackupException(BackupProblem.NOT_A_BACKUP)
                         manifest = BackupManifest.parse(String(zip.readNBytes(MANIFEST_LIMIT), Charsets.UTF_8)).also(check)
                     }
                     name == DATABASE -> {
@@ -91,16 +91,16 @@ fun readBackup(input: InputStream, filesDir: File, database: File, check: (Backu
                             }
                         }
                     }
-                    else -> throw BackupException(NOT_A_BACKUP)
+                    else -> throw BackupException(BackupProblem.NOT_A_BACKUP)
                 }
             }
         }
         val read = manifest
-        if (read == null || !hasDatabase) throw BackupException(NOT_A_BACKUP)
+        if (read == null || !hasDatabase) throw BackupException(BackupProblem.NOT_A_BACKUP)
         return RestoredBackup(read, added)
     } catch (e: Throwable) {
         added.forEach(File::delete)
         database.delete()
-        throw if (e is ZipException || e is EOFException) BackupException(NOT_A_BACKUP, e) else e
+        throw if (e is ZipException || e is EOFException) BackupException(BackupProblem.NOT_A_BACKUP, e) else e
     }
 }

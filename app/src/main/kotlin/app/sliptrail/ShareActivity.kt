@@ -29,7 +29,7 @@ class ShareActivity : ComponentActivity() {
             if ((application as LedgerApplication).shares.accept(intent)) {
                 packageManager.getLaunchIntentForPackage(packageName)?.let(::startActivity)
             } else {
-                Toast.makeText(this@ShareActivity, "SlipTrail could not read what was shared", Toast.LENGTH_LONG).show()
+                Toast.makeText(this@ShareActivity, R.string.shared_cannot_read, Toast.LENGTH_LONG).show()
             }
             finish()
         }

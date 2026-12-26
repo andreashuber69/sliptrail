@@ -2,39 +2,36 @@ package app.sliptrail.ui
 
 import app.sliptrail.core.isoCurrencies
 import java.util.Locale
-import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
-import org.junit.Before
 import org.junit.Test
 
 class FieldsTest {
-    private val display = Locale.getDefault(Locale.Category.DISPLAY)
-
-    @Before
-    fun names() = Locale.setDefault(Locale.Category.DISPLAY, Locale.ENGLISH)
-
-    @After
-    fun restoreNames() = Locale.setDefault(Locale.Category.DISPLAY, display)
-
     @Test
     fun aBlankQueryListsEverything() {
-        assertEquals(isoCurrencies, currenciesMatching(""))
-        assertEquals(isoCurrencies, currenciesMatching("  "))
+        assertEquals(isoCurrencies, currenciesMatching("", Locale.ENGLISH))
+        assertEquals(isoCurrencies, currenciesMatching("  ", Locale.ENGLISH))
     }
 
     @Test
     fun matchesCodesAndNamesWithoutRegardToCase() {
-        assertEquals(listOf("USD"), currenciesMatching("usd"))
-        assertTrue("JPY" in currenciesMatching("yen"))
-        assertTrue("CHF" in currenciesMatching("Swiss"))
-        assertEquals(emptyList<String>(), currenciesMatching("zzzz"))
+        assertEquals(listOf("USD"), currenciesMatching("usd", Locale.ENGLISH))
+        assertTrue("JPY" in currenciesMatching("yen", Locale.ENGLISH))
+        assertTrue("CHF" in currenciesMatching("Swiss", Locale.ENGLISH))
+        assertEquals(emptyList<String>(), currenciesMatching("zzzz", Locale.ENGLISH))
     }
 
     @Test
     fun listsCodesThatStartWithTheQueryFirst() {
-        val matches = currenciesMatching("ch")
+        val matches = currenciesMatching("ch", Locale.ENGLISH)
         assertEquals("CHF", matches.first())
         assertTrue("CZK" in matches)
+    }
+
+    @Test
+    fun currencyNamesFollowTheLocaleThatIsPassedIn() {
+        assertTrue("CHF" in currenciesMatching("swiss franc", Locale.ENGLISH))
+        assertTrue("CHF" in currenciesMatching("Schweizer Franken", Locale.GERMANY))
+        assertTrue("CHF" !in currenciesMatching("swiss franc", Locale.GERMANY))
     }
 }

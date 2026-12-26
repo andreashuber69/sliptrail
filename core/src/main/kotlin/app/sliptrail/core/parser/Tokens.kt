@@ -1,5 +1,6 @@
 package app.sliptrail.core.parser
 
+import app.sliptrail.core.parser.Reason.Key
 import java.math.BigDecimal
 import java.time.LocalDate
 import java.time.LocalTime
@@ -14,7 +15,7 @@ import java.time.temporal.ChronoUnit
 internal class Found<T>(
     val value: T,
     val range: IntRange,
-    val doubt: String? = null,
+    val doubt: Reason? = null,
     val options: List<T> = listOf(value),
     val fallback: Boolean = false,
 )
@@ -132,10 +133,10 @@ private val monthName = Regex("$NO_NUMBER_BEFORE($D{1,2})\\.? ?(\\p{L}{3,9})\\.?
 // "December 09, 2026", as English receipts and confirmations write it; the year has four digits, since "Dec 12 26" is not a date.
 private val monthFirst = Regex("$NO_NUMBER_BEFORE(\\p{L}{3,9})\\.? ?($D{1,2})(?:st|nd|rd|th)?,? ?($D{4})(?![\\p{N}])")
 
-private const val LOST_ONE = "the month may be 11: a digit may be missing"
-private const val LOST_DAY_ONE = "the day may have lost a leading 1"
-internal const val CUT_OFF = "the year may be cut off"
-private const val LOOKALIKE_DIGIT = "the last digit of the time may be misread"
+private val LOST_ONE = Reason(Key.MONTH_LOST_ONE)
+private val LOST_DAY_ONE = Reason(Key.DAY_LOST_ONE)
+internal val CUT_OFF = Reason(Key.YEAR_CUT_OFF)
+private val LOOKALIKE_DIGIT = Reason(Key.TIME_DIGIT_MISREAD)
 
 private fun findDates(text: String): List<Found<LocalDate>> {
     fun Regex.dates(day: Int, month: Int, year: Int, fallback: Boolean = false, monthOf: (String) -> Int? = ::number) = findAll(text).flatMap {

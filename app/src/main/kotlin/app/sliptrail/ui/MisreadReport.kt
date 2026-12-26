@@ -12,8 +12,10 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
+import app.sliptrail.R
 import app.sliptrail.data.ScanRecord
 
 /** The installed app's version name and code, for the misread report. */
@@ -30,8 +32,10 @@ internal fun scanSentence(record: ScanRecord?, installed: String, page: Int = 1,
     val scan = when {
         record == null -> "Scan not recorded, app $installed installed now."
         page == recordPage -> "Scanned ${record.time} by app ${record.versionName} (${record.versionCode}), kept photo ${record.kept} of ${record.shots}."
+        // stays English: the report is pasted into an issue, where the maintainers read it
         else -> "${if (recordPage == 1) "The first page" else "Page $recordPage"} was scanned ${record.time} by app ${record.versionName} (${record.versionCode})."
     }
+    // stays English, like the rest of the report
     return if (pageCount > 1) "Page $page of $pageCount of one receipt; the entered values are those of the whole receipt. $scan" else scan
 }
 
@@ -40,10 +44,10 @@ internal fun scanSentence(record: ScanRecord?, installed: String, page: Int = 1,
 internal fun MisreadReportDialog(report: String, onCopy: () -> Unit, onDismiss: () -> Unit) {
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Misread report") },
+        title = { Text(stringResource(R.string.misread_title)) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("Copy it into a new \"Misread receipt\" issue. Names and long numbers are masked; check that nothing else identifies you.")
+                Text(stringResource(R.string.misread_hint))
                 Text(
                     report,
                     Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()),
@@ -52,7 +56,7 @@ internal fun MisreadReportDialog(report: String, onCopy: () -> Unit, onDismiss: 
                 )
             }
         },
-        confirmButton = { TextButton(onClick = onCopy) { Text("Copy") } },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Close") } },
+        confirmButton = { TextButton(onClick = onCopy) { Text(stringResource(R.string.misread_copy)) } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_close)) } },
     )
 }

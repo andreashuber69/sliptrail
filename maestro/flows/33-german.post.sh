@@ -3,10 +3,13 @@
 app_locale de-DE
 sleep 2
 run_maestro "$root/maestro/parts/33-german-2.yaml" || exit 1
-# The PDF has the German decimal comma and thousands point, and no English amount; its dates stay year-month-day.
+# The report follows the app's language: its words, its month and its amounts with the decimal comma (1.234,56 EUR) are German, its dates stay
+# year-month-day, and it holds what the data holds (scripts/check-report.py).
 tmp=$(mktemp -d); trap 'rm -rf "$tmp"' EXIT
 adb pull /sdcard/Download/Demo-2026-11.pdf "$tmp" > /dev/null || { echo "No PDF"; exit 1; }
-text=$(pdftotext -layout "$tmp/Demo-2026-11.pdf" -)
-grep -qE '[0-9]\.[0-9]{3},[0-9]{2} EUR' <<< "$text" || { echo "No amount like 1.234,56 EUR in the PDF"; exit 1; }
-! grep -qE '[0-9]\.[0-9]{2} EUR' <<< "$text" || { echo "An amount like 12.50 EUR in the PDF"; exit 1; }
-grep -qE '2026-11-[0-9]{2}' <<< "$text" || { echo "No date like 2026-11-05 in the PDF"; exit 1; }
+python3 "$root/scripts/check-report.py" pdf "$tmp/Demo-2026-11.pdf" 2026-11 --language de --decimal-comma || exit 1
+# A pristine app that starts in German makes its starter categories in German (clearing the data may take the language with it: it is set again).
+adb shell pm clear app.sliptrail > /dev/null || { echo "Cannot clear the app's data"; exit 1; }
+app_locale de-DE
+sleep 2
+run_maestro "$root/maestro/parts/33-german-3.yaml"

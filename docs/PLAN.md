@@ -44,7 +44,7 @@ The owner tested on the phone at each gate, and the coordinator stopped there un
 | G8, end of Phase 8 (release candidate) | The protocol of [`TESTING.md`](TESTING.md) on the phone: install the coverage build, run the automated flows with `scripts/maestro-device.sh`, do the manual tests, pull the coverage and read its report; then install the two APKs of the draft release over a pristine phone, run the flows again and do the release smoke list | 90–120 min |
 | G9, end of Phase 9 | `scripts/maestro-device.sh` on the phone with the coverage build, the new flows included (they change the phone's settings during the run and put them back), and the manual tests of [`TESTING.md`](TESTING.md) that are left | 45–60 min |
 | G10, end of Phase 10 (release candidate) | `scripts/maestro-device.sh` on the phone with the coverage build, the new flows included, and the coverage pulled and read (the lines of the six groups are covered); the fixes by hand (the lock screen after the app was restarted, the labels at the largest font, the PDF that failed A2); then the two APKs of the draft release over the build before, and A3 | 45–60 min |
-| G11, end of Phase 11 (release candidate) | The two APKs of the draft release over the build before; every screen with the app in German, once at the largest font, next to the English; a report in German from the English app and one in English from the German app, as PDF and CSV, with and without photos, on A4 and on Letter; then `scripts/maestro-device.sh` on the phone with the coverage build, and the coverage pulled and read | 45–60 min |
+| G11, end of Phase 11 (release candidate) | The two APKs of the draft release over the build before; every screen with the app in German, once at the largest font, next to the English; a report in German from the English app and one in English from the German app, as PDF and CSV, with and without photos, on A4 and on Letter; Deutsch (Schweiz) with its ss and its numbers (L7); then `scripts/maestro-device.sh` on the phone with the coverage build, and the coverage pulled and read | 45–60 min |
 
 On GrapheneOS the Network permission stays on for the main app, which needs it for exchange rates. The OCR helper can't use the network either way.
 
@@ -325,8 +325,9 @@ Stage 2: German and the choice of language. It starts when stage 1 is merged int
 | 11.10 | Language choices: `locales_config.xml` with its manifest attribute, Settings → Language, and "Language of the report" on the report screen (App language, English, Deutsch), remembered, which drives 11.6 and 11.9 | Sonnet, Extra | Switching the language in Settings changes the whole app at once and keeps a form that is open (as a rotation does); a report in German from an English app and one in English from a German app read right, in the PDF and the CSV |
 | 11.11 | Flows: 33 becomes a German-UI flow (words and formats, also after a typed expense); a flow for the report language (app English with a German report, app German with an English report: the PDF text through `pdftotext` as in flow 17, and the CSV heading); the Language row in flow 9 | Sonnet, Extra | The flows pass in both CI jobs and in `compat.yml` on Android 33 and 36; all other flows run in English as before |
 | 11.12 | README (languages and how to add one), NOTES.md (the decisions, the rule that no text is a literal, how to add a third language), TESTING.md (the German walk-through at the gate, the flow table) and the status list of this plan | Sonnet, Extra | They state nothing that phase 11 made false |
+| 11.13 | Deutsch (Schweiz), asked for by the owner on 2026-12-24 after 11.12: the language `de-CH` with `values-de-rCH` (only the texts that differ: ss for ß, «…» for „…“), the numbers Android's own for de-CH (1’460.50), the report words and locale for a tag with a region, the strings tests for a folder with a region, flow 44, the docs | Sonnet, Extra | Settings and the report screen offer it; the app and the report read ss and 1’234.50 EUR, every other text as in German; an amount typed with a point or a comma is understood; flow 44 passes in both CI jobs and in `compat.yml` |
 
-Order: 11.1 goes first and alone, since every later package formats through it. 11.2 follows, because it brings the test, the CI check and `UiText`. 11.3, 11.4 and 11.5 run one after another as stacked PRs, since all three add to the same string file. 11.6 touches only `:core` and 11.7 only the parser and the check texts of the review screen (after 11.3), so both may run beside the strings packages. In stage 2, 11.8 and 11.9 touch different files and may run side by side; 11.10 follows both, 11.11 follows 11.10, and 11.12 comes last. G11 follows 11.12: the phase PR into `main` carries the gate's test steps as a comment, and the owner corrects the German then.
+Order: 11.1 goes first and alone, since every later package formats through it. 11.2 follows, because it brings the test, the CI check and `UiText`. 11.3, 11.4 and 11.5 run one after another as stacked PRs, since all three add to the same string file. 11.6 touches only `:core` and 11.7 only the parser and the check texts of the review screen (after 11.3), so both may run beside the strings packages. In stage 2, 11.8 and 11.9 touch different files and may run side by side; 11.10 follows both, 11.11 follows 11.10, and 11.12 comes last. 11.13 was added after 11.12 and follows it. G11 follows 11.13: the phase PR into `main` carries the gate's test steps as a comment, and the owner corrects the German then.
 
 ## Coordinator operating rules
 
@@ -559,19 +560,20 @@ Not in 1.0: the receipt currency picker for receipts in several currencies (defe
 
 Stage 1: English in resources, code made language-neutral
 
-- [ ] 11.1 One source for the app's locale
-- [ ] 11.2 Strings I: `UiText`, the test, the CI check, the first screens
-- [ ] 11.3 Strings II: form, review, list, filter, starter categories
-- [ ] 11.4 Strings III: camera, pages, viewer, imports
-- [ ] 11.5 Strings IV: backup, report screen, the rest, plurals
-- [ ] 11.6 Report texts in `:core` behind `ReportTexts`
-- [ ] 11.7 Review hints behind a key-and-arguments seam (may be dropped)
+- [x] 11.1 One source for the app's locale
+- [x] 11.2 Strings I: `UiText`, the test, the CI check, the first screens
+- [x] 11.3 Strings II: form, review, list, filter, starter categories
+- [x] 11.4 Strings III: camera, pages, viewer, imports
+- [x] 11.5 Strings IV: backup, report screen, the rest, plurals
+- [x] 11.6 Report texts in `:core` behind `ReportTexts`
+- [x] 11.7 Review hints behind a key-and-arguments seam (may be dropped)
 
 Stage 2: German and the choice of language
 
-- [ ] 11.8 German texts of the app
-- [ ] 11.9 German report texts
-- [ ] 11.10 Language choices: Settings and the report screen
-- [ ] 11.11 Flows
-- [ ] 11.12 README, NOTES.md, TESTING.md
+- [x] 11.8 German texts of the app
+- [x] 11.9 German report texts
+- [x] 11.10 Language choices: Settings and the report screen
+- [x] 11.11 Flows
+- [x] 11.12 README, NOTES.md, TESTING.md
+- [x] 11.13 Deutsch (Schweiz)
 - [ ] G11 passed

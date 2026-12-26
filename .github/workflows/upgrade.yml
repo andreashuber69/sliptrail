@@ -118,7 +118,7 @@ jobs:
           cp old/app/build/outputs/apk/release/*.apk "$RUNNER_TEMP/apks/old"
       - uses: actions/upload-artifact@v7
         with:
-          name: apks
+          name: apks-upgrade
           path: ${{ runner.temp }}/apks
           retention-days: 1
 
@@ -136,7 +136,7 @@ jobs:
           java-version: 21
       - uses: actions/download-artifact@v8
         with:
-          name: apks
+          name: apks-upgrade
           path: apks
       - name: Install Maestro
         run: |

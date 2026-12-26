@@ -2,6 +2,7 @@ package app.sliptrail.ui
 
 import android.content.ClipData
 import androidx.activity.compose.BackHandler
+import androidx.annotation.StringRes
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -50,8 +51,10 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.ClipEntry
 import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import app.sliptrail.R
 import app.sliptrail.core.Share
 import app.sliptrail.core.convertMinor
 import app.sliptrail.core.formatMoney
@@ -72,11 +75,16 @@ import app.sliptrail.scan.Draft
 import app.sliptrail.scan.Part
 import app.sliptrail.scan.photosDeletedNote
 import app.sliptrail.scan.scanDiscardNote
+import app.sliptrail.text.UiText
+import app.sliptrail.text.asString
+import app.sliptrail.text.uiPlural
+import app.sliptrail.text.uiText
 import java.io.File
 import java.io.IOException
 import java.math.BigDecimal
 import java.time.LocalDate
 import java.time.LocalTime
+import java.util.Locale
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
@@ -100,7 +108,7 @@ fun ExpenseEditScreen(
     accountId: Long,
     expenseId: Long?,
     onBack: () -> Unit,
-    onCopied: (String) -> Unit,
+    onCopied: (UiText) -> Unit,
 ) {
     val accountList by accounts.accounts.collectAsState(null)
     // Read once, so that the pages do not shift under the user while an expense is edited.
@@ -128,7 +136,7 @@ private fun ExpensePager(
     categories: CategoryRepository,
     tags: TagRepository,
     onBack: () -> Unit,
-    onCopied: (String) -> Unit,
+    onCopied: (UiText) -> Unit,
 ) {
     val pager = rememberPagerState(start) { siblings.size }
     // Swiping on is blocked while this page has edits that are not saved, so that they are not left behind.
@@ -136,11 +144,12 @@ private fun ExpensePager(
     val snackbar = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
     Box(Modifier.fillMaxSize()) {
+        val blockedText = stringResource(R.string.form_swipe_blocked)
         // A page that does not scroll leaves its horizontal drags alone, so this hears the swipe that was blocked.
         val blocked = Modifier.pointerInput(unsaved) {
             if (unsaved) {
                 detectHorizontalDragGestures(
-                    onDragStart = { if (snackbar.currentSnackbarData == null) scope.launch { snackbar.showSnackbar("Swiping is off while there are unsaved changes") } },
+                    onDragStart = { if (snackbar.currentSnackbarData == null) scope.launch { snackbar.showSnackbar(blockedText) } },
                     onHorizontalDrag = { _, _ -> },
                 )
             }
@@ -160,7 +169,7 @@ private fun ExpensePager(
  * was read from all of them as a [draft], the [scan] record to keep with the expense, that of its page [scanPage]
  * (counted from 1; the first unless that could not be read), and why something was not read, if that is so.
  */
-class Review(val pages: List<NewPage>, val draft: Draft, val scan: ScanRecord?, val scanPage: Int, val problem: String?)
+class Review(val pages: List<NewPage>, val draft: Draft, val scan: ScanRecord?, val scanPage: Int, val problem: UiText?)
 
 /**
  * The form for a new expense, an edit of the expense of [saved], or a new expense read from a photo for [review], all in
@@ -180,10 +189,11 @@ internal fun ExpenseForm(
     review: Review? = null,
     place: Pair<Int, Int>? = null,
     onUnsaved: (Boolean) -> Unit = {},
-    onCopied: (String) -> Unit = {},
+    onCopied: (UiText) -> Unit = {},
 ) {
     val original = saved?.expense
     val scope = rememberCoroutineScope()
+    val locale = AppLocale.current()
     val draft = review?.draft
     var date by rememberSaveable { mutableStateOf(original?.date ?: draft?.date ?: LocalDate.now()) }
     var time by rememberSaveable { mutableStateOf(original?.time ?: draft?.time) }
@@ -211,7 +221,7 @@ internal fun ExpenseForm(
     var rateField by rememberSaveable { mutableStateOf(original?.takeIf { it.rateManual }?.rate?.let(::rateText).orEmpty()) }
     // A part the user has edited no longer needs the draft's check.
     var edited by rememberSaveable { mutableStateOf(emptySet<Part>()) }
-    var failure by remember { mutableStateOf<String?>(null) }
+    var failure by remember { mutableStateOf<UiText?>(null) }
     // The earlier expense that this one would repeat, while the user is asked whether to save it anyway.
     var duplicate by remember { mutableStateOf<Expense?>(null) }
     val checks = draft?.checks.orEmpty().filterKeys { it !in edited }
@@ -245,11 +255,12 @@ internal fun ExpenseForm(
     val account = accounts.first { it.id == accountId }
     val others = accounts.filter { it.id != accountId }
     val title = when {
-        review != null -> "Review receipt"
-        original == null -> "New expense"
-        place != null && place.second > 1 -> "Expense ${place.first} of ${place.second}"
-        else -> "Expense"
+        review != null -> stringResource(R.string.review_title)
+        original == null -> stringResource(R.string.form_title_new)
+        place != null && place.second > 1 -> stringResource(R.string.form_title_of, place.first, place.second)
+        else -> stringResource(R.string.form_title)
     }
+    val reportClipLabel = stringResource(R.string.form_report_clip_label)
     val context = LocalContext.current
     val clipboard = LocalClipboard.current
     // The pages of the receipt, which a saved expense cannot add to.
@@ -302,7 +313,7 @@ internal fun ExpenseForm(
             }
             onBack()
         } catch (e: IOException) {
-            failure = "Cannot save the ${if (pages.size > 1) "photos" else "photo"}: ${e.message}"
+            failure = uiPlural(R.plurals.form_cannot_save, pages.size.coerceAtLeast(1), e.message.toString())
             busy = false
         }
     }
@@ -315,10 +326,10 @@ internal fun ExpenseForm(
                     repository.move(id, target.id)
                     onBack()
                 }
-                Transfer.COPY -> if (repository.copy(id, target.id) != null) onCopied("Copied to ${target.name}") else onBack()
+                Transfer.COPY -> if (repository.copy(id, target.id) != null) onCopied(uiText(R.string.form_copied, target.name)) else onBack()
             }
         } catch (e: IOException) {
-            failure = "Cannot copy the ${if (pages.size > 1) "photos" else "photo"}: ${e.message}"
+            failure = uiPlural(R.plurals.form_cannot_copy, pages.size.coerceAtLeast(1), e.message.toString())
             busy = false
         }
     }
@@ -331,21 +342,21 @@ internal fun ExpenseForm(
                 actions = {
                     // A saved expense is saved again only when it has changes, and Copy and Move wait until it has none.
                     val saveable = (original == null || unsaved) && minor != null && share != null && !rateInvalid && !busy
-                    BarTextButton(enabled = saveable, onClick = { save() }) { Text("Save") }
+                    BarTextButton(enabled = saveable, onClick = { save() }) { Text(stringResource(R.string.action_save)) }
                     if (original != null) {
                         Box {
-                            OverflowButton("More options") { menu = true }
+                            OverflowButton(stringResource(R.string.form_more_options)) { menu = true }
                             DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
                                 if (others.isNotEmpty()) {
                                     for (kind in Transfer.entries) {
                                         DropdownMenuItem(
-                                            text = { Text("${kind.label} to account…") },
+                                            text = { Text(stringResource(kind.menu)) },
                                             enabled = !unsaved && !busy,
                                             onClick = { menu = false; transferring = kind },
                                         )
                                     }
                                 }
-                                DropdownMenuItem(text = { Text("Delete") }, enabled = !busy, onClick = { menu = false; confirmingDelete = true })
+                                DropdownMenuItem(text = { Text(stringResource(R.string.action_delete)) }, enabled = !busy, onClick = { menu = false; confirmingDelete = true })
                             }
                         }
                     }
@@ -357,13 +368,13 @@ internal fun ExpenseForm(
             Modifier.padding(padding).consumeWindowInsets(padding).imePadding().verticalScroll(rememberScrollState()).padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            review?.problem?.let { Check(it) }
+            review?.problem?.let { Check(it.asString()) }
             when (pages.size) {
                 0 -> Unit
                 1 -> Photo(pages.single().photo, onClick = { viewing = 0 })
                 else -> Row(Modifier.horizontalScroll(rememberScrollState()), Arrangement.spacedBy(8.dp)) {
                     pages.forEachIndexed { index, page ->
-                        Thumbnail(page.photo, "Page ${index + 1} of ${pages.size}", onClick = { viewing = index }, Modifier.height(160.dp).widthIn(max = 120.dp))
+                        Thumbnail(page.photo, stringResource(R.string.field_page_of, index + 1, pages.size), onClick = { viewing = index }, Modifier.height(160.dp).widthIn(max = 120.dp))
                     }
                 }
             }
@@ -372,51 +383,51 @@ internal fun ExpenseForm(
                 value = merchant,
                 onValueChange = { merchant = it; typedMerchant = true; edited += Part.MERCHANT },
                 modifier = Modifier.fillMaxWidth(),
-                label = { Text("Merchant") },
+                label = { Text(stringResource(R.string.form_merchant)) },
                 singleLine = true,
             )
-            checks[Part.MERCHANT]?.let { Check("Merchant: $it") }
+            checks[Part.MERCHANT]?.let { Check(stringResource(R.string.form_check_merchant, it.asString())) }
             CategoryField(categoryList, categoryId, onSelect = { categoryId = it; categoryPicked = true }, onAdd = { addingCategory = true }, Modifier.fillMaxWidth())
             TagField(tagList.orEmpty(), chosenTags, onToggle = { tagIds = if (it in chosenTags) chosenTags - it else chosenTags + it }, onAdd = { addingTag = true })
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedButton(onClick = { pickingDate = true }, modifier = Modifier.weight(1f)) { Text(formatDate(date)) }
+                OutlinedButton(onClick = { pickingDate = true }, modifier = Modifier.weight(1f)) { Text(formatDate(date, locale)) }
                 OutlinedButton(onClick = { pickingTime = true }, modifier = Modifier.weight(1f)) {
-                    Text(time?.let { formatTime(it) } ?: "No time")
+                    Text(time?.let { formatTime(it, locale) } ?: stringResource(R.string.field_time_none))
                 }
             }
-            checks[Part.DATE]?.let { Check("Date: $it") }
+            checks[Part.DATE]?.let { Check(stringResource(R.string.form_check_date, it.asString())) }
             val receiptDates = listOfNotNull(draft?.date) + draft?.otherDates.orEmpty()
             if (receiptDates.size > 1) {
-                Text("Dates on the receipt", style = MaterialTheme.typography.bodySmall)
+                Text(stringResource(R.string.form_dates_on_receipt), style = MaterialTheme.typography.bodySmall)
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     for (other in receiptDates.filter { it != date }) {
                         AssistChip(
                             onClick = { date = other; edited += Part.DATE },
-                            label = { Text(formatDate(other)) },
+                            label = { Text(formatDate(other, locale)) },
                         )
                     }
                 }
             }
-            checks[Part.TIME]?.let { Check("Time: $it") }
+            checks[Part.TIME]?.let { Check(stringResource(R.string.form_check_time, it.asString())) }
             FieldPair(
                 {
                     OutlinedTextField(
                         value = amount,
                         onValueChange = { amount = it; edited += Part.AMOUNT },
                         modifier = it,
-                        label = { Text("Amount") },
+                        label = { Text(stringResource(R.string.form_amount)) },
                         singleLine = true,
                         isError = amountInvalid,
-                        supportingText = { if (amountInvalid) Text("A positive amount that fits $currency") },
+                        supportingText = { if (amountInvalid) Text(stringResource(R.string.form_amount_invalid, currency)) },
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                     )
                 },
                 { CurrencyField(currency, { currency = it; edited += Part.CURRENCY }, it) },
                 secondWidth = 128.dp,
             )
-            checks[Part.AMOUNT]?.let { Check("Amount: $it") }
-            checks[Part.CURRENCY]?.let { Check("Currency: $it") }
-            Text("Share of the receipt that counts", style = MaterialTheme.typography.bodySmall)
+            checks[Part.AMOUNT]?.let { Check(stringResource(R.string.form_check_amount, it.asString())) }
+            checks[Part.CURRENCY]?.let { Check(stringResource(R.string.form_check_currency, it.asString())) }
+            Text(stringResource(R.string.form_share), style = MaterialTheme.typography.bodySmall)
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 for (preset in listOf(Share.ALL) + Share.PRESETS) {
                     BrandFilterChip(
@@ -425,27 +436,30 @@ internal fun ExpenseForm(
                         label = { Text(preset.toString()) },
                     )
                 }
-                BrandFilterChip(selected = customShare, onClick = { customShare = true }, label = { Text("Custom") })
+                BrandFilterChip(selected = customShare, onClick = { customShare = true }, label = { Text(stringResource(R.string.form_share_custom)) })
             }
             if (customShare) {
                 OutlinedTextField(
                     value = shareText,
                     onValueChange = { shareText = it },
                     modifier = Modifier.fillMaxWidth(),
-                    label = { Text("Fraction, for example 2/5") },
+                    label = { Text(stringResource(R.string.form_share_fraction)) },
                     singleLine = true,
                     isError = share == null,
-                    supportingText = { if (share == null) Text("At most 1/1, with a denominator up to ${Share.MAX_DENOMINATOR}") },
+                    supportingText = { if (share == null) Text(stringResource(R.string.form_share_invalid, Share.MAX_DENOMINATOR)) },
                 )
             }
             if (share != null && !share.isAll && minor != null) {
-                Text("Counts ${formatMoney(share.of(minor), currency)} of ${formatMoney(minor, currency)}", style = MaterialTheme.typography.bodyMedium)
+                Text(
+                    stringResource(R.string.form_share_counts, formatMoney(share.of(minor), currency, locale), formatMoney(minor, currency, locale)),
+                    style = MaterialTheme.typography.bodyMedium,
+                )
             }
             OutlinedTextField(
                 value = comment,
                 onValueChange = { comment = it },
                 modifier = Modifier.fillMaxWidth(),
-                label = { Text("Comment") },
+                label = { Text(stringResource(R.string.form_comment)) },
                 minLines = 2,
             )
             if (converts) {
@@ -453,21 +467,21 @@ internal fun ExpenseForm(
                     value = rateField,
                     onValueChange = { rateField = it },
                     modifier = Modifier.fillMaxWidth(),
-                    label = { Text("Rate: ${account.currency} per $currency (optional)") },
+                    label = { Text(stringResource(R.string.form_rate, account.currency, currency)) },
                     singleLine = true,
                     isError = rateInvalid,
-                    supportingText = { Text(if (rateInvalid) "A positive number like 1.0710" else "Empty: the ECB rate is looked up. If the ECB has none for $currency, type one") },
+                    supportingText = { Text(if (rateInvalid) stringResource(R.string.form_rate_invalid) else stringResource(R.string.form_rate_hint, currency)) },
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                 )
-                Text(rateNote(original, account, currency, date, minor, typedRate, share ?: Share.ALL), style = MaterialTheme.typography.bodyMedium)
+                Text(rateNote(original, account, currency, date, minor, typedRate, share ?: Share.ALL, locale).asString(), style = MaterialTheme.typography.bodyMedium)
             }
             if (readPages.isNotEmpty()) {
                 OutlinedButton(
                     onClick = { if (readPages.size == 1) reporting = readPages.single() else choosingReport = true },
                     modifier = Modifier.fillMaxWidth(),
-                ) { Text("Report misread") }
+                ) { Text(stringResource(R.string.form_report_misread)) }
             }
-            failure?.let { Check(it) }
+            failure?.let { Check(it.asString()) }
         }
     }
 
@@ -475,13 +489,13 @@ internal fun ExpenseForm(
     BackHandler(enabled = askBeforeLeaving) { confirmingDiscard = true }
     viewing?.let { start -> if (pages.isNotEmpty()) PhotoViewer(pages.map { it.photo }, start, onClose = { viewing = null }) }
     if (addingCategory) {
-        LabelDialog("New category", "category", null, onDismiss = { addingCategory = false }) { name ->
+        LabelDialog(stringResource(R.string.categories_new), stringResource(R.string.categories_name_taken), null, onDismiss = { addingCategory = false }) { name ->
             categories.create(name)?.also { categoryId = it; categoryPicked = true } != null
         }
     }
     if (addingTag) {
         // A name that is taken picks the tag that has it.
-        LabelDialog("New tag", "tag", null, onDismiss = { addingTag = false }) { name -> tags.idOf(name).let { tagIds = chosenTags + it }; true }
+        LabelDialog(stringResource(R.string.tags_new), stringResource(R.string.tags_name_taken), null, onDismiss = { addingTag = false }) { name -> tags.idOf(name).let { tagIds = chosenTags + it }; true }
     }
     if (pickingDate) {
         DatePickerDialogFor(date, onPick = { date = it; edited += Part.DATE; pickingDate = false }, onDismiss = { pickingDate = false })
@@ -492,19 +506,19 @@ internal fun ExpenseForm(
     if (choosingReport) {
         AlertDialog(
             onDismissRequest = { choosingReport = false },
-            title = { Text("Report misread") },
+            title = { Text(stringResource(R.string.form_report_misread)) },
             text = {
                 Column {
-                    Text("Which page was misread?")
+                    Text(stringResource(R.string.form_report_which_page))
                     for (index in readPages) {
                         TextButton(onClick = { choosingReport = false; reporting = index }, Modifier.fillMaxWidth()) {
-                            Text("Page ${index + 1} of ${pages.size}", Modifier.fillMaxWidth())
+                            Text(stringResource(R.string.field_page_of, index + 1, pages.size), Modifier.fillMaxWidth())
                         }
                     }
                 }
             },
             confirmButton = {},
-            dismissButton = { TextButton(onClick = { choosingReport = false }) { Text("Cancel") } },
+            dismissButton = { TextButton(onClick = { choosingReport = false }) { Text(stringResource(R.string.action_cancel)) } },
         )
     }
     val reported = reporting
@@ -521,7 +535,7 @@ internal fun ExpenseForm(
             report,
             onCopy = {
                 reporting = null
-                scope.launch { clipboard.setClipEntry(ClipEntry(ClipData.newPlainText("Misread report", report))) }
+                scope.launch { clipboard.setClipEntry(ClipEntry(ClipData.newPlainText(reportClipLabel, report))) }
             },
             onDismiss = { reporting = null },
         )
@@ -530,70 +544,83 @@ internal fun ExpenseForm(
     if (kind != null && original != null) {
         AlertDialog(
             onDismissRequest = { transferring = null },
-            title = { Text("${kind.label} to account") },
+            title = { Text(stringResource(kind.title)) },
             text = {
                 Column(Modifier.verticalScroll(rememberScrollState())) {
                     for (target in others) {
                         TextButton(onClick = { transferring = null; transfer(kind, original.id, target) }, Modifier.fillMaxWidth()) {
-                            Text("${target.name} (${target.currency})", Modifier.fillMaxWidth())
+                            Text(stringResource(R.string.field_account_name_currency, target.name, target.currency), Modifier.fillMaxWidth())
                         }
                     }
                 }
             },
             confirmButton = {},
-            dismissButton = { TextButton(onClick = { transferring = null }) { Text("Cancel") } },
+            dismissButton = { TextButton(onClick = { transferring = null }) { Text(stringResource(R.string.action_cancel)) } },
         )
     }
     duplicate?.let { earlier ->
         AlertDialog(
             onDismissRequest = { duplicate = null },
-            title = { Text("Already saved?") },
+            title = { Text(stringResource(R.string.form_duplicate_title)) },
             text = {
                 val line = listOfNotNull(
                     earlier.merchant.takeIf { it.isNotBlank() },
-                    formatMoney(earlier.amountMinor, earlier.currency),
-                    formatDate(earlier.date) + earlier.time?.let { " ${formatTime(it)}" }.orEmpty(),
+                    formatMoney(earlier.amountMinor, earlier.currency, locale),
+                    formatDate(earlier.date, locale) + earlier.time?.let { " ${formatTime(it, locale)}" }.orEmpty(),
                 ).joinToString(" · ")
-                Text("This account already has an expense with the same date, time, total, currency and merchant:\n$line")
+                Text(stringResource(R.string.form_duplicate_body, line))
             },
-            confirmButton = { TextButton(onClick = { duplicate = null; save(anyway = true) }) { Text("Save anyway") } },
-            dismissButton = { TextButton(onClick = { duplicate = null }) { Text("Cancel") } },
+            confirmButton = { TextButton(onClick = { duplicate = null; save(anyway = true) }) { Text(stringResource(R.string.form_save_anyway)) } },
+            dismissButton = { TextButton(onClick = { duplicate = null }) { Text(stringResource(R.string.action_cancel)) } },
         )
     }
     if (confirmingDiscard) {
         AlertDialog(
             onDismissRequest = { confirmingDiscard = false },
-            title = { Text(if (review != null) "Discard this scan?" else if (original != null) "Discard changes?" else "Discard this expense?") },
+            title = {
+                Text(
+                    stringResource(
+                        when {
+                            review != null -> R.string.form_discard_scan_title
+                            original != null -> R.string.form_discard_changes_title
+                            else -> R.string.form_discard_expense_title
+                        },
+                    ),
+                )
+            },
             text = {
                 Text(
                     when {
-                        review != null -> scanDiscardNote(pages.size)
-                        original != null -> "Your changes to this expense are thrown away."
-                        else -> "What you entered is thrown away."
+                        review != null -> scanDiscardNote(pages.size).asString()
+                        original != null -> stringResource(R.string.form_discard_changes_body)
+                        else -> stringResource(R.string.form_discard_entered_body)
                     },
                 )
             },
-            confirmButton = { TextButton(onClick = { confirmingDiscard = false; onBack() }) { Text("Discard") } },
-            dismissButton = { TextButton(onClick = { confirmingDiscard = false }) { Text("Keep") } },
+            confirmButton = { TextButton(onClick = { confirmingDiscard = false; onBack() }) { Text(stringResource(R.string.form_discard)) } },
+            dismissButton = { TextButton(onClick = { confirmingDiscard = false }) { Text(stringResource(R.string.form_keep)) } },
         )
     }
     if (confirmingDelete && original != null) {
         AlertDialog(
             onDismissRequest = { confirmingDelete = false },
-            title = { Text("Delete this expense?") },
-            text = { Text(photosDeletedNote(pages.size)) },
+            title = { Text(stringResource(R.string.form_delete_title)) },
+            text = { Text(photosDeletedNote(pages.size).asString()) },
             confirmButton = {
                 TextButton(onClick = { confirmingDelete = false; scope.launch { repository.delete(original.id); onBack() } }) {
-                    Text("Delete")
+                    Text(stringResource(R.string.action_delete))
                 }
             },
-            dismissButton = { TextButton(onClick = { confirmingDelete = false }) { Text("Cancel") } },
+            dismissButton = { TextButton(onClick = { confirmingDelete = false }) { Text(stringResource(R.string.action_cancel)) } },
         )
     }
 }
 
 /** What the menu of a saved expense can do with it in another account. */
-private enum class Transfer(val label: String) { COPY("Copy"), MOVE("Move") }
+private enum class Transfer(@StringRes val menu: Int, @StringRes val title: Int) {
+    COPY(R.string.form_copy_menu, R.string.form_copy_title),
+    MOVE(R.string.form_move_menu, R.string.form_move_title),
+}
 
 /** Whether the fields of the form, as they stand, differ from what is saved in [expense]. */
 internal fun hasChanges(
@@ -643,20 +670,25 @@ private fun rateNote(
     minor: Long?,
     typedRate: BigDecimal?,
     share: Share,
-): String {
+    locale: Locale,
+): UiText {
     val keepsRate = original != null && currency == original.currency && (date == original.date || original.rateManual)
     val fetchedRate = original?.takeIf { keepsRate && !it.rateManual }?.rate
     val rate = typedRate ?: fetchedRate
     return when {
-        rate != null -> buildString {
-            append("1 $currency = ${rateText(rate)} ${account.currency}")
-            append(if (typedRate != null) " (typed)" else " (ECB)")
-            if (minor != null) {
-                append("\n= ${formatMoney(convertMinor(minor, currency, account.currency, rate, share), account.currency)}")
-                if (!share.isAll) append(" (share $share)")
+        rate != null -> {
+            val unit = uiText(if (typedRate != null) R.string.form_rate_typed else R.string.form_rate_ecb, currency, rateText(rate), account.currency)
+            if (minor == null) {
+                unit
+            } else {
+                val converted = formatMoney(convertMinor(minor, currency, account.currency, rate, share), account.currency, locale)
+                uiText(
+                    R.string.form_rate_lines, unit,
+                    if (share.isAll) uiText(R.string.form_rate_converted, converted) else uiText(R.string.form_rate_converted_share, converted, share.toString()),
+                )
             }
         }
-        original == null || !keepsRate || original.rateManual -> "The rate is looked up after saving."
-        else -> "Rate pending: it is looked up while the app is open. If the ECB has none for $currency, type one above."
+        original == null || !keepsRate || original.rateManual -> uiText(R.string.form_rate_after_saving)
+        else -> uiText(R.string.form_rate_pending, currency)
     }
 }

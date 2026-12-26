@@ -1,6 +1,7 @@
 package app.sliptrail.core.parser
 
 import app.sliptrail.core.parser.Confidence.LOW
+import app.sliptrail.core.parser.Reason.Key
 import java.time.LocalDate
 
 /**
@@ -41,7 +42,7 @@ fun mergePages(pages: List<ParsedReceipt>, today: LocalDate = LocalDate.now()): 
     val date = pages[latest].date
     val dates = dated.mapNotNull { pages[it].date?.value }.distinct()
     val times = dated.filter { pages[it].date?.value == date?.value }.mapNotNull { pages[it].time?.value }.distinct()
-    fun doubt(values: List<*>, what: String) = "latest of ${values.size} different $what on the pages".takeIf { values.size > 1 }
+    fun doubt(values: List<*>, key: Key) = Reason(key, listOf(values.size)).takeIf { values.size > 1 }
     // The dates for the user to pick instead, best first: the pages' dates from the latest, then the pages' own others.
     val otherDates = ranked.mapNotNull { pages[it].date?.value } + ranked.flatMap { pages[it].date?.alternatives.orEmpty() }
     fun amount(page: Int?) = page?.let { pages[it].total?.value }
@@ -57,17 +58,17 @@ fun mergePages(pages: List<ParsedReceipt>, today: LocalDate = LocalDate.now()): 
         compareValues(amount(it), amount(totalPage)) != 0 && compareValues(pages[it].total?.confidence, confidence) > 0
     }
     val unread = all.firstOrNull { lastTotal != null && pages[it] == ParsedReceipt(null, null, null, null) }
-    val totalDoubt = larger?.let { "page ${it + 1} shows a larger amount" }
-        ?: surer?.let { "page ${it + 1} is surer of another amount" }
-        ?: unread?.let { "nothing could be read on page ${it + 1}" }
+    val totalDoubt = larger?.let { Reason(Key.PAGE_LARGER_AMOUNT, listOf(it + 1)) }
+        ?: surer?.let { Reason(Key.PAGE_SURER_AMOUNT, listOf(it + 1)) }
+        ?: unread?.let { Reason(Key.PAGE_UNREAD, listOf(it + 1)) }
     val currencyPage = all.filter { pages[it].currency != null }
         .maxWithOrNull(compareBy({ pages[it].currency?.confidence }, { it == totalPage }, { -it }))
     val codes = pages.mapNotNull { it.currency?.value }.distinct()
-    fun several(code: String) = "the pages show several currencies: ${(listOf(code) + (codes - code)).joinToString(", ")}"
+    fun several(code: String) = Reason(Key.PAGES_CURRENCIES, listOf(listed(listOf(code) + (codes - code))))
     return ParsedReceipt(
-        date = date?.on(latest, doubt(dates, "dates"))
+        date = date?.on(latest, doubt(dates, Key.PAGES_DATES))
             ?.let { it.copy(alternatives = otherDates.distinct() - it.value) },
-        time = pages[latest].time?.on(latest, doubt(times, "times")),
+        time = pages[latest].time?.on(latest, doubt(times, Key.PAGES_TIMES)),
         total = totalPage?.let { pages[it].total?.on(it, totalDoubt) },
         currency = currencyPage?.let { page ->
             pages[page].currency?.let { it.on(page, several(it.value).takeIf { codes.size > 1 }) }
@@ -80,8 +81,8 @@ fun mergePages(pages: List<ParsedReceipt>, today: LocalDate = LocalDate.now()): 
  * The field as read on page [index], counted from 0, which its reason names; LOW for a [doubt], whose reason follows
  * the page's own when the page already read it LOW.
  */
-private fun <T> Field<T>.on(index: Int, doubt: String? = null): Field<T> {
-    val reason = listOfNotNull(evidence.reason.takeIf { doubt == null || confidence == LOW }, doubt).joinToString("; ")
+private fun <T> Field<T>.on(index: Int, doubt: Reason? = null): Field<T> {
+    val reason = listOfNotNull(evidence.reason.takeIf { doubt == null || confidence == LOW }, doubt).reduce(Reason::and)
     val confidence = if (doubt == null) confidence else LOW
-    return copy(confidence = confidence, evidence = evidence.copy(reason = "$reason (page ${index + 1})"))
+    return copy(confidence = confidence, evidence = evidence.copy(reason = reason.onPage(index + 1)))
 }

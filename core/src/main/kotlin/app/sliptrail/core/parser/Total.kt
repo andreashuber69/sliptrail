@@ -4,6 +4,7 @@ import app.sliptrail.core.fractionDigits
 import app.sliptrail.core.parser.Confidence.HIGH
 import app.sliptrail.core.parser.Confidence.LOW
 import app.sliptrail.core.parser.Confidence.MEDIUM
+import app.sliptrail.core.parser.Reason.Key
 import java.math.BigDecimal
 import kotlin.math.abs
 
@@ -21,7 +22,7 @@ internal fun findTotal(rows: List<Row>, currency: String?): Field<BigDecimal>? {
     val total = readTotal(rows, currency) ?: return null
     // "12.500 KWD" is twelve and a half dinars, but three digits after a point are read as thousands.
     val thousandths = currency != null && fractionDigits(currency) == 3 && total.value.scale() <= 0
-    val reason = "${total.evidence.reason}; a whole amount in a currency with three decimals, maybe read as thousands"
+    val reason = total.evidence.reason and Reason(Key.THREE_DECIMALS)
     return if (thousandths) total.copy(confidence = LOW, evidence = total.evidence.copy(reason = reason)) else total
 }
 
@@ -52,21 +53,21 @@ private fun readTotal(rows: List<Row>, currency: String?): Field<BigDecimal>? {
     val card = rows.filter { it.isCard && !it.isCash }.mapNotNull(::amountOf)
     val subtotals = rows.filter { it.isSubtotal }.mapNotNull(::amountOf)
 
-    fun confirmations(c: Candidate): List<String> = buildList {
-        if (cash same c.amount) add(if (change == null) "cash paid" else "cash minus change")
-        if (card.any { it same c.amount }) add("card payment")
-        if (subtotals.any { it same c.amount }) add("subtotal")
+    fun confirmations(c: Candidate): List<Reason> = buildList {
+        if (cash same c.amount) add(Reason(if (change == null) Key.CASH_PAID else Key.CASH_MINUS_CHANGE))
+        if (card.any { it same c.amount }) add(Reason(Key.CARD_PAYMENT))
+        if (subtotals.any { it same c.amount }) add(Reason(Key.SUBTOTAL))
         val items = rows.take(c.row.index).filter { it.index !in underLabels }.mapNotNull { it.itemAmount(integers) }
         if (items.isNotEmpty() && items.fold(BigDecimal.ZERO, BigDecimal::add) same c.amount) {
-            add(if (items.size == 1) ONE_ITEM else "sum of ${items.size} items")
+            add(Reason(Key.ITEMS_SUM, listOf(items.size)))
         }
-        if (candidates.any { it.row != c.row && it.amount same c.amount }) add("second total row")
+        if (candidates.any { it.row != c.row && it.amount same c.amount }) add(Reason(Key.SECOND_TOTAL_ROW))
     }
 
     // On a receipt in several currencies a fee total matches its one fee, so one item confirms nothing there.
-    fun ranks(confirmedBy: List<String>) = confirmedBy.any { others.isEmpty() || it != ONE_ITEM }
+    fun ranks(confirmedBy: List<Reason>) = confirmedBy.any { others.isEmpty() || it != ONE_ITEM }
     val ranked = candidates.map { it to confirmations(it) }.sortedWith(
-        compareByDescending<Pair<Candidate, List<String>>> { ranks(it.second) }
+        compareByDescending<Pair<Candidate, List<Reason>>> { ranks(it.second) }
             .thenByDescending { it.first.strength }
             // Only reached for candidates that are both confirmed or both not.
             .thenComparator { a, b ->
@@ -82,15 +83,15 @@ private fun readTotal(rows: List<Row>, currency: String?): Field<BigDecimal>? {
             else -> MEDIUM
         }
         val label = strongTotal.find(best.row.normalized) ?: total.find(best.row.normalized)
-        val checks = confirmedBy.takeIf { it.isNotEmpty() }?.joinToString(prefix = "; matches ").orEmpty()
-        val ignored = others.flatMap { it.codes }.distinct().takeIf { it.isNotEmpty() }
-            ?.joinToString(prefix = "; ignoring amounts in ").orEmpty()
-        return Field(best.amount, confidence, Evidence(best.rows.flatMap { it.lines }, "labelled “$label”$checks$ignored"))
+        val checks = confirmedBy.takeIf { it.isNotEmpty() }?.let { Reason(Key.MATCHES, listOf(listed(it))) }
+        val ignored = others.flatMap { it.codes }.distinct().takeIf { it.isNotEmpty() }?.let { Reason(Key.IGNORING, listOf(listed(it))) }
+        val reason = listOfNotNull(Reason(Key.LABELLED, listOf(label.orEmpty())), checks, ignored).reduce(Reason::and)
+        return Field(best.amount, confidence, Evidence(best.rows.flatMap { it.lines }, reason))
     }
 
-    fun fallback(row: Row?, amount: BigDecimal?, confidence: Confidence, reason: String) =
+    fun fallback(row: Row?, amount: BigDecimal?, confidence: Confidence, reason: Reason) =
         if (row == null || amount == null || amount.signum() <= 0) null
-        else Field(amount, confidence, Evidence(row.lines, "no total row; $reason"))
+        else Field(amount, confidence, Evidence(row.lines, Reason(Key.NO_TOTAL_ROW) and reason))
 
     val largest = rows.filter { !it.isCash && !it.isChange && !it.isTax }
         .mapNotNull { row -> amountOf(row)?.let { row to it } }
@@ -99,13 +100,13 @@ private fun readTotal(rows: List<Row>, currency: String?): Field<BigDecimal>? {
     val confirmed = cash != null && subtotals.any { it same cash }
     return fallback(
         rows.lastOrNull { it.isCash }, cash, if (confirmed) HIGH else if (change == null) LOW else MEDIUM,
-        "cash paid minus change" + if (confirmed) "; matches subtotal" else "",
+        Reason(Key.CASH_PAID_MINUS_CHANGE).let { if (confirmed) it and Reason(Key.MATCHES, listOf(Reason(Key.SUBTOTAL))) else it },
     )
-        ?: fallback(cardRow, card.lastOrNull(), MEDIUM, "card payment")
-        ?: fallback(largest?.first, largest?.second, LOW, "largest amount")
+        ?: fallback(cardRow, card.lastOrNull(), MEDIUM, Reason(Key.CARD_PAYMENT))
+        ?: fallback(largest?.first, largest?.second, LOW, Reason(Key.LARGEST_AMOUNT))
 }
 
-private const val ONE_ITEM = "sum of 1 item"
+private val ONE_ITEM = Reason(Key.ITEMS_SUM, listOf(1))
 
 /** A total-labelled row and its amount, which may be on the next row. */
 private class Candidate(val rows: List<Row>, val amount: BigDecimal, val strength: Int) {

@@ -18,8 +18,10 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import app.sliptrail.R
 import app.sliptrail.core.search.ExpenseFilter
 import app.sliptrail.data.ExpenseDetails
 import java.time.LocalDate
@@ -46,6 +48,7 @@ private enum class FilterEdge { FROM, TO }
 @Composable
 fun FilterDialog(filter: ExpenseFilter, accountCurrency: String, choices: FilterChoices, onChange: (ExpenseFilter) -> Unit, onDismiss: () -> Unit) {
     var picking by rememberSaveable { mutableStateOf<FilterEdge?>(null) }
+    val locale = AppLocale.current()
     // The typed texts: a text that is no amount is no limit, and says so.
     var min by rememberSaveable { mutableStateOf(filter.minMinor?.let { amountText(it, accountCurrency) }.orEmpty()) }
     var max by rememberSaveable { mutableStateOf(filter.maxMinor?.let { amountText(it, accountCurrency) }.orEmpty()) }
@@ -55,41 +58,49 @@ fun FilterDialog(filter: ExpenseFilter, accountCurrency: String, choices: Filter
     val maxMinor = parseMinor(max, accountCurrency)
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Filter") },
+        title = { Text(stringResource(R.string.filter_title)) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedButton(onClick = { picking = FilterEdge.FROM }, modifier = Modifier.weight(1f)) { Text(from?.let { "From ${formatDate(it)}" } ?: "From any date") }
-                    OutlinedButton(onClick = { picking = FilterEdge.TO }, modifier = Modifier.weight(1f)) { Text(to?.let { "To ${formatDate(it)}" } ?: "To any date") }
+                    OutlinedButton(onClick = { picking = FilterEdge.FROM }, modifier = Modifier.weight(1f)) {
+                        Text(from?.let { stringResource(R.string.filter_from, formatDate(it, locale)) } ?: stringResource(R.string.filter_from_any))
+                    }
+                    OutlinedButton(onClick = { picking = FilterEdge.TO }, modifier = Modifier.weight(1f)) {
+                        Text(to?.let { stringResource(R.string.filter_to, formatDate(it, locale)) } ?: stringResource(R.string.filter_to_any))
+                    }
                 }
-                if (from != null && to != null && to.isBefore(from)) Text("The end is before the start.", color = MaterialTheme.colorScheme.error)
-                if (from != null || to != null) TextButton(onClick = { onChange(filter.copy(from = null, to = null)) }) { Text("Any date") }
+                if (from != null && to != null && to.isBefore(from)) Text(stringResource(R.string.filter_end_before_start), color = MaterialTheme.colorScheme.error)
+                if (from != null || to != null) TextButton(onClick = { onChange(filter.copy(from = null, to = null)) }) { Text(stringResource(R.string.filter_any_date)) }
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    AmountField("Amount from", min, minMinor != null || min.isBlank(), Modifier.weight(1f)) {
+                    AmountField(stringResource(R.string.filter_amount_from), min, minMinor != null || min.isBlank(), Modifier.weight(1f)) {
                         min = it
                         onChange(filter.copy(minMinor = parseMinor(it, accountCurrency)))
                     }
-                    AmountField("Amount to", max, maxMinor != null || max.isBlank(), Modifier.weight(1f)) {
+                    AmountField(stringResource(R.string.filter_amount_to), max, maxMinor != null || max.isBlank(), Modifier.weight(1f)) {
                         max = it
                         onChange(filter.copy(maxMinor = parseMinor(it, accountCurrency)))
                     }
                 }
                 Text(
-                    if (minMinor != null && maxMinor != null && maxMinor < minMinor) "The largest amount is below the smallest." else "Your share in $accountCurrency, as the total counts it.",
+                    if (minMinor != null && maxMinor != null && maxMinor < minMinor) {
+                        stringResource(R.string.filter_amount_inverted)
+                    } else {
+                        stringResource(R.string.filter_amount_hint, accountCurrency)
+                    },
                     style = MaterialTheme.typography.bodySmall,
                 )
                 if (choices.categories.isNotEmpty()) {
-                    DropdownField("Category", filter.category, listOf(null) + choices.categories, { it ?: "All categories" }, { onChange(filter.copy(category = it)) })
+                    DropdownField(stringResource(R.string.filter_category), filter.category, listOf(null) + choices.categories, { it ?: stringResource(R.string.filter_all_categories) }, { onChange(filter.copy(category = it)) })
                 }
                 if (choices.tags.isNotEmpty()) {
-                    DropdownField("Tag", filter.tag, listOf(null) + choices.tags, { it ?: "All tags" }, { onChange(filter.copy(tag = it)) })
+                    DropdownField(stringResource(R.string.filter_tag), filter.tag, listOf(null) + choices.tags, { it ?: stringResource(R.string.filter_all_tags) }, { onChange(filter.copy(tag = it)) })
                 }
                 if (choices.currencies.size > 1) {
-                    DropdownField("Receipt currency", filter.currency, listOf(null) + choices.currencies, { it ?: "All currencies" }, { onChange(filter.copy(currency = it)) })
+                    DropdownField(stringResource(R.string.filter_currency), filter.currency, listOf(null) + choices.currencies, { it ?: stringResource(R.string.filter_all_currencies) }, { onChange(filter.copy(currency = it)) })
                 }
             }
         },
-        confirmButton = { TextButton(onClick = onDismiss) { Text("Done") } },
+        confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.filter_done)) } },
         dismissButton = {
             TextButton(
                 enabled = filter.count > 0 || min.isNotBlank() || max.isNotBlank(),
@@ -98,7 +109,7 @@ fun FilterDialog(filter: ExpenseFilter, accountCurrency: String, choices: Filter
                     max = ""
                     onChange(filter.withoutFilters())
                 },
-            ) { Text("Clear filters") }
+            ) { Text(stringResource(R.string.filter_clear)) }
         },
     )
 
