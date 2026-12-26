@@ -51,7 +51,7 @@ On GrapheneOS the Network permission stays on for the main app, which needs it f
 
 ## Roles and delegation
 
-The model split is in the project instructions (a copy is in [`ENVIRONMENT.md`](ENVIRONMENT.md)): Opus 5.5 for the OCR service, the parser and the database schema, for reviews of those and for escalations, Sonnet 5.5 for everything else. The package table below lists the model and effort each package used.
+The model split is in the project instructions (a copy is in [`ENVIRONMENT.md`](ENVIRONMENT.md)): Opus 5.6 for the OCR service, the parser and the database schema, for reviews of those and for escalations, Sonnet 5.6 for everything else. The package table below lists the model and effort each package used.
 
 ### Delegation rules
 
@@ -414,7 +414,7 @@ Run Phase <N> of docs/PLAN.md following its coordinator rules. I explicitly ask 
 
 ## Status
 
-The status of phases 0 to 5 as of v1.0.0, then phases 6 and 7. The coordinator checks off items when their work is merged or their gate has passed; apart from phases 6 and 7, no rows are added since 1.0 (see [`NOTES.md`](NOTES.md), "After 1.0").
+The status of phases 0 to 5 as of v1.0.0, then phases 6 to 12. The coordinator checks off items when their work is merged or their gate has passed; apart from those phases, no rows are added since 1.0 (see [`NOTES.md`](NOTES.md), "After 1.0").
 
 ### Phase 0 (started 2026-12-08)
 
@@ -618,7 +618,7 @@ Stage 2: German and the choice of language
 - [x] 12.4 A backup or restore goes on through a rotation
 - [x] 12.5 The release run stops on a check that did not pass
 - [x] 12.6 A rate of today is looked up after 17:00 while the app is open
-- [ ] 12.7 Docs that state wrong or outdated things
+- [x] 12.7 Docs that state wrong or outdated things
 - [ ] 12.8 `AGENTS.md` and `TESTING.md` no longer repeat `WORKFLOWS.md`
 - [ ] 12.9 One check that a file stays in the app's folder
 - [ ] 12.10 Repository methods that only tests call
