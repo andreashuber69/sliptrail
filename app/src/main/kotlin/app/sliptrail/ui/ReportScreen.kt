@@ -3,8 +3,6 @@ package app.sliptrail.ui
 import android.content.Context
 import android.content.SharedPreferences
 import android.net.Uri
-import android.provider.DocumentsContract
-import android.provider.OpenableColumns
 import android.text.format.Formatter
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -59,16 +57,10 @@ import app.sliptrail.text.asString
 import app.sliptrail.text.joinedText
 import app.sliptrail.text.uiPlural
 import app.sliptrail.text.uiText
-import java.io.BufferedOutputStream
-import java.io.IOException
-import java.io.OutputStream
 import java.time.LocalDate
 import java.time.YearMonth
 import java.util.Locale
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 
 private enum class PeriodKind(@StringRes val label: Int) { MONTH(R.string.report_month), YEAR(R.string.report_year), CUSTOM(R.string.report_custom) }
 
@@ -331,23 +323,3 @@ private fun CsvDelimiter.labelRes() = if (this == CsvDelimiter.COMMA) R.string.r
 /** A name for the new file, without anything that a file picker might object to. */
 private fun fileName(account: Account, period: ReportPeriod, extension: String) =
     "${account.name.replace(Regex("[^\\p{L}\\p{N}._-]+"), "_")}-${period.fileName}.$extension"
-
-/**
- * Lets [write] fill the new document at [uri], and deletes the document if that fails. Returns what [write] returned and
- * the size of the file, if the file provider tells it. Runs to the end even if the screen is left, so that a file is
- * never left half written.
- */
-private suspend fun <T> saveFile(context: Context, uri: Uri, write: (OutputStream) -> T): Pair<T, Long?> =
-    withContext(Dispatchers.IO + NonCancellable) {
-        val resolver = context.contentResolver
-        try {
-            // "wt" truncates: the picker can return an existing file, and the default mode leaves the end of a longer old one.
-            val stream = resolver.openOutputStream(uri, "wt") ?: throw IOException("Cannot open the file")
-            val result = BufferedOutputStream(stream).use { write(it) }
-            val size = resolver.query(uri, arrayOf(OpenableColumns.SIZE), null, null, null)?.use { if (it.moveToFirst()) it.getLong(0) else null }
-            result to size
-        } catch (e: Throwable) {
-            runCatching { DocumentsContract.deleteDocument(resolver, uri) }
-            throw e
-        }
-    }

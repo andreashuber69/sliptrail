@@ -2,8 +2,6 @@ package app.sliptrail.ui
 
 import android.content.Context
 import android.net.Uri
-import android.provider.DocumentsContract
-import android.provider.OpenableColumns
 import android.text.format.Formatter
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -69,7 +67,6 @@ import app.sliptrail.text.asString
 import app.sliptrail.text.uiPlural
 import app.sliptrail.text.uiText
 import java.io.BufferedInputStream
-import java.io.BufferedOutputStream
 import java.io.IOException
 import java.time.LocalDate
 import java.time.ZoneId
@@ -310,28 +307,17 @@ private fun StrengthIndicator(strength: PasswordStrength) {
     }
 }
 
-/**
- * Writes the backup into the new document at [uri], encrypted with [password] unless that is null, and deletes the document
- * if that fails. Runs to the end even if the screen is left, so that a file is never left half written.
- */
-private suspend fun saveBackup(context: Context, backup: LedgerBackup, uri: Uri, password: String?): UiText = withContext(Dispatchers.IO + NonCancellable) {
-    val resolver = context.contentResolver
-    try {
+/** Writes the backup into the document at [uri], encrypted with [password] unless that is null (see [saveFile]). */
+private suspend fun saveBackup(context: Context, backup: LedgerBackup, uri: Uri, password: String?): UiText {
+    val (summary, size) = saveFile(context, uri) {
         // The screen forgets its password with the process, and the picker can outlive it.
         if (password != null && password.isEmpty()) throw BackupException(BackupProblem.PASSWORD_LOST)
-        // "wt" truncates: the picker can return an existing file, and the default mode leaves the end of a longer old one.
-        val stream = resolver.openOutputStream(uri, "wt") ?: throw IOException("Cannot open the file")
-        val summary = BufferedOutputStream(stream).use { backup.create(it, password) }
-        val size = resolver.query(uri, arrayOf(OpenableColumns.SIZE), null, null, null)?.use { if (it.moveToFirst()) it.getLong(0) else null }
-        val what = describe(summary)
-        val saved = if (password == null) R.string.backup_saved else R.string.backup_saved_encrypted
-        val savedWithSize = if (password == null) R.string.backup_saved_size else R.string.backup_saved_encrypted_size
-        if (size == null) uiText(saved, what) else uiText(savedWithSize, what, Formatter.formatShortFileSize(context, size))
-    } catch (e: Throwable) {
-        // Not every provider can delete: then at least nothing that looks like a backup stays.
-        if (!runCatching { DocumentsContract.deleteDocument(resolver, uri) }.getOrDefault(false)) runCatching { resolver.openOutputStream(uri, "wt")?.close() }
-        throw e
+        backup.create(it, password)
     }
+    val what = describe(summary)
+    val saved = if (password == null) R.string.backup_saved else R.string.backup_saved_encrypted
+    val savedWithSize = if (password == null) R.string.backup_saved_size else R.string.backup_saved_encrypted_size
+    return if (size == null) uiText(saved, what) else uiText(savedWithSize, what, Formatter.formatShortFileSize(context, size))
 }
 
 /**
