@@ -1,6 +1,6 @@
 package app.sliptrail.ui
 
-/** A library that SlipTrail or its OCR helper is built from, with the licence it comes under. */
+/** A library that SlipTrail or its OCR helper is built from, with the license it comes under. */
 internal class Library(val name: String, val licence: String)
 
 internal const val APP_LICENCE =

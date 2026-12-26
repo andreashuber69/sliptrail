@@ -32,7 +32,7 @@ class ReceiptParserTest {
 
     @Test
     fun aMonthOfOneNextToATwoDigitDayMayHaveLostAOne() {
-        // ML Kit read "16.11.26" as "16.1.26"; most tills pad the month, so it more likely lost a 1 than stands for January.
+        // ML Kit read "16.11.26" as "16.1.26"; most cash registers pad the month, so it more likely lost a 1 than stands for January.
         for (text in listOf("16.1.26 17:39", "07.1.26 17:39", "16/1/2026 17:39", "16/l/2026 17:39")) {
             val date = parse("Summe 5,00\n$text", today = LocalDate.of(2026, 12, 11)).date
             val day = text.take(2).toInt()
@@ -53,7 +53,7 @@ class ReceiptParserTest {
 
     @Test
     fun aOneDigitDayBeforeATwoDigitMonthMayHaveLostAOne() {
-        // ML Kit read "14.11.26 19:53" as "4.11:26 19:53"; most tills pad the day, so it more likely lost a 1 than stands for the 4th.
+        // ML Kit read "14.11.26 19:53" as "4.11:26 19:53"; most cash registers pad the day, so it more likely lost a 1 than stands for the 4th.
         for (text in listOf("4.11:26 19:53", "4.11.26 19:53", "4/11/26 19:53")) {
             val date = parse("Summe 5,00\n$text", today = LocalDate.of(2026, 12, 17)).date
             assertEquals(LocalDate.of(2026, 11, 14), date?.value, text)

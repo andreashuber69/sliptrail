@@ -8,7 +8,7 @@ class LayoutTest {
 
     @Test
     fun pairsLabelsWithAmountsOnATiltedPhoto() {
-        // ML Kit's order for part of the G0 sample, which is turned 2.3° anticlockwise: the amounts
+        // ML Kit's order for part of the G0 sample, which is turned 2.3° counterclockwise: the amounts
         // at the right sit higher in the image than their labels.
         val lines = OcrLine.parse(
             """
@@ -25,7 +25,7 @@ class LayoutTest {
 
     @Test
     fun keepsRowsApartOnAPhotoTurned34Degrees() {
-        // The lines' boxes are then about three times as tall as their text and overlap their neighbours.
+        // The lines' boxes are then about three times as tall as their text and overlap their neighbors.
         val receipt = listOf(
             "Total in Schweizer Franken      29.50",
             "Bar in Schweizer Franken        29.50",

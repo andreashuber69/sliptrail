@@ -37,7 +37,7 @@ internal fun layoutRows(lines: List<OcrLine>): Layout {
 
     // A rotated line's axis-aligned box is taller than its text: H = w·sin + h·cos, W = w·cos + h·sin.
     // Solving for h gets noisier as the tilt nears 45°, but the box's own height is far worse: it
-    // merges neighbouring rows, as on a receipt photographed at 33°.
+    // merges neighboring rows, as on a receipt photographed at 33°.
     fun textHeight(box: Box): Double {
         if (cos2 < 0.2) return box.height.toDouble()
         return max((box.height * c - box.width * s) / cos2, minHeight)

@@ -14,7 +14,7 @@ class ThemeContrastTest {
     }
 
     private fun check(name: String, scheme: ColorScheme) {
-        // Text and icons on the colours they sit on, at least 4.5:1 (WCAG AA).
+        // Text and icons on the colors they sit on, at least 4.5:1 (WCAG AA).
         val texts = with(scheme) {
             mapOf(
                 "onPrimary/primary" to (onPrimary to primary),

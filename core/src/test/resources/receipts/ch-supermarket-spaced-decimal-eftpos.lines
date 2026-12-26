@@ -1,6 +1,6 @@
 # Switzerland, supermarket: the printer's wide spacing made ML Kit read the sum 8.40 as "8. 40", with a
-# space after the decimal point, on the subtotal row and on the card row. No row is labelled as the total,
-# so the card payment (labelled "EFT-POS", restored here, the report masked it) gives the total. The
+# space after the decimal point, on the subtotal row and on the card row. No row is labeled as the total,
+# so the card payment (labeled "EFT-POS", restored here, the report masked it) gives the total. The
 # currency is guessed from VAT numbers and tax words. From misread report #52.
 # The space that ML Kit read before the apostrophe of the name at the top is dropped.
 today: 2026-12-10

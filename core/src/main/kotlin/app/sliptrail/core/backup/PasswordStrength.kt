@@ -13,7 +13,7 @@ enum class PasswordStrength { WEAK, FAIR, STRONG }
 private const val FAIR_BITS = 55.0
 private const val STRONG_BITS = 75.0
 
-// The favourites that any list of leaked passwords starts with, after the digits and signs at their end are cut off.
+// The favorites that any list of leaked passwords starts with, after the digits and signs at their end are cut off.
 private val COMMON = setOf(
     "password", "passwort", "passw0rd", "qwerty", "qwertz", "qwertyuiop", "azerty", "asdfghjkl", "zxcvbnm", "letmein", "welcome",
     "admin", "login", "iloveyou", "monkey", "dragon", "master", "sunshine", "secret", "changeme", "hello", "hallo", "geheim",

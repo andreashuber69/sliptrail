@@ -251,7 +251,7 @@ class ReceiptScanner(private val context: Context, val multiShot: MultiShot) {
 
     /**
      * Imports the files staged as [ids], PDFs and images, as the pages of one receipt in their order, the first [room] pages
-     * of them. The files stay until the caller has what it needs and calls [discardStaged]: when the import is cancelled, as
+     * of them. The files stay until the caller has what it needs and calls [discardStaged]: when the import is canceled, as
      * by turning the phone, its pages are discarded and the files are still there to try again. When none can be read, the
      * problem of the first is thrown ([ImportProblem] with words for the user, or another exception).
      */
@@ -358,7 +358,7 @@ class ReceiptScanner(private val context: Context, val multiShot: MultiShot) {
      */
     fun read(id: String): Deferred<Scan> = reads.computeIfAbsent(id) { scope.async { reading.withLock { recognizeShots(id) } } }
 
-    /** Forgets the scan [id]: its reading is cancelled and its images are deleted from the cache. */
+    /** Forgets the scan [id]: its reading is canceled and its images are deleted from the cache. */
     fun discard(id: String) {
         reads.remove(id)?.cancel()
         deleteFiles(id)

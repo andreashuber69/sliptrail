@@ -72,7 +72,7 @@ private fun LockScreen(onUnlocked: () -> Unit) {
     val activity = LocalActivity.current
     val prompt = stringResource(R.string.lock_prompt)
     var attempt by remember { mutableIntStateOf(0) }
-    // Android's prompt opens whenever the app is in front and closes when it leaves; "Unlock" opens it again after it was cancelled.
+    // Android's prompt opens whenever the app is in front and closes when it leaves; "Unlock" opens it again after it was canceled.
     LaunchedEffect(attempt) {
         (activity as LifecycleOwner).repeatOnLifecycle(Lifecycle.State.RESUMED) {
             if (authenticate(context, prompt)) onUnlocked()
@@ -83,7 +83,7 @@ private fun LockScreen(onUnlocked: () -> Unit) {
         onDismissRequest = { activity?.moveTaskToBack(true) },
         properties = DialogProperties(dismissOnClickOutside = false, usePlatformDefaultWidth = false, decorFitsSystemWindows = false),
     ) {
-        // The icon's green, as the status bar icons stay light on every screen and would not show on the page colour in light mode.
+        // The icon's green, as the status bar icons stay light on every screen and would not show on the page color in light mode.
         val colors = MaterialTheme.colorScheme
         Surface(Modifier.fillMaxSize(), color = colors.primaryContainer, contentColor = colors.onPrimaryContainer) {
             Column(Modifier.fillMaxSize().padding(32.dp), Arrangement.Center, Alignment.CenterHorizontally) {

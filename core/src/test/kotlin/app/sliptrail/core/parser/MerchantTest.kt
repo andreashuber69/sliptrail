@@ -9,7 +9,7 @@ class MerchantTest {
 
     private fun merchant(vararg rows: String) = parseReceipt(OcrLine.stack(rows.joinToString("\n")), testToday).merchant
 
-    /** The merchant of rows printed 10 pixels tall, or twice that for a row that starts with `^`, as a till prints a heading. */
+    /** The merchant of rows printed 10 pixels tall, or twice that for a row that starts with `^`, as a cash register prints a heading. */
     private fun printed(vararg rows: String) = printed(rows.map { it.removePrefix("^") to if (it.startsWith('^')) 20 else 10 })
 
     /** The merchant of rows printed as tall as given, in pixels. */
@@ -37,7 +37,7 @@ class MerchantTest {
 
     @Test
     fun largePrintThatDoesNotStandOutIsAGuess() {
-        // A name and its slogan alike, and a till number as large as the name.
+        // A name and its slogan alike, and a register number as large as the name.
         for (top in listOf(listOf("^BEISPIEL", "^Frisch jeden Tag"), listOf("^Kasse 3", "^BEISPIEL"))) {
             val merchant = printed(*top.toTypedArray(), *items)
             assertEquals("BEISPIEL", merchant?.value, top.toString())

@@ -37,7 +37,7 @@ on:
       - "scripts/maestro-device.sh"
       - ".github/workflows/upgrade.yml"
 
-# A new push to a PR makes the run of the one before pointless; a release run is never cancelled.
+# A new push to a PR makes the run of the one before pointless; a release run is never canceled.
 concurrency:
   group: upgrade-${{ github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}

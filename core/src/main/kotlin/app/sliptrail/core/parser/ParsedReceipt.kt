@@ -27,10 +27,10 @@ enum class Confidence {
     /** A guess, such as the largest amount when no total line was found: the user should check it. */
     LOW,
 
-    /** Read from a labelled line, but nothing else on the receipt confirms it. */
+    /** Read from a labeled line, but nothing else on the receipt confirms it. */
     MEDIUM,
 
-    /** Read from a labelled line and confirmed elsewhere, or the receipt's only candidate. */
+    /** Read from a labeled line and confirmed elsewhere, or the receipt's only candidate. */
     HIGH,
 }
 

@@ -34,7 +34,7 @@ class RateFetcher(
     /** Lookups that found no rate; not repeated until the app restarts. */
     private val none = mutableSetOf<Lookup>()
 
-    /** Fetches what [pending] lists now and whenever it changes, and again after a failure, until cancelled. */
+    /** Fetches what [pending] lists now and whenever it changes, and again after a failure, until canceled. */
     suspend fun keepFetching(pending: Flow<List<PendingRate>>) {
         pending.distinctUntilChanged().collectLatest { while (fetch(it)) delay(retryAfter) }
     }
