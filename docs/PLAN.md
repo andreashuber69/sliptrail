@@ -55,7 +55,7 @@ The model split is in the project instructions (a copy is in [`ENVIRONMENT.md`](
 ### Delegation rules
 
 - One work package per thread, each on its own branch. Threads are whole cloud sessions and may still use subagents for side tasks.
-- Only one thread writes code at a time; the next package is stacked on the PR before it and does not wait for its CI. Research and reviews can run in parallel (owner, 2026-12-26).
+- Only one thread writes code at a time; the next package is stacked on the PR before it and does not wait for its CI. Research, reviews and other work without code changes can run in parallel (owner, 2026-12-26).
 - A thread ends with its PR link, a summary of at most ten lines, the test result and open questions; no file dumps or full build logs.
 - New work goes to a fresh thread rather than one that has sat idle, which would re-read its whole conversation.
 
