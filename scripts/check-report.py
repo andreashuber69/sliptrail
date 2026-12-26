@@ -148,7 +148,7 @@ def run(*command: str) -> subprocess.CompletedProcess:
 def check_pdf(path: str, period: str, tag: str | None, paper: str, margins: tuple[float, float] | None, photos: bool) -> None:
     for tool in ("pdftotext", "pdfinfo", "pdfimages"):
         if not shutil.which(tool):
-            sys.exit(f"{tool} is missing: install poppler-utils (see docs/TESTING.md)")
+            sys.exit(f"{tool} is missing: install poppler-utils (see Part 3 of docs/TESTING.md)")
     rows = expected_rows(period, tag)
     width, height, usual = PAPERS[paper]
     horizontal, vertical = margins or (usual, usual)

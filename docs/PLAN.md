@@ -55,7 +55,7 @@ The model split is in the project instructions (a copy is in [`ENVIRONMENT.md`](
 ### Delegation rules
 
 - One work package per thread, each on its own branch. Threads are whole cloud sessions and may still use subagents for side tasks.
-- Run at most three threads at once. Packages that touch shared files (Gradle files, navigation, database schema) run one after another.
+- Only one thread writes code at a time; the next package is stacked on the PR before it and does not wait for its CI. Research, reviews and other work without code changes can run in parallel (owner, 2026-12-26).
 - A thread ends with its PR link, a summary of at most ten lines, the test result and open questions; no file dumps or full build logs.
 - New work goes to a fresh thread rather than one that has sat idle, which would re-read its whole conversation.
 
@@ -336,7 +336,7 @@ The coordinator ran one phase at a time in the project conversation and stopped 
 1. Check through a first thread that the repo is reachable, the build hosts respond, and the thread has push but not admin rights on the repo (it should work as andreashuber69-agents). Anything wrong: stop and tell the user.
 2. Read what came in since the last phase: gate comments on the previous phase PR and new issues.
 3. Have `phase-N` created from `main` and this phase's checklist in `docs/PLAN.md` marked as started.
-4. Start threads for the phase's work packages, in dependency order and at most three at a time, each told its model, branch and check.
+4. Start threads for the phase's work packages, in dependency order, one at a time, each told its model, branch and check (the next stacked on the PR before it).
 5. Have an Opus thread review the risky PRs (OCR service, parser, database schema); check the rest by diff. Send fixes back to the thread, or merge into `phase-N`.
 6. Build and test `phase-N`, release the build for the gate (see `AGENTS.md`), and open the PR `phase-N` → `main`.
 7. Post the gate's test steps on that PR, tick the plan's checklist, and stop.

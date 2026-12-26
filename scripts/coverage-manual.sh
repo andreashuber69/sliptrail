@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Adds the manual tests of the phone to the coverage report of the commit that its coverage build was built from (docs/TESTING.md,
-# "Coverage"): looks up the release TAG, a draft too, for the commit that release.yml built it from, checks that the phone holds the
+# Part 1 step 6): looks up the release TAG, a draft too, for the commit that release.yml built it from, checks that the phone holds the
 # coverage build of that release, pulls the counters (scripts/coverage-pull.sh) and starts the workflow coverage-manual.yml with them,
 # packed by scripts/coverage-pack.py. Needs gh, signed in to an account that may run the workflow, and the one phone that adb sees
 # (ANDROID_SERIAL picks one of several). The inputs of a run are public: the commit and the packed counters, which hold no receipt data.
