@@ -2,13 +2,9 @@ package app.sliptrail.ui
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -23,7 +19,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.window.DialogProperties
 import app.sliptrail.R
 import app.sliptrail.core.search.ExpenseFilter
 import app.sliptrail.data.ExpenseDetails
@@ -63,10 +58,8 @@ fun FilterDialog(filter: ExpenseFilter, accountCurrency: String, choices: Filter
     val to = filter.to
     val minMinor = parseMinor(min, accountCurrency)
     val maxMinor = parseMinor(max, accountCurrency)
-    AlertDialog(
+    WideAlertDialog(
         onDismissRequest = onDismiss,
-        modifier = Modifier.widthIn(max = 560.dp).fillMaxWidth().padding(16.dp),
-        properties = DialogProperties(usePlatformDefaultWidth = false),
         title = { Text(stringResource(R.string.filter_title)) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {

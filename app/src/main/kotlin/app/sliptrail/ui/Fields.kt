@@ -4,7 +4,10 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.DropdownMenuItem
@@ -30,6 +33,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.DialogProperties
 import app.sliptrail.R
 import app.sliptrail.core.isoCurrencies
 import app.sliptrail.data.Account
@@ -72,6 +76,27 @@ fun FieldPair(
         }
     }
 }
+
+/**
+ * An [AlertDialog] as wide as the screen allows, up to 560 dp with a margin of 16 dp, instead of the platform's narrower dialog
+ * width: for a dialog whose fields or lines of text need the room, as they do at a large font.
+ */
+@Composable
+fun WideAlertDialog(
+    onDismissRequest: () -> Unit,
+    confirmButton: @Composable () -> Unit,
+    dismissButton: @Composable () -> Unit,
+    title: @Composable () -> Unit,
+    text: @Composable () -> Unit,
+) = AlertDialog(
+    onDismissRequest = onDismissRequest,
+    confirmButton = confirmButton,
+    modifier = Modifier.widthIn(max = 560.dp).fillMaxWidth().padding(16.dp),
+    dismissButton = dismissButton,
+    title = title,
+    text = text,
+    properties = DialogProperties(usePlatformDefaultWidth = false),
+)
 
 /** A read-only field that opens a menu of [options]; [text] says how an option reads. */
 @Composable

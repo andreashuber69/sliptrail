@@ -6,7 +6,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -40,10 +39,10 @@ internal fun scanSentence(record: ScanRecord?, installed: String, page: Int = 1,
     return if (pageCount > 1) "Page $page of $pageCount of one receipt; the entered values are those of the whole receipt. $scan" else scan
 }
 
-/** Shows the misread [report] as it will be copied, so that the user can see what leaves the app. */
+/** Shows the misread [report] as it will be copied, so that the user can see what leaves the app. The dialog is wide, so that fewer lines break. */
 @Composable
 internal fun MisreadReportDialog(report: String, onCopy: () -> Unit, onDismiss: () -> Unit) {
-    AlertDialog(
+    WideAlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.misread_title)) },
         text = {
