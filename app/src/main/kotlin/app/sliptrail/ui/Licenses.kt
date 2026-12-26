@@ -19,4 +19,4 @@ internal val LIBRARIES = listOf(
 /** ML Kit is not open source: it comes under Google's own terms. */
 internal const val ML_KIT =
     "Text recognition is Google ML Kit, with the Google libraries that come with it. It runs only in the OCR helper " +
-        "and is under Google's own terms, not an open-source licence."
+        "and is under Google's own terms, not an open-source license."

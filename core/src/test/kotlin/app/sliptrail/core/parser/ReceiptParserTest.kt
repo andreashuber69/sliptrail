@@ -504,7 +504,7 @@ class ReceiptParserTest {
         // The "838.06 CHF" line shares its row with a fee of the other column.
         val receipt = parseReceipt(listOf(at("Amount sent", 100, 100), at("838.06 CHF", 100, 160), at("Fee 2.37 CHF", 700, 150)))
         assertEquals(BigDecimal("838.06"), receipt.total?.value)
-        assertEquals("labelled “amount”", receipt.total?.evidence?.reason?.english)
+        assertEquals("labeled “amount”", receipt.total?.evidence?.reason?.english)
         assertEquals(listOf("Amount sent", "838.06 CHF"), receipt.total?.evidence?.lines?.map { it.text })
     }
 
@@ -571,7 +571,7 @@ class ReceiptParserTest {
         )
         assertEquals("CHF", receipt.currency?.value)
         assertEquals(BigDecimal("838.06"), receipt.total?.value)
-        assertEquals("labelled “amount”; ignoring amounts in USD", receipt.total?.evidence?.reason?.english)
+        assertEquals("labeled “amount”; ignoring amounts in USD", receipt.total?.evidence?.reason?.english)
     }
 
     @Test
@@ -587,7 +587,7 @@ class ReceiptParserTest {
         assertEquals("CHF", receipt.currency?.value)
         assertEquals(BigDecimal("838.06"), receipt.total?.value)
         assertEquals(Confidence.LOW, receipt.total?.confidence)
-        assertEquals("labelled “amount”; ignoring amounts in EUR", receipt.total?.evidence?.reason?.english)
+        assertEquals("labeled “amount”; ignoring amounts in EUR", receipt.total?.evidence?.reason?.english)
     }
 
     @Test
@@ -603,7 +603,7 @@ class ReceiptParserTest {
     fun anAmountInAnotherCurrencyUnderALabelIsNoItemOfTheTotal() {
         val total = parse("Amount received\n5.00 EUR\nFee 1.00 CHF\nFee 4.00 CHF\nTotal CHF 5.00").total
         assertEquals(BigDecimal("5.00"), total?.value)
-        assertEquals("labelled “total”; matches sum of 2 items; ignoring amounts in EUR", total?.evidence?.reason?.english)
+        assertEquals("labeled “total”; matches sum of 2 items; ignoring amounts in EUR", total?.evidence?.reason?.english)
     }
 
     @Test

@@ -24,7 +24,7 @@ class MisreadReportTest {
             listOf(
                 "| Date | 2026-12-08 | 2026-12-08 | HIGH | the receipt's only date (lines 13, 25) |",
                 "| Time | 14:37 | none | HIGH | the receipt's only time (lines 13, 25) |",
-                "| Total | 23.45 | 23.54 | HIGH | labelled “summe”; matches cash minus change, sum of 6 items (lines 11, 21) |",
+                "| Total | 23.45 | 23.54 | HIGH | labeled “summe”; matches cash minus change, sum of 6 items (lines 11, 21) |",
                 "| Currency | EUR | EUR | HIGH | currency sign on the total row (lines 11, 21) |",
             ),
             table,

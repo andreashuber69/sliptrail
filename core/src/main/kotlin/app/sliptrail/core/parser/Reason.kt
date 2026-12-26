@@ -44,7 +44,7 @@ data class Reason(val key: Key, val args: List<Any> = emptyList()) {
         ONLY_DATE_UP_TO_TODAY("the only date up to today"),
 
         // The total.
-        LABELED("labelled “%1\$s”"),
+        LABELED("labeled “%1\$s”"),
         MATCHES("matches %1\$s"),
         IGNORING("ignoring amounts in %1\$s"),
         CASH_PAID("cash paid"),

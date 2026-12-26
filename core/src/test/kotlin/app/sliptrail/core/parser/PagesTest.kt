@@ -74,7 +74,7 @@ class PagesTest {
         )
         assertEquals(BigDecimal("712.10"), merged.total?.value)
         assertEquals(HIGH, merged.total?.confidence)
-        assertEquals("labelled “total”; matches card payment (page 3)", merged.total?.evidence?.reason?.english)
+        assertEquals("labeled “total”; matches card payment (page 3)", merged.total?.evidence?.reason?.english)
     }
 
     @Test
@@ -84,7 +84,7 @@ class PagesTest {
         val slip = page(total = total("512.40", MEDIUM, labeled("betrag")), currency = field("EUR", MEDIUM))
         val merged = merge(bill, slip)
         assertEquals(HIGH, merged.total?.confidence)
-        assertEquals("labelled “summe”; matches sum of 4 items (page 1)", merged.total?.evidence?.reason?.english)
+        assertEquals("labeled “summe”; matches sum of 4 items (page 1)", merged.total?.evidence?.reason?.english)
         assertEquals(HIGH, merged.currency?.confidence)
         assertEquals(read.onPage(1), merged.currency?.evidence?.reason)
         // Of pages as sure, the last.

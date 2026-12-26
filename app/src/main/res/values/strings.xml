@@ -219,7 +219,7 @@
     <string name="reason_all_dates_future">every date on the receipt is in the future</string>
     <string name="reason_placed_date_future">the date next to a time or label is in the future</string>
     <string name="reason_only_date_up_to_today">the only date up to today</string>
-    <string name="reason_labeled">labelled “%1$s”</string>
+    <string name="reason_labeled">labeled “%1$s”</string>
     <string name="reason_matches">matches %1$s</string>
     <string name="reason_ignoring">ignoring amounts in %1$s</string>
     <string name="reason_cash_paid">cash paid</string>
