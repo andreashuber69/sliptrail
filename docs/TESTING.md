@@ -378,6 +378,8 @@ Where the versions differ, the flows cover both: the photo picker of 33 to 35 li
 
 ### Coverage
 
+How the counters get from the phone into a report. A release sends the phone's counters to CI with step 6 of Part 1; the steps below are the same by hand, and the only way to make a report on your own computer.
+
 1. Install the coverage build and run the flows and/or do the manual tests on it. Do not clear the app's storage or uninstall it before the next step.
 2. `scripts/coverage-pull.sh` pulls the counters (`maestro-device.sh` already does after every flow) into `app/build/coverage/*.exec`. The files from several sessions and devices can lie together: the report adds them up. A test that clears the app's data wipes the counters too (every flow does, and so does a manual test such as L5 that clears it): pull before it; for flows of a manual test (O1) give `maestro-device.sh` `--no-install`, or it installs the build anew.
 3. `./gradlew :app:coverageReport` writes `app/build/reports/coverage/html/index.html` and `coverage.xml` (JaCoCo's XML, which IntelliJ, Android Studio, Codecov, SonarQube and most CI tools read). The report covers `:app` and `:core`; generated Room code and the `CoverageProvider` are left out.
@@ -395,6 +397,8 @@ Where the versions differ, the flows cover both: the photo picker of 33 to 35 li
 In CI the `coverage` job collects the counters of the coverage build's shards and the unit tests' (`scripts/fetch-artifact.sh` takes `unit-test-counters` from the `test` run of the same commit, which is long done by then; without them the summary says that the report is of the flows alone), prints the table of the run to its summary and keeps the files as an artifact for 14 days; the `test` job of `test.yml` keeps the counters of the unit tests the same way. A PR that changes only docs has no `maestro` run, and so no report.
 
 What the numbers mean: the flows exercise the screens and the data layer, the unit tests the parser and the arithmetic, so neither is expected near 100 % alone. A screen that stays at 0 % after the full run, or a branch of the PDF code that no test reaches, is a gap in this protocol, to be closed with a flow or a manual test.
+
+The lines that no test ran in a full run are mostly expected (at G10, 252 of 5,311, 95.3 % covered): `PdfRenderService`, whose counters cannot be pulled and which is always listed; the failure paths of the PDF pages (the renderer dying, timing out or answering nonsense, a failed copy, no text layer on Android 14 and earlier); the live camera's errors and failed writes, and the phone's camera app when no run took a photo with it (C3 on the release pair leaves no trace); cancellation rethrows; failures of I/O and memory; system callbacks such as `OcrConnection`'s; the rollback of a migration; closing lines of constructors, which JaCoCo counts apart; and a few lines left out on purpose. Step 7 of Part 1 looks for the others.
 
 ### Automated flows
 
