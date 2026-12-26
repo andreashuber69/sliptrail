@@ -21,11 +21,11 @@ fun misreadReport(lines: List<OcrLine>, entered: Entered, scan: String): String 
     // A fence longer than any run of backticks in the text, so that the text can't end it.
     val fence = "`".repeat(maxOf(3, (Regex("`+").findAll(masked).maxOfOrNull { it.value.length } ?: 0) + 1))
 
-    fun row(name: String, field: Field<*>?, entered: String?): String {
-        val read = (field?.value as? java.math.BigDecimal)?.toPlainString() ?: field?.value?.toString()
+    fun row(name: String, field: Field<*>?, entered: String?, mask: (String) -> String = { it }): String {
+        val read = ((field?.value as? java.math.BigDecimal)?.toPlainString() ?: field?.value?.toString())?.let(mask)
         val numbers = field?.evidence?.lines.orEmpty().map { e -> lines.indexOfFirst { it === e } + 1 }.filter { it > 0 }.distinct().sorted()
         val why = field?.let { "${it.evidence.reason.english} (line${if (numbers.size == 1) "" else "s"} ${numbers.joinToString()})" }
-        return "| $name | ${read ?: "none"} | ${entered ?: "none"} | ${field?.confidence ?: ""} | ${why ?: ""} |"
+        return "| $name | ${read ?: "none"} | ${entered?.let(mask) ?: "none"} | ${field?.confidence ?: ""} | ${why ?: ""} |"
     }
 
     return listOf(
@@ -35,7 +35,7 @@ fun misreadReport(lines: List<OcrLine>, entered: Entered, scan: String): String 
         "| --- | --- | --- | --- | --- |",
         row("Date", parsed.date, entered.date?.toString()),
         row("Time", parsed.time, entered.time?.toString()),
-        row("Total", parsed.total, entered.total),
+        row("Total", parsed.total, entered.total, ::maskTotal),
         row("Currency", parsed.currency, entered.currency),
         "",
         "Recognized lines, `left top right bottom angle|text`:",
