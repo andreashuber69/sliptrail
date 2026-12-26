@@ -289,7 +289,7 @@
     <string name="list_empty">Noch keine Auslagen.</string>
     <string name="list_no_match">Keine Auslage passt.</string>
     <string name="list_clear_filters">Suche und Filter zurücksetzen</string>
-    <string name="list_search">Auslagen durchsuchen</string>
+    <string name="list_search">Suchen</string>
     <string name="list_search_clear">Suche löschen</string>
     <string name="list_filter">Filter</string>
     <string name="list_filter_count">Filter · %1$d</string>

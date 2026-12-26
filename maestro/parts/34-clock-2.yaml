@@ -2,7 +2,7 @@ appId: app.sliptrail
 ---
 - launchApp
 - tapOn: "Demo"
-- tapOn: "Search expenses"
+- tapOn: "Search"
 - inputText: "Hotel Muster"
 - hideKeyboard
 - assertVisible: ".*18:05.*"
