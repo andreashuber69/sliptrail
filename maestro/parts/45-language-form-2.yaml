@@ -1,0 +1,14 @@
+# Part 2 of flow 45: the app is German now. The form that was open is still open, with the merchant and the comment typed before (the form may have been
+# scrolled; the top bar tells which form it is), and it saves: the list shows the merchant and the amount the German way.
+appId: app.sliptrail
+---
+- assertVisible: "Neue Auslage"
+- assertNotVisible: "New expense"
+- scrollUntilVisible:
+    element: "Corner Cafe"
+    direction: UP
+- scrollUntilVisible:
+    element: "Lunch"
+- tapOn: "Speichern"
+- assertVisible: "Corner Cafe"
+- assertVisible: "Summe 12,50 EUR"

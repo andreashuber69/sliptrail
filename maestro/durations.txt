@@ -2,7 +2,7 @@
 # deals the flows out with these, longest first, each to the shard with the least time so far, so that the emulators finish together.
 # A flow that is not listed counts as 100 seconds. Wrong numbers only make the shards uneven; update them from a run's "passed" lines.
 01-ocr-self-test 80
-02-accounts 88
+02-accounts 100
 03-expense-by-hand 116
 04-categories-and-tags 90
 05-category-and-tag-on-expense 94
@@ -45,3 +45,5 @@
 42-broken-files 150
 43-report-language 125
 44-swiss-german 130
+45-language-form 70
+46-german-english-report 84
