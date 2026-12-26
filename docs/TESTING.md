@@ -344,7 +344,7 @@ A **pristine** device is assumed: no SlipTrail data, no other receipts or PDFs i
 4. Try it with one flow, with the tag of a release (a draft too):
 
    ```
-   scripts/maestro-device.sh --release v1.4.0 maestro/flows/03-expense-by-hand.yaml
+   scripts/maestro-device.sh --build release --release v1.4.0 maestro/flows/03-expense-by-hand.yaml
    ```
 
    **You should see** the two apps installed, `passed 03-expense-by-hand` and `0 of 1 flows failed`. Maestro puts its driver app on the phone (`dev.mobile.maestro`) and may ask to allow it. **If not**, the runner says what it lacks (adb, Maestro, a device) or prints the screen the flow left; "Running the flows" and "Maintaining the flows" in Part 4 have the troubleshooting.

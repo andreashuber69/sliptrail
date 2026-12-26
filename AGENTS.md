@@ -59,7 +59,7 @@ SlipTrail (the sliptrail repository) is a personal Android app that scans paper 
 
 - A test build is the pair of signed APKs of a release (see Layout), never the debug APKs of CI, which carry another key and cannot update an installed release. Both are installed, in either order. The draft also holds the coverage pair (`-coverage.apk` and `-debug.apk`), the build for the manual tests on a phone, which add their coverage to CI's.
 - The steps of a release, from the run to the published draft, are Part 1 of [`docs/TESTING.md`](docs/TESTING.md).
-- Start a release only after everything meant for it is merged: agents cannot delete a tag or a release, and a tag name cannot be reused. A merge commit keeps the commits of a branch, so the commit that was built and tested should be in the history of `main` after the merge; step 12 of Part 1 of `docs/TESTING.md` checks it before the draft is published, which tags it there.
+- Start a release only after everything meant for it is merged: agents cannot delete a tag or a release, and a tag name cannot be reused. A merge commit keeps the commits of a branch, so the commit that was built and tested should be in the history of `main` after the merge; step 13 of Part 1 of `docs/TESTING.md` checks it before the draft is published, which tags it there.
 
 ## Privacy
 
