@@ -625,5 +625,5 @@ Stage 2: German and the choice of language
 - [x] 12.11 One "adding a language"
 - [x] 12.12 Unclear wording
 - [x] 12.13 Shared CI steps
-- [ ] 12.14 One screen for Categories and Tags
+- [x] 12.14 One screen for Categories and Tags
 - [ ] G12 passed
