@@ -42,6 +42,12 @@ gh api repos/andreashuber69/sliptrail/releases/latest --jq .tag_name   # the las
 gh api repos/andreashuber69/sliptrail/commits/phase-11 --jq .sha        # the full SHA of the branch to release
 ```
 
+The branch starts at the tip of `main`: from step 2 on it is not rebased any more, since a rebase gives its commits new hashes and the draft would no longer be built from the branch. A phase branch that is behind is rebased with `git rebase --rebase-merges origin/main` and pushed with `--force-with-lease`, when no PR into it is open; if possible nothing else goes into `main` while the release is tested.
+
+```
+git fetch origin && git merge-base --is-ancestor origin/main <SHA> && echo "up to date with main"
+```
+
 The tag is `vMAJOR.MINOR.PATCH`. To know whether the release changes the database or the backup format (which decides how much the update and the backup tests are worth), list the changed files and look for a schema JSON or `BackupManifest.kt`: `gh api repos/andreashuber69/sliptrail/compare/<last tag>...<SHA> --jq '[.files[].filename]'`.
 
 ### Step 2: Start the release run
@@ -139,29 +145,33 @@ Add the coverage table (the summary of step 6) and the build that was tested (`$
 
 ### Step 11: Merge
 
-The tag will point at the commit that was built, which a merge by rebase does not keep (GitHub gives every merged commit a new SHA, but the same tree). So merge first and check, then publish.
+Merge with **Create a merge commit**, the only method that `main` allows. A merge commit keeps the commits of the branch with their hashes, so the commit that was built and tested is in the history of `main` afterwards, and the tag will point at it: the draft's target stays as it is.
+
+The ruleset of `main` requires the branch to be up to date with it. If GitHub says that it is not, `main` has moved on since step 1: rebase the branch (never merge `main` into it) and build a new draft, since the rebase gave its commits new hashes and the draft was built from commits that will not be in `main`: step 2 again with the new SHA, then the steps from 4 on for what changed.
 
 - **A phase**: merge the PR `phase-N` into `main`, after the gate's result is on it. No PR into `phase-N` may be open (AGENTS.md).
-- **Small PRs or a stack**: merge them bottom to top. Each merge moves the next PR's base to `main`; wait for its checks, which skip the flows when its content passed already (WORKFLOWS.md).
+- **One PR**: merge it, after the result is on it.
+- **A stack of PRs**: merge from the top. The draft was built from the head of the top PR, and merging the bottom PR first would leave the next one behind `main` (the merge commit is not in its history), so that it had to be rebased. Merge the top PR into the branch below it, that PR into the one below it, and so on; the bottom PR goes into `main` last. Nothing is rebased, every PR is a merge commit, and the loops nest without crossing. The checks of the PRs below skip the flows when their content passed already (WORKFLOWS.md).
 
-Check that `main` now holds exactly what was built: the two trees are equal.
+**You should see** the built commit in the history of `main`:
 
 ```
-gh api repos/andreashuber69/sliptrail/git/commits/$SHA --jq .tree.sha
-gh api repos/andreashuber69/sliptrail/commits/main --jq .commit.tree.sha
+git fetch origin && git merge-base --is-ancestor $SHA origin/main && echo "the built commit is in main"
 ```
 
-**If they differ**, `main` holds something that the draft was not built from: `git diff --stat $SHA origin/main` (after `git fetch origin`) says what. If it is only docs, go on; anything else is not what was tested, so do not publish: start again at step 2 from `main`.
+**If not**, the branch was rebased after the draft was built, or what was merged is not the branch's head: do not publish; start again at step 2 with the commit that is in `main` now.
 
 ### Step 12: Publish the draft
 
-On GitHub, Releases, the draft, Edit: set **Target** to `main`, then **Publish release**. Publishing creates the tag `$TAG` at the target, which is the commit of step 11, the one with the tested tree; the draft's own target is the commit from before the merge, which is not on `main`. Do it right after step 11, so that `main` has not moved.
+On GitHub, Releases, the draft, Edit, then **Publish release**. Leave the target as it is: it is the built commit, which is in `main` now, and publishing creates the tag `$TAG` there.
 
 **You should see** a release titled `$TAG.<run number>` with its four APKs, and the tag on `main`:
 
 ```
 git fetch --tags origin && git merge-base --is-ancestor $TAG origin/main && echo "$TAG is on main"
 ```
+
+**If it is not on `main`**, step 11's check was skipped or failed, and the tag stays where it is: a published tag is not reused (AGENTS.md).
 
 ### Step 13: Record the release in the docs
 
