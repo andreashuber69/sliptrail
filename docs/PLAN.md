@@ -624,6 +624,6 @@ Stage 2: German and the choice of language
 - [x] 12.10 Repository methods that only tests call
 - [x] 12.11 One "adding a language"
 - [x] 12.12 Unclear wording
-- [ ] 12.13 Shared CI steps
+- [x] 12.13 Shared CI steps
 - [ ] 12.14 One screen for Categories and Tags
 - [ ] G12 passed

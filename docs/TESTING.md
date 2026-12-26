@@ -321,7 +321,7 @@ A Linux computer, as in CI (Ubuntu 24.04 here): the runner, the flows' scripts a
    git clone https://github.com/andreashuber69/sliptrail.git
    cd sliptrail
    ```
-4. **Maestro 2.13.0**, the version that `maestro.yml` downloads:
+4. **Maestro 2.13.0**, the version that CI downloads (`.github/actions/maestro-emulator`):
 
    ```
    curl -fsSL https://get.maestro.mobile.dev | MAESTRO_VERSION=2.13.0 bash
