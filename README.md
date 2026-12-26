@@ -72,7 +72,7 @@ A variant of a language for a region (Deutsch (Schweiz) is `values-de-rCH`, the 
 
 Every text that a user reads is a string resource: a new screen or message gets its texts in every language file in the same PR.
 
-[`docs/TESTING.md`](docs/TESTING.md) describes the tests: the unit tests, the Maestro flows that run on an emulator or a phone (in CI also on Android 33 and 36), the checks of an update and of the live exchange rate, a build that records code coverage, and the manual tests.
+[`docs/TESTING.md`](docs/TESTING.md) describes the tests: the unit tests, the Maestro flows that run on an emulator or a phone (in CI also on Android 33 and 36), the checks of an update and of the live exchange rate, a build that records code coverage, the manual tests, and the steps of a release.
 
 [`docs/WORKFLOWS.md`](docs/WORKFLOWS.md) lists the GitHub workflows with their triggers, inputs and artifacts.
 
