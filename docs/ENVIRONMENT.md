@@ -46,7 +46,7 @@ Refused by the proxy, and how the work gets by:
 - Agents work as a separate GitHub user, the agents account named in PLAN.md: a collaborator with write access and no admin rights, so it cannot change settings, secrets or collaborators. Only the owner merges into `main`.
 - claude.ai connects to GitHub as the agents account, and the Claude GitHub App is installed from the owner's account on this repository only. The connection belongs to the claude.ai account, not to a project: every project of that claude.ai account acts as the same GitHub user.
 - Each PR body starts with a hidden attribution comment that names the GitHub login claude.ai has on record for the person who asked. It comes from claude.ai, not from this repository; check on the first PR of a new account that it names the login you expect.
-- Repository settings the work relies on: default branch `main`; "Automatically delete head branches" on; only rebase merging allowed (merge commits and squash are off). A ruleset on `main` requires a PR, rebase as its only merge method, linear history and the `test` check, and blocks force-pushes and deletion.
+- Repository settings the work relies on: default branch `main`; "Automatically delete head branches" on; merge commits and rebase merging allowed, squash off (the rules use merge commits only). A ruleset on `main` requires a PR, merge commit as its only merge method, a branch that is up to date with `main` and the `test` check, and blocks force-pushes and deletion. `phase-*` branches have no ruleset.
 
 ## Container
 
@@ -71,8 +71,9 @@ Refused by the proxy, and how the work gets by:
 ```
 This project builds SlipTrail (app ID app.sliptrail), a personal Android receipt-scanning app, in andreashuber69/sliptrail. Read docs/PLAN.md, AGENTS.md and docs/NOTES.md before any work. Version 1.0 is done.
 - Since 1.0, work goes as small PRs from a work branch straight into main, without PLAN.md rows. A larger batch of work may get a phase-N branch again, if the owner starts one. Threads can merge into such branches autonomously. The owner merges into main; if possible, multiple PRs should be stacked.
-- PRs are merged by rebase only, never with a merge commit or squash, into phase-N branches too. Never merge the base branch into a PR branch. Rebase a PR branch by hand only for conflicts with its base or when a stack needs it, with --force-with-lease.
-- Never force-push main or any other shared branch. The one exception: a phase-N branch may be force-pushed once, with --force-with-lease, to rebase it onto main just before its final merge, when no PR into it is open.
+- PRs are merged with a merge commit only, into main and phase-N alike, never by rebase or squash. Right before the merge, a PR branch must start at the tip of its base; if not, rebase it with --force-with-lease. Never merge the base branch into a PR branch. Once a branch's release draft is being tested on the phone, don't rebase that branch any more; if main has moved on by then, rebase and build a new draft.
+- Never force-push main or any other shared branch. The one exception: a phase-N branch may be force-pushed, with --force-with-lease, to rebase it onto main with git rebase --rebase-merges before its release draft is built, when no PR into it is open. If possible, nothing else goes into main while a phase is open.
+- Only one thread writes code at a time; the next piece of work is stacked on the PR before it and doesn't wait for its CI. Research and reviews can run in parallel.
 - Use Opus 5.5 for changes to the OCR service, parser or database schema, and for reviews of those and for escalations; Sonnet 5.5 for everything else.
 - Commits as small as possible, with Conventional Commits prefixes; formatting, comments, docs and behaviour-neutral refactors in separate commits. PR descriptions are a short summary only, with "Closes #N" for the issue fixed.
 - Before calling work done, run ./gradlew test assembleDebug (./gradlew :core:test for parser-only work) and paste only the summary lines. If Maven Central blocks the local build, CI on the PR counts as the run; say so.
