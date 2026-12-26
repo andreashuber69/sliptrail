@@ -100,7 +100,8 @@ jobs:
               jq -r --arg tag "$TAG" '.[] | select(.draft and .tag_name == $tag) | .id' |
               xargs -r -I{} gh api -X DELETE "repos/$GITHUB_REPOSITORY/releases/{}"
           fi
-          gh release create "$TAG" --target "$(git rev-parse HEAD)" \
+          # The title is the full version (tag and versionCode, as in the APK names), the tag stays v<major>.<minor>.<patch>.
+          gh release create "$TAG" --title "$TAG.$GITHUB_RUN_NUMBER" --target "$(git rev-parse HEAD)" \
             app/build/outputs/apk/release/sliptrail-*.apk ocr/build/outputs/apk/release/sliptrail-ocr-*.apk \
             app/build/outputs/apk/coverage/sliptrail-*-coverage.apk ocr/build/outputs/apk/debug/sliptrail-ocr-*-debug.apk \
             --generate-notes $flags

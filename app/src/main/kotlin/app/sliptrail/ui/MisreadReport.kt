@@ -17,10 +17,11 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
 import app.sliptrail.R
 import app.sliptrail.data.ScanRecord
+import app.sliptrail.fullVersion
 
-/** The installed app's version name and code, for the misread report. */
+/** The installed app's full version, for the settings and the misread report. */
 internal fun appVersion(context: Context): String =
-    context.packageManager.getPackageInfo(context.packageName, PackageInfoFlags.of(0)).let { "${it.versionName} (${it.longVersionCode})" }
+    context.packageManager.getPackageInfo(context.packageName, PackageInfoFlags.of(0)).let { fullVersion(it.versionName, it.longVersionCode) }
 
 /**
  * The misread report's sentence on how the receipt was scanned, from its [record], which describes the page [recordPage], the first unless that one could not be read. Without
@@ -31,9 +32,9 @@ internal fun appVersion(context: Context): String =
 internal fun scanSentence(record: ScanRecord?, installed: String, page: Int = 1, pageCount: Int = 1, recordPage: Int = 1): String {
     val scan = when {
         record == null -> "Scan not recorded, app $installed installed now."
-        page == recordPage -> "Scanned ${record.time} by app ${record.versionName} (${record.versionCode}), kept photo ${record.kept} of ${record.shots}."
+        page == recordPage -> "Scanned ${record.time} by app ${fullVersion(record.versionName, record.versionCode)}, kept photo ${record.kept} of ${record.shots}."
         // stays English: the report is pasted into an issue, where the maintainers read it
-        else -> "${if (recordPage == 1) "The first page" else "Page $recordPage"} was scanned ${record.time} by app ${record.versionName} (${record.versionCode})."
+        else -> "${if (recordPage == 1) "The first page" else "Page $recordPage"} was scanned ${record.time} by app ${fullVersion(record.versionName, record.versionCode)}."
     }
     // stays English, like the rest of the report
     return if (pageCount > 1) "Page $page of $pageCount of one receipt; the entered values are those of the whole receipt. $scan" else scan
