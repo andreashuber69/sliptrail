@@ -264,7 +264,7 @@ kotlinc 2.5.0 (the JetBrains release zip on GitHub; check its sha256) compiles `
 
 ## Releasing
 
-- The release command is in AGENTS.md; outside a checkout of the repository add `-R andreashuber69/sliptrail`. The session needs the repository attached with push access first. The run refuses a tag that exists, runs the tests, builds and signs both APKs, checks the helper APK and publishes.
+- The steps of a release in order are Part 1 of [`TESTING.md`](TESTING.md); what follows is what was learned. The release command is in AGENTS.md; outside a checkout of the repository add `-R andreashuber69/sliptrail`. The session needs the repository attached with push access first. The run refuses a tag that exists, runs the tests, builds and signs both APKs, checks the helper APK and publishes.
 - The owner publishes a draft with Edit, then Publish release; after that the run refuses the tag. The `push: tags` trigger covers `v0.*` only, because publishing a draft creates a tag and would otherwise start a second build.
 - The replace step deletes only drafts whose `tag_name` matches (published releases are never touched), stops before creating anything if the release listing fails, and needs `shell: bash` for pipefail. `GET releases/tags/{tag}` does not return drafts, so find them with the list endpoint.
 - A run takes 3 to 11 minutes (cold caches and R8 make it slow). Check once after about 8 minutes and again later rather than polling. `gh api repos/andreashuber69/sliptrail/releases` lists drafts too; a draft's APK downloads with `gh api -H "Accept: application/octet-stream" repos/andreashuber69/sliptrail/releases/assets/<id>`, and `aapt2 dump badging` shows its versionCode and permissions.
