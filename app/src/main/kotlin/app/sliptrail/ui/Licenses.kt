@@ -1,9 +1,9 @@
 package app.sliptrail.ui
 
 /** A library that SlipTrail or its OCR helper is built from, with the license it comes under. */
-internal class Library(val name: String, val licence: String)
+internal class Library(val name: String, val license: String)
 
-internal const val APP_LICENCE =
+internal const val APP_LICENSE =
     "Copyright © 2026 Andreas Huber. SlipTrail is free software under the GNU General Public License, version 3 or " +
         "any later version, with an additional permission to link Google's ML Kit."
 

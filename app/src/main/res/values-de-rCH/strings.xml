@@ -23,7 +23,7 @@
     <string name="report_with_photos">Belegfotos einschliessen</string>
 
     <string name="check_same_merchant_read_as">Gleicher Name wie bei einer früheren Auslage, gelesen als «%1$s».</string>
-    <string name="reason_labelled">beschriftet mit «%1$s»</string>
+    <string name="reason_labeled">beschriftet mit «%1$s»</string>
     <string name="reason_kr_swedish">«kr» mit schwedischen Wörtern</string>
     <string name="reason_kr_norwegian">«kr» mit norwegischen Wörtern</string>
     <string name="reason_kr_danish">«kr» mit dänischen Wörtern</string>

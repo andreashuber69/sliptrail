@@ -33,7 +33,7 @@ private fun resource(key: Key): Int = when (key) {
     Key.ALL_DATES_FUTURE -> R.string.reason_all_dates_future
     Key.PLACED_DATE_FUTURE -> R.string.reason_placed_date_future
     Key.ONLY_DATE_UP_TO_TODAY -> R.string.reason_only_date_up_to_today
-    Key.LABELLED -> R.string.reason_labelled
+    Key.LABELED -> R.string.reason_labeled
     Key.MATCHES -> R.string.reason_matches
     Key.IGNORING -> R.string.reason_ignoring
     Key.CASH_PAID -> R.string.reason_cash_paid

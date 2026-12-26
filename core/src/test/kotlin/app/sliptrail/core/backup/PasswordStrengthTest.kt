@@ -18,7 +18,7 @@ class PasswordStrengthTest {
     }
 
     @Test
-    fun theCommonFavouritesAreWeakWhateverIsAppended() {
+    fun theCommonFavoritesAreWeakWhateverIsAppended() {
         assertRated(WEAK, "password", "Password", "PASSWORD1", "Password123!", "qwerty", "Qwertz2024", "letmein!!", "Passwort1", "iloveyou")
     }
 

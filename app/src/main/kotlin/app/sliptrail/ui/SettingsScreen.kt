@@ -117,12 +117,12 @@ private fun About(appVersion: String, helperVersion: String?) {
         Text(stringResource(R.string.about_title), style = MaterialTheme.typography.titleMedium)
         Text(stringResource(R.string.about_app, appVersion))
         Text(if (helperVersion != null) stringResource(R.string.about_helper, helperVersion) else stringResource(R.string.about_helper_missing))
-        Text(APP_LICENCE)
+        Text(APP_LICENSE)
         Text(stringResource(R.string.about_libraries), style = MaterialTheme.typography.titleSmall)
         for (library in LIBRARIES) {
             Column {
                 Text(library.name)
-                Text(library.licence, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(library.license, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
         Text(ML_KIT)

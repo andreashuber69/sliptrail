@@ -35,7 +35,7 @@ class ReasonsTest {
         val total = Reason(
             Key.AND,
             listOf(
-                Reason(Key.AND, listOf(Reason(Key.LABELLED, listOf("summe")), Reason(Key.MATCHES, listOf(checks)))),
+                Reason(Key.AND, listOf(Reason(Key.LABELED, listOf("summe")), Reason(Key.MATCHES, listOf(checks)))),
                 Reason(Key.IGNORING, listOf(Reason(Key.LIST, listOf("EUR", "USD")))),
             ),
         )

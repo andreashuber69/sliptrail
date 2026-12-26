@@ -85,7 +85,7 @@ private fun readTotal(rows: List<Row>, currency: String?): Field<BigDecimal>? {
         val label = strongTotal.find(best.row.normalized) ?: total.find(best.row.normalized)
         val checks = confirmedBy.takeIf { it.isNotEmpty() }?.let { Reason(Key.MATCHES, listOf(listed(it))) }
         val ignored = others.flatMap { it.codes }.distinct().takeIf { it.isNotEmpty() }?.let { Reason(Key.IGNORING, listOf(listed(it))) }
-        val reason = listOfNotNull(Reason(Key.LABELLED, listOf(label.orEmpty())), checks, ignored).reduce(Reason::and)
+        val reason = listOfNotNull(Reason(Key.LABELED, listOf(label.orEmpty())), checks, ignored).reduce(Reason::and)
         return Field(best.amount, confidence, Evidence(best.rows.flatMap { it.lines }, reason))
     }
 
@@ -123,13 +123,13 @@ private class Candidate(val rows: List<Row>, val amount: BigDecimal, val strengt
  */
 private fun amountBelow(row: Row, next: Row?): Row? {
     if (next == null) return null
-    if (next.isUnlabelled && next.isBareAmount()) return next
+    if (next.isUnlabeled && next.isBareAmount()) return next
     if (next.lines.size < 2) return null
     val label = row.lines.firstOrNull { normalize(it.text).let { text -> text in strongTotal || text in total } }
         ?: row.lines.first()
     // Only the row's first line: under a column heading such as "Total", an item's name stands left of its price.
     return Row(next.index, listOf(next.lines.first()), next.colonDecimals).takeIf {
-        it.isUnlabelled && it.isBareAmount() && abs(it.lines.single().box.left - label.box.left) <= label.box.height
+        it.isUnlabeled && it.isBareAmount() && abs(it.lines.single().box.left - label.box.left) <= label.box.height
     }
 }
 

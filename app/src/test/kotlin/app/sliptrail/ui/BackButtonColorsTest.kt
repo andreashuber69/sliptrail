@@ -93,7 +93,7 @@ class BackButtonColorsTest {
     }
 
     @Test
-    fun aDisabledArrowIsTheDimmedColourOfItsOwnBar() {
+    fun aDisabledArrowIsTheDimmedColorOfItsOwnBar() {
         for (cameraFirst in listOf(true, false)) {
             val arrows = arrows(DarkColors, cameraFirst)
             assertEquals("camera first: $cameraFirst", DarkColors.onPrimaryContainer.copy(alpha = 0.38f), arrows.bar.disabledContentColor)

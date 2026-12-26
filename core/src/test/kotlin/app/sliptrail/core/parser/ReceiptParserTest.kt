@@ -224,7 +224,7 @@ class ReceiptParserTest {
     }
 
     @Test
-    fun unlabelledDatesGiveTheLatestWithLowConfidenceAndTheOthersAsAlternatives() {
+    fun unlabeledDatesGiveTheLatestWithLowConfidenceAndTheOthersAsAlternatives() {
         val date = parse("08.12.2026\nSumme 5,00\n15.12.2026\n03.12.2026").date
         assertEquals(LocalDate.of(2026, 12, 15), date?.value)
         assertEquals(Confidence.LOW, date?.confidence)
@@ -330,9 +330,9 @@ class ReceiptParserTest {
         val onTheDateRow = parse("08.12.2026 14:37\nSumme 5,00\nGedruckt 16:05").time
         assertEquals(LocalTime.of(14, 37), onTheDateRow?.value)
         assertEquals("best placed of 2 different times", onTheDateRow?.evidence?.reason?.english)
-        val labelled = parse("08.12.2026\nSumme 5,00\nZeit 14:37\n16:05").time
-        assertEquals(LocalTime.of(14, 37), labelled?.value)
-        assertEquals("best placed of 2 different times", labelled?.evidence?.reason?.english)
+        val labeled = parse("08.12.2026\nSumme 5,00\nZeit 14:37\n16:05").time
+        assertEquals(LocalTime.of(14, 37), labeled?.value)
+        assertEquals("best placed of 2 different times", labeled?.evidence?.reason?.english)
     }
 
     @Test

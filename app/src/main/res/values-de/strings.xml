@@ -217,7 +217,7 @@
     <string name="reason_all_dates_future">alle Daten auf dem Beleg liegen in der Zukunft</string>
     <string name="reason_placed_date_future">das Datum neben einer Uhrzeit oder Beschriftung liegt in der Zukunft</string>
     <string name="reason_only_date_up_to_today">einziges Datum bis heute</string>
-    <string name="reason_labelled">beschriftet mit „%1$s“</string>
+    <string name="reason_labeled">beschriftet mit „%1$s“</string>
     <string name="reason_matches">passt zu %1$s</string>
     <string name="reason_ignoring">Beträge in %1$s werden ignoriert</string>
     <string name="reason_cash_paid">bar gegeben</string>

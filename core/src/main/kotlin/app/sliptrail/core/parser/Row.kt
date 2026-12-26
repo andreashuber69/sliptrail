@@ -39,7 +39,7 @@ internal class Row(val index: Int, val lines: List<OcrLine>, val colonDecimals: 
     val isMoneyRow get() = totalStrength > 0 || isSubtotal || isCash || isCard || isChange
 
     /** Has no label that says what its amount is. */
-    val isUnlabelled = totalStrength == 0 && !isSubtotal && !isChange && !isCash && !isCard && !isTax && !isNotTotal
+    val isUnlabeled = totalStrength == 0 && !isSubtotal && !isChange && !isCash && !isCard && !isTax && !isNotTotal
 
     /**
      * The row's amount: its rightmost one with cents, or, where [integers] are allowed, a rightmost
@@ -60,7 +60,7 @@ internal class Row(val index: Int, val lines: List<OcrLine>, val colonDecimals: 
         val unitPrice = quantity.find(text)?.range
         if (unitPrice != null && tokens.amounts.none { it.hasCents && it.range.first > unitPrice.last }) return null
         val amount = amount(integers) ?: return null
-        return amount.takeIf { isUnlabelled || isNotTotal && amount.signum() < 0 }
+        return amount.takeIf { isUnlabeled || isNotTotal && amount.signum() < 0 }
     }
 }
 
