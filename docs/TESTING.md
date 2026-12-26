@@ -204,7 +204,7 @@ An agent records the result beside the gate in `PLAN.md` (what passed, what the 
 
 ### Before you start
 
-Each test has an ID, steps and the expected result. **R** marks the tests of the release smoke list. Use the coverage build for the full run (step 5 of Part 1), the release pair for the smoke run (step 9). A test that clears the app's data wipes the coverage counters of the coverage build: pull them first with `scripts/coverage-pull.sh` (O1 and L5 say so). Receipts for the tests are invented ones from `maestro/data` (print `cafe.png` or open it on a second screen) and the owner's real ones, which stay on the phone.
+Each test has an ID, steps and the expected result. **R** marks the tests of the release smoke list. Use the coverage build for the full run (step 5 of Part 1), the release pair for O1 (step 8), A3 (step 9) and the smoke run (step 10). A test that clears the app's data wipes the coverage counters of the coverage build: pull them first with `scripts/coverage-pull.sh` (L5 says so). Receipts for the tests are invented ones from `maestro/data` (print `cafe.png` or open it on a second screen) and the owner's real ones, which stay on the phone.
 
 **The invented files** are committed in `maestro/data`, so nothing has to be drawn: PDFs `cafe-text.pdf` (one page with a text layer), `cafe-scanned.pdf` (one page that is a picture), `hotel-scanned.pdf` (two pages, pictures), `cafe-12-pages.pdf` (twelve pages; ten is the most), `cafe-turned.pdf` (on its side), `cafe-locked.pdf` (asks for a password) and `cafe-cut-off.pdf` (ends too early), the receipts `cafe.png`, `hotel-1.png`, `hotel-2.png` and `dates.png`, and two files that cannot be used: `cafe-damaged.png` (a picture cut off in its data) and `not-a-backup.zip` (a ZIP file without a manifest). To use one on a phone, push it, tell the media scanner and pick it in the file picker through the side menu, Downloads:
 
@@ -228,7 +228,7 @@ A file copied over USB shows too. To draw them anew: `python3 maestro/data/gener
 
 | ID | Steps | Expected |
 | --- | --- | --- |
-| R1 R | In a EUR account enter a CHF receipt dated a working day, save (`rates.yml` does so against the service) | The rate is looked up while the app is open ("rate pending" for a moment), the list shows the converted amount; the PDF shows the rate |
+| R1 | In a EUR account enter a CHF receipt dated a working day, save (`rates.yml` does so against the service, and step 8 of Part 1 runs that flow on the release pair; by hand on the coverage build it counts the lookup's lines) | The rate is looked up while the app is open ("rate pending" for a moment), the list shows the converted amount; the PDF shows the rate |
 | R2 | Airplane mode on, save a CHF receipt (flow 29 does so); leave airplane mode with the app open | Within about a minute the rate fills in and the summary no longer leaves the receipt out |
 | R4 | A receipt dated today, before and after 17:00 in Berlin (deferred since G2; `rates.yml` does the Sunday), on a day on which the ECB publishes rates: not on a weekend or a bank holiday, where there is nothing to see | Today's rate only from 17:00 Berlin time |
 
@@ -238,16 +238,16 @@ Flows 17 to 19, 23, 33, 43, 44 and 46 make the reports of the demo account (33 a
 
 | ID | Steps | Expected |
 | --- | --- | --- |
-| O1 R | On the coverage build pull the counters first (`scripts/coverage-pull.sh`). Run flow 17 on its own (`scripts/maestro-device.sh --no-install maestro/flows/17-report-pdf.yaml`; on the release pair `--build release --no-install`, or the runner installs the coverage build) and open `Download/Demo-2026-11.pdf` in a PDF viewer; run flow 18 on its own and open its three PDFs; run flow 19 on its own and open `Demo-2026-11.csv` (comma) and `Demo-2026-10.csv` (semicolon) in your spreadsheet (each flow clears the files of the one before) | The November PDF reads well: nothing overlaps or is cut off, the table's header repeats on page 2, the photos are sharp and in pairs, the bill with fine print is larger on a page of its own, the comment stands under its photo. The Letter and A4 PDFs lay out on their paper, the margins show, the header names the tag. In the spreadsheet umlauts read right, the merchant `=1+1` shows as text, not 2, the share is a decimal and the amounts add up |
+| O1 | On the release pair, after the flows of step 8 (the run leaves only the files of its last flow): run flow 17 on its own (`scripts/maestro-device.sh --build release --no-install maestro/flows/17-report-pdf.yaml`) and open `Download/Demo-2026-11.pdf` in a PDF viewer; run flow 18 on its own and open its three PDFs; run flow 19 on its own and open `Demo-2026-11.csv` (comma) and `Demo-2026-10.csv` (semicolon) in your spreadsheet (each flow clears the files of the one before) | The November PDF reads well: nothing overlaps or is cut off, the table's header repeats on page 2, the photos are sharp and in pairs, the bill with fine print is larger on a page of its own, the comment stands under its photo. The Letter and A4 PDFs lay out on their paper, the margins show, the header names the tag. In the spreadsheet umlauts read right, the merchant `=1+1` shows as text, not 2, the share is a decimal and the amounts add up |
 
 #### Backup (B)
 
-That a restore is no backup is a check of every flow that restores the demo account; that a backup of v1.0 is refused with the older-version text is `BackupArchiveTest`'s.
+That a restore is no backup is a check of every flow that restores the demo account; that a backup of v1.0 is refused with the older-version text is `BackupArchiveTest`'s. Flows 14, 16 and 24 do the plain and the encrypted round trip, the wrong password and a backup picked behind the lock, on the release pair too; B2 keeps what they do not: the strength bars, the message for two passwords that differ, and the time that creating and restoring take on the phone.
 
 | ID | Steps | Expected |
 | --- | --- | --- |
 | B1 | Create a backup without a password, uninstall nothing, restore it | "Restored" with counts; accounts, expenses, photos, categories, tags and pages are as before |
-| B2 R | Create an encrypted backup: type "abc", then a long phrase; repeat it wrongly; time the creation and the restore; restore it; try a wrong password; restore a plain backup too | The bars turn red, amber, green and "Weak. …" never blocks; "The passwords differ"; a wrong password says "Wrong password, or the backup is damaged" and changes nothing; the round trip restores the same data |
+| B2 | Create an encrypted backup: type "abc", then a long phrase; repeat it wrongly; time the creation and the restore; restore it; try a wrong password; restore a plain backup too | The bars turn red, amber, green and "Weak. …" never blocks; "The passwords differ"; a wrong password says "Wrong password, or the backup is damaged" and changes nothing; the round trip restores the same data |
 
 #### Privacy and security (S)
 
@@ -256,7 +256,7 @@ Flows 20 to 22 and 24 do the screenshot block, the app lock with the phone's PIN
 | ID | Steps | Expected |
 | --- | --- | --- |
 | S1 R | Settings, Block screenshots on; press the phone's screenshot keys on a list and in the photo viewer; open Recents; switch it off | A black picture from the keys, "Can't take screenshot" from the screenshot button in Recents; Recents shows nothing of the app; off, all three work |
-| S2 R | Last of the tests of a session: the runner refuses a phone that has a screen lock, so take it off again before the next flow run. Settings, App lock on (a screen lock and a fingerprint are needed); with a scan open, then with the photo viewer open, leave for two minutes (it locks after more than one, counted from when Android stops the app) and return; unlock with the fingerprint | The lock screen covers everything, Recents shows nothing; after the unlock the scan or the viewer is as it was. Flow 40 checks the viewer above the lock screen after the phone killed the app (#203); note anything else that shows above it |
+| S2 R | Last of the tests of a session: the runner refuses a phone that has a screen lock, so take it off again before the flows of step 8 of Part 1. Settings, App lock on (a screen lock and a fingerprint are needed); with a scan open, then with the photo viewer open, leave for two minutes (it locks after more than one, counted from when Android stops the app) and return; unlock with the fingerprint | The lock screen covers everything, Recents shows nothing; after the unlock the scan or the viewer is as it was. Flow 40 checks the viewer above the lock screen after the phone killed the app (#203); note anything else that shows above it |
 | S5 | On GrapheneOS take the Network permission from SlipTrail; scan, save a EUR receipt, make a report | Everything works but the rate lookup, which stays pending; the helper has no network permission at all (the self-test flow) |
 
 #### Apps and the system (A)
@@ -265,7 +265,7 @@ Flows 20 to 22 and 24 do the screenshot block, the app lock with the phone's PIN
 | --- | --- | --- |
 | A1 R | From the gallery share three images to SlipTrail at once and pick an account (flows 12 and 38 share one image and one PDF; `am start` cannot send several) | They go to the Pages screen; Recents holds one SlipTrail task (the share's own task with its spinner is not in it), and neither Back nor Recents brings the spinner or the three images back |
 | A2 | On Android 15 or later remove the OCR helper (Settings, Remove OCR helper), Add expense, Choose a PDF of your own with selectable text, such as a bill with columns (flow 28 does the invented `cafe-text.pdf`, flows 11 and 39 the other PDFs) | The PDF is read without OCR, and its date and total are right |
-| A3 | On the release pair, not the coverage build: install the next release over the two APKs of the one before (step 8 of Part 1; flow 32 does the order of the two) | Android's prompt for installing from a file; the helper is found; nothing is lost on the update |
+| A3 | On the release pair, not the coverage build: install the next release over the two APKs of the one before (step 9 of Part 1; flow 32 does the order of the two) | Android's prompt for installing from a file; the helper is found; nothing is lost on the update |
 | A4 | With dark mode and with the largest font, open the lists, forms, the photo viewer and the camera, on a phone (flows 33 to 36 do the clock, the German words and formats, and flow 3 in dark mode and with the largest font) | No text is cut off; status bar icons stay light on the green bars and the camera |
 | A5 | The photo viewer: pinch, let go, double tap, swipe between pages, rotate, Close | The photo stays where it was after a pinch (no black screen), zoom resets on rotation, Back closes the viewer |
 | A6 | GrapheneOS: hardened malloc and exploit protection as shipped | Scanning, reports and backups work |
@@ -286,7 +286,7 @@ Run **L1 for the screens with a text that is new or changed** since the last rel
 
 ### Release smoke list
 
-On the release APKs of the commit (step 9 of Part 1), in this order, about 20 minutes, after the flows have passed on them (in CI, and on the phone if step 8 ran them): **C1, C3, R1, A1, O1, B2, S1, S2.** The OCR self-test flow already covers the helper's binding, and the flows cover what R8 could break in the screens; these eight cover the camera, the network, other apps, the PDF writer, the cryptography and the system prompts, which only a phone shows. A smoke test stays manual even where a flow covers it: the flows run on emulators and on the coverage build, the smoke list on the release APKs on the phone.
+On the release APKs of the commit (step 10 of Part 1), in this order, after the flows have passed on them (step 8): **C1, C3, A1, S1, S2.** The flows on the release pair cover what R8 and signing could break in the screens: the helper's binding (the OCR self-test flow), the PDF and CSV writers (flows 17 to 19), the backup's cryptography (flows 14, 16 and 24) and, with `maestro/rates`, the exchange-rate lookup (R1). These five are what no flow can do on a phone: the camera and the camera app, other apps' Share menu with three images, Recents and the hardware screenshot keys, and the fingerprint. A smoke test stays manual even where a flow covers part of it (flows 20, 21 and 40 do the screenshot block and the lock without the keys, Recents and the fingerprint): the flows run on emulators in CI and on the phone before the smoke list, the smoke list on the release APKs by a person.
 
 ## Part 3: Setting up
 
