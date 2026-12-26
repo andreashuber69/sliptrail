@@ -169,9 +169,9 @@ An agent records the result beside the gate in `PLAN.md` (what passed, what the 
 
 ## Part 2: Manual tests
 
-### Manual tests
+### Before you start
 
-Each test has an ID, steps and the expected result. **R** marks the tests of the release smoke list. Use the coverage build for the full run, the release for the smoke run. Receipts for the tests are invented ones from `maestro/data` (print `cafe.png` or open it on a second screen) and the owner's real ones, which stay on the phone.
+Each test has an ID, steps and the expected result. **R** marks the tests of the release smoke list. Use the coverage build for the full run (step 5 of Part 1), the release pair for the smoke run (step 9). A test that clears the app's data wipes the coverage counters of the coverage build: pull them first with `scripts/coverage-pull.sh` (O1 and L5 say so). Receipts for the tests are invented ones from `maestro/data` (print `cafe.png` or open it on a second screen) and the owner's real ones, which stay on the phone.
 
 **The invented files** are committed in `maestro/data`, so nothing has to be drawn: PDFs `cafe-text.pdf` (one page with a text layer), `cafe-scanned.pdf` (one page that is a picture), `hotel-scanned.pdf` (two pages, pictures), `cafe-12-pages.pdf` (twelve pages; ten is the most), `cafe-turned.pdf` (on its side), `cafe-locked.pdf` (asks for a password) and `cafe-cut-off.pdf` (ends too early), the receipts `cafe.png`, `hotel-1.png`, `hotel-2.png` and `dates.png`, and two files that cannot be used: `cafe-damaged.png` (a picture cut off in its data) and `not-a-backup.zip` (a ZIP file without a manifest). To use one on a phone, push it, tell the media scanner and pick it in the file picker through the side menu, Downloads:
 
@@ -197,7 +197,7 @@ A file copied over USB shows too. To draw them anew: `python3 maestro/data/gener
 | --- | --- | --- |
 | R1 R | In a EUR account enter a CHF receipt dated a working day, save (`rates.yml` does so against the service) | The rate is looked up while the app is open ("rate pending" for a moment), the list shows the converted amount; the PDF shows the rate |
 | R2 | Airplane mode on, save a CHF receipt (flow 29 does so); leave airplane mode with the app open | Within about a minute the rate fills in and the summary no longer leaves the receipt out |
-| R4 | A receipt dated today, before and after 17:00 in Berlin (deferred since G2; `rates.yml` does the Sunday) | Today's rate only from 17:00 Berlin time |
+| R4 | A receipt dated today, before and after 17:00 in Berlin (deferred since G2; `rates.yml` does the Sunday), on a day on which the ECB publishes rates: not on a weekend or a bank holiday, where there is nothing to see | Today's rate only from 17:00 Berlin time |
 
 #### Reports (O)
 
@@ -205,7 +205,7 @@ Flows 17 to 19, 23, 33, 43, 44 and 46 make the reports of the demo account (33 a
 
 | ID | Steps | Expected |
 | --- | --- | --- |
-| O1 R | Run flow 17 on its own and open `Download/Demo-2026-11.pdf` in a PDF viewer; run flow 18 on its own and open its three PDFs; run flow 19 on its own and open `Demo-2026-11.csv` (comma) and `Demo-2026-10.csv` (semicolon) in your spreadsheet (each flow clears the files of the one before) | The November PDF reads well: nothing overlaps or is cut off, the table's header repeats on page 2, the photos are sharp and in pairs, the bill with fine print is larger on a page of its own, the comment stands under its photo. The Letter and A4 PDFs lay out on their paper, the margins show, the header names the tag. In the spreadsheet umlauts read right, the merchant `=1+1` shows as text, not 2, the share is a decimal and the amounts add up |
+| O1 R | On the coverage build pull the counters first (`scripts/coverage-pull.sh`). Run flow 17 on its own (`scripts/maestro-device.sh --no-install maestro/flows/17-report-pdf.yaml`; on the release pair `--build release --no-install`, or the runner installs the coverage build) and open `Download/Demo-2026-11.pdf` in a PDF viewer; run flow 18 on its own and open its three PDFs; run flow 19 on its own and open `Demo-2026-11.csv` (comma) and `Demo-2026-10.csv` (semicolon) in your spreadsheet (each flow clears the files of the one before) | The November PDF reads well: nothing overlaps or is cut off, the table's header repeats on page 2, the photos are sharp and in pairs, the bill with fine print is larger on a page of its own, the comment stands under its photo. The Letter and A4 PDFs lay out on their paper, the margins show, the header names the tag. In the spreadsheet umlauts read right, the merchant `=1+1` shows as text, not 2, the share is a decimal and the amounts add up |
 
 #### Backup (B)
 
@@ -223,7 +223,7 @@ Flows 20 to 22 and 24 do the screenshot block, the app lock with the phone's PIN
 | ID | Steps | Expected |
 | --- | --- | --- |
 | S1 R | Settings, Block screenshots on; press the phone's screenshot keys on a list and in the photo viewer; open Recents; switch it off | A black picture from the keys, "Can't take screenshot" from the screenshot button in Recents; Recents shows nothing of the app; off, all three work |
-| S2 R | Settings, App lock on (a screen lock and a fingerprint are needed); with a scan open, then with the photo viewer open, leave for two minutes (it locks after more than one, counted from when Android stops the app) and return; unlock with the fingerprint | The lock screen covers everything, Recents shows nothing; after the unlock the scan or the viewer is as it was. Flow 40 checks the viewer above the lock screen after the phone killed the app (#203); note anything else that shows above it |
+| S2 R | Last of the tests of a session: the runner refuses a phone that has a screen lock, so take it off again before the next flow run. Settings, App lock on (a screen lock and a fingerprint are needed); with a scan open, then with the photo viewer open, leave for two minutes (it locks after more than one, counted from when Android stops the app) and return; unlock with the fingerprint | The lock screen covers everything, Recents shows nothing; after the unlock the scan or the viewer is as it was. Flow 40 checks the viewer above the lock screen after the phone killed the app (#203); note anything else that shows above it |
 | S5 | On GrapheneOS take the Network permission from SlipTrail; scan, save a EUR receipt, make a report | Everything works but the rate lookup, which stays pending; the helper has no network permission at all (the self-test flow) |
 
 #### Apps and the system (A)
@@ -232,7 +232,7 @@ Flows 20 to 22 and 24 do the screenshot block, the app lock with the phone's PIN
 | --- | --- | --- |
 | A1 R | From the gallery share three images to SlipTrail at once and pick an account (flows 12 and 38 share one image and one PDF; `am start` cannot send several) | They go to the Pages screen; Recents holds one SlipTrail task (the share's own task with its spinner is not in it), and neither Back nor Recents brings the spinner or the three images back |
 | A2 | On Android 15 or later remove the OCR helper (Settings, Remove OCR helper), Add expense, Choose a PDF of your own with selectable text, such as a bill with columns (flow 28 does the invented `cafe-text.pdf`, flows 11 and 39 the other PDFs) | The PDF is read without OCR, and its date and total are right |
-| A3 | Install the next release over the two APKs of the one before (flow 32 does the order of the two) | Android's prompt for installing from a file; the helper is found; nothing is lost on the update |
+| A3 | On the release pair, not the coverage build: install the next release over the two APKs of the one before (step 8 of Part 1; flow 32 does the order of the two) | Android's prompt for installing from a file; the helper is found; nothing is lost on the update |
 | A4 | With dark mode and with the largest font, open the lists, forms, the photo viewer and the camera, on a phone (flows 33 to 36 do the clock, the German words and formats, and flow 3 in dark mode and with the largest font) | No text is cut off; status bar icons stay light on the green bars and the camera |
 | A5 | The photo viewer: pinch, let go, double tap, swipe between pages, rotate, Close | The photo stays where it was after a pinch (no black screen), zoom resets on rotation, Back closes the viewer |
 | A6 | GrapheneOS: hardened malloc and exploit protection as shipped | Scanning, reports and backups work |
@@ -247,13 +247,13 @@ Run **L1 for the screens with a text that is new or changed** since the last rel
 | --- | --- | --- |
 | L1 | In Settings choose Language, Deutsch. Open the screens that show a new or changed text, then once more at the largest font, with the English next to it on a second phone or after switching back. For a first round, or a new language, every screen in turn: accounts, list, form, review with a "Nicht sicher" hint, pages, viewer, search and filter, categories, tags, report, backup, app lock, self-test, Settings | Everything is German and in "du"; nothing is cut off at the largest font; the only English left is the app's name, the self-test's output, the licence texts and what a misread report holds; the German reads naturally and uses the terms Konto, Auslage, Beleg, Kategorie, Label, Anteil, Seite, Bericht |
 | L3 | With the app in English, make the report of a month with photos in German (Language of the report, Deutsch) as a PDF on A4 and on Letter and as a CSV and a ZIP | The title is "Auslagenabrechnung", the headings, notes under the total, "Seite 1 von 3" and the captions are German and fit; the month is spelled in German, amounts read 1.234,50 EUR, dates stay 2026-11-05; the CSV headings are German, its values have dots |
-| L5 | On a phone whose Android language for the app is set before the first start (or after clearing the data), start SlipTrail in German | The starter categories are Essen, Unterkunft, Transport and Sonstiges; the database of an existing install is not touched |
+| L5 | Pull the counters first (`scripts/coverage-pull.sh`). On a phone whose Android language for the app is set before the first start (or after clearing the data), start SlipTrail in German | The starter categories are Essen, Unterkunft, Transport and Sonstiges; the database of an existing install is not touched |
 | L6 | Have a category and a tag of your own and make a report in each language | They print as typed in both |
 | L7 | In Settings choose Language, Deutsch (Schweiz). Open the screens that have ß in German (the review's hints for a name or an amount, the filter's error, the viewer, the report screen), make a report as a PDF and a CSV, type an amount with a point and with a comma, enter an invalid rate for an expense in another currency, and look at the list | ss instead of ß everywhere (grösster Betrag, Schliessen, Foto vergrössern, Belegfotos einschliessen) and «…» instead of „…“ (the hint for a merchant read differently, "kr" with Swedish words) and the rate hint of a foreign expense with a point ("Eine positive Zahl wie 1.0710"), every other text as in German; amounts read 1’234.50 EUR in the list and the report, both ways of typing are understood; with the app in English, the report in Deutsch (Schweiz) reads the same |
 
 ### Release smoke list
 
-On the release APKs of the commit, in this order, about 20 minutes, after the flows have passed on them: **C1, C3, R1, A1, O1, B2, S1, S2.** The OCR self-test flow already covers the helper's binding, and the flows cover what R8 could break in the screens; these eight cover the camera, the network, other apps, the PDF writer, the cryptography and the system prompts, which only a phone shows. A smoke test stays manual even where a flow covers it: the flows run on emulators and on the coverage build, the smoke list on the release APKs on the phone.
+On the release APKs of the commit (step 9 of Part 1), in this order, about 20 minutes, after the flows have passed on them (in CI, and on the phone if step 8 ran them): **C1, C3, R1, A1, O1, B2, S1, S2.** The OCR self-test flow already covers the helper's binding, and the flows cover what R8 could break in the screens; these eight cover the camera, the network, other apps, the PDF writer, the cryptography and the system prompts, which only a phone shows. A smoke test stays manual even where a flow covers it: the flows run on emulators and on the coverage build, the smoke list on the release APKs on the phone.
 
 ## Part 3: Setting up
 
