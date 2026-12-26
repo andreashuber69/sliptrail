@@ -299,7 +299,7 @@ private fun StrengthIndicator(strength: PasswordStrength) {
         PasswordStrength.FAIR -> Triple(2, MaterialTheme.colorScheme.tertiary, stringResource(R.string.backup_strength_fair))
         PasswordStrength.STRONG -> Triple(3, MaterialTheme.colorScheme.primary, stringResource(R.string.backup_strength_strong))
     }
-    // The word names the level, so the colour is not all that tells it; the text changes only with the level, which a screen reader announces.
+    // The word names the level, so the color is not all that tells it; the text changes only with the level, which a screen reader announces.
     Column(Modifier.semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite }) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
             repeat(3) {

@@ -59,7 +59,7 @@ class AppLock(private val context: Context, private val clock: () -> Long = Syst
     }
 }
 
-/** Asks with Android's own prompt, titled [title], and returns whether it was passed. Cancelling the coroutine closes the prompt. */
+/** Asks with Android's own prompt, titled [title], and returns whether it was passed. Canceling the coroutine closes the prompt. */
 suspend fun authenticate(context: Context, title: String): Boolean = suspendCancellableCoroutine { continuation ->
     val signal = CancellationSignal()
     continuation.invokeOnCancellation { signal.cancel() }

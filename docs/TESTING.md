@@ -198,7 +198,7 @@ git fetch --tags origin && git merge-base --is-ancestor $TAG origin/main && echo
 
 ### Step 15: Record the release in the docs
 
-An agent records the result beside the gate in `PLAN.md` (what passed, what the owner skipped or deferred, the coverage numbers) and the release in NOTES.md ("After 1.0"). For a phase the first docs PR of the next one ticks the gate (AGENTS.md).
+An agent records the result beside the gate in `PLAN.md` (what passed, what the owner skipped or deferred, the coverage numbers) and the release in NOTES.md ("After 1.0"). For a phase the first docs PR of the next one checks off the gate (AGENTS.md).
 
 ## Part 2: Manual tests
 
@@ -278,7 +278,7 @@ Run **L1 for the screens with a text that is new or changed** since the last rel
 
 | ID | Steps | Expected |
 | --- | --- | --- |
-| L1 | In Settings choose Language, Deutsch. Open the screens that show a new or changed text, then once more at the largest font, with the English next to it on a second phone or after switching back. For a first round, or a new language, every screen in turn: accounts, list, form, review with a "Nicht sicher" hint, pages, viewer, search and filter, categories, tags, report, backup, app lock, self-test, Settings | Everything is German and in "du"; nothing is cut off at the largest font; the only English left is the app's name, the self-test's output, the licence texts and what a misread report holds; the German reads naturally and uses the terms Konto, Auslage, Beleg, Kategorie, Label, Anteil, Seite, Bericht |
+| L1 | In Settings choose Language, Deutsch. Open the screens that show a new or changed text, then once more at the largest font, with the English next to it on a second phone or after switching back. For a first round, or a new language, every screen in turn: accounts, list, form, review with a "Nicht sicher" hint, pages, viewer, search and filter, categories, tags, report, backup, app lock, self-test, Settings | Everything is German and in "du"; nothing is cut off at the largest font; the only English left is the app's name, the self-test's output, the license texts and what a misread report holds; the German reads naturally and uses the terms Konto, Auslage, Beleg, Kategorie, Label, Anteil, Seite, Bericht |
 | L3 | With the app in English, make the report of a month with photos in German (Language of the report, Deutsch) as a PDF on A4 and on Letter and as a CSV and a ZIP | The title is "Auslagenabrechnung", the headings, notes under the total, "Seite 1 von 3" and the captions are German and fit; the month is spelled in German, amounts read 1.234,50 EUR, dates stay 2026-11-05; the CSV headings are German, its values have dots |
 | L5 | Pull the counters first (`scripts/coverage-pull.sh`). On a phone whose Android language for the app is set before the first start (or after clearing the data), start SlipTrail in German | The starter categories are Essen, Unterkunft, Transport and Sonstiges; the database of an existing install is not touched |
 | L6 | Have a category and a tag of your own and make a report in each language | They print as typed in both |
@@ -459,7 +459,7 @@ Every flow starts from a pristine app (`subflows/start.yaml`) and assumes EUR ac
 | 18-report-periods | A year on A4; a month with one tag on Letter paper with other margins; days of one's own on A4 with others; an end before the start is refused; the post script checks each PDF's paper size, margins, rows and totals |
 | 19-report-csv | The CSV with the comma and with the semicolon, and the ZIP with the photos; the post script checks the byte-order mark, the header, every cell (a merchant `=1+1` guarded, quotes and a line break, the share, the rates), that the amounts add up, and the ZIP's files |
 | 20-screenshots | Block screenshots on: the screen is black in an `adb screencap`, also after the app was started anew; off: the screenshot shows the app |
-| 21-app-lock | App lock on with the phone's PIN: after more than a minute away Android's prompt covers the app, cancelling it leaves the app's own lock screen, Unlock asks again, the PIN brings Settings back as it was; the phone then loses its PIN and the lock switches itself off, and Settings says to set a screen lock |
+| 21-app-lock | App lock on with the phone's PIN: after more than a minute away Android's prompt covers the app, canceling it leaves the app's own lock screen, Unlock asks again, the PIN brings Settings back as it was; the phone then loses its PIN and the lock switches itself off, and Settings says to set a screen lock |
 | 22-lock-share | A share (an image) that arrives while the app is locked waits behind the lock: the prompt first, the account question after the PIN |
 | 23-report-overwrite | A short report saved over a longer file of the same name, picked in the save dialog (which asks "Overwrite ...?" or "Replace file?"): one file, a clean PDF without the long one's tail |
 | 24-lock-backup | An encrypted backup picked in the file picker after more than a minute away: the app is locked when the file comes back, and its password dialog opens only after the PIN |

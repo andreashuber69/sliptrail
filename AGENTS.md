@@ -41,13 +41,13 @@ SlipTrail (the sliptrail repository) is a personal Android app that scans paper 
 - Never merge a base branch into a PR branch. Right before its merge, a PR branch must start at the tip of its base, so that no lines cross in the history; if it does not, rebase it (`git rebase --onto` for a stacked PR) and push it with `--force-with-lease`. Once the release draft of a branch is being tested on the phone, the branch is not rebased any more; if its base has moved on by then, rebase it and build a new draft.
 - Only one thread writes code at a time: the next piece of work is stacked on the PR before it and does not wait for its CI. Research, reviews and other work without code changes can run in parallel (owner, 2026-12-26).
 - Commits are as small as possible, with Conventional Commits prefixes: `feat:`, `fix:`, `refactor:`, `test:`, `docs:`, `build:`, `ci:`, `chore:`.
-- Formatting, comments, docs and behaviour-neutral refactors go in commits of their own, separate from functional changes.
+- Formatting, comments, docs and behavior-neutral refactors go in commits of their own, separate from functional changes.
 - PRs are merged with a merge commit only, into `main` and into `phase-N` branches alike, never by rebase or squash: the small commits keep their hashes and every PR stays visible in the history as a loop of its own (owner, 2026-12-26). The ruleset of `main` allows only that method and requires the branch to be up to date.
 - PR descriptions are a short summary; nothing the diff already shows.
 - A PR into `main` closes the issue it fixes with `Closes #N`. A PR into `phase-N` names it as `Refs #N` instead, because closing keywords only act on a merge into `main`; the `phase-N` -> `main` PR lists `Closes #N` for every issue the phase fixed.
 - Open the `phase-N` -> `main` PR only after every package of the phase is merged: GitHub treats a PR into `phase-N` as stacked on the open phase PR, and merging it then fails.
 - A PR into `phase-N` may be merged once CI is green and any required review is done, under the owner's standing OK (2026-12-09). Never merge into `main`.
-- In a phase, a work PR ticks its own line in the status list of `docs/PLAN.md`; the first docs PR of the next phase ticks the previous gate.
+- In a phase, a work PR checks off its own line in the status list of `docs/PLAN.md`; the first docs PR of the next phase checks off the previous gate.
 - Agents cannot delete remote branches; the owner removes merged `wp/*` branches.
 
 ## Reviews and gates

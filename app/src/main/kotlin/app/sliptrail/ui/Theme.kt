@@ -21,7 +21,7 @@ import androidx.compose.ui.graphics.Color
 /** The icon's green (also `ic_launcher_background`), the same in light and dark. */
 val BrandGreen = Color(0xFF14573D)
 
-/** The icon's amber, the colour of its scan corners. The scan outline uses it: it shows over any camera image, in light and dark. */
+/** The icon's amber, the color of its scan corners. The scan outline uses it: it shows over any camera image, in light and dark. */
 val BrandAmber = Color(0xFFF5B52E)
 
 // Tonal palettes of Material 3's tones, made once from #14573D (primary, neutrals) and #F5B52E (secondary, tertiary); the
@@ -83,7 +83,7 @@ fun LedgerTopAppBar(
     )
 }
 
-/** A text button in a top bar: it takes the bar's content colour, where a plain TextButton would be the primary colour, dark green in light mode. */
+/** A text button in a top bar: it takes the bar's content color, where a plain TextButton would be the primary color, dark green in light mode. */
 @Composable
 fun BarTextButton(onClick: () -> Unit, enabled: Boolean = true, content: @Composable RowScope.() -> Unit) {
     val color = LocalContentColor.current

@@ -7,7 +7,7 @@ import kotlin.math.sin
 
 /**
  * A receipt whose small print would be set smaller than this many points in the two-per-page layout gets a page of its
- * own. Till slips come out at 8 to 10 points there, which reads as well as on paper; an A4 bill photographed whole at 4 to 5.
+ * own. Register slips come out at 8 to 10 points there, which reads as well as on paper; an A4 bill photographed whole at 4 to 5.
  */
 private const val MIN_FONT_POINTS = 6.5f
 
@@ -35,7 +35,7 @@ private const val MIN_CHARACTERS = 3
  * [ocrText] is `OcrLine.format` text in the pixel space of the photo, null for an expense that was typed in.
  * [halfScale] and [fullScale] are the points per photo pixel of the photo in the two-per-page layout and on a page
  * of its own. A receipt without readable lines never gets a page, nor does one that the page would not enlarge,
- * such as a till slip, which is as tall as a page in both cases.
+ * such as a register slip, which is as tall as a page in both cases.
  */
 internal fun needsFullPage(ocrText: String?, halfScale: Float, fullScale: Float): Boolean {
     val height = ocrText?.let(::readLines)?.let(::smallTextHeight) ?: return false

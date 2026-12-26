@@ -23,9 +23,9 @@ fun BackButton(onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Bool
 }
 
 /**
- * An unspecified [tint] is the content colour of the bar the arrow is in. It has to be looked up here: Material takes an unspecified colour
- * from the default colours that it keeps in the ColorScheme, which here lives as long as the process and which the first icon button to ask
- * filled with its own content colour, so after the camera's arrow outside any bar (black), every arrow in a green bar was black.
+ * An unspecified [tint] is the content color of the bar the arrow is in. It has to be looked up here: Material takes an unspecified color
+ * from the default colors that it keeps in the ColorScheme, which here lives as long as the process and which the first icon button to ask
+ * filled with its own content color, so after the camera's arrow outside any bar (black), every arrow in a green bar was black.
  */
 @Composable
 internal fun backButtonColors(tint: Color): IconButtonColors = IconButtonDefaults.iconButtonColors(contentColor = tint.takeOrElse { LocalContentColor.current })

@@ -13,7 +13,7 @@ import kotlin.math.min
 
 /** A paper format, in points (1/72 inch), the unit of everything below. */
 enum class PaperSize(val width: Float, val height: Float, private val unit: MarginUnit) {
-    A4(595f, 842f, MarginUnit.Millimetre),
+    A4(595f, 842f, MarginUnit.Millimeter),
     Letter(612f, 792f, MarginUnit.Inch),
     ;
 
@@ -37,7 +37,7 @@ enum class PaperSize(val width: Float, val height: Float, private val unit: Marg
 
 /** The unit that margins are given in on a paper, and the choices in it. */
 private enum class MarginUnit(val symbol: String, private val perUnit: Float, val default: Float, val choices: List<Float>) {
-    Millimetre("mm", 72f / 25.4f, 25f, listOf(10f, 15f, 20f, 25f, 30f)),
+    Millimeter("mm", 72f / 25.4f, 25f, listOf(10f, 15f, 20f, 25f, 30f)),
     Inch("in", 72f, 1f, listOf(0.5f, 0.75f, 1f, 1.25f)),
     ;
 

@@ -22,7 +22,7 @@ on:
     branches: [main]
     paths-ignore: ["docs/**", "**.md"]
 
-# A new push to a PR makes the run of the one before pointless; a release run is never cancelled.
+# A new push to a PR makes the run of the one before pointless; a release run is never canceled.
 concurrency:
   group: compat-${{ github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}

@@ -4,7 +4,7 @@ What the agents' cloud sessions (Claude Code in a claude.ai project) need to bui
 
 ## Network
 
-The project's cloud environment uses the network level **Limited**, with **Allow package managers** ticked and three **Allowed domains** added:
+The project's cloud environment uses the network level **Limited**, with **Allow package managers** checked and three **Allowed domains** added:
 
 - `dl.google.com`: the Android SDK that `scripts/setup-android-sdk.sh` installs, and Google's Maven repository.
 - `private-user-images.githubusercontent.com`: screenshots attached to issues (see "GitHub for agents" in NOTES.md).
@@ -17,7 +17,7 @@ Hosts the work uses, all reachable with those settings:
 | Host | Used for |
 | --- | --- |
 | `github.com`, `api.github.com`, `codeload.github.com` | clone, push, `gh api` |
-| `raw.githubusercontent.com` | single files of public repositories (licence texts, CLDR data) |
+| `raw.githubusercontent.com` | single files of public repositories (license texts, CLDR data) |
 | `objects.githubusercontent.com`, `release-assets.githubusercontent.com` | GitHub release downloads, such as the kotlinc zip and the Gradle distribution |
 | `services.gradle.org`, `plugins.gradle.org` | Gradle wrapper and plugins |
 | `dl.google.com`, `maven.google.com` | Android SDK, AndroidX, ML Kit |
@@ -59,7 +59,7 @@ Refused by the proxy, and how the work gets by:
 1. Create the project in claude.ai and paste the project instructions below into its settings.
 2. Choose Opus 5.5 for the project's coordinator and Sonnet 5.5 as the threads' default model; the instructions say when a thread uses Opus.
 3. Connect claude.ai to GitHub as the agents account (claude.ai/connect-github), check that the Claude GitHub App is still installed on the repository, and add `andreashuber69/sliptrail` to the project's repositories.
-4. In the project's cloud environment, set the network level to Limited, keep Allow package managers ticked, and add `dl.google.com`, `private-user-images.githubusercontent.com` and `play.google.com` under Allowed domains. Add no variables, secrets or setup script.
+4. In the project's cloud environment, set the network level to Limited, keep Allow package managers checked, and add `dl.google.com`, `private-user-images.githubusercontent.com` and `play.google.com` under Allowed domains. Add no variables, secrets or setup script.
 5. In the first thread, check the identity and the rights: `gh api user --jq .login` names the agents account, and `gh api repos/andreashuber69/sliptrail --jq .permissions` shows push but not admin. Then run `scripts/setup-android-sdk.sh` and `./gradlew test assembleDebug` (or let CI on a first small PR stand in for it).
 6. The new project starts with an empty memory: NOTES.md takes its place. Put what later threads must know into NOTES.md through a PR, rather than only into the project's memory.
 7. Copy the project files worth keeping from the shared files of the project you are replacing to the new project's files. Only what is not in the repository:
@@ -76,7 +76,7 @@ This project builds SlipTrail (app ID app.sliptrail), a personal Android receipt
 - Once the release draft of a branch is being tested on the phone, don't rebase that branch any more. If main has moved on by then, rebase and build a new draft.
 - Never force-push main or any other shared branch. The one exception: a phase-N branch may be force-pushed, with --force-with-lease, to rebase it onto main with git rebase --rebase-merges before its release draft is built, when no PR into it is open. If possible, nothing else goes into main while a phase is open.
 - Use Opus 5.5 for changes to the OCR service, parser or database schema, and for reviews of those and for escalations; Sonnet 5.5 for everything else.
-- Commits as small as possible, with Conventional Commits prefixes; formatting, comments, docs and behaviour-neutral refactors in separate commits. PR descriptions are a short summary only, with "Closes #N" for the issue fixed.
+- Commits as small as possible, with Conventional Commits prefixes; formatting, comments, docs and behavior-neutral refactors in separate commits. PR descriptions are a short summary only, with "Closes #N" for the issue fixed.
 - Before calling work done, run ./gradlew test assembleDebug (./gradlew :core:test for parser-only work) and paste only the summary lines. If Maven Central blocks the local build, CI on the PR counts as the run; say so.
 - If something you need is missing, such as a blocked host, a secret or repo access, say exactly what in your first message and stop. Don't substitute, mock or guess.
 - The app's only network request is the exchange-rate lookup. No analytics or other SDKs. Never commit real receipt photos or unmasked receipt text.

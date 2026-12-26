@@ -1,7 +1,7 @@
 """Reads a `uiautomator dump` (XML on stdin) and prints what Maestro can use on that screen: one line for every element
 that has a text, a description or an id, or that can be checked, with its depth in the tree, its bounds and its flags
 (C clickable, K checkable, X checked, F focused, - disabled).
-`ui-screen.py --tap ID` prints instead the centre of the element with that resource id, as "x y", or fails if there is none."""
+`ui-screen.py --tap ID` prints instead the center of the element with that resource id, as "x y", or fails if there is none."""
 import re
 import sys
 import xml.etree.ElementTree as ET

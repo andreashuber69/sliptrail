@@ -17,8 +17,8 @@ import org.junit.Assert.assertEquals
 import org.junit.Test
 
 /**
- * Runs the real Compose runtime and Material 3, without a screen, to see which colours the back buttons get. Material keeps the default
- * icon button colours in the ColorScheme, which here lives as long as the process, and fills them in with the content colour of the first
+ * Runs the real Compose runtime and Material 3, without a screen, to see which colors the back buttons get. Material keeps the default
+ * icon button colors in the ColorScheme, which here lives as long as the process, and fills them in with the content color of the first
  * icon button that asks, wherever it is: the arrow of the camera, outside any bar, left the arrows of all the green bars black for good.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -31,7 +31,7 @@ class BackButtonColorsTest {
         override fun onClear() = Unit
     }
 
-    /** The colours of a back button on the camera, where nothing sets a content colour (black), and of one in a top bar, which sets the bar's. */
+    /** The colors of a back button on the camera, where nothing sets a content color (black), and of one in a top bar, which sets the bar's. */
     private class Arrows(val camera: IconButtonColors, val bar: IconButtonColors)
 
     @Composable
@@ -60,7 +60,7 @@ class BackButtonColorsTest {
         return colors!!
     }
 
-    /** A fresh scheme, as the app has one per process: the colours Material keeps in it start empty. */
+    /** A fresh scheme, as the app has one per process: the colors Material keeps in it start empty. */
     private fun arrows(scheme: ColorScheme, cameraFirst: Boolean): Arrows = run {
         var result: Arrows? = null
         runTest {
@@ -93,7 +93,7 @@ class BackButtonColorsTest {
     }
 
     @Test
-    fun aDisabledArrowIsTheDimmedColourOfItsOwnBar() {
+    fun aDisabledArrowIsTheDimmedColorOfItsOwnBar() {
         for (cameraFirst in listOf(true, false)) {
             val arrows = arrows(DarkColors, cameraFirst)
             assertEquals("camera first: $cameraFirst", DarkColors.onPrimaryContainer.copy(alpha = 0.38f), arrows.bar.disabledContentColor)

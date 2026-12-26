@@ -21,7 +21,7 @@ class PagesTest {
 
     private fun reason(key: Key, vararg args: Any) = Reason(key, args.toList())
 
-    private fun labelled(label: String) = reason(Key.LABELLED, label)
+    private fun labeled(label: String) = reason(Key.LABELED, label)
 
     private fun matches(vararg checks: Reason) = reason(Key.MATCHES, listed(checks.toList()))
 
@@ -69,28 +69,28 @@ class PagesTest {
         val merged = merge(
             page(total = total("570.00", LOW, largest)),
             page(total = total("655.40", LOW, largest)),
-            page(total = total("712.10", HIGH, labelled("total") and matches(reason(Key.CARD_PAYMENT)))),
+            page(total = total("712.10", HIGH, labeled("total") and matches(reason(Key.CARD_PAYMENT)))),
             page(merchant = field("CONDITIONS DE SÉJOUR", LOW)),
         )
         assertEquals(BigDecimal("712.10"), merged.total?.value)
         assertEquals(HIGH, merged.total?.confidence)
-        assertEquals("labelled “total”; matches card payment (page 3)", merged.total?.evidence?.reason?.english)
+        assertEquals("labeled “total”; matches card payment (page 3)", merged.total?.evidence?.reason?.english)
     }
 
     @Test
     fun theTotalIsReadOnThePageThatIsSurestOfIt() {
         // A bill whose items add up to its total, and the card slip that only labels it.
-        val bill = page(total = total("512.40", HIGH, labelled("summe") and matches(reason(Key.ITEMS_SUM, 4))), currency = field("EUR"))
-        val slip = page(total = total("512.40", MEDIUM, labelled("betrag")), currency = field("EUR", MEDIUM))
+        val bill = page(total = total("512.40", HIGH, labeled("summe") and matches(reason(Key.ITEMS_SUM, 4))), currency = field("EUR"))
+        val slip = page(total = total("512.40", MEDIUM, labeled("betrag")), currency = field("EUR", MEDIUM))
         val merged = merge(bill, slip)
         assertEquals(HIGH, merged.total?.confidence)
-        assertEquals("labelled “summe”; matches sum of 4 items (page 1)", merged.total?.evidence?.reason?.english)
+        assertEquals("labeled “summe”; matches sum of 4 items (page 1)", merged.total?.evidence?.reason?.english)
         assertEquals(HIGH, merged.currency?.confidence)
         assertEquals(read.onPage(1), merged.currency?.evidence?.reason)
         // Of pages as sure, the last.
         assertEquals(read.onPage(2), merge(page(total = total("512.40")), page(total = total("512.40"))).total?.evidence?.reason)
         // A bill that prints whole euros ("12,-"), and its card slip with the cents.
-        val whole = merge(page(total = total("12")), page(total = total("12.00", MEDIUM, labelled("importo"))))
+        val whole = merge(page(total = total("12")), page(total = total("12.00", MEDIUM, labeled("importo"))))
         assertEquals(HIGH, whole.total?.confidence)
         assertEquals(read.onPage(1), whole.total?.evidence?.reason)
     }
@@ -98,7 +98,7 @@ class PagesTest {
     @Test
     fun aLargerAmountOnAnotherPageMakesTheTotalLow() {
         // A card slip with a tip, then the restaurant bill it paid.
-        val tip = merge(page(total = total("46.00")), page(total = total("42.00", HIGH, labelled("totale"))))
+        val tip = merge(page(total = total("46.00")), page(total = total("42.00", HIGH, labeled("totale"))))
         assertEquals(BigDecimal("42.00"), tip.total?.value)
         assertEquals(LOW, tip.total?.confidence)
         assertEquals("page 1 shows a larger amount (page 2)", tip.total?.evidence?.reason?.english)
@@ -122,7 +122,7 @@ class PagesTest {
         assertEquals(LOW, deposit.total?.confidence)
         assertEquals("page 1 is surer of another amount (page 2)", deposit.total?.evidence?.reason?.english)
         // A bill and the card slip of its tip, which is as much a guess.
-        val tip = merge(page(total = total("512.40")), page(total = total("530.00", MEDIUM, labelled("betrag"))))
+        val tip = merge(page(total = total("512.40")), page(total = total("530.00", MEDIUM, labeled("betrag"))))
         assertEquals(BigDecimal("530.00"), tip.total?.value)
         assertEquals(LOW, tip.total?.confidence)
         // A surer reading of the same amount is no doubt.

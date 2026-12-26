@@ -11,7 +11,7 @@ import java.time.LocalTime
 internal class Located<T>(val field: Field<T>, val row: Row)
 
 /**
- * Finds the purchase date. Dates labelled as validity, expiry, due or return dates don't count, and
+ * Finds the purchase date. Dates labeled as validity, expiry, due or return dates don't count, and
  * nor do dates after [today] plus a day, for a receipt from a time zone ahead: a purchase can't lie
  * in the future, so such a date is a deadline without a label, or a misread year. Of the rest, a
  * date next to a time or a "Datum" label wins, then the latest, since an invoice lists the days of
@@ -59,7 +59,7 @@ private fun <T> Located<T>.reasoned(confidence: Confidence, key: Key) =
     Located(field.copy(confidence = confidence, evidence = Evidence(field.evidence.lines, Reason(key))), row)
 
 /**
- * Finds the purchase time: one on the date's row wins, then one labelled "Zeit" or the like, then
+ * Finds the purchase time: one on the date's row wins, then one labeled "Zeit" or the like, then
  * the latest, since a slip lists when the order was made before when it was paid. Opening hours and
  * times on total rows, such as Swedish "12:50" prices, don't count. A time whose last digit ML Kit
  * read as a b or a slash is only a guess. Times are to the minute, seconds rounded.

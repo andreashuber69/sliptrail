@@ -12,7 +12,7 @@ import kotlin.random.Random
  * amount. Lines come in ML Kit's block order rather than reading order: each run of rows' first
  * column (the labels), then the run of the columns to its right (the amounts). The page is rotated
  * by [angle] degrees, clockwise positive, and every box is jittered by a pixel or two. A row that
- * starts with `^` is printed in double size, as a till prints a heading: twice as tall and wide,
+ * starts with `^` is printed in double size, as a cash register prints a heading: twice as tall and wide,
  * taking the room of two rows; the `^` stands for a space.
  */
 fun drawReceipt(rows: List<String>, angle: Double, seed: Int): List<OcrLine> {

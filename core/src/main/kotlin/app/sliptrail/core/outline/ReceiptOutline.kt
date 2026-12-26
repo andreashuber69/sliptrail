@@ -194,7 +194,7 @@ private fun polygonArea(polygon: List<Point>): Double =
 
 /**
  * The four-sided polygon around the convex [hull] that adds the least area: it drops the hull's sides
- * one by one, always the one whose neighbours meet closest to it, and lets those two neighbours meet.
+ * one by one, always the one whose neighbors meet closest to it, and lets those two neighbors meet.
  */
 private fun enclosingQuad(hull: List<Point>): List<Point>? {
     var polygon = hull

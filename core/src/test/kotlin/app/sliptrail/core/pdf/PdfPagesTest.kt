@@ -39,7 +39,7 @@ class PdfPagesTest {
     }
 
     @Test
-    fun recognisesAPdfByItsHeader() {
+    fun recognizesAPdfByItsHeader() {
         assertTrue(hasPdfHeader("%PDF-1.7\n%\u00e2\u00e3".toByteArray(Charsets.ISO_8859_1)))
         assertTrue(hasPdfHeader("junk\r\n%PDF-1.4".toByteArray()))
         assertFalse(hasPdfHeader(ByteArray(0)))

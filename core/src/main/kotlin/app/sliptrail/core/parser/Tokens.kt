@@ -21,7 +21,7 @@ internal class Found<T>(
 )
 
 /**
- * An amount; [hasCents] is false for a bare integer such as a quantity or postcode. [colon] marks
+ * An amount; [hasCents] is false for a bare integer such as a quantity or postal code. [colon] marks
  * cents after a colon, as Swedish receipts may write 49:50.
  */
 internal class Amount(val value: BigDecimal, val hasCents: Boolean, val range: IntRange, val colon: Boolean = false)
@@ -144,9 +144,9 @@ private fun findDates(text: String): List<Found<LocalDate>> {
         val monthNumber = monthOf(m)
         if (!plausible(d + y) || monthNumber == null) return@flatMap emptyList()
         if (y.length == 3) return@flatMap listOfNotNull(cutOffYear(number(d), monthNumber, number(y), it.range))
-        // "16.1.26" is probably "16.11.26", with a 1 lost: most tills pad the month, so next to a two-digit day it more likely lost a 1.
+        // "16.1.26" is probably "16.11.26", with a 1 lost: most cash registers pad the month, so next to a two-digit day it more likely lost a 1.
         val months = if (d.length == 2 && m.length == 1 && monthNumber == 1) listOf(1, 11) else listOf(monthNumber)
-        // "4.11.26" is probably "14.11.26", with a 1 lost: most tills pad the day too, so before a two-digit month a one-digit
+        // "4.11.26" is probably "14.11.26", with a 1 lost: most cash registers pad the day too, so before a two-digit month a one-digit
         // day more likely lost a 1. Not with a four-digit year, since many receipts write "8.12.2026".
         val lostDay = d.length == 1 && number(d) > 0 && m.length == 2 && y.length == 2
         val days = if (lostDay) listOf(number(d), 10 + number(d)) else listOf(number(d))

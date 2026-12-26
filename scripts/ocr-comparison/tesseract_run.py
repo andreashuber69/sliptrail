@@ -56,7 +56,7 @@ def read_photo(receipt):
 
 
 def word_angle(words):
-    """Degrees clockwise: least-squares slope of the word bottoms over the word centres; 0 for fewer than 3 words."""
+    """Degrees clockwise: least-squares slope of the word bottoms over the word centers; 0 for fewer than 3 words."""
     if len(words) < 3:
         return 0.0
     xs, ys = [(w[0] + w[2]) / 2 for w in words], [w[3] for w in words]

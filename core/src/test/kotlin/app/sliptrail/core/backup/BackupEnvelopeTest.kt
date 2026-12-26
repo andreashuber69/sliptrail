@@ -292,7 +292,7 @@ class BackupEnvelopeTest {
         assertFalse(isEncryptedBackup(ByteArrayInputStream(ByteArray(0))))
         assertFalse(isEncryptedBackup(ByteArrayInputStream("SLIPBA".toByteArray())))
         assertFalse(isEncryptedBackup(ByteArrayInputStream(byteArrayOf(0x50, 0x4b, 3, 4, 20, 0, 0, 0))))
-        // A newer envelope is still recognised, so that it can say what it is.
+        // A newer envelope is still recognized, so that it can say what it is.
         assertTrue(isEncryptedBackup(ByteArrayInputStream(seal(plain(5)).also { it[7] = 9 })))
     }
 

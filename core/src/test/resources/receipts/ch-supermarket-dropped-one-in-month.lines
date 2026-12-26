@@ -1,4 +1,4 @@
-# Switzerland, supermarket: ML Kit read the footer date 16.11.26 as "16.1.26", a lost 1. Tills pad the month, so
+# Switzerland, supermarket: ML Kit read the footer date 16.11.26 as "16.1.26", a lost 1. Cash registers pad the month, so
 # with a two-digit day the date is a guess: November, the latest reading up to the day of the scan, with January
 # as the alternative. From misread report #60, with the VAT number masked.
 # The shop's logo word, in large print at the top, is the merchant.

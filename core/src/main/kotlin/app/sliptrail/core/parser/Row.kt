@@ -35,15 +35,15 @@ internal class Row(val index: Int, val lines: List<OcrLine>, val colonDecimals: 
         else -> 0
     }.let { if (tokens.amounts.count { a -> a.hasCents } >= 3) minOf(it, 1) else it }
 
-    /** Labelled as a total, subtotal or payment. */
+    /** Labeled as a total, subtotal or payment. */
     val isMoneyRow get() = totalStrength > 0 || isSubtotal || isCash || isCard || isChange
 
     /** Has no label that says what its amount is. */
-    val isUnlabelled = totalStrength == 0 && !isSubtotal && !isChange && !isCash && !isCard && !isTax && !isNotTotal
+    val isUnlabeled = totalStrength == 0 && !isSubtotal && !isChange && !isCash && !isCard && !isTax && !isNotTotal
 
     /**
      * The row's amount: its rightmost one with cents, or, where [integers] are allowed, a rightmost
-     * whole number that ends the row, so that a postcode or a quantity doesn't count.
+     * whole number that ends the row, so that a postal code or a quantity doesn't count.
      */
     /** The last amount with cents, or a whole one at the end of the row if [integers] are allowed. */
     fun amount(integers: Boolean) = tokens.amounts.lastOrNull { it.hasCents || integers && endsRow(it) }?.value
@@ -60,7 +60,7 @@ internal class Row(val index: Int, val lines: List<OcrLine>, val colonDecimals: 
         val unitPrice = quantity.find(text)?.range
         if (unitPrice != null && tokens.amounts.none { it.hasCents && it.range.first > unitPrice.last }) return null
         val amount = amount(integers) ?: return null
-        return amount.takeIf { isUnlabelled || isNotTotal && amount.signum() < 0 }
+        return amount.takeIf { isUnlabeled || isNotTotal && amount.signum() < 0 }
     }
 }
 

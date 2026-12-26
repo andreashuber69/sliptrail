@@ -22,7 +22,7 @@ SlipTrail needs Android 13 or newer. A release on the [Releases page](https://gi
 2. Open each one and install it. The first time, Android asks you to allow installs from the app that opened the file (browser or file manager).
 3. Open SlipTrail, create an account with a name and a currency, and scan a receipt.
 
-Both APKs are signed with the same key, which is how the two apps recognise each other, so the order does not matter. If the helper is missing, or from another release than the app, a scan says so; Settings has an OCR self-test.
+Both APKs are signed with the same key, which is how the two apps recognize each other, so the order does not matter. If the helper is missing, or from another release than the app, a scan says so; Settings has an OCR self-test.
 
 To update, install both APKs of the newer release over the old ones. Your data stays.
 
@@ -78,7 +78,7 @@ Every text that a user reads is a string resource: a new screen or message gets 
 
 [`AGENTS.md`](AGENTS.md) has the rules for contributing, [`docs/PLAN.md`](docs/PLAN.md) the plan and status up to 1.0 and of the phases planned after it, and [`docs/NOTES.md`](docs/NOTES.md) the decisions and facts behind the app.
 
-## Licence
+## License
 
 SlipTrail is free software: you can redistribute it and modify it under the terms of the GNU General Public License as published by the Free Software Foundation, either version 3 of the License or, at your option, any later version. See [`LICENSE`](LICENSE).
 

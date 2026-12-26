@@ -35,13 +35,13 @@ class ReasonsTest {
         val total = Reason(
             Key.AND,
             listOf(
-                Reason(Key.AND, listOf(Reason(Key.LABELLED, listOf("summe")), Reason(Key.MATCHES, listOf(checks)))),
+                Reason(Key.AND, listOf(Reason(Key.LABELED, listOf("summe")), Reason(Key.MATCHES, listOf(checks)))),
                 Reason(Key.IGNORING, listOf(Reason(Key.LIST, listOf("EUR", "USD")))),
             ),
         )
         val reason = Reason(Key.ON_PAGE, listOf(Reason(Key.AND, listOf(total, Reason(Key.PAGE_LARGER_AMOUNT, listOf(1)))), 2))
 
-        val expected = "labelled “summe”; matches cash minus change, sum of 1 item; ignoring amounts in EUR, USD; " +
+        val expected = "labeled “summe”; matches cash minus change, sum of 1 item; ignoring amounts in EUR, USD; " +
             "page 1 shows a larger amount (page 2)"
         assertEquals(expected, reason.english)
         assertEquals(expected, reason.uiText().english())

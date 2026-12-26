@@ -111,8 +111,8 @@ class TokensTest {
     }
 
     @Test
-    fun aStreetNamedLikeAMonthBeforeAPostcodeIsNoDate() {
-        // Postcodes of 2000 to 2099 look like years, and "Mar", "Mai" or "Meir" begin like months.
+    fun aStreetNamedLikeAMonthBeforeAPostalCodeIsNoDate() {
+        // Postal codes of 2000 to 2099 look like years, and "Mar", "Mai" or "Meir" begin like months.
         for (text in listOf("Marktweg 12, 2000 Neuchâtel", "Grote Markt 1, 2000 Antwerpen", "Meir 12, 2000 Antwerpen", "Decimus 5 2012")) {
             assertEquals(emptyList(), dates(text), text)
         }

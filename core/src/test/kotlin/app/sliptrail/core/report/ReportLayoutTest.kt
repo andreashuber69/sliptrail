@@ -28,7 +28,7 @@ private fun photo(aspect: Float) = PhotoSize((1000 * aspect).roundToInt(), 1000)
 private fun printed(count: Int, height: Int) =
     OcrLine.format((0 until count).map { OcrLine("x".repeat(40), Box(100, 100 + it * (height + 5), 900, 100 + it * (height + 5) + height)) })
 
-// An A4 bill photographed in 3000 by 4000 pixels, a till slip in 1200 by 3000, and a slip as narrow as a page is tall.
+// An A4 bill photographed in 3000 by 4000 pixels, a register slip in 1200 by 3000, and a slip as narrow as a page is tall.
 private val SIZES = mapOf("bill" to PhotoSize(3000, 4000), "slip" to PhotoSize(1200, 3000), "narrow" to PhotoSize(800, 4000))
 private val PRINT = mapOf("bill" to printed(80, 40), "slip" to printed(40, 40), "narrow" to printed(40, 30))
 
