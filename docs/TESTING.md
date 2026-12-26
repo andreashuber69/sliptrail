@@ -1,8 +1,17 @@
 # Test protocol
 
-How SlipTrail is tested, from the JVM tests to the checks that only a person with a phone can do. [`PLAN.md`](PLAN.md) has phase 8, which built this protocol, and its gate G8; [`NOTES.md`](NOTES.md) has what was learned about the tools; [`ENVIRONMENT.md`](ENVIRONMENT.md) says what the cloud sessions can and cannot run. [`WORKFLOWS.md`](WORKFLOWS.md) says when each GitHub workflow runs and what it takes.
+How SlipTrail is tested and released, from the JVM tests to the checks that only a person with a phone can do. The document has four parts:
 
-## Recording a run
+1. [Releasing](#part-1-releasing): the steps from a branch that passed CI to a published release, in order.
+2. [Manual tests](#part-2-manual-tests): the tests that no flow can do, and the smoke list that the release pair gets.
+3. [Setting up](#part-3-setting-up): the computer and the phone.
+4. [Reference](#part-4-reference): the levels of testing, the two builds, the flows and what they check, coverage, and the rest.
+
+[`PLAN.md`](PLAN.md) has phase 8, which built this protocol, and its gate G8; [`NOTES.md`](NOTES.md) has what was learned about the tools; [`ENVIRONMENT.md`](ENVIRONMENT.md) says what the cloud sessions can and cannot run. [`WORKFLOWS.md`](WORKFLOWS.md) says when each GitHub workflow runs and what it takes.
+
+## Part 1: Releasing
+
+### Recording a run
 
 Comment the result on the PR of the release candidate, as a table:
 
@@ -14,7 +23,9 @@ Comment the result on the PR of the release candidate, as a table:
 
 Add the coverage table (the summary of `coverage.xml`) and the build that was tested. A failure becomes an issue; a misread becomes a fixture (see AGENTS.md); what is skipped is written beside the gate in `PLAN.md`.
 
-## Manual tests
+## Part 2: Manual tests
+
+### Manual tests
 
 Each test has an ID, steps and the expected result. **R** marks the tests of the release smoke list. Use the coverage build for the full run, the release for the smoke run. Receipts for the tests are invented ones from `maestro/data` (print `cafe.png` or open it on a second screen) and the owner's real ones, which stay on the phone.
 
@@ -27,7 +38,7 @@ adb shell am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE -d file:
 
 A file copied over USB shows too. To draw them anew: `python3 maestro/data/generate.py` (Pillow and the font DejaVu Sans Mono) for the receipts, `cafe-text.pdf`, `cafe-scanned.pdf` and `hotel-scanned.pdf`, and `python3 maestro/data/odd_pdfs.py` (also pypdf and cryptography) for the four odd ones.
 
-### Capture (C)
+#### Capture (C)
 
 | ID | Steps | Expected |
 | --- | --- | --- |
@@ -36,7 +47,7 @@ A file copied over USB shows too. To draw them anew: `python3 maestro/data/gener
 | C3 R | Add expense, Use the camera app, take a photo | The Pages screen follows; Done leads to the review |
 | C8 | Scan 15 or more of your own receipts (shops, restaurants, fuel, hotels, trains, foreign currencies, thermal print that has faded, creased ones) in the live camera and keep a note of the fields that needed a correction | Each misread is reported with "Report misread" (masked text, no photo) in an issue, and becomes a fixture and a fix |
 
-### Rates (R)
+#### Rates (R)
 
 | ID | Steps | Expected |
 | --- | --- | --- |
@@ -44,7 +55,7 @@ A file copied over USB shows too. To draw them anew: `python3 maestro/data/gener
 | R2 | Airplane mode on, save a CHF receipt (flow 29 does so); leave airplane mode with the app open | Within about a minute the rate fills in and the summary no longer leaves the receipt out |
 | R4 | A receipt dated today, before and after 17:00 in Berlin (deferred since G2; `rates.yml` does the Sunday) | Today's rate only from 17:00 Berlin time |
 
-### Reports (O)
+#### Reports (O)
 
 Flows 17 to 19, 23, 33, 43, 44 and 46 make the reports of the demo account (33 and 43 in German as well, 43 and 46 in the language that the app is not in, 44 in Swiss German with its numbers) and check what is in them (text, images and captions of every page, paper, margins, CSV cells, an overwritten file). Flow 37 makes the report of a month of 400 expenses with a large photo each. Flow 17 also checks that a bill of several pages is captioned "#7, page 2 of 3", that the photos follow the table's order, pair up and that the bill with fine print has a page of its own. What stays for a person is how a report looks and a spreadsheet.
 
@@ -52,7 +63,7 @@ Flows 17 to 19, 23, 33, 43, 44 and 46 make the reports of the demo account (33 a
 | --- | --- | --- |
 | O1 R | Run flow 17 on its own and open `Download/Demo-2026-11.pdf` in a PDF viewer; run flow 18 on its own and open its three PDFs; run flow 19 on its own and open `Demo-2026-11.csv` (comma) and `Demo-2026-10.csv` (semicolon) in your spreadsheet (each flow clears the files of the one before) | The November PDF reads well: nothing overlaps or is cut off, the table's header repeats on page 2, the photos are sharp and in pairs, the bill with fine print is larger on a page of its own, the comment stands under its photo. The Letter and A4 PDFs lay out on their paper, the margins show, the header names the tag. In the spreadsheet umlauts read right, the merchant `=1+1` shows as text, not 2, the share is a decimal and the amounts add up |
 
-### Backup (B)
+#### Backup (B)
 
 That a restore is no backup is a check of every flow that restores the demo account; that a backup of v1.0 is refused with the older-version text is `BackupArchiveTest`'s.
 
@@ -61,7 +72,7 @@ That a restore is no backup is a check of every flow that restores the demo acco
 | B1 | Create a backup without a password, uninstall nothing, restore it | "Restored" with counts; accounts, expenses, photos, categories, tags and pages are as before |
 | B2 R | Create an encrypted backup: type "abc", then a long phrase; repeat it wrongly; time the creation and the restore; restore it; try a wrong password; restore a plain backup too | The bars turn red, amber, green and "Weak. …" never blocks; "The passwords differ"; a wrong password says "Wrong password, or the backup is damaged" and changes nothing; the round trip restores the same data |
 
-### Privacy and security (S)
+#### Privacy and security (S)
 
 Flows 20 to 22 and 24 do the screenshot block, the app lock with the phone's PIN, a phone that loses its PIN (S3) and what arrives behind the lock (S4: a share, and a picked backup). What a flow cannot do stays here.
 
@@ -71,7 +82,7 @@ Flows 20 to 22 and 24 do the screenshot block, the app lock with the phone's PIN
 | S2 R | Settings, App lock on (a screen lock and a fingerprint are needed); with a scan open, then with the photo viewer open, leave for two minutes (it locks after more than one, counted from when Android stops the app) and return; unlock with the fingerprint | The lock screen covers everything, Recents shows nothing; after the unlock the scan or the viewer is as it was. Flow 40 checks the viewer above the lock screen after the phone killed the app (#203); note anything else that shows above it |
 | S5 | On GrapheneOS take the Network permission from SlipTrail; scan, save a EUR receipt, make a report | Everything works but the rate lookup, which stays pending; the helper has no network permission at all (the self-test flow) |
 
-### Apps and the system (A)
+#### Apps and the system (A)
 
 | ID | Steps | Expected |
 | --- | --- | --- |
@@ -82,7 +93,7 @@ Flows 20 to 22 and 24 do the screenshot block, the app lock with the phone's PIN
 | A5 | The photo viewer: pinch, let go, double tap, swipe between pages, rotate, Close | The photo stays where it was after a pinch (no black screen), zoom resets on rotation, Back closes the viewer |
 | A6 | GrapheneOS: hardened malloc and exploit protection as shipped | Scanning, reports and backups work |
 
-### Languages (L)
+#### Languages (L)
 
 The German is written by Claude and read at G11 by the owner, who corrects it in `app/src/main/res/values-de/strings.xml` and `GermanReportTexts.kt`. The terms are in NOTES.md, "Languages (phase 11)". Flows 9, 33, 43, 44, 45 and 46 check on every PR that the words and formats are there, that the report reads back and that a language change keeps an open form; whether the German reads well and fits is for a person, since a clumsy translation or a text cut off at the largest font fails no test.
 
@@ -96,11 +107,13 @@ Run **L1 for the screens with a text that is new or changed** since the last rel
 | L6 | Have a category and a tag of your own and make a report in each language | They print as typed in both |
 | L7 | In Settings choose Language, Deutsch (Schweiz). Open the screens that have ß in German (the review's hints for a name or an amount, the filter's error, the viewer, the report screen), make a report as a PDF and a CSV, type an amount with a point and with a comma, enter an invalid rate for an expense in another currency, and look at the list | ss instead of ß everywhere (grösster Betrag, Schliessen, Foto vergrössern, Belegfotos einschliessen) and «…» instead of „…“ (the hint for a merchant read differently, "kr" with Swedish words) and the rate hint of a foreign expense with a point ("Eine positive Zahl wie 1.0710"), every other text as in German; amounts read 1’234.50 EUR in the list and the report, both ways of typing are understood; with the app in English, the report in Deutsch (Schweiz) reads the same |
 
-## Release smoke list
+### Release smoke list
 
 On the release APKs of the commit, in this order, about 20 minutes, after the flows have passed on them: **C1, C3, R1, A1, O1, B2, S1, S2.** The OCR self-test flow already covers the helper's binding, and the flows cover what R8 could break in the screens; these eight cover the camera, the network, other apps, the PDF writer, the cryptography and the system prompts, which only a phone shows. A smoke test stays manual even where a flow covers it: the flows run on emulators and on the coverage build, the smoke list on the release APKs on the phone.
 
-## What the computer needs
+## Part 3: Setting up
+
+### What the computer needs
 
 The runner, the flows' scripts and the build are bash and Python 3: a Linux computer, as in CI (Ubuntu); nothing else has been tried. The phone or emulator hangs off it with adb.
 
@@ -117,14 +130,16 @@ The runner, the flows' scripts and the build are bash and Python 3: a Linux comp
 
 A flow that needs a tool the computer lacks fails in its post script, after the app part has passed: when only the flows that read PDFs fail, check poppler first. The invented receipts and PDFs in `maestro/data` are committed, so the flows need nothing to make them; only to draw them anew (`generate.py`, `report_data.py`, `odd_pdfs.py`) takes Pillow, pypdf, cryptography and the DejaVu Sans Mono font (`pip install pillow pypdf cryptography`).
 
-## Setting up
+### Setting up
 
 A **pristine** device is assumed: no SlipTrail data, no other receipts or PDFs in the picker, the system language English (United States) and no screen lock. The runner sets the three animation scales to 0 and "Stay awake" (the screen stays on while the phone is plugged in) for the run and puts them back, and gives the phone the PIN 1234 for the app-lock flows 21 and 22 and removes it after each flow; it refuses a phone that has a screen lock already, so as never to remove one that is not its own. If a run is killed hard (kill -9) the PIN stays: `adb shell locksettings clear --old 1234`.
 
 - **Emulator.** An API 35 `google_apis` x86_64 image (`sdkmanager "system-images;android-35;google_apis;x86_64"`, `avdmanager create avd -n sliptrail -k "system-images;android-35;google_apis;x86_64" -d pixel_6`), on a computer with KVM, HAXM or Hyper-V, with 4 GB of RAM and 3 cores or more for it (with less, CI's emulators went offline after 15 minutes). The APKs must contain x86_64: build with `-Pabi=x86_64`. CI does this; the cloud sessions have no KVM and cannot.
 - **Phone.** The dedicated test phone: developer options, USB debugging, the computer trusted. The default build is arm64-v8a, which the phones run. Maestro puts its driver app on the phone (`dev.mobile.maestro`) and may ask to allow it.
 
-## Levels
+## Part 4: Reference
+
+### Levels
 
 | Level | What | Where it runs |
 | --- | --- | --- |
@@ -133,20 +148,20 @@ A **pristine** device is assumed: no SlipTrail data, no other receipts or PDFs i
 | Upgrade | The app of the PR's base updated to the PR's app, with data and a backup of the old build: `maestro/upgrade` | An emulator in CI (`upgrade.yml`), and any emulator or phone (below) |
 | Other Android versions | The flows of the release build on Android 33 and 36 (below) | Emulators in CI (`compat.yml`: a PR into `main`, the release run, weekly and by hand) |
 | Live rate | Two CHF receipts against what the live service answers: `maestro/rates` (below) | An emulator in CI (`rates.yml`: weekly and by hand, not a check of a PR) |
-| Manual tests | The tests below that no flow can do: camera, fingerprint, real receipts, the owner's own photos, a spreadsheet, other apps | A phone, by a person |
+| Manual tests | The tests of Part 2 that no flow can do: camera, fingerprint, real receipts, the owner's own photos, a spreadsheet, other apps | A phone, by a person |
 
 Maestro runs on the host and sees the app from outside, so the same flow runs unchanged against the coverage build, the release build and any phone. It was chosen over Android's own UI tests (Espresso, Compose test), which give coverage out of the box but are awkward against a minified, signed release APK. The price is that coverage needs help from the build (below).
 
-## Two builds
+### Two builds
 
 | Build | What it is | Tested with |
 | --- | --- | --- |
 | Coverage | `:app:assembleCoverage` with `:ocr:assembleDebug`: the debug build with JaCoCo counters in the classes of `:app` and `:core`, signed with the debug key; the `CoverageProvider` writes the counters to the app's files. The draft release carries this pair too (arm64, the release's version, one debug key), so a phone needs no local build | The full run: every flow and every manual test |
-| Release | The two signed APKs of a release (the draft that `release.yml` makes), R8-shrunk | Every flow and the smoke list below, to see that shrinking and signing broke nothing |
+| Release | The two signed APKs of a release (the draft that `release.yml` makes), R8-shrunk | Every flow and the smoke list of Part 2, to see that shrinking and signing broke nothing |
 
 The lines of `PdfRenderService` count as uncovered: it runs in an isolated process that has no file to write counters to, though flows 11, 28, 38 and 39 run it. Neither build installs over the other, since they carry different keys: uninstall both apps first (`scripts/maestro-device.sh` does, and `scripts/install-release-apks.sh TAG coverage|release --uninstall` does for a manual test session: it fetches the pair of a release, a draft too, and installs it; without `--uninstall` it updates what is installed, data kept; with it, the coverage build also deletes `app/build/coverage`, the counters pulled so far). The coverage build has the same application IDs as the release, so a phone holds one of them at a time. Coverage is registered only in the coverage build; the release carries no test code.
 
-## Running the flows
+### Running the flows
 
 ```
 ./gradlew :app:assembleCoverage :ocr:assembleDebug            # add -Pabi=x86_64 for an emulator
@@ -164,23 +179,23 @@ The flows do not depend on each other, so `--shard I/N` lets N devices share the
 
 A flow that needs files on the device has a `<flow>.pre.sh` beside it; the script runs it first. The files are in `maestro/data` (invented receipts and PDFs, drawn by `generate.py` from `receipts/*.txt`; real receipts never go in).
 
-## The upgrade check
+### The upgrade check
 
 `upgrade.yml` runs for a PR into `main` that changes the app, `:core` or the build, for a PR into another branch that changes the schema or its migrations, and in the release run, where the old build is the last release and the new one the commit to release. It builds the app of the PR's base branch (the old build) and of the PR (the new one) with one key made for the run, and installs the old one next to the PR's OCR helper. `maestro/upgrade/update.yaml` restores the demo account and makes a backup; its post script installs the new build over the old one, as an update, and `update-2.yaml` checks that the account, its 69 expenses of November and the photos are still there, deletes the account and restores the old build's backup into the new build. A schema change without a Room migration, or a changed backup format that the new build cannot read, fails it. A PR that drops the data on purpose (owner's decision, as schema 4 did) gets the label `breaking-upgrade`, which skips the job.
 
 By hand, with any two builds that carry one key (a release's APKs and a build of your own signed with the same key): `NEW_APK=<the new app's APK> scripts/maestro-device.sh --build release --apks <folder with the old app's and the helper's APKs> maestro/upgrade/update.yaml`.
 
-## The live rate check
+### The live rate check
 
 `rates.yml` is the one test that asks the live service, api.frankfurter.dev, the only host the app talks to; the request carries a date and two currency codes. `maestro/rates/live-rate.yaml` saves two receipts of 100.00 CHF in a EUR account, one dated Friday 2026-11-20 and one the Sunday after; its post script asks the service for the same two days (past rates do not change), works out what 100.00 CHF makes in EUR and runs `live-rate-2.yaml`, which waits for those amounts and their total in the list. The Sunday has no rate of its own: the service answers with the Friday's. A service that is down fails the job for a reason that is not the PR's, so the workflow is not a check of ordinary PRs: it runs once a week, by hand (Actions, rates, Run workflow) and for a PR that changes it. By hand on a phone or emulator that is online: `scripts/maestro-device.sh --build release maestro/rates/live-rate.yaml`.
 
-## Other Android versions
+### Other Android versions
 
 `maestro.yml` tests Android 35. `compat.yml` runs the flows of the release build on 8 emulators each of Android 33, the minimum, and 36, the newest, as a workflow of its own: it is not a check of a PR into a work or phase branch, so that a system picker that differs between versions does not hold up one. It runs for a PR into `main`, in the release run, once a week and by hand (Actions, compat, Run workflow). By hand on a phone, the runner runs the flows on whatever version it finds.
 
 Where the versions differ, the flows cover both: the photo picker of 33 to 35 lists "Photo taken on" frames and counts with the button "Add (N)", that of 36 is a bottom sheet (pulled up first, so that its bar of the chosen images covers nothing) and counts "N photos or videos selected" (flow 26); Android 13 keeps the keyboard open after the currency list, so the flows close it before they scroll the form (29, 30), refuses the screenshot of a window that blocks screenshots instead of returning a black one (20) and takes longer to restore a backup (14, 16). The language flows (33 and 43) set German for the app alone with `app_locale` of the runner (`cmd locale set-app-locales`, Android 13 and later; the runner clears the app's language after every flow) and read the German words as well as the number and date formats; flow 9 chooses the language in Settings. The first run found two bugs of Android 13 in the app, fixed in the same PR (NOTES.md, "How the app works").
 
-## Coverage
+### Coverage
 
 1. Install the coverage build and run the flows and/or do the manual tests on it. Do not clear the app's storage or uninstall it before the next step.
 2. `scripts/coverage-pull.sh` pulls the counters (`maestro-device.sh` already does after every flow) into `app/build/coverage/*.exec`. The files from several sessions and devices can lie together: the report adds them up. A test that clears the app's data wipes the counters too (every flow does, and so does a manual test such as L5 that clears it): pull before it; for flows of a manual test (O1) give `maestro-device.sh` `--no-install`, or it installs the build anew.
@@ -200,9 +215,9 @@ In CI the `coverage` job collects the counters of the coverage build's shards an
 
 What the numbers mean: the flows exercise the screens and the data layer, the unit tests the parser and the arithmetic, so neither is expected near 100 % alone. A screen that stays at 0 % after the full run, or a branch of the PDF code that no test reaches, is a gap in this protocol, to be closed with a flow or a manual test.
 
-## Automated flows
+### Automated flows
 
-Every flow starts from a pristine app (`subflows/start.yaml`) and assumes EUR accounts. A flow in `maestro/flows` never needs the rate lookup, which would make it depend on a live API; the one test that does is `maestro/rates` (below).
+Every flow starts from a pristine app (`subflows/start.yaml`) and assumes EUR accounts. A flow in `maestro/flows` never needs the rate lookup, which would make it depend on a live API; the one test that does is `maestro/rates` ("The live rate check").
 
 | Flow | What it checks |
 | --- | --- |
@@ -259,9 +274,9 @@ A flow that must act between two of its steps (wait a minute, take a screenshot,
 
 A flow may change the phone's settings (a PIN, airplane mode, rotation, "Don't keep activities", the camera permission, the clock, dark mode, the font size, the app's language) or remove the OCR helper: the runner puts every one back after the flow, also when it fails, and the settings when the run is interrupted.
 
-Not automated, and why: the camera and the live scan (no camera on the emulator, and a real receipt on a real surface is the test), the fingerprint (App lock), the live rate lookup (a flow must not depend on a service; `rates.yml` asks it once a week, and only the rate of today before and after 17:00 Berlin time stays manual), the hardware screenshot keys, the list of recent apps and the photo viewer (it has no text for a flow to find), other apps' Share menus, and the second phone. They are the manual tests below.
+Not automated, and why: the camera and the live scan (no camera on the emulator, and a real receipt on a real surface is the test), the fingerprint (App lock), the live rate lookup (a flow must not depend on a service; `rates.yml` asks it once a week, and only the rate of today before and after 17:00 Berlin time stays manual), the hardware screenshot keys, the list of recent apps and the photo viewer (it has no text for a flow to find), other apps' Share menus, and the second phone. They are the manual tests of Part 2.
 
-## Maintaining the flows
+### Maintaining the flows
 
 - Selectors are the texts and descriptions the user sees, so a changed string in the app breaks the flows that name it: grep `maestro/` for the old text in the same PR. A text field is tapped by its label.
 - A system picker opens where it was last used, so a flow never assumes its start: it goes to the file through the picker's side menu (`maestro/subflows/open-downloads.yaml`).
