@@ -11,9 +11,9 @@ How SlipTrail is tested and released, from the JVM tests to the checks that only
 
 ## Part 1: Releasing
 
-The steps from a branch that passed CI to a published release. A release is a draft that `release.yml` builds from one commit, tested on the phone, merged, then published. Two kinds of work end in one: a phase (the work PRs are merged into `phase-N`, and the PR `phase-N` into `main` carries the gate's steps as a comment: the gate's test is this part) and small PRs or a stack of them into `main`. The steps are the same for both; step 12 says where they differ.
+The steps from a branch that passed CI to a published release. A release is a draft that `release.yml` builds from one commit, tested on the phone, merged, then published. Two kinds of work end in one: a phase (the work PRs are merged into `phase-N`, and the PR `phase-N` into `main` carries the gate's steps as a comment: the gate's test is this part) and small PRs or a stack of them into `main`. The steps are the same for both; step 11 says where they differ.
 
-In this part **you** are the owner, at the computer with the phone attached ([Part 3](#part-3-setting-up) sets both up); an agent can do steps 1, 2, 7 and 15. Every command runs in the checkout of the repository, in a terminal where `TAG` is set to the new version, such as `TAG=v1.4.0`.
+In this part **you** are the owner, at the computer with the phone attached ([Part 3](#part-3-setting-up) sets both up); an agent can do steps 1, 2, 7 and 14. Every command runs in the checkout of the repository, in a terminal where `TAG` is set to the new version, such as `TAG=v1.4.0`.
 
 | Step | What | Takes |
 | --- | --- | --- |
@@ -25,13 +25,12 @@ In this part **you** are the owner, at the computer with the phone attached ([Pa
 | 6 | Send the manual coverage | 5 minutes |
 | 7 | Check the lines that no test ran | 15 minutes |
 | 8 | Run the flows on the release pair, with the live rate and O1 | 1½ hours, unattended, and 15 minutes |
-| 9 | Update from the last release (A3) | 15 minutes |
-| 10 | Run the smoke list on the release pair | 15 minutes |
-| 11 | Record the result | 10 minutes |
-| 12 | Merge | |
-| 13 | Check that `main` holds the built commit | 2 minutes |
-| 14 | Publish the draft | 2 minutes |
-| 15 | Record the release in the docs | |
+| 9 | Run the smoke list on the release pair | 15 minutes |
+| 10 | Record the result | 10 minutes |
+| 11 | Merge | |
+| 12 | Check that `main` holds the built commit | 2 minutes |
+| 13 | Publish the draft | 2 minutes |
+| 14 | Record the release in the docs | |
 
 Three things must happen in a set order, and the steps name them: the counters are pulled before a test that clears the app's data (step 5), the manual coverage is sent before the flows replace the coverage build (steps 6 and 8), and the screen lock of S2 comes off before the flows run (steps 5 and 8). The flows run on the release pair, not on the coverage build: CI's `maestro` run of the commit has their counters, and the phone adds only those of the manual tests.
 
@@ -58,13 +57,13 @@ The tag is `vMAJOR.MINOR.PATCH`. To know whether the release changes the databas
 gh workflow run release.yml --ref main -f tag=$TAG -f commit=<full SHA>
 ```
 
-**You should see** in Actions, `release`, the jobs `previous`, `compat` (the flows on Android 33 and 36), `upgrade` (the update from the last release) and then `release`, which tests, builds and signs both APKs, builds the coverage pair and creates the draft. It takes about 40 minutes (38 for 1.4.0). The draft is titled `$TAG.<run number>`, which is the full version, and holds four APKs: the release pair and the coverage pair.
+**You should see** in Actions, `release`, the jobs `previous`, `compat` (the flows on Android 33 and 36), `upgrade` (the update from the last release) and then `release`, which tests, builds and signs both APKs, checks that the last release has the same signing key, builds the coverage pair and creates the draft. It takes about 40 minutes (38 for 1.4.0). The draft is titled `$TAG.<run number>`, which is the full version, and holds four APKs: the release pair and the coverage pair.
 
 ```
 gh api repos/andreashuber69/sliptrail/releases --jq '.[] | select(.tag_name == "'$TAG'") | {name, draft, target_commitish, assets: [.assets[].name]}'
 ```
 
-**If it fails**: `compat` or `upgrade` is a real finding: read the failing job's log (`gh api repos/andreashuber69/sliptrail/actions/jobs/<id>/logs`; a failed flow ends with the screen it left) and fix it with a PR. A job that failed for a reason outside the repository (Maven Central answering 429, an emulator image that did not download) gets one re-run: `gh api -X POST repos/andreashuber69/sliptrail/actions/runs/<run id>/rerun-failed-jobs`. "$TAG exists already" means the tag is published: take the next one. "Release signing secrets are missing" is the owner's to fix ([`ENVIRONMENT.md`](ENVIRONMENT.md), "Secrets"). A new run for the same tag deletes its draft and makes a new one with a new build number, which is how a fix is released; the phone then holds the old draft's build and steps 4 to 10 start again for what the fix changed.
+**If it fails**: `compat` or `upgrade` is a real finding: read the failing job's log (`gh api repos/andreashuber69/sliptrail/actions/jobs/<id>/logs`; a failed flow ends with the screen it left) and fix it with a PR. A job that failed for a reason outside the repository (Maven Central answering 429, an emulator image that did not download) gets one re-run: `gh api -X POST repos/andreashuber69/sliptrail/actions/runs/<run id>/rerun-failed-jobs`. "$TAG exists already" means the tag is published: take the next one. "Release signing secrets are missing" and "signed with another key" are the owner's to fix ([`ENVIRONMENT.md`](ENVIRONMENT.md), "Secrets"). A new run for the same tag deletes its draft and makes a new one with a new build number, which is how a fix is released; the phone then holds the old draft's build and steps 4 to 9 start again for what the fix changed.
 
 ### Step 3: Check out the commit, check the phone
 
@@ -96,12 +95,12 @@ The coverage build is on the phone now, and it records every test, the ones by h
 
 Which tests are in the run: all of Part 2 except these.
 
-- A3 (step 9) and O1 (step 8), which need the release pair.
+- O1 (step 8), which needs the release pair.
 - The L tests that "Languages" says to skip for this release.
 - S5 and A6, when the phone is not a GrapheneOS one.
 - R4, on a day on which the ECB publishes no rates (a weekend or a bank holiday).
 
-Write each result down as you go ([step 11](#step-11-record-the-result)).
+Write each result down as you go ([step 10](#step-10-record-the-result)).
 
 ### Step 6: Send the manual coverage
 
@@ -132,26 +131,11 @@ Two more checks with the same build, which stays installed:
 - **R1, the live rate lookup**, the one flow that asks the service. The phone must be online. `scripts/maestro-device.sh --build release --no-install maestro/rates/live-rate.yaml`. **If it fails** and the post script could not ask the service (api.frankfurter.dev), the service is down, which is not the release's: try again later.
 - **O1, how the reports look.** Each flow deletes the files of the one before, and the run above leaves only those of its last flow, so run flows 17, 18 and 19 again, one by one, and look at what each saved ([O1](#reports-o) says what to look for): `scripts/maestro-device.sh --build release --no-install maestro/flows/17-report-pdf.yaml`, then 18 and 19 the same way.
 
-### Step 9: Update from the last release
-
-A3 needs the signed release pair: the update must go from one release to the next, not from the coverage build, which carries another key.
-
-```
-PREV=$(gh api repos/andreashuber69/sliptrail/releases/latest --jq .tag_name)
-scripts/install-release-apks.sh $PREV release --uninstall    # the last release, over nothing: this deletes the release pair of step 8 and its data
-# use it a little: an account, an expense
-scripts/install-release-apks.sh $TAG release                 # the update, with the data kept
-```
-
-Always `--uninstall` for the last release: the phone holds a newer build, which Android does not downgrade. The script installs with `adb`, which shows no prompt. To see the prompt that A3 expects, do the update as a user would: the APKs are in `build/release-apks/$TAG` (the script fetched them), copy them to the phone and open them there.
-
-**You should see** after the update: the app starts with the account and the expense, and the helper is found (Settings, About: "OCR helper" with a version, not "OCR helper not installed"). **If not**: "Installing ... failed (another key than the installed one?)" means a coverage build is still on the phone, or an APK of another key: use `--uninstall`. Anything lost on the update fails A3; the CI `upgrade` job checks the data on an emulator, this checks the phone's own installer.
-
-### Step 10: Run the smoke list on the release pair
+### Step 9: Run the smoke list on the release pair
 
 On the release APKs, in the order of [Release smoke list](#release-smoke-list): C1, C3, A1, S1, S2. The smoke tests record no coverage.
 
-### Step 11: Record the result
+### Step 10: Record the result
 
 Comment the result on the PR of the release (the PR `phase-N` into `main`, or the top PR of the stack), as a table:
 
@@ -163,9 +147,9 @@ Comment the result on the PR of the release (the PR `phase-N` into `main`, or th
 
 Add the coverage table (the summary of step 6, of the manual tests and CI together) and the build that was tested (`$TAG.<run number>` and the commit). A failure becomes an issue; a misread becomes a fixture (see AGENTS.md); what is skipped or deferred is written beside the gate in `PLAN.md`. A failure that the release must not carry gets a PR, and the release goes back to step 2.
 
-### Step 12: Merge
+### Step 11: Merge
 
-Merge with **Create a merge commit**, the only method that `main` allows. A merge commit keeps the commits of the branch, so the commit that was built and tested should be in the history of `main` afterwards, and the tag will point at it: the draft's target stays as it is (step 13 checks it).
+Merge with **Create a merge commit**, the only method that `main` allows. A merge commit keeps the commits of the branch, so the commit that was built and tested should be in the history of `main` afterwards, and the tag will point at it: the draft's target stays as it is (step 12 checks it).
 
 The ruleset of `main` requires the branch to be up to date with it. If GitHub says that it is not, `main` has moved on since step 1: rebase the branch (never merge `main` into it) and build a new draft, since the rebase gave its commits new hashes and the draft was built from commits that will not be in `main`: step 2 again with the new SHA, then the steps from 4 on for what changed.
 
@@ -173,13 +157,13 @@ The ruleset of `main` requires the branch to be up to date with it. If GitHub sa
 - **One PR**: merge it, after the result is on it.
 - **A stack of PRs**: the draft was built from the head of the topmost PR that belongs to the release. GitHub merges a stack as a group that starts at the lowest PR that is not merged yet, in one operation, with one merge commit per PR: choose that topmost PR and merge it, and everything below it goes in with it. Do not merge the bottom PR alone first: GitHub then rebases the PRs above it, and the built commit is lost. The PRs above the group, which are not part of the release, are rebased by GitHub afterwards.
 
-### Step 13: Check that `main` holds the built commit
+### Step 12: Check that `main` holds the built commit
 
 ```
 git fetch origin && git merge-base --is-ancestor $SHA origin/main && echo "the built commit is in main"
 ```
 
-**You should see** the line. Go on to step 14.
+**You should see** the line. Go on to step 13.
 
 **If not**, the commits did not keep their hashes (GitHub rebased them, or the branch was rebased after the draft was built). The tag would point at a commit that is not on `main`. Compare what `main` holds with what was built; the two trees must be equal:
 
@@ -188,11 +172,11 @@ gh api repos/andreashuber69/sliptrail/git/commits/$SHA --jq .tree.sha
 gh api repos/andreashuber69/sliptrail/commits/main --jq .commit.tree.sha
 ```
 
-If they are equal, `main` holds exactly what was tested: publish in step 14 with the target set to `main`. If they differ, `main` holds something that the draft was not built from: `git diff --stat $SHA origin/main` says what. If it is only docs, treat them as equal; anything else is not what was tested, so do not publish: start again at step 2 with the commit that is in `main` now.
+If they are equal, `main` holds exactly what was tested: publish in step 13 with the target set to `main`. If they differ, `main` holds something that the draft was not built from: `git diff --stat $SHA origin/main` says what. If it is only docs, treat them as equal; anything else is not what was tested, so do not publish: start again at step 2 with the commit that is in `main` now.
 
-### Step 14: Publish the draft
+### Step 13: Publish the draft
 
-On GitHub, Releases, the draft, Edit, then **Publish release**. Leave the target as it is, the built commit: publishing creates the tag `$TAG` there. If step 13 had to compare trees, set **Target** to `main` first, right after step 13, so that `main` has not moved.
+On GitHub, Releases, the draft, Edit, then **Publish release**. Leave the target as it is, the built commit: publishing creates the tag `$TAG` there. If step 12 had to compare trees, set **Target** to `main` first, right after step 12, so that `main` has not moved.
 
 **You should see** a release titled `$TAG.<run number>` with its four APKs, and the tag on `main`:
 
@@ -200,9 +184,9 @@ On GitHub, Releases, the draft, Edit, then **Publish release**. Leave the target
 git fetch --tags origin && git merge-base --is-ancestor $TAG origin/main && echo "$TAG is on main"
 ```
 
-**If it is not on `main`**, step 13 was skipped or misread, and the tag stays where it is: a published tag is not reused (AGENTS.md).
+**If it is not on `main`**, step 12 was skipped or misread, and the tag stays where it is: a published tag is not reused (AGENTS.md).
 
-### Step 15: Record the release in the docs
+### Step 14: Record the release in the docs
 
 An agent records the result beside the gate in `PLAN.md` (what passed, what the owner skipped or deferred, the coverage numbers) and the release in NOTES.md ("After 1.0"). For a phase the first docs PR of the next one checks off the gate (AGENTS.md).
 
@@ -210,7 +194,7 @@ An agent records the result beside the gate in `PLAN.md` (what passed, what the 
 
 ### Before you start
 
-Each test has an ID, steps and the expected result. **R** marks the tests of the release smoke list. Use the coverage build for the full run (step 5 of Part 1), the release pair for O1 (step 8), A3 (step 9) and the smoke run (step 10). A test that clears the app's data wipes the coverage counters of the coverage build: pull them first with `scripts/coverage-pull.sh`. Receipts for the tests are invented ones from `maestro/data` (print `cafe.png` or open it on a second screen) and the owner's real ones, which stay on the phone.
+Each test has an ID, steps and the expected result. **R** marks the tests of the release smoke list. Use the coverage build for the full run (step 5 of Part 1), the release pair for O1 (step 8) and the smoke run (step 9). A test that clears the app's data wipes the coverage counters of the coverage build: pull them first with `scripts/coverage-pull.sh`. Receipts for the tests are invented ones from `maestro/data` (print `cafe.png` or open it on a second screen) and the owner's real ones, which stay on the phone.
 
 **The invented files** are committed in `maestro/data`, so nothing has to be drawn: PDFs `cafe-text.pdf` (one page with a text layer), `cafe-scanned.pdf` (one page that is a picture), `hotel-scanned.pdf` (two pages, pictures), `cafe-12-pages.pdf` (twelve pages; ten is the most), `cafe-turned.pdf` (on its side), `cafe-locked.pdf` (asks for a password) and `cafe-cut-off.pdf` (ends too early), the receipts `cafe.png`, `hotel-1.png`, `hotel-2.png` and `dates.png`, and two files that cannot be used: `cafe-damaged.png` (a picture cut off in its data) and `not-a-backup.zip` (a ZIP file without a manifest). To use one on a phone, push it, tell the media scanner and pick it in the file picker through the side menu, Downloads:
 
@@ -265,7 +249,6 @@ Flows 20 to 22 and 24 do the screenshot block, the app lock with the phone's PIN
 | --- | --- | --- |
 | A1 R | From the gallery share three images to SlipTrail at once and pick an account (flows 12 and 38 share one image and one PDF; `am start` cannot send several) | They go to the Pages screen; Recents holds one SlipTrail task (the share's own task with its spinner is not in it), and neither Back nor Recents brings the spinner or the three images back |
 | A2 | On Android 15 or later remove the OCR helper (Settings, Remove OCR helper), Add expense, Choose a PDF of your own with selectable text, such as a bill with columns (flow 28 does the invented `cafe-text.pdf`, flows 11 and 39 the other PDFs) | The PDF is read without OCR, and its date and total are right |
-| A3 | On the release pair, not the coverage build: install the next release over the two APKs of the one before (step 9 of Part 1; flow 32 does the order of the two) | Android's prompt for installing from a file; the helper is found; nothing is lost on the update |
 | A4 | With dark mode and with the largest font, open the lists, forms, the photo viewer and the camera, on a phone (flows 33 to 36 do the clock, the German words and formats, and flow 3 in dark mode and with the largest font) | No text is cut off; status bar icons stay light on the green bars and the camera |
 | A6 | GrapheneOS: hardened malloc and exploit protection as shipped | Scanning, reports and backups work |
 
@@ -282,7 +265,7 @@ Run **L1 for the screens with a text that is new or changed** since the last rel
 
 ### Release smoke list
 
-On the release APKs of the commit (step 10 of Part 1), in this order, after the flows have passed on them (step 8): **C1, C3, A1, S1, S2.** The flows on the release pair cover what R8 and signing could break in the screens: the helper's binding (the OCR self-test flow), the PDF and CSV writers (flows 17 to 19), the backup's cryptography (flows 14, 16 and 24) and, with `maestro/rates`, the exchange-rate lookup (R1). The five smoke tests cover what no flow can do on a phone: the camera and the camera app, other apps' Share menu with three images, Recents and the hardware screenshot keys, and the fingerprint. A smoke test stays manual even where a flow covers part of it (flows 20, 21 and 40 do the screenshot block and the lock without the keys, Recents and the fingerprint). The flows run first, on emulators in CI and on the phone. Then a person does the smoke list on the release APKs.
+On the release APKs of the commit (step 9 of Part 1), in this order, after the flows have passed on them (step 8): **C1, C3, A1, S1, S2.** The flows on the release pair cover what R8 and signing could break in the screens: the helper's binding (the OCR self-test flow), the PDF and CSV writers (flows 17 to 19), the backup's cryptography (flows 14, 16 and 24) and, with `maestro/rates`, the exchange-rate lookup (R1). The five smoke tests cover what no flow can do on a phone: the camera and the camera app, other apps' Share menu with three images, Recents and the hardware screenshot keys, and the fingerprint. A smoke test stays manual even where a flow covers part of it (flows 20, 21 and 40 do the screenshot block and the lock without the keys, Recents and the fingerprint). The flows run first, on emulators in CI and on the phone. Then a person does the smoke list on the release APKs.
 
 ## Part 3: Setting up
 
@@ -393,9 +376,9 @@ A flow that needs files on the device has a `<flow>.pre.sh` beside it; the scrip
 
 ### The upgrade check
 
-`upgrade.yml` builds the app of the PR's base branch (the old build) and of the PR (the new one; in the release run the last release and the commit to release) with one key made for the run, and installs the old one next to the PR's OCR helper. `maestro/upgrade/update.yaml` restores the demo account and makes a backup; its post script installs the new build over the old one, as an update, and `update-2.yaml` checks that the account, its 69 expenses of November and the photos are still there, deletes the account and restores the old build's backup into the new build. A schema change without a Room migration, or a changed backup format that the new build cannot read, fails it. A PR that drops the data on purpose (owner's decision, as schema 4 did) gets the label `breaking-upgrade`, which skips the job.
+`upgrade.yml` builds the app and the OCR helper of the PR's base branch (the old build) and of the PR (the new one; in the release run the last release and the commit to release) with one key made for the run, and installs the old pair. `maestro/upgrade/update.yaml` restores the demo account and makes a backup; its post script installs the new pair over the old one, as an update, and `update-2.yaml` checks that the updated helper passes the self-test, that the account, its 69 expenses of November and the photos are still there, deletes the account and restores the old build's backup into the new build. A schema change without a Room migration, or a changed backup format that the new build cannot read, fails it. A PR that drops the data on purpose (owner's decision, as schema 4 did) gets the label `breaking-upgrade`, which skips the job.
 
-By hand, with any two builds that carry one key (a release's APKs and a build of your own signed with the same key): `NEW_APK=<the new app's APK> scripts/maestro-device.sh --build release --apks <folder with the old app's and the helper's APKs> maestro/upgrade/update.yaml`.
+By hand, with any two builds that carry one key (a release's APKs and a build of your own signed with the same key): `NEW_APK=<the new app's APK> NEW_OCR_APK=<the new helper's APK> scripts/maestro-device.sh --build release --apks <folder with the old app's and the helper's APKs> maestro/upgrade/update.yaml`.
 
 ### The live rate check
 
