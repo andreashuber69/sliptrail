@@ -37,9 +37,9 @@ class PayeeTest {
             slip("Zahlbar an:", "CH93 0076 2011 6238 5295 7", "Zahlbar innert 30 Tagen"),
             slip("Zahlbar an:", "CH93 0076 2011 6238 5295 7", "Beispielbank Musterstadt"),
             slip("Payable to:", "CH93 0076 2011 6238 5295 7", "BIC: MUSTCHZZXXX"),
-            slip("Payable to", "Musterwerk AG", "Beispielstrasse 1"),
+            slip("Account / Payable to", "Musterwerk AG", "Beispielstrasse 1"),
             // An account that is not Swiss has no such slip.
-            slip("Payable to", "DE89 3704 0044 0532 0130 00", "Musterwerk AG"),
+            slip("Account / Payable to", "DE89 3704 0044 0532 0130 00", "Musterwerk AG"),
             // Nothing below the account.
             listOf("Konto / Zahlbar an", "CH93 0076 2011 6238 5295 7"),
         )) {
