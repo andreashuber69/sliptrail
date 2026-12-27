@@ -23,6 +23,9 @@ internal fun findPayee(layout: Layout): Field<String>? {
     }
 }
 
+/** Whether this merchant is the payee that [findPayee] read, rather than a name at the top of the receipt. */
+internal val Field<String>?.isPayee get() = this?.evidence?.reason?.key == Key.NAME_PAYEE
+
 // "Konto / Zahlbar an", "Compte / Payable à", "Conto / Pagabile a", "Account / Payable to", "Conto / Da pajar a". Not
 // "Zahlbar an Beispiel AG", nor the headings of who pays, "Pagabile da" and "Da pajar da".
 private val payeeHeading = Regex("(?:zahlbar\\s*an|payable\\s*(?:a|to)|(?:pagabile|da\\s*pajar)\\s+a)\\W*$")

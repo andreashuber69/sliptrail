@@ -162,6 +162,18 @@ class PagesTest {
     }
 
     @Test
+    fun thePayeeOfASlipOnALaterPageIsTheMerchantUnlessTheFirstPageIsSure() {
+        val payee = page(merchant = field("Musterwerk AG", LOW, reason(Key.NAME_PAYEE)))
+        for (first in listOf(page(merchant = field("Herr", LOW, reason(Key.NAME_FIRST_LINE))), empty)) {
+            val merged = merge(first, page(), payee)
+            assertEquals("Musterwerk AG", merged.merchant?.value)
+            assertEquals(LOW, merged.merchant?.confidence)
+            assertEquals("the payee of the payment slip, who may not be the shop (page 3)", merged.merchant?.evidence?.reason?.english)
+        }
+        assertEquals("MUSTERWERK", merge(page(merchant = field("MUSTERWERK", MEDIUM, reason(Key.NAME_LARGEST))), payee).merchant?.value)
+    }
+
+    @Test
     fun dateAndTimeComeFromThePageWithTheLatestOfThem() {
         // The bill printed on the evening before, the card slip on the morning after.
         val bill = page(date("2026-12-09"), time("21:40"))

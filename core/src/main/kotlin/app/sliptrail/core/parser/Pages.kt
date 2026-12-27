@@ -1,6 +1,7 @@
 package app.sliptrail.core.parser
 
 import app.sliptrail.core.parser.Confidence.LOW
+import app.sliptrail.core.parser.Confidence.MEDIUM
 import app.sliptrail.core.parser.Reason.Key
 import java.time.LocalDate
 
@@ -11,7 +12,8 @@ import java.time.LocalDate
  * - the total from the last page that shows one, since a bill ends with its total and carries a subtotal forward
  *   from page to page, read on the page that is surest of that amount, as a bill may be surer than its card slip,
  *   unless the last page read it LOW;
- * - the merchant from the first page only, as the top of a later page is the middle of the bill;
+ * - the merchant from the first page, as the top of a later page is the middle of the bill, unless that page only guesses
+ *   it and a later one has the payment slip, whose payee it then is;
  * - the date and the time together from the page that shows the latest of them, as a payment slip comes after its
  *   bill, leaving out a date after [today] plus a day, as [parseReceipt] does, unless every page's date is;
  * - the currency from the page that is surest of it, of pages as sure from the total's page, so that it is the
@@ -64,6 +66,7 @@ fun mergePages(pages: List<ParsedReceipt>, today: LocalDate = LocalDate.now()): 
     val currencyPage = all.filter { pages[it].currency != null }
         .maxWithOrNull(compareBy({ pages[it].currency?.confidence }, { it == totalPage }, { -it }))
     val codes = pages.mapNotNull { it.currency?.value }.distinct()
+    val payeePage = all.firstOrNull { pages[it].merchant.isPayee }.takeIf { pages.first().merchant?.confidence != MEDIUM }
     fun several(code: String) = Reason(Key.PAGES_CURRENCIES, listOf(listed(listOf(code) + (codes - code))))
     return ParsedReceipt(
         date = date?.on(latest, doubt(dates, Key.PAGES_DATES))
@@ -73,7 +76,7 @@ fun mergePages(pages: List<ParsedReceipt>, today: LocalDate = LocalDate.now()): 
         currency = currencyPage?.let { page ->
             pages[page].currency?.let { it.on(page, several(it.value).takeIf { codes.size > 1 }) }
         },
-        merchant = pages.first().merchant?.on(0),
+        merchant = (payeePage ?: 0).let { pages[it].merchant?.on(it) },
     )
 }
 
