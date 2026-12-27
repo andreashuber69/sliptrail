@@ -10,7 +10,8 @@ report (en, or de for the words and the months of the German one), --decimal-com
 The CSV's values are the same in every language.
 
 The PDF needs poppler's pdftotext, pdfinfo and pdfimages (Ubuntu: poppler-utils). What it holds is looked up in the text
-and the images of each page, not judged by eye: the layout itself is the unit tests' business (ReportLayoutTest).
+and the images of each page, not judged by eye: the layout itself is the unit tests' business (ReportLayoutTest), apart from
+words that lie on one another.
 """
 import argparse
 import csv
@@ -145,6 +146,19 @@ def run(*command: str) -> subprocess.CompletedProcess:
     return subprocess.run(command, capture_output=True, text=True, encoding="utf-8")
 
 
+def check_overlaps(path: str) -> None:
+    """No two words of a page lie on one another: each box that pdftotext reports, against those that start before it ends."""
+    for number, page in enumerate(run("pdftotext", "-bbox", path, "-").stdout.split("<page ")[1:], 1):
+        words_on_page = re.findall(r'<word xMin="([\d.]+)" yMin="([\d.]+)" xMax="([\d.]+)" yMax="([\d.]+)">([^<]*)</word>', page)
+        boxes = sorted((float(left), float(top), float(right), float(bottom), text) for left, top, right, bottom, text in words_on_page)
+        for i, (left, top, right, bottom, text) in enumerate(boxes):
+            for other_left, other_top, _, other_bottom, other in boxes[i + 1:]:
+                if other_left >= right - 1:
+                    break
+                if min(bottom, other_bottom) - max(top, other_top) > min(bottom - top, other_bottom - other_top) / 2:
+                    fail(f"Page {number}: “{text}” and “{other}” overlap")
+
+
 def check_pdf(path: str, period: str, tag: str | None, paper: str, margins: tuple[float, float] | None, photos: bool) -> None:
     for tool in ("pdftotext", "pdfinfo", "pdfimages"):
         if not shutil.which(tool):
@@ -262,6 +276,7 @@ def check_pdf(path: str, period: str, tag: str | None, paper: str, margins: tupl
             fail(f"The text spans {top:.1f} to {bottom:.1f} down; the margin of {vertical:.1f} allows {vertical:.1f} to {height - vertical / 2:.1f}")
     else:
         fail("No words on the first page")
+    check_overlaps(path)
     if problems:
         print("What pdftotext reads on page 1:")
         print("\n".join(first.splitlines()[:45]))
