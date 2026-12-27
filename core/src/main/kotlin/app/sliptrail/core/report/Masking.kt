@@ -88,6 +88,12 @@ private val known: Set<String> = (keywordWords + currencyWords + units).flatMapT
     phrase.split(' ') + phrase.replace(" ", "")
 }
 
+/**
+ * [total], as the misread report's table shows it, with each run of [LONG_NUMBER] or more digits as *: the parser may take
+ * a card or barcode number for the total, and the user may have saved it.
+ */
+internal fun maskTotal(total: String) = longNumber.replace(total) { "*".repeat(it.value.length) }
+
 /** [lines] with their text masked by [maskText]; the boxes and angles stay. */
 internal fun maskLines(lines: List<OcrLine>) = lines.map { it.copy(text = maskText(it.text)) }
 

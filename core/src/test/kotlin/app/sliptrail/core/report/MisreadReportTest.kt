@@ -55,4 +55,14 @@ class MisreadReportTest {
         assertTrue("````text\n" in report)
         assertTrue(report.trimEnd().endsWith("\n````"))
     }
+
+    @Test
+    fun aLongNumberTakenForTheTotalIsMaskedInTheTableToo() {
+        // A loyalty card's number, taken for the total of a receipt in a currency without cents, and saved as it was read.
+        val lines = listOf(OcrLine("Osszesen 8765432109 Ft", Box(0, 0, 200, 20)))
+        assertEquals("8765432109", parseReceipt(lines).total?.value?.toPlainString())
+        val report = misreadReport(lines, Entered(null, null, "8765432109", "HUF"), scan)
+        assertFalse("8765432109" in report)
+        assertTrue("| Total | ********** | ********** |" in report)
+    }
 }
