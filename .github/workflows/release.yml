@@ -51,7 +51,7 @@ jobs:
       new: ${{ inputs.commit }}
 
   release:
-    needs: [compat, upgrade]
+    needs: [previous, compat, upgrade]
     # A release run by hand goes on only if both passed: a job that timed out counts as canceled, not failed, and one that
     # could not start is skipped. A pushed v0.* tag skips both.
     if: "!cancelled() && (github.event_name != 'workflow_dispatch' || needs.compat.result == 'success' && needs.upgrade.result == 'success')"
@@ -88,6 +88,15 @@ jobs:
       - run: |
           scripts/check-apk-api.sh app/build/outputs/apk/release/sliptrail-*.apk
           scripts/check-apk-api.sh ocr/build/outputs/apk/release/sliptrail-ocr-*.apk
+      # Android updates an app only with an APK of the same key, so a release with another would not install over the last one.
+      - name: Check that the last release has the same signing key
+        if: github.event_name == 'workflow_dispatch'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PREVIOUS: ${{ needs.previous.outputs.tag }}
+        run: |
+          scripts/fetch-release-apks.sh "$PREVIOUS" release "$RUNNER_TEMP/previous"
+          scripts/check-signer.sh "$RUNNER_TEMP"/previous/*.apk app/build/outputs/apk/release/sliptrail-*.apk ocr/build/outputs/apk/release/sliptrail-ocr-*.apk
       # The pair of APKs for the full test run on a phone (docs/TESTING.md): both are signed with the debug key of this
       # machine, which the helper needs to be bound, and carry the version of the release.
       - name: Build the coverage app and the helper
