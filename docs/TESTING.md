@@ -310,7 +310,7 @@ A **pristine** device is assumed: no SlipTrail data, no other receipts or PDFs i
    ```
 
    **You should see** the phone with the state `device`. **If not**: `unauthorized` means that the prompt on the phone has not been confirmed (unplug, plug in, look at the screen); an empty list is the cable (one for charging only has no data) or USB debugging. With several devices attached, name one: `export ANDROID_SERIAL=<serial from adb devices>`.
-3. Make it pristine: remove the app and the helper if they are installed (`adb uninstall app.sliptrail; adb uninstall app.sliptrail.ocr`), set the system language to English (United States), take off the screen lock (in Settings, Security; the menus differ by phone) and remove other receipts and PDFs, which would show in the pickers. The manual test S2 needs a screen lock and a fingerprint: set them for that test, and take the lock off again before the next flow run.
+3. Make it pristine: remove the app and the helper if they are installed (`adb uninstall app.sliptrail; adb uninstall app.sliptrail.ocr`), set the system language to English (United States), take off the screen lock (in Settings, Security; the menus differ by phone) and remove other receipts and PDFs, which would show in the pickers. The manual test S2 needs a screen lock: set one for that test, and take it off again before the next flow run.
 4. Try it with one flow, with the tag of a release (a draft too):
 
    ```
