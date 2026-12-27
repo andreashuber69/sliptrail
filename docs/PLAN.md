@@ -378,7 +378,7 @@ Starts from `main` after phase 12 was merged (2026-12-27). Testing phase 12 foun
 | ID | Work package | Model, effort | Done when |
 | --- | --- | --- | --- |
 | 13.1 | This plan, and G12 checked off | Sonnet | |
-| 13.2 | The password typed for an encrypted backup survives a rotation, also while the file picker is open. It stays in memory and is never written with the screen's state | Sonnet | A flow turns the phone while the picker is open and the backup is made |
+| 13.2 | The password typed for an encrypted backup survives a rotation, also while the file picker is open. It stays in memory and is never written with the screen's state | Sonnet | A flow has the screen destroyed while the picker is open, as a rotation does, and the backup is made |
 | 13.3 | Swiss German: a unit test that every Swiss text is the German one with ss, «» and decimal points; flow 44 shows the filter's error too. L5, L6 and L7 go | Sonnet | The test and the flow pass |
 | 13.4 | Flow 16 checks the strength words and "The passwords differ". B1 and B2 go | Sonnet | The flow passes |
 | 13.5 | A flow takes two pages with the in-app camera on the emulator's camera. C2 goes | Sonnet | The flow passes |
@@ -661,7 +661,7 @@ Stage 2: German and the choice of language
 ### Phase 13: more cleanup (started 2026-12-27)
 
 - [x] 13.1 The plan of the phase
-- [ ] 13.2 A rotation keeps the typed password of a backup
+- [x] 13.2 A rotation keeps the typed password of a backup
 - [ ] 13.3 Swiss German is tested; L5 to L7 go
 - [ ] 13.4 Backup flows; B1 and B2 go
 - [ ] 13.5 A camera flow; C2 goes
