@@ -182,9 +182,9 @@ dismiss_anr() {
   adb shell input tap $tap
 }
 
-# Whether the screen of a failed flow shows the launcher or that dialog instead of the app: the flow did not get to run,
-# because a slow emulator lost the app or the launcher stopped responding (a phone does neither).
-lost_the_app() { grep -qE 'aerr_wait|nexuslauncher' "$out/screen.xml" 2> /dev/null; }
+# Whether the screen of a failed flow shows the launcher, that dialog or the notification shade instead of the app: the flow did
+# not get to run, because a slow emulator lost the app or the launcher stopped responding, or something pulled down the shade.
+lost_the_app() { grep -qE 'aerr_wait|nexuslauncher|notification_stack_scroller' "$out/screen.xml" 2> /dev/null; }
 
 # No dialog for an app that crashes or does not respond: the flow's failure says enough, and the dialog hides the screen.
 [ "$(adb shell getprop ro.kernel.qemu | tr -d '\r')" = 1 ] && adb shell settings put global hide_error_dialogs 1
@@ -255,6 +255,8 @@ for flow in "${flows[@]}"; do
       [ $attempt -lt 3 ] && continue
     fi
     for _ in 1 2 3; do dismiss_anr || break; done
+    # An open notification shade covers the app.
+    adb shell cmd statusbar collapse
     start=$SECONDS
     adb logcat -b all -c
     connection=$(transport_id)
