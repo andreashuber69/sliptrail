@@ -15,27 +15,16 @@ appId: app.sliptrail
 - tapOn: "Household"
 - tapOn: "Add expense"
 - tapOn: "Scan a receipt"
-# The button works once the camera shows its picture.
-- extendedWaitUntil:
-    visible:
-      text: "Take photo"
-      enabled: true
-    timeout: 30000
 - tapOn: "Multi-page"
-- tapOn: "Take photo"
-- extendedWaitUntil:
-    visible: "1 of 10 pages"
-    timeout: 60000
+- runFlow:
+    file: ../subflows/take-photo.yaml
+    env:
+      PAGES: "1 of 10 pages"
 - tapOn: "Add photo"
-- extendedWaitUntil:
-    visible:
-      text: "Take photo"
-      enabled: true
-    timeout: 30000
-- tapOn: "Take photo"
-- extendedWaitUntil:
-    visible: "2 of 10 pages"
-    timeout: 60000
+- runFlow:
+    file: ../subflows/take-photo.yaml
+    env:
+      PAGES: "2 of 10 pages"
 # The first page goes down and, as the second, up again.
 - tapOn:
     text: "Down"
@@ -51,14 +40,9 @@ appId: app.sliptrail
     index: 1
 - assertVisible: "1 of 10 pages"
 - tapOn: "Add photo"
-- extendedWaitUntil:
-    visible:
-      text: "Take photo"
-      enabled: true
-    timeout: 30000
-- tapOn: "Take photo"
-- extendedWaitUntil:
-    visible: "2 of 10 pages"
-    timeout: 60000
+- runFlow:
+    file: ../subflows/take-photo.yaml
+    env:
+      PAGES: "2 of 10 pages"
 - runFlow: ../subflows/read-pages.yaml
 - assertVisible: "Review receipt"
