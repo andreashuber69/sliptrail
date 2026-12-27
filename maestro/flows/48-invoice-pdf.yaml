@@ -1,0 +1,40 @@
+# The merchant of a PDF invoice whose logo is a picture, and whose text names the customer first: with a Swiss QR-bill's payment
+# slip it is the slip's payee, and without one the logo, which the OCR helper reads. The rest comes from the text where the
+# phone gives it (Android 15 and later).
+appId: app.sliptrail
+---
+- runFlow: ../subflows/start.yaml
+- runFlow:
+    file: ../subflows/new-account.yaml
+    env:
+      NAME: Household
+- tapOn: "Household"
+- tapOn: "Add expense"
+- tapOn: "Choose a PDF"
+- runFlow:
+    file: ../subflows/pick-file.yaml
+    env:
+      FILE: invoice-slip.pdf
+# One page opens the review at once, which shows its form when the page has been read.
+- extendedWaitUntil:
+    visible: "Merchant"
+    timeout: 120000
+- assertVisible: "Musterwerk AG"
+- assertVisible: ".*Not sure: the payee of the payment slip.*"
+- scrollUntilVisible:
+    element: "39.00"
+- tapOn: "Back"
+- assertVisible: "Discard this scan?"
+- tapOn: "Discard"
+- tapOn: "Add expense"
+- tapOn: "Choose a PDF"
+- runFlow:
+    file: ../subflows/pick-file.yaml
+    env:
+      FILE: invoice-logo.pdf
+- extendedWaitUntil:
+    visible: "Merchant"
+    timeout: 120000
+- assertVisible: "MUSTERWERK"
+- scrollUntilVisible:
+    element: "39.00"
