@@ -1,5 +1,6 @@
 package app.sliptrail.data
 
+import app.sliptrail.core.fileInside
 import app.sliptrail.core.folded
 import java.io.File
 import java.io.IOException
@@ -127,8 +128,7 @@ class ExpenseRepository(private val dao: ExpenseDao, private val filesDir: File)
         val copies = mutableListOf<String>()
         try {
             for (photo in dao.photos(id)) {
-                val file = filesDir.resolve(photo.path).normalize()
-                if (!file.startsWith(filesDir.normalize())) throw IOException("The photo is not in the app's files")
+                val file = filesDir.fileInside(photo.path) ?: throw IOException("The photo is not in the app's files")
                 copies += copyPhoto(file)
             }
             dao.copy(id, accountId, copies).also { if (it == null) copies.forEach { path -> filesDir.resolve(path).delete() } }

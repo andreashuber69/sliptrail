@@ -7,6 +7,7 @@ import android.graphics.Paint
 import android.graphics.RectF
 import android.graphics.Typeface
 import android.graphics.pdf.PdfDocument
+import app.sliptrail.core.fileInside
 import app.sliptrail.core.report.DrawPhoto
 import app.sliptrail.core.report.DrawRule
 import app.sliptrail.core.report.DrawText
@@ -89,7 +90,7 @@ class PdfReport(private val filesDir: File, private val locale: Locale, private 
     }
 
     /** The photo's file, if [path] stays inside [filesDir] and exists. */
-    private fun photoFile(path: String): File? = filesDir.resolve(path).normalize().takeIf { it.startsWith(filesDir.normalize()) && it.isFile }
+    private fun photoFile(path: String): File? = filesDir.fileInside(path)?.takeIf { it.isFile }
 
     private fun bounds(file: File) = BitmapFactory.Options().apply {
         inJustDecodeBounds = true
