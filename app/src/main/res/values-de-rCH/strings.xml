@@ -4,7 +4,7 @@
   quotation marks «…» in place of „…“ and the decimal point in a number that a text gives as an example. The numbers that the app
   writes come from Android's own de-CH format (1’460.50). StringsTest holds the keys, placeholders and plural forms to English like
   those of any language, lets this file leave out what German has, and requires a text here for every German one with ß, „…“ or a
-  decimal comma.
+  decimal comma, which is that text with nothing but these three changed.
 -->
 <resources>
 
