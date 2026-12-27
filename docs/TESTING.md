@@ -230,7 +230,7 @@ A file copied over USB shows too. To draw them anew: `python3 maestro/data/gener
 | --- | --- | --- |
 | R1 | In a EUR account enter a CHF receipt dated a working day, save (`rates.yml` does so against the service, and step 8 of Part 1 runs that flow on the release pair; by hand on the coverage build it counts the lookup's lines) | The rate is looked up while the app is open ("rate pending" for a moment), the list shows the converted amount; the PDF shows the rate |
 | R2 | Airplane mode on, save a CHF receipt (flow 29 does so); leave airplane mode with the app open | Within about a minute the rate fills in and the summary no longer leaves the receipt out |
-| R4 | A receipt dated today, before and after 17:00 in Berlin (deferred since G2; `rates.yml` does the Sunday), on a day on which the ECB publishes rates: not on a weekend or a bank holiday, where there is nothing to see | Today's rate only from 17:00 Berlin time |
+| R4 | A receipt dated today, before and after 17:00 in Berlin (`rates.yml` does the Sunday), on a day on which the ECB publishes rates: not on a weekend or a bank holiday, where there is nothing to see | Today's rate only from 17:00 Berlin time, also in an app that stayed open past it |
 
 #### Reports (O)
 
