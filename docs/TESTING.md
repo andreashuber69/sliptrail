@@ -96,9 +96,7 @@ The coverage build is on the phone now, and it records every test, the ones by h
 Which tests are in the run: all of Part 2 except these.
 
 - O1 (step 8), which needs the release pair.
-- The L tests that "Languages" says to skip for this release.
-- S5 and A6, when the phone is not a GrapheneOS one.
-- R4, on a day on which the ECB publishes no rates (a weekend or a bank holiday).
+- L1, when no screen is new or changed ("The look").
 
 Write each result down as you go ([step 10](#step-10-record-the-result)).
 
@@ -128,8 +126,8 @@ The runner fetches the release pair of the draft, replaces the coverage build on
 
 Two more checks with the same build, which stays installed:
 
-- **R1, the live rate lookup**, the one flow that asks the service. The phone must be online. `scripts/maestro-device.sh --build release --no-install maestro/rates/live-rate.yaml`. **If it fails** and the post script could not ask the service (api.frankfurter.dev), the service is down, which is not the release's: try again later.
-- **O1, how the reports look.** Each flow deletes the files of the one before, and the run above leaves only those of its last flow, so run flows 17, 18 and 19 again, one by one, and look at what each saved ([O1](#reports-o) says what to look for): `scripts/maestro-device.sh --build release --no-install maestro/flows/17-report-pdf.yaml`, then 18 and 19 the same way.
+- **The live rate lookup**, the one flow that asks the service. The phone must be online. `scripts/maestro-device.sh --build release --no-install maestro/rates/live-rate.yaml`. **If it fails** and the post script could not ask the service (api.frankfurter.dev), the service is down, which is not the release's: try again later.
+- **O1, how the reports look**, only when the report code changed ([Reports](#reports-o)). Each flow deletes the files of the one before, and the run above leaves only those of its last flow, so run flows 17, 18, 19 and 43 again, one by one, and look at what each saved (O1 says what to look for): `scripts/maestro-device.sh --build release --no-install maestro/flows/17-report-pdf.yaml`, then 18, 19 and 43 the same way.
 
 ### Step 9: Run the smoke list on the release pair
 
@@ -142,7 +140,7 @@ Comment the result on the PR of the release (the PR `phase-N` into `main`, or th
 | ID | Result | Note |
 | --- | --- | --- |
 | flows (release build) | n of n | |
-| R1, the live rate flow | pass or fail | |
+| live rate flow | pass or fail | |
 | C1 | pass, fail or skipped | what was seen, an issue number |
 
 Add the coverage table (the summary of step 6, of the manual tests and CI together) and the build that was tested (`$TAG.<run number>` and the commit). A failure becomes an issue; a misread becomes a fixture (see AGENTS.md); what is skipped or deferred is written beside the gate in `PLAN.md`. A failure that the release must not carry gets a PR, and the release goes back to step 2.
@@ -211,23 +209,19 @@ A file copied over USB shows too. To draw them anew: `python3 maestro/data/gener
 | --- | --- | --- |
 | C1 R | Account, Add expense, Scan a receipt (allow the camera permission). Lay a receipt on a darker surface and take the photo. Save | A live outline follows the receipt, the status reads "The photo will be cropped to the outline"; "Hold still: photo 1 of 2", then the review with date, time, total and currency read right; Save puts it in the list |
 | C3 R | Add expense, Use the camera app, take a photo | The Pages screen follows; Done leads to the review |
-| C8 | Scan 15 or more of your own receipts (shops, restaurants, fuel, hotels, trains, foreign currencies, thermal print that has faded, creased ones) in the live camera and keep a note of the fields that needed a correction | Each misread is reported with "Report misread" (masked text, no photo) in an issue, and becomes a fixture and a fix |
+| C8 | Scan 15 or more of your own receipts (shops, restaurants, fuel, hotels, trains, foreign currencies, thermal print that has faded, creased ones) in the live camera, and read any PDF receipts of your own with Choose a PDF; keep a note of the fields that needed a correction | Each misread is reported with "Report misread" (masked text, no photo) in an issue, and becomes a fixture and a fix |
 
 #### Rates (R)
 
-| ID | Steps | Expected |
-| --- | --- | --- |
-| R1 | In a EUR account enter a CHF receipt dated a working day, save (`rates.yml` does so against the service, and step 8 of Part 1 runs that flow on the release pair; doing it by hand on the coverage build records coverage of the lookup code) | The rate is looked up while the app is open ("rate pending" for a moment), the list shows the converted amount; the PDF shows the rate |
-| R2 | Airplane mode on, save a CHF receipt (flow 29 does so); leave airplane mode with the app open | Within about a minute the rate fills in and the summary no longer leaves the receipt out |
-| R4 | A receipt dated today, before and after 17:00 in Berlin (`rates.yml` does the Sunday), on a day on which the ECB publishes rates: not on a weekend or a bank holiday, where there is nothing to see | Today's rate only from 17:00 Berlin time, also in an app that stayed open past it |
+No manual test is left (R1, R2 and R4 were tests by hand): `RateFetcherTest`, `EcbFixingTest` and `FrankfurterClientTest` cover the lookup, its retries and the 17:00 rule, flow 29 the offline side, `rates.yml` asks the service once a week and step 8 of Part 1 asks it from the phone.
 
 #### Reports (O)
 
-Flows 17 to 19, 23, 33, 43, 44 and 46 make the reports of the demo account (33 and 43 in German as well, 43 and 46 in the language that the app is not in, 44 in Swiss German with its numbers) and check what is in them (text, images and captions of every page, paper, margins, CSV cells, an overwritten file). Flow 37 makes the report of a month of 400 expenses with a large photo each. Flow 17 also checks that a bill of several pages is captioned "#7, page 2 of 3", that the photos follow the table's order, pair up and that the bill with fine print has a page of its own. What stays for a person is how a report looks and a spreadsheet.
+Flows 17 to 19, 23, 33, 43, 44 and 46 make the reports of the demo account (33 and 43 in German as well, 43 and 46 in the language that the app is not in, 44 in Swiss German with its numbers) and check what is in them (text, images and captions of every page, paper, margins, CSV cells, an overwritten file). Flow 37 makes the report of a month of 400 expenses with a large photo each. Flow 17 also checks that a bill of several pages is captioned "#7, page 2 of 3", that the photos follow the table's order, pair up and that the bill with fine print has a page of its own. `scripts/check-report.py` also fails when two words of a page lie on one another. What stays for a person is how a report looks and a spreadsheet, and only when the report code changed since the last release (`GermanReportTexts`, `ReportTexts`, `ReportLayout`, `PdfReport`, `ExpenseCsv`, `AppLocale`, `reportLocale`, the starter categories, `values-de-rCH`).
 
 | ID | Steps | Expected |
 | --- | --- | --- |
-| O1 | On the release pair, after the flows of step 8 (the run leaves only the files of its last flow): run flow 17 on its own (`scripts/maestro-device.sh --build release --no-install maestro/flows/17-report-pdf.yaml`) and open `Download/Demo-2026-11.pdf` in a PDF viewer; run flow 18 on its own and open its three PDFs; run flow 19 on its own and open `Demo-2026-11.csv` (comma) and `Demo-2026-10.csv` (semicolon) in your spreadsheet (each flow clears the files of the one before) | The November PDF reads well: nothing overlaps or is cut off, the table's header repeats on page 2, the photos are sharp and in pairs, the bill with fine print is larger on a page of its own, the comment stands under its photo. The Letter and A4 PDFs lay out on their paper, the margins show, the header names the tag. In the spreadsheet umlauts read right, the merchant `=1+1` shows as text, not 2, the share is a decimal and the amounts add up |
+| O1 | On the release pair, after the flows of step 8 (the run leaves only the files of its last flow): run flow 17 on its own (`scripts/maestro-device.sh --build release --no-install maestro/flows/17-report-pdf.yaml`) and open `Download/Demo-2026-11.pdf` in a PDF viewer; run flow 18 on its own and open its three PDFs; run flow 19 on its own and open `Demo-2026-11.csv` (comma) and `Demo-2026-10.csv` (semicolon) in your spreadsheet; run flow 43 on its own and open its German `Demo-2026-11.pdf` (each flow clears the files of the one before) | The November PDF reads well: nothing overlaps or is cut off, the table's header repeats on page 2, the photos are sharp and in pairs, the bill with fine print is larger on a page of its own, the comment stands under its photo. The Letter and A4 PDFs lay out on their paper, the margins show, the header names the tag. In the spreadsheet umlauts read right, the merchant `=1+1` shows as text, not 2, the share is a decimal and the amounts add up. The German report fits its page and reads naturally |
 
 #### Backup (B)
 
@@ -240,32 +234,29 @@ Flows 20 to 22 and 24 do the screenshot block, the app lock with the phone's PIN
 | ID | Steps | Expected |
 | --- | --- | --- |
 | S1 R | Settings, Block screenshots on; press the phone's screenshot keys on a list and in the photo viewer; open Recents; switch it off | A black picture from the keys, "Can't take screenshot" from the screenshot button in Recents; Recents shows nothing of the app; off, all three work |
-| S2 R | Last of the tests of a session: the runner refuses a phone that has a screen lock, so take it off again before the flows of step 8 of Part 1. Settings, App lock on (a screen lock and a fingerprint are needed); with a scan open, then with the photo viewer open, leave for two minutes (it locks after more than one, counted from when Android stops the app) and return; unlock with the fingerprint | The lock screen covers everything, Recents shows nothing; after the unlock the scan or the viewer is as it was. Flow 40 checks the viewer above the lock screen after the phone killed the app (#203); note anything else that shows above it |
-| S5 | On GrapheneOS take the Network permission from SlipTrail; scan, save a EUR receipt, make a report | Everything works but the rate lookup, which stays pending; the helper has no network permission at all (the self-test flow) |
+| S2 R | Last of the tests of a session: the runner refuses a phone that has a screen lock, so take it off again before the flows of step 8 of Part 1. Settings, App lock on (a screen lock is needed); with a scan open, then with the photo viewer open, leave for two minutes (it locks after more than one, counted from when Android stops the app) and return; unlock | The lock screen covers everything, Recents shows nothing; after the unlock the scan or the viewer is as it was. Flow 40 checks the viewer above the lock screen after the phone killed the app (#203); note anything else that shows above it |
 
 #### Apps and the system (A)
 
+A2 to A6 were tests by hand until automated ones took them over (flows 11, 28, 32 and 39, `PhotoViewerTest` and the upgrade test; step 8 of Part 1 runs the flows on the phone, a GrapheneOS one included), and A4 is part of L1, so the numbering skips them.
+
 | ID | Steps | Expected |
 | --- | --- | --- |
-| A1 R | From the gallery share three images to SlipTrail at once and pick an account (flows 12 and 38 share one image and one PDF; `am start` cannot send several) | They go to the Pages screen; Recents holds one SlipTrail task (the share's own task with its spinner is not in it), and neither Back nor Recents brings the spinner or the three images back |
-| A2 | On Android 15 or later remove the OCR helper (Settings, Remove OCR helper), Add expense, Choose a PDF of your own with selectable text, such as a bill with columns (flow 28 does the invented `cafe-text.pdf`, flows 11 and 39 the other PDFs) | The PDF is read without OCR, and its date and total are right |
-| A4 | With dark mode and with the largest font, open the lists, forms, the photo viewer and the camera, on a phone (flows 33 to 36 do the clock, the German words and formats, and flow 3 in dark mode and with the largest font) | No text is cut off; status bar icons stay light on the green bars and the camera |
-| A6 | GrapheneOS: hardened malloc and exploit protection as shipped | Scanning, reports and backups work |
+| A1 R | From the gallery share three images to SlipTrail at once and pick an account (flows 12 and 38 share one image and one PDF; `am start` cannot send several) | They go to the Pages screen; Recents holds one SlipTrail task (the share's own task with its spinner is not in it), and neither Back nor Recents brings the spinner or the share back. Whether the gallery still has the images selected is the gallery's own affair |
 
-#### Languages (L)
+#### The look (L)
 
 The German is written by Claude and read at G11 by the owner, who corrects it in `app/src/main/res/values-de/strings.xml` and `GermanReportTexts.kt`. The terms are in NOTES.md, "Languages (phase 11)". Flows 9, 33, 43, 44, 45 and 46 check on every PR that the words and formats are there, that the report reads back and that a language change keeps an open form; whether the German reads well and fits is for a person, since a clumsy translation or a text cut off at the largest font fails no test.
 
-Run **L1 for the screens with a text that is new or changed** since the last release (`git diff <last release tag> -- app/src/main/res/values/strings.xml app/src/main/res/values-de/strings.xml` names the texts, and the screens that show them are the ones to open), not for every screen every time. **L3 only when the language or report code changed** (`GermanReportTexts`, `ReportTexts`, `ReportLayout`, `PdfReport`, `AppLocale`, `reportLocale`, the starter categories, `values-de-rCH`): the flows and the unit tests guard it otherwise. L2 and L4 to L7 were tests by hand until automated tests took them over (flows 33 and 43 to 46, and `StringsTest` for the Swiss texts), so the numbering skips them.
+**L1 is the one look at the screens that are new or changed** since the last release, in German, at the largest font and in dark mode (`git diff --stat <last release tag> -- app/src/main/kotlin/app/sliptrail/ui app/src/main/res` names the files, and the screens that they show are the ones to open); skip it when no screen changed. L2 to L7 were tests by hand until automated tests took them over (flows 33 and 43 to 46, and `StringsTest` for the Swiss texts), and the German report of L3 is part of O1, so the numbering skips them.
 
 | ID | Steps | Expected |
 | --- | --- | --- |
-| L1 | In Settings choose Language, Deutsch. Open the screens that show a new or changed text, then once more at the largest font, with the English next to it on a second phone or after switching back. For a first round, or a new language, every screen in turn: accounts, list, form, review with a "Nicht sicher" hint, pages, viewer, search and filter, categories, tags, report, backup, app lock, self-test, Settings | Everything is German and in "du"; nothing is cut off at the largest font; the only English left is the app's name, the self-test's output, the license texts and what a misread report holds; the German reads naturally and uses the terms Konto, Auslage, Beleg, Kategorie, Label, Anteil, Seite, Bericht |
-| L3 | With the app in English, make the report of a month with photos in German (Language of the report, Deutsch) as a PDF on A4 and on Letter and as a CSV and a ZIP | The title is "Auslagenabrechnung", the headings, notes under the total, "Seite 1 von 3" and the captions are German and fit; the month is spelled in German, amounts read 1.234,50 EUR, dates stay 2026-11-05; the CSV headings are German, its values have dots |
+| L1 | In the phone's settings choose the largest font and dark mode, in SlipTrail Settings, Language, Deutsch. Open each new or changed screen, then look at it once more in English. For a first round, or a new language, every screen in turn: accounts, list, form, review with a "Nicht sicher" hint, camera, pages, viewer, search and filter, categories, tags, report, backup, app lock, self-test, Settings (flows 33 to 36 do the clock, the German words and formats, and flow 3 in dark mode and at the largest font) | Everything is German and in "du"; no text is cut off; status bar icons stay light on the green bars and the camera; the only English left is the app's name, the self-test's output, the license texts and what a misread report holds; the German reads naturally and uses the terms Konto, Auslage, Beleg, Kategorie, Label, Anteil, Seite, Bericht |
 
 ### Release smoke list
 
-On the release APKs of the commit (step 9 of Part 1), in this order, after the flows have passed on them (step 8): **C1, C3, A1, S1, S2.** The flows on the release pair cover what R8 and signing could break in the screens: the helper's binding (the OCR self-test flow), the PDF and CSV writers (flows 17 to 19), the backup's cryptography (flows 14, 16 and 24) and, with `maestro/rates`, the exchange-rate lookup (R1). The five smoke tests cover what no flow can do on a phone: the camera and the camera app, other apps' Share menu with three images, Recents and the hardware screenshot keys, and the fingerprint. A smoke test stays manual even where a flow covers part of it (flows 20, 21 and 40 do the screenshot block and the lock without the keys, Recents and the fingerprint). The flows run first, on emulators in CI and on the phone. Then a person does the smoke list on the release APKs.
+On the release APKs of the commit (step 9 of Part 1), in this order, after the flows have passed on them (step 8): **C1, C3, A1, S1, S2.** The flows on the release pair cover what R8 and signing could break in the screens: the helper's binding (the OCR self-test flow), the PDF and CSV writers (flows 17 to 19), the backup's cryptography (flows 14, 16 and 24) and, with `maestro/rates`, the exchange-rate lookup. The five smoke tests cover what no flow can do on a phone: the camera and the camera app, other apps' Share menu with three images, Recents and the hardware screenshot keys, and the app lock after a real minute away. A smoke test stays manual even where a flow covers part of it (flows 20, 21 and 40 do the screenshot block and the lock without the keys and Recents). The flows run first, on emulators in CI and on the phone. Then a person does the smoke list on the release APKs.
 
 ## Part 3: Setting up
 
@@ -341,7 +332,7 @@ A **pristine** device is assumed: no SlipTrail data, no other receipts or PDFs i
 | Upgrade | The app of the PR's base updated to the PR's app, with data and a backup of the old build: `maestro/upgrade` | An emulator in CI (`upgrade.yml`), and any emulator or phone (below) |
 | Other Android versions | The flows of the release build on Android 33 and 36 (below) | Emulators in CI (`compat.yml`) |
 | Live rate | Two CHF receipts against what the live service answers: `maestro/rates` (below) | An emulator in CI (`rates.yml`) |
-| Manual tests | The tests of Part 2 that no flow can do: camera, fingerprint, real receipts, the owner's own photos, a spreadsheet, other apps | A phone, by a person |
+| Manual tests | The tests of Part 2 that no flow can do: camera, real receipts, the owner's own photos, a spreadsheet, how things look, other apps | A phone, by a person |
 
 When each workflow runs, on which PRs and pushes, is in [`WORKFLOWS.md`](WORKFLOWS.md).
 
@@ -474,7 +465,7 @@ A flow that must act between two of its steps (wait a minute, take a screenshot,
 
 A flow may change the phone's settings (a PIN, airplane mode, rotation, "Don't keep activities", the camera permission, the clock, dark mode, the font size, the app's language) or remove the OCR helper: the runner puts every one back after the flow, also when it fails, and the settings when the run is interrupted.
 
-Not automated, and why: what the camera sees, that is the live outline, the crop and the reading of a real receipt on a real surface (the emulator's camera shows none, so flow 47 takes photos but reads nothing from them; flow 25 does the permission), the fingerprint (App lock), the live rate lookup (a flow must not depend on a service; `rates.yml` asks it once a week, and only the rate of today before and after 17:00 Berlin time stays manual), the hardware screenshot keys, the list of recent apps, other apps' Share menus, and the second phone. They are the manual tests of Part 2.
+Not automated, and why: what the camera sees, that is the live outline, the crop and the reading of a real receipt on a real surface (the emulator's camera shows none, so flow 47 takes photos but reads nothing from them; flow 25 does the permission), the live rate lookup (a flow must not depend on a service; `rates.yml` asks it once a week, step 8 asks it from the phone, and unit tests cover the lookup and the 17:00 rule), the hardware screenshot keys, the list of recent apps, other apps' Share menus, and the second phone. They are the manual tests of Part 2.
 
 ### Maintaining the flows
 
