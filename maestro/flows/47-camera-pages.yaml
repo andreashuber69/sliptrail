@@ -1,0 +1,64 @@
+# The in-app camera, on the emulator's camera or the phone's: with Multi-page on, two photos are two pages of one receipt, which
+# move up and down and can be removed, Back asks before they are thrown away, and the review reads them. What the photos show
+# does not matter.
+appId: app.sliptrail
+---
+- launchApp:
+    clearState: true
+    permissions:
+      android.permission.CAMERA: allow
+- assertVisible: "Accounts"
+- runFlow:
+    file: ../subflows/new-account.yaml
+    env:
+      NAME: Household
+- tapOn: "Household"
+- tapOn: "Add expense"
+- tapOn: "Scan a receipt"
+# The button works once the camera shows its picture.
+- extendedWaitUntil:
+    visible:
+      text: "Take photo"
+      enabled: true
+    timeout: 30000
+- tapOn: "Multi-page"
+- tapOn: "Take photo"
+- extendedWaitUntil:
+    visible: "1 of 10 pages"
+    timeout: 60000
+- tapOn: "Add photo"
+- extendedWaitUntil:
+    visible:
+      text: "Take photo"
+      enabled: true
+    timeout: 30000
+- tapOn: "Take photo"
+- extendedWaitUntil:
+    visible: "2 of 10 pages"
+    timeout: 60000
+# The first page goes down and, as the second, up again.
+- tapOn:
+    text: "Down"
+    index: 0
+- tapOn:
+    text: "Up"
+    index: 1
+- tapOn: "Back"
+- assertVisible: "Discard these photos\\?"
+- tapOn: "Keep"
+- tapOn:
+    text: "Remove"
+    index: 1
+- assertVisible: "1 of 10 pages"
+- tapOn: "Add photo"
+- extendedWaitUntil:
+    visible:
+      text: "Take photo"
+      enabled: true
+    timeout: 30000
+- tapOn: "Take photo"
+- extendedWaitUntil:
+    visible: "2 of 10 pages"
+    timeout: 60000
+- runFlow: ../subflows/read-pages.yaml
+- assertVisible: "Review receipt"
