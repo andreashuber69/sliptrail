@@ -1,7 +1,6 @@
 package app.sliptrail.ui
 
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.padding
@@ -10,8 +9,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -24,7 +21,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -114,19 +110,9 @@ fun AccountsScreen(
         }
     }
     list.firstOrNull { it.id == deleting }?.let { account ->
-        val count by produceState<Int?>(null, account.id) { value = repository.expenseCount(account.id) }
-        val (title, body) = deleteAccountPrompt(account.name, count ?: 0)
-        AlertDialog(
-            onDismissRequest = { deleting = null },
-            title = { Text(title.asString()) },
-            text = body?.let { { Text(it.asString()) } },
-            confirmButton = {
-                TextButton(enabled = count != null, onClick = { deleting = null; scope.launch { repository.delete(account.id) } }) {
-                    Text(stringResource(R.string.action_delete))
-                }
-            },
-            dismissButton = { TextButton(onClick = { deleting = null }) { Text(stringResource(R.string.action_cancel)) } },
-        )
+        DeleteDialog(account.id, repository::expenseCount, { deleteAccountPrompt(account.name, it) }, onDismiss = { deleting = null }) {
+            scope.launch { repository.delete(account.id) }
+        }
     }
 }
 
@@ -140,19 +126,10 @@ internal fun deleteAccountPrompt(name: String, expenses: Int): Pair<UiText, UiTe
 
 @Composable
 private fun AccountRow(account: Account, onOpen: () -> Unit, onRename: () -> Unit, onDelete: () -> Unit) {
-    var menu by remember { mutableStateOf(false) }
     ListItem(
         onClick = onOpen,
         supportingContent = { Text(account.currency) },
-        trailingContent = {
-            Box {
-                OverflowButton(stringResource(R.string.field_options_for, account.name)) { menu = true }
-                DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
-                    DropdownMenuItem(text = { Text(stringResource(R.string.action_rename)) }, onClick = { menu = false; onRename() })
-                    DropdownMenuItem(text = { Text(stringResource(R.string.action_delete)) }, onClick = { menu = false; onDelete() })
-                }
-            }
-        },
+        trailingContent = { RowMenu(account.name, onRename, onDelete) },
     ) { Text(account.name) }
 }
 
