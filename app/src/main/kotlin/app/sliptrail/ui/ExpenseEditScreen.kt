@@ -218,7 +218,7 @@ internal fun ExpenseForm(
     var addingCategory by rememberSaveable { mutableStateOf(false) }
     var tagIds by rememberSaveable { mutableStateOf(saved?.tags?.mapTo(LinkedHashSet()) { it.id }.orEmpty()) }
     var addingTag by rememberSaveable { mutableStateOf(false) }
-    var rateField by rememberSaveable { mutableStateOf(original?.takeIf { it.rateManual }?.rate?.let(::rateText).orEmpty()) }
+    var rateField by rememberSaveable { mutableStateOf(typedRateFor(original, currency)) }
     // A part the user has edited no longer needs the draft's check.
     var edited by rememberSaveable { mutableStateOf(emptySet<Part>()) }
     var failure by remember { mutableStateOf<UiText?>(null) }
@@ -424,7 +424,13 @@ internal fun ExpenseForm(
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                     )
                 },
-                { CurrencyField(currency, { currency = it; edited += Part.CURRENCY }, it) },
+                {
+                    CurrencyField(currency, { picked ->
+                        if (picked != currency) rateField = typedRateFor(original, picked)
+                        currency = picked
+                        edited += Part.CURRENCY
+                    }, it)
+                },
                 secondWidth = 128.dp,
             )
             checks[Part.AMOUNT]?.let { Check(stringResource(R.string.form_check_amount, it.asString())) }
@@ -623,6 +629,13 @@ private enum class Transfer(@StringRes val menu: Int, @StringRes val title: Int)
     COPY(R.string.form_copy_menu, R.string.form_copy_title),
     MOVE(R.string.form_move_menu, R.string.form_move_title),
 }
+
+/**
+ * What the rate field holds for a receipt in [currency]: the rate that was typed for it in [saved], else nothing. A typed
+ * rate belongs to the currency it was typed for, so another currency starts without one.
+ */
+internal fun typedRateFor(saved: Expense?, currency: String): String =
+    saved?.takeIf { it.rateManual && it.currency == currency }?.rate?.let(::rateText).orEmpty()
 
 /** Whether the fields of the form, as they stand, differ from what is saved in [expense]. */
 internal fun hasChanges(

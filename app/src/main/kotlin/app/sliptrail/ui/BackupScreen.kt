@@ -2,8 +2,6 @@ package app.sliptrail.ui
 
 import android.content.Context
 import android.net.Uri
-import android.provider.DocumentsContract
-import android.provider.OpenableColumns
 import android.text.format.Formatter
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -33,11 +31,11 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -54,7 +52,9 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import app.sliptrail.R
+import app.sliptrail.backup.BackupOutcome
 import app.sliptrail.backup.BackupReminder
+import app.sliptrail.backup.BackupRunner
 import app.sliptrail.backup.BackupSummary
 import app.sliptrail.backup.LedgerBackup
 import app.sliptrail.core.backup.BackupException
@@ -69,27 +69,26 @@ import app.sliptrail.text.asString
 import app.sliptrail.text.uiPlural
 import app.sliptrail.text.uiText
 import java.io.BufferedInputStream
-import java.io.BufferedOutputStream
 import java.io.IOException
 import java.time.LocalDate
 import java.time.ZoneId
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
-import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 /** Saves everything to a ZIP file through the file picker, with a password if asked to, and brings it back from one. */
 @Composable
-fun BackupScreen(backup: LedgerBackup, reminder: BackupReminder, onBack: () -> Unit) {
-    val context = LocalContext.current
+fun BackupScreen(backup: LedgerBackup, reminder: BackupReminder, runner: BackupRunner, onBack: () -> Unit) {
+    // Not the activity's: a backup or restore outlives the activity that turning the phone replaces.
+    val context = LocalContext.current.applicationContext
     val locale = AppLocale.current()
     val lastBackup by reminder.lastBackup.collectAsState()
     val interval by reminder.interval.collectAsState()
-    val scope = rememberCoroutineScope()
     val appLocked = LocalAppLocked.current
     val snackbar = remember { SnackbarHostState() }
     val resources = LocalResources.current
-    var busy by remember { mutableStateOf(false) }
+    val state by runner.state.collectAsState()
+    val busy = state.busy
     var confirming by rememberSaveable { mutableStateOf(false) }
     var protect by rememberSaveable { mutableStateOf(false) }
     // Passwords are not saved with the screen's state, so they are gone when the process is.
@@ -98,48 +97,54 @@ fun BackupScreen(backup: LedgerBackup, reminder: BackupReminder, onBack: () -> U
     // The encrypted backup that waits for its password, and what was typed for it.
     var locked by rememberSaveable { mutableStateOf<Uri?>(null) }
     var unlockWith by remember { mutableStateOf("") }
-    var wrongPassword by remember { mutableStateOf(false) }
+    var wrongPassword by rememberSaveable { mutableStateOf(false) }
 
-    // A task that ends with a message ends what it was doing; one that returns null goes on, in the dialog.
-    fun perform(task: suspend () -> UiText?) {
-        scope.launch {
-            busy = true
-            val message = try {
-                task()
-            } catch (e: BackupException) {
-                e.problem.text()
-            } catch (e: Exception) {
-                uiText(R.string.backup_failed, e.message.toString())
-            }
-            busy = false
-            if (message != null) {
-                locked = null
-                unlockWith = ""
-                snackbar.showSnackbar(message.resolve(resources))
-            }
+    fun perform(task: suspend () -> BackupOutcome) = runner.start {
+        try {
+            task()
+        } catch (e: BackupException) {
+            BackupOutcome.Done(e.problem.text())
+        } catch (e: Exception) {
+            BackupOutcome.Done(uiText(R.string.backup_failed, e.message.toString()))
         }
     }
 
     fun restore(uri: Uri, withPassword: String?) = perform {
         try {
-            restoreBackup(context, backup, uri, withPassword)
+            BackupOutcome.Done(restoreBackup(context, backup, uri, withPassword))
         } catch (e: PasswordRequiredException) {
-            locked = uri
-            wrongPassword = false
-            null
+            BackupOutcome.NeedsPassword(uri, wrong = false)
         } catch (e: WrongPasswordException) {
-            wrongPassword = true
-            null
+            BackupOutcome.NeedsPassword(uri, wrong = true)
         }
     }
 
     fun create(uri: Uri, withPassword: String?) = perform {
-        saveBackup(context, backup, uri, withPassword).also {
-            reminder.backedUp()
-            if (withPassword != null) {
-                password = ""
-                repeat = ""
+        val message = saveBackup(context, backup, uri, withPassword)
+        reminder.backedUp()
+        BackupOutcome.Done(message, encrypted = withPassword != null)
+    }
+
+    // The screen that is shown when a task ends takes its outcome, also a new one that turning the phone made.
+    // A task that ends with a message ends what it was doing; one that needs a password goes on, in the dialog.
+    LaunchedEffect(state.outcome) {
+        when (val outcome = state.outcome) {
+            is BackupOutcome.Done -> {
+                locked = null
+                unlockWith = ""
+                if (outcome.encrypted) {
+                    password = ""
+                    repeat = ""
+                }
+                snackbar.showSnackbar(outcome.message.resolve(resources))
+                runner.taken()
             }
+            is BackupOutcome.NeedsPassword -> {
+                locked = outcome.uri
+                wrongPassword = outcome.wrong
+                runner.taken()
+            }
+            null -> Unit
         }
     }
 
@@ -310,28 +315,17 @@ private fun StrengthIndicator(strength: PasswordStrength) {
     }
 }
 
-/**
- * Writes the backup into the new document at [uri], encrypted with [password] unless that is null, and deletes the document
- * if that fails. Runs to the end even if the screen is left, so that a file is never left half written.
- */
-private suspend fun saveBackup(context: Context, backup: LedgerBackup, uri: Uri, password: String?): UiText = withContext(Dispatchers.IO + NonCancellable) {
-    val resolver = context.contentResolver
-    try {
+/** Writes the backup into the document at [uri], encrypted with [password] unless that is null (see [saveFile]). */
+private suspend fun saveBackup(context: Context, backup: LedgerBackup, uri: Uri, password: String?): UiText {
+    val (summary, size) = saveFile(context, uri) {
         // The screen forgets its password with the process, and the picker can outlive it.
         if (password != null && password.isEmpty()) throw BackupException(BackupProblem.PASSWORD_LOST)
-        // "wt" truncates: the picker can return an existing file, and the default mode leaves the end of a longer old one.
-        val stream = resolver.openOutputStream(uri, "wt") ?: throw IOException("Cannot open the file")
-        val summary = BufferedOutputStream(stream).use { backup.create(it, password) }
-        val size = resolver.query(uri, arrayOf(OpenableColumns.SIZE), null, null, null)?.use { if (it.moveToFirst()) it.getLong(0) else null }
-        val what = describe(summary)
-        val saved = if (password == null) R.string.backup_saved else R.string.backup_saved_encrypted
-        val savedWithSize = if (password == null) R.string.backup_saved_size else R.string.backup_saved_encrypted_size
-        if (size == null) uiText(saved, what) else uiText(savedWithSize, what, Formatter.formatShortFileSize(context, size))
-    } catch (e: Throwable) {
-        // Not every provider can delete: then at least nothing that looks like a backup stays.
-        if (!runCatching { DocumentsContract.deleteDocument(resolver, uri) }.getOrDefault(false)) runCatching { resolver.openOutputStream(uri, "wt")?.close() }
-        throw e
+        backup.create(it, password)
     }
+    val what = describe(summary)
+    val saved = if (password == null) R.string.backup_saved else R.string.backup_saved_encrypted
+    val savedWithSize = if (password == null) R.string.backup_saved_size else R.string.backup_saved_encrypted_size
+    return if (size == null) uiText(saved, what) else uiText(savedWithSize, what, Formatter.formatShortFileSize(context, size))
 }
 
 /**

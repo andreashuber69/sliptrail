@@ -54,12 +54,12 @@ class RateFetcherTest {
     fun storesTheRateOfAnExpenseInAnotherCurrency() = runTest {
         val id = save(db.newAccount(currency = "EUR"))
 
-        assertEquals(false, fetcher().fetch(repository.pendingRate()))
+        assertEquals(false, fetcher().fetch(db.expenses().pendingRate()))
 
         assertEquals(listOf(Triple(day, "CHF", "EUR")), asked)
         assertEquals(rate, rateOf(id))
         assertEquals(rate, cache.find(day, "CHF", "EUR"))
-        assertEquals(emptyList<Any>(), repository.pendingRate())
+        assertEquals(emptyList<Any>(), db.expenses().pendingRate())
     }
 
     @Test
@@ -71,7 +71,7 @@ class RateFetcherTest {
         val otherDay = save(euro, day.plusDays(1))
         val otherCurrency = save(euro, currency = "GBP")
 
-        fetcher().fetch(repository.pendingRate())
+        fetcher().fetch(db.expenses().pendingRate())
 
         assertEquals(setOf(Triple(day, "CHF", "EUR"), Triple(day.plusDays(1), "CHF", "EUR"), Triple(day, "GBP", "EUR")), asked.toSet())
         assertEquals(3, asked.size)
@@ -83,7 +83,7 @@ class RateFetcherTest {
         val id = save(db.newAccount(currency = "CHF"), currency = "EUR")
         answer = { base, quote -> RateResult.Found(if (base == "EUR" && quote == "CHF") BigDecimal("0.93") else BigDecimal("1.07")) }
 
-        fetcher().fetch(repository.pendingRate())
+        fetcher().fetch(db.expenses().pendingRate())
 
         assertEquals(BigDecimal("0.93"), rateOf(id))
     }
@@ -93,7 +93,7 @@ class RateFetcherTest {
         val id = save(db.newAccount())
         cache.put(ExchangeRate(day, "CHF", "EUR", BigDecimal("1.0999")))
 
-        fetcher().fetch(repository.pendingRate())
+        fetcher().fetch(db.expenses().pendingRate())
 
         assertEquals(emptyList<Any>(), asked)
         assertEquals(BigDecimal("1.0999"), rateOf(id))
@@ -106,13 +106,13 @@ class RateFetcherTest {
         val tomorrow = save(account, LocalDate.of(2026, 12, 10))
         val yesterday = save(account, LocalDate.of(2026, 12, 8))
 
-        assertEquals(false, fetcher("2026-12-09T15:59:00Z").fetch(repository.pendingRate())) // 16:59 in Frankfurt
+        assertEquals(false, fetcher("2026-12-09T15:59:00Z").fetch(db.expenses().pendingRate())) // 16:59 in Frankfurt
         assertEquals(listOf(LocalDate.of(2026, 12, 8)), asked.map { it.first })
         assertNull(rateOf(today))
         assertNull(rateOf(tomorrow))
 
         asked.clear()
-        fetcher("2026-12-09T16:00:00Z").fetch(repository.pendingRate()) // 17:00 in Frankfurt
+        fetcher("2026-12-09T16:00:00Z").fetch(db.expenses().pendingRate()) // 17:00 in Frankfurt
         assertEquals(listOf(LocalDate.of(2026, 12, 9)), asked.map { it.first })
         assertEquals(rate, rateOf(today))
         assertNull(rateOf(tomorrow))
@@ -127,15 +127,15 @@ class RateFetcherTest {
         answer = { base, _ -> if (base == "CHF") RateResult.None else RateResult.Found(rate) }
         val fetcher = fetcher()
 
-        assertEquals(false, fetcher.fetch(repository.pendingRate()))
+        assertEquals(false, fetcher.fetch(db.expenses().pendingRate()))
         assertNull(rateOf(unknown))
         assertEquals(rate, rateOf(known))
 
         asked.clear()
-        assertEquals(false, fetcher.fetch(repository.pendingRate()))
+        assertEquals(false, fetcher.fetch(db.expenses().pendingRate()))
         assertEquals(emptyList<Any>(), asked)
 
-        fetcher().fetch(repository.pendingRate()) // A restart forgets it.
+        fetcher().fetch(db.expenses().pendingRate()) // A restart forgets it.
         assertEquals(listOf(Triple(day, "CHF", "EUR")), asked)
     }
 
@@ -146,19 +146,19 @@ class RateFetcherTest {
         val second = save(account, day.plusDays(1))
         answer = { _, _ -> RateResult.Failed }
 
-        assertEquals(true, fetcher().fetch(repository.pendingRate()))
+        assertEquals(true, fetcher().fetch(db.expenses().pendingRate()))
 
         assertEquals(1, asked.size)
         assertNull(rateOf(first))
         assertNull(rateOf(second))
-        assertEquals(2, repository.pendingRate().size)
+        assertEquals(2, db.expenses().pendingRate().size)
     }
 
     @Test
     fun leavesATypedRateAlone() = runTest {
         val id = save(db.newAccount())
-        val stale = repository.pendingRate()
-        repository.setManualRate(id, BigDecimal("1.5"))
+        val stale = db.expenses().pendingRate()
+        db.expenses().setManualRate(id, BigDecimal("1.5"))
 
         fetcher().fetch(stale)
 
@@ -166,9 +166,27 @@ class RateFetcherTest {
     }
 
     @Test
+    fun looksUpTodaysRateOnceItIsSettledWhileTheAppStaysOpen() = runTest {
+        val id = save(db.newAccount(), LocalDate.of(2026, 12, 9))
+        val pending = db.expenses().pendingRate()
+        // 16:59:59.700 in Frankfurt, and the clock goes on from there.
+        val almostSettled = Instant.parse("2026-12-09T15:59:59.700Z")
+        val clock = Clock.offset(Clock.systemUTC(), java.time.Duration.between(Instant.now(), almostSettled))
+
+        withContext(Dispatchers.Default) {
+            val job = launch { RateFetcher(repository, cache, source, clock).keepFetching(flowOf(pending)) }
+            withTimeout(10.seconds) { db.expenses().observe(id).first { it?.rate != null } }
+            job.cancel()
+        }
+
+        assertEquals(listOf(Triple(LocalDate.of(2026, 12, 9), "CHF", "EUR")), asked)
+        assertEquals(rate, rateOf(id))
+    }
+
+    @Test
     fun triesAgainAfterAFailure() = runTest {
         val id = save(db.newAccount())
-        val pending = repository.pendingRate()
+        val pending = db.expenses().pendingRate()
         var calls = 0
         answer = { _, _ -> if (++calls == 1) RateResult.Failed else RateResult.Found(rate) }
 

@@ -4,7 +4,7 @@ Dec 4, 2026 · @Andreas
 
 ## Summary
 
-The project in Claude Code built the app in phases 0 to 5: its coordinator (Opus 5.5) started threads that wrote the code, mostly on Sonnet 5.5, and the owner tested on the phone at each gate. Version 1.0.0 was published on 2026-12-13. This plan is the record of that build; since 1.0, work goes as small PRs straight into `main` without rows here (see [`NOTES.md`](NOTES.md), "After 1.0"), except for the batches planned on 2026-12-16, 2026-12-18, 2026-12-19, 2026-12-21 and 2026-12-23, phases 6 to 11 below.
+The project in Claude Code built the app in phases 0 to 5: its coordinator (Opus 5.5) started threads that wrote the code, mostly on Sonnet 5.5, and the owner tested on the phone at each gate. Version 1.0.0 was published on 2026-12-13. This plan is the record of that build; since 1.0, work goes as small PRs straight into `main`, without rows here (see [`NOTES.md`](NOTES.md), "After 1.0"). The exceptions are the larger batches, phases 6 to 12 below.
 
 The app:
 
@@ -45,12 +45,13 @@ The owner tested on the phone at each gate, and the coordinator stopped there un
 | G9, end of Phase 9 | `scripts/maestro-device.sh` on the phone with the coverage build, the new flows included (they change the phone's settings during the run and put them back), and the manual tests of [`TESTING.md`](TESTING.md) that are left | 45–60 min |
 | G10, end of Phase 10 (release candidate) | `scripts/maestro-device.sh` on the phone with the coverage build, the new flows included, and the coverage pulled and read (the lines of the six groups are covered); the fixes by hand (the lock screen after the app was restarted, the labels at the largest font, the PDF that failed A2); then the two APKs of the draft release over the build before, and A3 | 45–60 min |
 | G11, end of Phase 11 (release candidate) | The two APKs of the draft release over the build before; every screen with the app in German, once at the largest font, next to the English; a report in German from the English app and one in English from the German app, as PDF and CSV, with and without photos, on A4 and on Letter; Deutsch (Schweiz) with its ss and its numbers (L7); then `scripts/maestro-device.sh` on the phone with the coverage build, and the coverage pulled and read | 45–60 min |
+| G12, end of Phase 12 (cleanup) | The two APKs of the draft release over the build before; save an encrypted backup over an existing one and turn the phone while the save dialog is open (the old file is still whole), turn the phone while a backup and a restore run, type a rate and then change the receipt's currency, rename and delete a category and a tag; then the flows on the release pair ([step 8 of the release](TESTING.md#step-8-run-the-flows-on-the-release-pair)) | 30–45 min |
 
 On GrapheneOS the Network permission stays on for the main app, which needs it for exchange rates. The OCR helper can't use the network either way.
 
 ## Roles and delegation
 
-The model split is in the project instructions (a copy is in [`ENVIRONMENT.md`](ENVIRONMENT.md)): Opus 5.5 for the OCR service, the parser and the database schema, for reviews of those and for escalations, Sonnet 5.5 for everything else. The package table below lists the model and effort each package used.
+The model split is in the project instructions (a copy is in [`ENVIRONMENT.md`](ENVIRONMENT.md)): Opus 5.6 for the OCR service, the parser and the database schema, for reviews of those and for escalations, Sonnet 5.6 for everything else. The package table below lists the model and effort each package used.
 
 ### Delegation rules
 
@@ -117,9 +118,9 @@ G0 changed the plan's shape: ML Kit would not run in an isolated process, so pac
 
 - Gate results arrive as PR comments and issues; each phase's coordinator reads them before anything else.
 
-## After 1.0: phases 6 to 11
+## After 1.0: phases 6 to 12
 
-On 2026-12-16 the owner compared SlipTrail with other receipt apps (the report "SlipTrail: features to take from competing receipt apps", a document in the project's claude.ai workspace, ranked for private use) and planned two batches of work. Phase 6 holds every feature that changes the database schema, so that the schema changes only once; phase 7 holds the other must-haves, which build on the new fields, and (2026-12-18) the should-haves. Both follow the coordinator rules below, with `phase-6` and `phase-7` branches and a status list at the end of this file. The report's other ideas wait. On 2026-12-18, after v1.2.0, the owner asked for phase 8: a complete test protocol (below). On 2026-12-19, once phase 8 was merged, the owner asked for phase 9: more of its manual tests as flows. On 2026-12-21, after G9, the owner pulled the coverage of all flows and manual tests and asked for phase 10: flows for the lines that a flow can still reach and, in the same phase, the open issues, bugs first. On 2026-12-23, once phase 10 was merged, the owner asked for phase 11: the app and its reports in German next to English, the first language of #76.
+On 2026-12-16 the owner compared SlipTrail with other receipt apps (the report "SlipTrail: features to take from competing receipt apps", a document in the project's claude.ai workspace, ranked for private use) and planned two batches of work. Phase 6 holds every feature that changes the database schema, so that the schema changes only once; phase 7 holds the other must-haves, which build on the new fields, and (2026-12-18) the should-haves. Both follow the coordinator rules below, with `phase-6` and `phase-7` branches and a status list at the end of this file. The report's other ideas wait. On 2026-12-18, after v1.2.0, the owner asked for phase 8: a complete test protocol (below). On 2026-12-19, once phase 8 was merged, the owner asked for phase 9: more of its manual tests as flows. On 2026-12-21, after G9, the owner pulled the coverage of all flows and manual tests and asked for phase 10: flows for the lines that a flow can still reach and, in the same phase, the open issues, bugs first. On 2026-12-23, once phase 10 was merged, the owner asked for phase 11: the app and its reports in German next to English, the first language of #76. On 2026-12-26, after v1.4.0, the owner had `main` reviewed for bugs and for code and docs that say something twice or wrong, and asked for phase 12, a cleanup of what the two reviews found.
 
 ### Phase 6: merchant, categories, tags and several photos
 
@@ -329,6 +330,37 @@ Stage 2: German and the choice of language. It starts when stage 1 is merged int
 
 Order: 11.1 goes first and alone, since every later package formats through it. 11.2 follows, because it brings the test, the CI check and `UiText`. 11.3, 11.4 and 11.5 run one after another as stacked PRs, since all three add to the same string file. 11.6 touches only `:core` and 11.7 only the parser and the check texts of the review screen (after 11.3), so both may run beside the strings packages. In stage 2, 11.8 and 11.9 touch different files and may run side by side; 11.10 follows both, 11.11 follows 11.10, and 11.12 comes last. 11.13 was added after 11.12 and follows it. G11 follows 11.13: the phase PR into `main` carries the gate's test steps as a comment, and the owner corrects the German then.
 
+### Phase 12: cleanup (planned 2026-12-26)
+
+Starts after phase 11 was merged into `main` and v1.4.0 was published (2026-12-26). Two reviews of `main` at 0311354 found six bugs, and docs and code that say something twice, wrong or unclearly (the second review is a document in the project's claude.ai workspace, "SlipTrail: redundancy and unclear docs"). Phase 12 fixes them and adds no feature.
+
+| Decision (owner, 2026-12-26) | Choice |
+| --- | --- |
+| Bugs | All six, the four that touch the user's data first |
+| Redundancy | Items 1, 2 and 5 to 8 of the report and its whole table of unclear wording, and then, on top, items 3 (the CI steps copied into four workflows) and 4 (the twin Categories and Tags screens). Items 9 (the Maestro probes) and 10 (small repeats) stay as they are |
+| Branches | `main` <- `phase-12` <- `wp/12-<slug>`, one stack of PRs, each merged into `phase-12` once CI is green (AGENTS.md); the owner merges `phase-12` into `main` after G12 |
+| Release | The phase changes the app, so it ends as a release candidate: the draft that the release run makes from the phase's last commit |
+| Unchanged | Schema, permissions, dependencies, network use, the OCR service and the parser. A package that finds it must change one stops and asks |
+
+| ID | Work package | Model, effort | Done when |
+| --- | --- | --- | --- |
+| 12.1 | A failed save keeps the file it was replacing: a report or backup saved over an existing file holds its old content again when the save fails, and a new file is still deleted. Both screens save through one function (redundancy item 6) | Sonnet | Unit tests: a failed save puts the old content back, deletes a new file and empties one that cannot be deleted |
+| 12.2 | A typed rate belongs to the currency it was typed for: another receipt currency empties the field, the saved expense's own currency brings its rate back | Sonnet | A unit test of the rule |
+| 12.3 | The misread report masks the total in its table as it masks the lines, so that a card number taken for the total does not end up in an issue | Sonnet | A unit test with an invented receipt whose total is a long number |
+| 12.4 | A backup or a restore goes on through a rotation: the new screen still shows it running, Back stays blocked, and its result appears; the backup reminder counts from it | Sonnet | Unit tests of the holder that keeps the task and its result |
+| 12.5 | The release run goes on only if `compat.yml` and `upgrade.yml` passed, and stops when it cannot look up the last release | Sonnet | The conditions read so in `release.yml` |
+| 12.6 | A rate of today is looked up once it is settled (17:00 Berlin time) while the app stays open | Sonnet | A unit test with a clock that passes 17:00 |
+| 12.7 | Redundancy item 1: docs that state wrong or outdated things | Sonnet | The places of the report's table are corrected |
+| 12.8 | Redundancy item 2: `AGENTS.md` and `TESTING.md` link to `WORKFLOWS.md` instead of repeating it | Sonnet | `WORKFLOWS.md` is the one place for triggers and artifacts |
+| 12.9 | Redundancy item 5: one check in `:core` that a file stays in the app's folder | Sonnet | Unit tests with a path that leaves the folder |
+| 12.10 | Redundancy item 7: the repository methods that only tests call go | Sonnet | The tests pass through the DAO or `updateWithRate` |
+| 12.11 | Redundancy item 8: "adding a language" is in `NOTES.md`, and the README links to it | Sonnet | One list |
+| 12.12 | The unclear wording of the report's table | Sonnet | Every row is reworded |
+| 12.13 | Redundancy item 3: a composite action for the emulator setup and one script for the builds that the four workflows copy | Sonnet | The workflows use them and pass |
+| 12.14 | Redundancy item 4: one screen for Categories and Tags, one delete dialog and one row menu | Sonnet | The flows of categories, tags and accounts pass unchanged |
+
+Order: the bugs 12.1 to 12.6, then 12.7 to 12.12, and last 12.13 and 12.14, each PR stacked on the one before. G12 follows 12.14: the phase PR into `main` carries the gate's test steps as a comment.
+
 ## Coordinator operating rules
 
 The coordinator ran one phase at a time in the project conversation and stopped at that phase's gate. These rules apply again to phases 6 and 7 and to any other phase the owner starts for a larger batch of work; otherwise work goes as small PRs straight into `main` without them (see [`NOTES.md`](NOTES.md), "After 1.0"). Its loop:
@@ -382,7 +414,7 @@ Run Phase <N> of docs/PLAN.md following its coordinator rules. I explicitly ask 
 
 ## Status
 
-The status of phases 0 to 5 as of v1.0.0, then phases 6 and 7. The coordinator checks off items when their work is merged or their gate has passed; apart from phases 6 and 7, no rows are added since 1.0 (see [`NOTES.md`](NOTES.md), "After 1.0").
+The status of phases 0 to 5 as of v1.0.0, then phases 6 to 12. The coordinator checks off items when their work is merged or their gate has passed; apart from those phases, no rows are added since 1.0 (see [`NOTES.md`](NOTES.md), "After 1.0").
 
 ### Phase 0 (started 2026-12-08)
 
@@ -576,4 +608,22 @@ Stage 2: German and the choice of language
 - [x] 11.11 Flows
 - [x] 11.12 README, NOTES.md, TESTING.md
 - [x] 11.13 Deutsch (Schweiz)
-- [ ] G11 passed
+- [x] G11 passed (the owner approved the phase PR; phase 11 was merged into `main` and v1.4.0 published on 2026-12-26)
+
+### Phase 12: cleanup (started 2026-12-26)
+
+- [x] 12.1 A failed save keeps the file it was replacing
+- [x] 12.2 A typed rate goes with a change of currency
+- [x] 12.3 The misread report masks the total in its table
+- [x] 12.4 A backup or restore goes on through a rotation
+- [x] 12.5 The release run stops on a check that did not pass
+- [x] 12.6 A rate of today is looked up after 17:00 while the app is open
+- [x] 12.7 Docs that state wrong or outdated things
+- [x] 12.8 `AGENTS.md` and `TESTING.md` no longer repeat `WORKFLOWS.md`
+- [x] 12.9 One check that a file stays in the app's folder
+- [x] 12.10 Repository methods that only tests call
+- [x] 12.11 One "adding a language"
+- [x] 12.12 Unclear wording
+- [x] 12.13 Shared CI steps
+- [x] 12.14 One screen for Categories and Tags
+- [ ] G12 passed

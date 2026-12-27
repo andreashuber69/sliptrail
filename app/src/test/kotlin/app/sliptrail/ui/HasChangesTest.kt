@@ -116,4 +116,14 @@ class HasChangesTest {
         assertTrue(changes(typed, rateField = ""))
         assertTrue(changes(typed, rateField = "abc"))
     }
+
+    @Test
+    fun aTypedRateBelongsToTheCurrencyItWasTypedFor() {
+        val typed = saved.copy(rateManual = true)
+        assertEquals("1.071", typedRateFor(typed, "CHF"))
+        assertEquals("", typedRateFor(typed, "GBP"))
+        // A fetched rate does not fill the field, and a new expense has none.
+        assertEquals("", typedRateFor(saved, "CHF"))
+        assertEquals("", typedRateFor(null, "CHF"))
+    }
 }

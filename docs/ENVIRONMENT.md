@@ -57,7 +57,7 @@ Refused by the proxy, and how the work gets by:
 ## Setting up a new project
 
 1. Create the project in claude.ai and paste the project instructions below into its settings.
-2. Choose Opus 5.5 for the project's coordinator and Sonnet 5.5 as the threads' default model; the instructions say when a thread uses Opus.
+2. Choose Opus 5.6 for the project's coordinator and Sonnet 5.6 as the threads' default model; the instructions say when a thread uses Opus.
 3. Connect claude.ai to GitHub as the agents account (claude.ai/connect-github), check that the Claude GitHub App is still installed on the repository, and add `andreashuber69/sliptrail` to the project's repositories.
 4. In the project's cloud environment, set the network level to Limited, keep Allow package managers checked, and add `dl.google.com`, `private-user-images.githubusercontent.com` and `play.google.com` under Allowed domains. Add no variables, secrets or setup script.
 5. In the first thread, check the identity and the rights: `gh api user --jq .login` names the agents account, and `gh api repos/andreashuber69/sliptrail --jq .permissions` shows push but not admin. Then run `scripts/setup-android-sdk.sh` and `./gradlew test assembleDebug` (or let CI on a first small PR stand in for it).
@@ -75,7 +75,7 @@ This project builds SlipTrail (app ID app.sliptrail), a personal Android receipt
 - PRs are merged with a merge commit only, never by rebase or squash, into main and into phase-N branches alike. Right before the merge, a PR branch must start at the tip of its base, so that no lines cross in the history. If it doesn't, rebase it with --force-with-lease. Never merge the base branch into a PR branch.
 - Once the release draft of a branch is being tested on the phone, don't rebase that branch any more. If main has moved on by then, rebase and build a new draft.
 - Never force-push main or any other shared branch. The one exception: a phase-N branch may be force-pushed, with --force-with-lease, to rebase it onto main with git rebase --rebase-merges before its release draft is built, when no PR into it is open. If possible, nothing else goes into main while a phase is open.
-- Use Opus 5.5 for changes to the OCR service, parser or database schema, and for reviews of those and for escalations; Sonnet 5.5 for everything else.
+- Use Opus 5.6 for changes to the OCR service, parser or database schema, and for reviews of those and for escalations; Sonnet 5.6 for everything else.
 - Commits as small as possible, with Conventional Commits prefixes; formatting, comments, docs and behavior-neutral refactors in separate commits. PR descriptions are a short summary only, with "Closes #N" for the issue fixed.
 - Before calling work done, run ./gradlew test assembleDebug (./gradlew :core:test for parser-only work) and paste only the summary lines. If Maven Central blocks the local build, CI on the PR counts as the run; say so.
 - If something you need is missing, such as a blocked host, a secret or repo access, say exactly what in your first message and stop. Don't substitute, mock or guess.

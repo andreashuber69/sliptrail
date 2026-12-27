@@ -1,6 +1,7 @@
 package app.sliptrail.core.report
 
 import app.sliptrail.core.Share
+import app.sliptrail.core.fileInside
 import app.sliptrail.core.fractionDigits
 import app.sliptrail.core.putStored
 import java.io.File
@@ -50,10 +51,9 @@ data class CsvZipContents(val photos: Int, val missingPhotos: Int)
  * are relative to.
  */
 fun writeCsvZip(report: ExpenseReport, delimiter: CsvDelimiter, filesDir: File, out: OutputStream, texts: ReportTexts = EnglishReportTexts): CsvZipContents {
-    val root = filesDir.normalize()
     val files = report.rows.associateWith { row ->
         row.expense.pages.mapIndexedNotNull { index, page ->
-            root.resolve(page.path).normalize().takeIf { it.startsWith(root) && it.isFile }?.let { csvPhotoName(row, index) to it }
+            filesDir.fileInside(page.path)?.takeIf { it.isFile }?.let { csvPhotoName(row, index) to it }
         }
     }
     val missing = report.rows.sumOf { it.expense.pages.size } - files.values.sumOf { it.size }

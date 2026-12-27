@@ -33,7 +33,7 @@ In this part **you** are the owner, at the computer with the phone attached ([Pa
 | 14 | Publish the draft | 2 minutes |
 | 15 | Record the release in the docs | |
 
-Three orders matter, and the steps name them: the counters are pulled before a test that clears the app's data (step 5), the manual coverage is sent before the flows replace the coverage build (steps 6 and 8), and the screen lock of S2 comes off before the flows run (steps 5 and 8). The flows run on the release pair, not on the coverage build: CI's `maestro` run of the commit has their counters, and the phone adds only those of the manual tests.
+Three things must happen in a set order, and the steps name them: the counters are pulled before a test that clears the app's data (step 5), the manual coverage is sent before the flows replace the coverage build (steps 6 and 8), and the screen lock of S2 comes off before the flows run (steps 5 and 8). The flows run on the release pair, not on the coverage build: CI's `maestro` run of the commit has their counters, and the phone adds only those of the manual tests.
 
 ### Step 1: Pick the commit and the tag
 
@@ -95,7 +95,14 @@ The coverage build is on the phone now, and it records every test, the ones by h
 - **Pull the counters before L5**: `scripts/coverage-pull.sh`. L5 clears the app's data, and the counters live in it: whatever the earlier tests counted since the last pull is lost with it.
 - **S2 last**, since it needs a screen lock and the runner refuses a phone that has one. Take the lock off again before step 8.
 
-Which tests are in the run: all of Part 2 except A3 (step 9) and O1 (step 8), which need the release pair, the L tests that "Languages" says to skip for this release, S5 and A6 when the phone is not a GrapheneOS one, and R4 on a day on which the ECB publishes no rates (a weekend or a bank holiday). Write each result down as you go ([step 11](#step-11-record-the-result)).
+Which tests are in the run: all of Part 2 except these.
+
+- A3 (step 9) and O1 (step 8), which need the release pair.
+- The L tests that "Languages" says to skip for this release.
+- S5 and A6, when the phone is not a GrapheneOS one.
+- R4, on a day on which the ECB publishes no rates (a weekend or a bank holiday).
+
+Write each result down as you go ([step 11](#step-11-record-the-result)).
 
 ### Step 6: Send the manual coverage
 
@@ -228,9 +235,9 @@ A file copied over USB shows too. To draw them anew: `python3 maestro/data/gener
 
 | ID | Steps | Expected |
 | --- | --- | --- |
-| R1 | In a EUR account enter a CHF receipt dated a working day, save (`rates.yml` does so against the service, and step 8 of Part 1 runs that flow on the release pair; by hand on the coverage build it counts the lookup's lines) | The rate is looked up while the app is open ("rate pending" for a moment), the list shows the converted amount; the PDF shows the rate |
+| R1 | In a EUR account enter a CHF receipt dated a working day, save (`rates.yml` does so against the service, and step 8 of Part 1 runs that flow on the release pair; doing it by hand on the coverage build records coverage of the lookup code) | The rate is looked up while the app is open ("rate pending" for a moment), the list shows the converted amount; the PDF shows the rate |
 | R2 | Airplane mode on, save a CHF receipt (flow 29 does so); leave airplane mode with the app open | Within about a minute the rate fills in and the summary no longer leaves the receipt out |
-| R4 | A receipt dated today, before and after 17:00 in Berlin (deferred since G2; `rates.yml` does the Sunday), on a day on which the ECB publishes rates: not on a weekend or a bank holiday, where there is nothing to see | Today's rate only from 17:00 Berlin time |
+| R4 | A receipt dated today, before and after 17:00 in Berlin (`rates.yml` does the Sunday), on a day on which the ECB publishes rates: not on a weekend or a bank holiday, where there is nothing to see | Today's rate only from 17:00 Berlin time, also in an app that stayed open past it |
 
 #### Reports (O)
 
@@ -242,7 +249,7 @@ Flows 17 to 19, 23, 33, 43, 44 and 46 make the reports of the demo account (33 a
 
 #### Backup (B)
 
-That a restore is no backup is a check of every flow that restores the demo account; that a backup of v1.0 is refused with the older-version text is `BackupArchiveTest`'s. Flows 14, 16 and 24 do the plain and the encrypted round trip, the wrong password and a backup picked behind the lock, on the release pair too; B2 keeps what they do not: the strength bars, the message for two passwords that differ, and the time that creating and restoring take on the phone.
+Every flow that restores the demo account also checks that a restore does not count as a backup. `BackupArchiveTest` checks that a v1.0 backup is refused with the older-version text. Flows 14, 16 and 24 do the plain and the encrypted round trip, the wrong password and a backup picked behind the lock, on the release pair too; B2 keeps what they do not: the strength bars, the message for two passwords that differ, and the time that creating and restoring take on the phone.
 
 | ID | Steps | Expected |
 | --- | --- | --- |
@@ -282,11 +289,11 @@ Run **L1 for the screens with a text that is new or changed** since the last rel
 | L3 | With the app in English, make the report of a month with photos in German (Language of the report, Deutsch) as a PDF on A4 and on Letter and as a CSV and a ZIP | The title is "Auslagenabrechnung", the headings, notes under the total, "Seite 1 von 3" and the captions are German and fit; the month is spelled in German, amounts read 1.234,50 EUR, dates stay 2026-11-05; the CSV headings are German, its values have dots |
 | L5 | Pull the counters first (`scripts/coverage-pull.sh`). On a phone whose Android language for the app is set before the first start (or after clearing the data), start SlipTrail in German | The starter categories are Essen, Unterkunft, Transport and Sonstiges; the database of an existing install is not touched |
 | L6 | Have a category and a tag of your own and make a report in each language | They print as typed in both |
-| L7 | In Settings choose Language, Deutsch (Schweiz). Open the screens that have ß in German (the review's hints for a name or an amount, the filter's error, the viewer, the report screen), make a report as a PDF and a CSV, type an amount with a point and with a comma, enter an invalid rate for an expense in another currency, and look at the list | ss instead of ß everywhere (grösster Betrag, Schliessen, Foto vergrössern, Belegfotos einschliessen) and «…» instead of „…“ (the hint for a merchant read differently, "kr" with Swedish words) and the rate hint of a foreign expense with a point ("Eine positive Zahl wie 1.0710"), every other text as in German; amounts read 1’234.50 EUR in the list and the report, both ways of typing are understood; with the app in English, the report in Deutsch (Schweiz) reads the same |
+| L7 | In Settings choose Language, Deutsch (Schweiz). Open the screens that have ß in German (the review's hints for a name or an amount, the filter's error, the viewer, the report screen), make a report as a PDF and a CSV, type an amount with a point and with a comma, enter an invalid rate for an expense in another currency, and look at the list | ss instead of ß everywhere (grösster Betrag, Schliessen, Foto vergrössern, Belegfotos einschliessen) and «…» instead of „…“, for example in the hint for a merchant read differently and for "kr" with Swedish words. The rate hint of a foreign expense uses a point ("Eine positive Zahl wie 1.0710"). Every other text is as in German; amounts read 1’234.50 EUR in the list and the report, both ways of typing are understood; with the app in English, the report in Deutsch (Schweiz) reads the same |
 
 ### Release smoke list
 
-On the release APKs of the commit (step 10 of Part 1), in this order, after the flows have passed on them (step 8): **C1, C3, A1, S1, S2.** The flows on the release pair cover what R8 and signing could break in the screens: the helper's binding (the OCR self-test flow), the PDF and CSV writers (flows 17 to 19), the backup's cryptography (flows 14, 16 and 24) and, with `maestro/rates`, the exchange-rate lookup (R1). These five are what no flow can do on a phone: the camera and the camera app, other apps' Share menu with three images, Recents and the hardware screenshot keys, and the fingerprint. A smoke test stays manual even where a flow covers part of it (flows 20, 21 and 40 do the screenshot block and the lock without the keys, Recents and the fingerprint): the flows run on emulators in CI and on the phone before the smoke list, the smoke list on the release APKs by a person.
+On the release APKs of the commit (step 10 of Part 1), in this order, after the flows have passed on them (step 8): **C1, C3, A1, S1, S2.** The flows on the release pair cover what R8 and signing could break in the screens: the helper's binding (the OCR self-test flow), the PDF and CSV writers (flows 17 to 19), the backup's cryptography (flows 14, 16 and 24) and, with `maestro/rates`, the exchange-rate lookup (R1). The five smoke tests cover what no flow can do on a phone: the camera and the camera app, other apps' Share menu with three images, Recents and the hardware screenshot keys, and the fingerprint. A smoke test stays manual even where a flow covers part of it (flows 20, 21 and 40 do the screenshot block and the lock without the keys, Recents and the fingerprint). The flows run first, on emulators in CI and on the phone. Then a person does the smoke list on the release APKs.
 
 ## Part 3: Setting up
 
@@ -314,7 +321,7 @@ A Linux computer, as in CI (Ubuntu 24.04 here): the runner, the flows' scripts a
    git clone https://github.com/andreashuber69/sliptrail.git
    cd sliptrail
    ```
-4. **Maestro 2.13.0**, the version that `maestro.yml` downloads:
+4. **Maestro 2.13.0**, the version that CI downloads (`.github/actions/maestro-emulator`):
 
    ```
    curl -fsSL https://get.maestro.mobile.dev | MAESTRO_VERSION=2.13.0 bash
@@ -360,9 +367,11 @@ A **pristine** device is assumed: no SlipTrail data, no other receipts or PDFs i
 | Unit tests | `:core` (parser, money, report model, backup envelope, search, lock rules) and `:app` (DAOs on the JVM, state logic) | `./gradlew test`, on every PR (`test.yml`) |
 | Flows | Maestro flows in `maestro/flows`: YAML files that tap through the installed app over adb | An emulator in CI (`maestro.yml`), and any emulator or phone with `scripts/maestro-device.sh` |
 | Upgrade | The app of the PR's base updated to the PR's app, with data and a backup of the old build: `maestro/upgrade` | An emulator in CI (`upgrade.yml`), and any emulator or phone (below) |
-| Other Android versions | The flows of the release build on Android 33 and 36 (below) | Emulators in CI (`compat.yml`: a PR into `main`, the release run, weekly and by hand) |
-| Live rate | Two CHF receipts against what the live service answers: `maestro/rates` (below) | An emulator in CI (`rates.yml`: weekly and by hand, not a check of a PR) |
+| Other Android versions | The flows of the release build on Android 33 and 36 (below) | Emulators in CI (`compat.yml`) |
+| Live rate | Two CHF receipts against what the live service answers: `maestro/rates` (below) | An emulator in CI (`rates.yml`) |
 | Manual tests | The tests of Part 2 that no flow can do: camera, fingerprint, real receipts, the owner's own photos, a spreadsheet, other apps | A phone, by a person |
+
+When each workflow runs, on which PRs and pushes, is in [`WORKFLOWS.md`](WORKFLOWS.md).
 
 Maestro runs on the host and sees the app from outside, so the same flow runs unchanged against the coverage build, the release build and any phone. It was chosen over Android's own UI tests (Espresso, Compose test), which give coverage out of the box but are awkward against a minified, signed release APK. The price is that coverage needs help from the build (below).
 
@@ -373,7 +382,7 @@ Maestro runs on the host and sees the app from outside, so the same flow runs un
 | Coverage | `:app:assembleCoverage` with `:ocr:assembleDebug`: the debug build with JaCoCo counters in the classes of `:app` and `:core`, signed with the debug key; the `CoverageProvider` writes the counters to the app's files. The draft release carries this pair too (arm64, the release's version, one debug key), so a phone needs no local build | The manual tests of the full run: the counters of the flows come from CI's `maestro` run of the same commit, which runs them on this build. On a phone the flows run on it only to try a change |
 | Release | The two signed APKs of a release (the draft that `release.yml` makes), R8-shrunk | Every flow, the live rate flow and the smoke list of Part 2, on the phone, to see that shrinking and signing broke nothing |
 
-The lines of `PdfRenderService` count as uncovered: it runs in an isolated process that has no file to write counters to, though flows 11, 28, 38 and 39 run it. Neither build installs over the other, since they carry different keys: uninstall both apps first (`scripts/maestro-device.sh` does, and `scripts/install-release-apks.sh TAG coverage|release --uninstall` does for a manual test session: it fetches the pair of a release, a draft too, and installs it; without `--uninstall` it updates what is installed, data kept; with it, the coverage build also deletes `app/build/coverage`, the counters pulled so far). The coverage build has the same application IDs as the release, so a phone holds one of them at a time. Coverage is registered only in the coverage build; the release carries no test code.
+The lines of `PdfRenderService` count as uncovered: it runs in an isolated process that has no file to write counters to, though flows 11, 28, 38 and 39 run it. Neither build installs over the other, since they carry different keys: uninstall both apps first, as `scripts/maestro-device.sh` does itself. For a manual test session, `scripts/install-release-apks.sh TAG coverage|release` fetches the pair of a release, a draft too, and installs it. Without `--uninstall` it updates what is installed and keeps its data. With `--uninstall` it removes both apps first, and installing the coverage build then also deletes `app/build/coverage`, the counters pulled so far. The coverage build has the same application IDs as the release, so a phone holds one of them at a time. Coverage is registered only in the coverage build; the release carries no test code.
 
 ### Running the flows
 
@@ -395,17 +404,17 @@ A flow that needs files on the device has a `<flow>.pre.sh` beside it; the scrip
 
 ### The upgrade check
 
-`upgrade.yml` runs for a PR into `main` that changes the app, `:core` or the build, for a PR into another branch that changes the schema or its migrations, and in the release run, where the old build is the last release and the new one the commit to release. It builds the app of the PR's base branch (the old build) and of the PR (the new one) with one key made for the run, and installs the old one next to the PR's OCR helper. `maestro/upgrade/update.yaml` restores the demo account and makes a backup; its post script installs the new build over the old one, as an update, and `update-2.yaml` checks that the account, its 69 expenses of November and the photos are still there, deletes the account and restores the old build's backup into the new build. A schema change without a Room migration, or a changed backup format that the new build cannot read, fails it. A PR that drops the data on purpose (owner's decision, as schema 4 did) gets the label `breaking-upgrade`, which skips the job.
+`upgrade.yml` builds the app of the PR's base branch (the old build) and of the PR (the new one; in the release run the last release and the commit to release) with one key made for the run, and installs the old one next to the PR's OCR helper. `maestro/upgrade/update.yaml` restores the demo account and makes a backup; its post script installs the new build over the old one, as an update, and `update-2.yaml` checks that the account, its 69 expenses of November and the photos are still there, deletes the account and restores the old build's backup into the new build. A schema change without a Room migration, or a changed backup format that the new build cannot read, fails it. A PR that drops the data on purpose (owner's decision, as schema 4 did) gets the label `breaking-upgrade`, which skips the job.
 
 By hand, with any two builds that carry one key (a release's APKs and a build of your own signed with the same key): `NEW_APK=<the new app's APK> scripts/maestro-device.sh --build release --apks <folder with the old app's and the helper's APKs> maestro/upgrade/update.yaml`.
 
 ### The live rate check
 
-`rates.yml` is the one test that asks the live service, api.frankfurter.dev, the only host the app talks to; the request carries a date and two currency codes. `maestro/rates/live-rate.yaml` saves two receipts of 100.00 CHF in a EUR account, one dated Friday 2026-11-20 and one the Sunday after; its post script asks the service for the same two days (past rates do not change), works out what 100.00 CHF makes in EUR and runs `live-rate-2.yaml`, which waits for those amounts and their total in the list. The Sunday has no rate of its own: the service answers with the Friday's. A service that is down fails the job for a reason that is not the PR's, so the workflow is not a check of ordinary PRs: it runs once a week, by hand (Actions, rates, Run workflow) and for a PR that changes it. By hand on a phone or emulator that is online: `scripts/maestro-device.sh --build release maestro/rates/live-rate.yaml`.
+`rates.yml` is the one test that asks the live service, api.frankfurter.dev, the only host the app talks to; the request carries a date and two currency codes. `maestro/rates/live-rate.yaml` saves two receipts of 100.00 CHF in a EUR account, one dated Friday 2026-11-20 and one the Sunday after; its post script asks the service for the same two days (past rates do not change), works out what 100.00 CHF makes in EUR and runs `live-rate-2.yaml`, which waits for those amounts and their total in the list. The Sunday has no rate of its own: the service answers with the Friday's. A service that is down fails the job for a reason that is not the PR's, so the workflow is not a check of ordinary PRs. By hand on a phone or emulator that is online: `scripts/maestro-device.sh --build release maestro/rates/live-rate.yaml`.
 
 ### Other Android versions
 
-`maestro.yml` tests Android 35. `compat.yml` runs the flows of the release build on 8 emulators each of Android 33, the minimum, and 36, the newest, as a workflow of its own: it is not a check of a PR into a work or phase branch, so that a system picker that differs between versions does not hold up one. It runs for a PR into `main`, in the release run, once a week and by hand (Actions, compat, Run workflow). By hand on a phone, the runner runs the flows on whatever version it finds.
+`maestro.yml` tests Android 35. `compat.yml` runs the flows of the release build on 8 emulators each of Android 33, the minimum, and 36, the newest, as a workflow of its own: it is not a check of a PR into a work or phase branch, so that a system picker that differs between versions does not hold up one. By hand on a phone, the runner runs the flows on whatever version it finds.
 
 Where the versions differ, the flows cover both: the photo picker of 33 to 35 lists "Photo taken on" frames and counts with the button "Add (N)", that of 36 is a bottom sheet (pulled up first, so that its bar of the chosen images covers nothing) and counts "N photos or videos selected" (flow 26); Android 13 keeps the keyboard open after the currency list, so the flows close it before they scroll the form (29, 30), refuses the screenshot of a window that blocks screenshots instead of returning a black one (20) and takes longer to restore a backup (14, 16). The language flows (33 and 43) set German for the app alone with `app_locale` of the runner (`cmd locale set-app-locales`, Android 13 and later; the runner clears the app's language after every flow) and read the German words as well as the number and date formats; flow 9 chooses the language in Settings. The first run found two bugs of Android 13 in the app, fixed in the same PR (NOTES.md, "How the app works").
 
