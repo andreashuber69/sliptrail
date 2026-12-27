@@ -61,16 +61,7 @@ The modules are `:core` (parser, money and report model, no Android), `:app`, `:
 
 ## Adding a language
 
-A language is a folder of texts and a few lines of code; the details and the reasons are in [`docs/NOTES.md`](docs/NOTES.md), "Languages". In short:
-
-1. Copy `app/src/main/res/values/strings.xml` to `values-xx/strings.xml` and translate every text. Keep the placeholders, and write the plural forms the language has: `StringsTest` fails on any difference from English.
-2. In `:core`, write `XxReportTexts` next to `GermanReportTexts` (the report's headings, notes and CSV headings) and give it to `reportTexts()`.
-3. Add the language to the enum `Language` and its name, in itself, as `language_<name>` to every strings file; to `app/src/main/res/xml/locales_config.xml`; and to `PLURAL_FORMS` of the tests. `LanguagesTest` fails until all of them agree.
-4. Run `./gradlew test`, `python3 scripts/check-strings.py` and flows 9, 33 and 43 (adapt flow 33 and 43 to read the new words).
-
-A variant of a language for a region (Deutsch (Schweiz) is `values-de-rCH`, the tag `de-CH`) only needs the texts that differ in `values-xx-rYY`: Android takes the others from `values-xx`, and `reportTexts()` reads the language of the tag. It is steps 3 and 4, with the tag `xx-YY`.
-
-Every text that a user reads is a string resource: a new screen or message gets its texts in every language file in the same PR.
+A language is a folder of texts and a few lines of code; the steps are in [`docs/NOTES.md`](docs/NOTES.md#languages), "Languages". Every text that a user reads is a string resource: a new screen or message gets its texts in every language file in the same PR.
 
 [`docs/TESTING.md`](docs/TESTING.md) describes the tests: the unit tests, the Maestro flows that run on an emulator or a phone (in CI also on Android 33 and 36), the checks of an update and of the live exchange rate, a build that records code coverage, the manual tests, and the steps of a release.
 
