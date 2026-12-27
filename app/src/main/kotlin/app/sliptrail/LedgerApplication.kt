@@ -4,6 +4,7 @@ import android.app.Application
 import androidx.room3.Room
 import androidx.sqlite.driver.AndroidSQLiteDriver
 import app.sliptrail.backup.BackupReminder
+import app.sliptrail.backup.BackupRunner
 import app.sliptrail.backup.LedgerBackup
 import app.sliptrail.core.rates.FrankfurterClient
 import app.sliptrail.data.AccountRepository
@@ -20,6 +21,7 @@ import app.sliptrail.privacy.ScreenshotBlock
 import app.sliptrail.scan.MultiShot
 import app.sliptrail.scan.ReceiptScanner
 import app.sliptrail.scan.ShareInbox
+import kotlinx.coroutines.MainScope
 
 /** Holds the database and the repositories; dependencies are wired by hand. */
 class LedgerApplication : Application() {
@@ -42,6 +44,7 @@ class LedgerApplication : Application() {
     val scanner by lazy { ReceiptScanner(this, multiShot) }
     val shares by lazy { ShareInbox(scanner) }
     val backupReminder by lazy { BackupReminder(this) }
+    val backupRunner by lazy { BackupRunner(MainScope()) }
     val screenshots by lazy { ScreenshotBlock(this) }
     val lock by lazy { AppLock(this) }
     val backup by lazy {

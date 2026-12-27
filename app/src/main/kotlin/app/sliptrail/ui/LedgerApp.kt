@@ -164,7 +164,7 @@ fun LedgerApp(app: LedgerApplication) {
             )
             is Route.Categories -> CategoriesScreen(app.categories, onBack = back)
             is Route.Tags -> TagsScreen(app.tags, onBack = back)
-            is Route.Backup -> BackupScreen(app.backup, app.backupReminder, onBack = back)
+            is Route.Backup -> BackupScreen(app.backup, app.backupReminder, app.backupRunner, onBack = back)
             is Route.SelfTest -> SelfTestScreen(onBack = back)
         }
     }

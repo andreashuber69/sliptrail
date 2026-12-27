@@ -615,7 +615,7 @@ Stage 2: German and the choice of language
 - [x] 12.1 A failed save keeps the file it was replacing
 - [x] 12.2 A typed rate goes with a change of currency
 - [x] 12.3 The misread report masks the total in its table
-- [ ] 12.4 A backup or restore goes on through a rotation
+- [x] 12.4 A backup or restore goes on through a rotation
 - [ ] 12.5 The release run stops on a check that did not pass
 - [ ] 12.6 A rate of today is looked up after 17:00 while the app is open
 - [ ] 12.7 Docs that state wrong or outdated things
