@@ -27,7 +27,7 @@ class LogoTest {
         for (picture in listOf(
             reading("MUSTERWERK", MEDIUM, Key.NAME_LARGEST), reading("MUSTERWERK", LOW, Key.NAME_AS_LARGE), reading("Musterwerk AG", LOW, Key.NAME_PAYEE),
         )) {
-            val merchant = text.withLogo(picture.copy(currency = null))
+            val merchant = text.withNameOf(picture.copy(currency = null))
             assertEquals(text.copy(merchant = picture.merchant?.copy(confidence = LOW)), merchant)
         }
     }
@@ -35,9 +35,17 @@ class LogoTest {
     @Test
     fun aPictureWithoutLargePrintChangesNothing() {
         val text = reading("Herr")
-        assertSame(text, text.withLogo(reading("Seite")))
-        assertSame(text, text.withLogo(reading(null)))
+        assertSame(text, text.withNameOf(reading("Seite")))
+        assertSame(text, text.withNameOf(reading(null)))
         // Better than no name.
-        assertEquals("Musterwerk", reading(null).withLogo(reading("Musterwerk")).merchant?.value)
+        assertEquals("Musterwerk", reading(null).withNameOf(reading("Musterwerk")).merchant?.value)
+    }
+
+    @Test
+    fun aPictureThatIsNotUprightChangesNothing() {
+        val rows = listOf("^   MUSTERWERK", "", "Leistungen im ganzen Monat Dezember", "Max Beispiel", "8001 Musterstadt", "Total CHF 39.00")
+        val text = reading("Herr")
+        assertEquals("MUSTERWERK", text.withLogo(drawReceipt(rows, 0.0, 1)).merchant?.value)
+        for (angle in listOf(-90.0, 90.0, 180.0)) assertSame(text, text.withLogo(drawReceipt(rows, angle, 1)), "$angle°")
     }
 }

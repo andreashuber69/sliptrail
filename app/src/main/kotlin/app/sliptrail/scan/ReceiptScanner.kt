@@ -430,8 +430,8 @@ class ReceiptScanner(private val context: Context, val multiShot: MultiShot) {
     }
 
     /** What OCR reads from a PDF page's [image], for the logo that its text lacks, or null if it cannot, as without the helper. */
-    private suspend fun readPicture(image: File): ParsedReceipt? = try {
-        parseReceipt(ocr(image))
+    private suspend fun readPicture(image: File): List<OcrLine>? = try {
+        ocr(image)
     } catch (e: CancellationException) {
         throw e
     } catch (e: Exception) {
