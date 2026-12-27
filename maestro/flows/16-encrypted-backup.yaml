@@ -1,4 +1,5 @@
-# A backup protected with a password: a wrong password changes nothing and says so, the right one restores everything. Android
+# A backup protected with a password: the field rates it weak, fair or strong, two passwords that differ are refused, a wrong
+# password changes nothing and says so, and the right one restores everything. Android
 # destroys the activity while a file picker is open (the pre script), as a rotation does: the typed password survives it.
 appId: app.sliptrail
 ---
@@ -18,11 +19,28 @@ appId: app.sliptrail
 - tapOn: "Backup and restore"
 - tapOn: "Protect with a password"
 - tapOn: "Password"
+- inputText: "abc"
+- hideKeyboard
+- assertVisible: "Weak\\. A longer phrase.*"
+- tapOn: "Password"
+- eraseText: 3
+- inputText: "Summer2024!x"
+- hideKeyboard
+- assertVisible: "Fair\\. A few more characters.*"
+- tapOn: "Password"
+- eraseText: 12
 - inputText: "correct horse battery staple"
 - hideKeyboard
+- assertVisible: "Strong\\."
 - tapOn: "Repeat password"
+- inputText: "correct horse"
+- hideKeyboard
+- assertVisible: "The passwords differ"
+- tapOn: "Repeat password"
+- eraseText: 13
 - inputText: "correct horse battery staple"
 - hideKeyboard
+- assertNotVisible: "The passwords differ"
 - tapOn: "Create encrypted backup"
 - runFlow: ../subflows/save-in-downloads.yaml
 - assertVisible: "Encrypted backup saved: .*"
