@@ -1,5 +1,5 @@
 # A receipt in another currency, saved while the phone is offline (airplane mode, set by the pre script): the rate stays pending, the row
-# says so and the total leaves the receipt out. The lookup itself needs the live service and stays a manual test (R1).
+# says so and the total leaves the receipt out. The lookup itself needs the live service, which a flow must not depend on: RateFetcherTest covers it, and rates.yml asks the service.
 appId: app.sliptrail
 ---
 - runFlow: ../subflows/start.yaml
