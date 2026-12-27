@@ -126,8 +126,9 @@ private val quantity = Regex("^\\s*\\d+ ?[x×](?!\\p{L})")
 // which loses a name rather than reading a wrong one.
 private val web = Regex("www|https?:|@|\\p{L}\\.(?:com|net|org|[a-z]{2})(?!\\p{L})")
 
-// German words for a receipt or its copy, alone or in compounds: "Rechnung", "Zwischenrechnung", "Kundenkopie".
-private val receiptWord = Regex("(?:rechnung|quittung|beleg|kopie)(?!\\p{L})")
+// German words for a receipt or its copy, alone or in compounds: "Rechnung", "Zwischenrechnung", "Kundenkopie",
+// "Buchungsbestätigung".
+private val receiptWord = Regex("(?:rechnung|quittung|beleg|kopie|bestatigung)(?!\\p{L})")
 
 // Left out of [keywordWords], so that the misread report masks as before; it hides the shop's name anyway.
 private val notName = Keywords(
@@ -137,7 +138,7 @@ private val notName = Keywords(
     "bonnetje", "paragon fiskalny", "faktura", "rachunek", "uctenka", "pokladni doklad", "danovy doklad",
     "pokladnicny doklad", "nyugta", "szamla", "bon fiscal", "chitanta", "kvitto", "kvittering", "kvittun", "kuitti",
     "lasku", "tsekk", "kviitung", "arve", "ceks", "kvits", "rekins", "kvitas", "saskaita", "cekis", "racun",
-    "vendita o prestazione", "bar verkauf", "bestellung",
+    "vendita o prestazione", "bar verkauf", "bestellung", "confirmation", "conferma",
     // Copies and cancellations.
     "duplikat", "copy", "duplicate", "reprint", "copie", "duplicata", "copia", "duplicado", "kopia", "storno",
     "void",
