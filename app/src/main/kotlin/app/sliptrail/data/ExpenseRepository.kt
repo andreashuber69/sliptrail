@@ -19,15 +19,6 @@ data class NewPage(val photo: File, val ocrText: String?)
 class ExpenseRepository(private val dao: ExpenseDao, private val filesDir: File) {
     fun observeByAccount(accountId: Long) = dao.observeByAccount(accountId)
 
-    fun observe(id: Long) = dao.observe(id)
-
-    suspend fun get(id: Long) = dao.get(id)
-
-    /** The photos of the expense's pages, in order. */
-    suspend fun photos(id: Long) = dao.photos(id)
-
-    suspend fun tagIds(id: Long) = dao.tagIds(id)
-
     /**
      * The category of the latest expense of [merchant], ignoring case, accents and OCR's 0 for O ([folded]); null when
      * there is none, or [merchant] is blank. The default for a new expense of that merchant.
@@ -59,8 +50,6 @@ class ExpenseRepository(private val dao: ExpenseDao, private val filesDir: File)
             old.currency == edit.currency && folded(old.merchant) == folded(edit.merchant)
         return if (same) null else dao.duplicateOf(edit.accountId, edit.date, edit.time, edit.amountMinor, edit.currency, edit.merchant, edit.id)
     }
-
-    suspend fun pendingRate() = dao.pendingRate()
 
     fun observePendingRate() = dao.observePendingRate()
 
@@ -101,19 +90,14 @@ class ExpenseRepository(private val dao: ExpenseDao, private val filesDir: File)
         return path
     }
 
-    suspend fun update(edit: ExpenseEdit) = dao.update(edit.copy(currency = requireCurrency(edit.currency)))
-
     /**
-     * [update] with the rate field of the form, a typed rate or null to have the rate looked up, and the expense's
-     * tags, all or nothing.
+     * [ExpenseDao.update] with the rate field of the form, a typed rate or null to have the rate looked up, and the
+     * expense's tags, all or nothing.
      */
     suspend fun updateWithRate(edit: ExpenseEdit, typedRate: BigDecimal?, tagIds: Collection<Long>) {
         require(typedRate == null || typedRate.signum() > 0) { "A typed rate must be positive" }
         dao.updateWithRate(edit.copy(currency = requireCurrency(edit.currency)), typedRate, tagIds)
     }
-
-    /** Gives the expense exactly the tags [tagIds]. */
-    suspend fun setTags(id: Long, tagIds: Collection<Long>) = dao.setTags(id, tagIds)
 
     /** Moves the expense to the account [accountId]. Its photos and tags stay with it. */
     suspend fun move(id: Long, accountId: Long) = dao.move(id, accountId)
@@ -151,8 +135,4 @@ class ExpenseRepository(private val dao: ExpenseDao, private val filesDir: File)
     /** Returns false when the expense, or its account's currency, changed, or it got a typed rate, since the lookup. */
     suspend fun setFetchedRate(id: Long, date: LocalDate, currency: String, quote: String, rate: BigDecimal): Boolean =
         dao.setFetchedRate(id, date, currency, quote, rate) > 0
-
-    suspend fun setManualRate(id: Long, rate: BigDecimal) = dao.setManualRate(id, rate)
-
-    suspend fun clearRate(id: Long) = dao.clearRate(id)
 }
