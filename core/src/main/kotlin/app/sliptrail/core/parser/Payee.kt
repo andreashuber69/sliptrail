@@ -27,8 +27,10 @@ internal fun findPayee(layout: Layout): Field<String>? {
 internal val Field<String>?.isPayee get() = this?.evidence?.reason?.key == Key.NAME_PAYEE
 
 // "Konto / Zahlbar an", "Compte / Payable à", "Conto / Pagabile a", "Account / Payable to", "Conto / Da pajar a". Not
-// "Zahlbar an Beispiel AG", nor the headings of who pays, "Pagabile da" and "Da pajar da".
-private val payeeHeading = Regex("(?:zahlbar\\s*an|payable\\s*(?:a|to)|(?:pagabile|da\\s*pajar)\\s+a)\\W*$")
+// "Zahlbar an:", which an invoice may print above payment details of its own, whose lines have any order, nor the headings
+// of who pays, "Pagabile da" and "Da pajar da".
+private val payeeHeading =
+    Regex("(?:konto|compte|conto|account)\\W*(?:zahlbar\\s*an|payable\\s*(?:a|to)|(?:pagabile|da\\s*pajar)\\s+a)\\W*$")
 
 // "CH93 0076 2011 6238 5295 7", with OCR's O and l for digits.
 private val swissIban = Regex("^\\s*(?:CH|LI)\\s?[\\dOIl]{2}(?:\\s?[\\p{L}\\d]){10}")

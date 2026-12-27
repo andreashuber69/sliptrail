@@ -34,6 +34,9 @@ class PayeeTest {
             slip("Da pajar da", "CH93 0076 2011 6238 5295 7", "Musterwerk AG"),
             // An invoice's own payment details.
             slip("Zahlbar an Musterwerk AG", "CH93 0076 2011 6238 5295 7", "Zahlbar innert 30 Tagen"),
+            slip("Zahlbar an:", "CH93 0076 2011 6238 5295 7", "Zahlbar innert 30 Tagen"),
+            slip("Zahlbar an:", "CH93 0076 2011 6238 5295 7", "Beispielbank Musterstadt"),
+            slip("Payable to:", "CH93 0076 2011 6238 5295 7", "BIC: MUSTCHZZXXX"),
             slip("Payable to", "Musterwerk AG", "Beispielstrasse 1"),
             // An account that is not Swiss has no such slip.
             slip("Payable to", "DE89 3704 0044 0532 0130 00", "Musterwerk AG"),
