@@ -91,12 +91,12 @@ fun BackupScreen(backup: LedgerBackup, reminder: BackupReminder, runner: BackupR
     val busy = state.busy
     var confirming by rememberSaveable { mutableStateOf(false) }
     var protect by rememberSaveable { mutableStateOf(false) }
-    // Passwords are not saved with the screen's state, so they are gone when the process is.
-    var password by remember { mutableStateOf("") }
-    var repeat by remember { mutableStateOf("") }
+    // Passwords are not saved with the screen's state: the runner keeps them in memory only.
+    var password by runner.typed::password
+    var repeat by runner.typed::repeat
     // The encrypted backup that waits for its password, and what was typed for it.
     var locked by rememberSaveable { mutableStateOf<Uri?>(null) }
-    var unlockWith by remember { mutableStateOf("") }
+    var unlockWith by runner.typed::unlock
     var wrongPassword by rememberSaveable { mutableStateOf(false) }
 
     fun perform(task: suspend () -> BackupOutcome) = runner.start {
@@ -318,7 +318,7 @@ private fun StrengthIndicator(strength: PasswordStrength) {
 /** Writes the backup into the document at [uri], encrypted with [password] unless that is null (see [saveFile]). */
 private suspend fun saveBackup(context: Context, backup: LedgerBackup, uri: Uri, password: String?): UiText {
     val (summary, size) = saveFile(context, uri) {
-        // The screen forgets its password with the process, and the picker can outlive it.
+        // The password is gone with the process, and the picker can outlive it.
         if (password != null && password.isEmpty()) throw BackupException(BackupProblem.PASSWORD_LOST)
         backup.create(it, password)
     }
