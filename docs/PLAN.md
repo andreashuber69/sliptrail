@@ -669,6 +669,6 @@ Stage 2: German and the choice of language
 - [x] 13.7 The release run checks the signing key; A3 goes
 - [x] 13.8 The other manual tests
 - [x] 13.9 The test script on a phone with several profiles
-- [ ] 13.10 The merchant misread on a PDF invoice
+- [x] 13.10 The merchant misread on a PDF invoice
 - [ ] 13.11 What is left to test by hand, and the coverage upload
 - [ ] G13 passed
