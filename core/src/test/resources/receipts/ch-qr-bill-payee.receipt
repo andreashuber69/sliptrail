@@ -1,0 +1,38 @@
+# Switzerland, invoice of one page with a QR-bill's receipt and payment part. The logo is no text, so that the first
+# line that may be a name is the customer's address. Synthetic.
+date: 2026-12-20 HIGH
+time: -
+total: 39.00 HIGH
+currency: CHF HIGH
+merchant: Musterwerk AG LOW
+---
+                                                             Seite 1 / 1
+
+Rechnung Nr. 10000001
+
+                                             Herr
+Datum:     20.12.2026                        Max Beispiel
+Kunde:     20000002                          Postfach
+Zahlung:   zahlbar in 30 Tagen netto         8001 Musterstadt
+
+Beschreibung                      Menge      Preis            CHF
+Domainname                        1 JHR      39.00          39.00
+
+Total:                                                      39.00
+
+Musterwerk AG | Beispielstrasse 1 | 8000 Musterstadt
+
+Empfangsschein              Zahlteil         Konto / Zahlbar an
+Konto / Zahlbar an                           CH93 0076 2011 6238 5295 7
+CH93 0076 2011 6238 5295                     Musterwerk AG
+Musterwerk AG                                Beispielstrasse 1
+Beispielstrasse 1                            8000 Musterstadt
+8000 Musterstadt
+                                             Zahlbar durch
+Zahlbar durch                                Max Beispiel
+Max Beispiel                                 Postfach
+Postfach                                     8001 Musterstadt
+8001 Musterstadt
+
+Währung   Betrag            Währung   Betrag
+CHF       39.00             CHF       39.00

@@ -86,7 +86,7 @@ private fun Row.largestPrint(layout: Layout, large: Double): Row {
  * after the run, or else of the one before it, except that the first is a capital at the start of a word, as a 0 is as
  * tall as a capital; and the space that OCR puts before the apostrophe of "Beispiel's" is gone.
  */
-private fun cleaned(name: String) = zeroesForO.replace(name) { match ->
+internal fun cleaned(name: String) = zeroesForO.replace(name) { match ->
     val before = name.getOrNull(match.range.first - 1)?.takeIf { it.isLetter() }
     val after = name.getOrNull(match.range.last + 1)?.takeIf { it.isLetter() }
     val o = if ((after ?: before ?: 'O').isUpperCase()) "O" else "o"

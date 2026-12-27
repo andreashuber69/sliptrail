@@ -14,6 +14,14 @@ import kotlin.math.tan
 internal class Layout(val rows: List<List<OcrLine>>, private val heights: Map<OcrLine, Double>, val tilt: Double) {
     /** The height of [line]'s text in image pixels, solved from its box and the tilt of the photo. */
     fun textHeight(line: OcrLine) = heights.getValue(line)
+
+    private val slope = tan(Math.toRadians(tilt))
+
+    /** Where [line]'s left end is across the receipt with the tilt taken out, near enough to tell its columns apart. */
+    fun left(line: OcrLine) = line.box.left + slope * line.box.centerY
+
+    /** Where the middle of [line] is down the receipt with the tilt taken out. */
+    fun middle(line: OcrLine) = line.box.centerY - slope * line.box.centerX
 }
 
 /**
