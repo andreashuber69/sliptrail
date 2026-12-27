@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Runs the Maestro flows of maestro/ on the one phone or emulator that adb sees (ANDROID_SERIAL picks one of several),
 # after installing both APKs of a build on it. The device is assumed pristine: the flows clear the app's data, and the
-# app and the OCR helper are uninstalled first, since the build may carry another key than the one installed.
+# app and the OCR helper are uninstalled first, since the build may carry another key than the one installed. A phone has to
+# have its main profile in front; before SlipTrail is removed from other profiles too, the script asks (confirm-uninstall.sh).
 #
 # Usage: scripts/maestro-device.sh [--build coverage|release] [--apks DIR | --release TAG] [--shard I/N] [--no-install] [--explore] [flow.yaml...]
 #   --build   coverage (default): the debug build with JaCoCo counters, built as app/build/outputs/apk/coverage and
@@ -38,6 +39,8 @@ PATH=$PATH:$HOME/.maestro/bin # where Maestro's installer puts it
 command -v adb > /dev/null || { echo "adb is not on the PATH"; exit 2; }
 command -v maestro > /dev/null || { echo "maestro was not found (see Part 3 of docs/TESTING.md)"; exit 2; }
 [ "$(adb devices | grep -cw device)" -eq 1 ] || [ -n "${ANDROID_SERIAL:-}" ] || { echo "Connect exactly one device, or set ANDROID_SERIAL"; exit 2; }
+user=$(adb shell am get-current-user | tr -d '\r')
+[ "$user" = 0 ] || { echo "Profile $user is in front: switch the phone to its main profile, which the flows and the script's adb commands act on"; exit 2; }
 out=$root/build/maestro
 data=$root/maestro/data
 dump_ui=${DUMP_UI:-failed}
@@ -66,6 +69,7 @@ fi
 
 if [ "$install" = 1 ]; then
   for apk in "$app" "$ocr"; do [ -f "$apk" ] || { echo "Missing $apk"; exit 2; }; done
+  "$root/scripts/confirm-uninstall.sh" || exit 2
   adb uninstall app.sliptrail > /dev/null 2>&1
   adb uninstall app.sliptrail.ocr > /dev/null 2>&1
   adb install "$ocr" > /dev/null && adb install "$app" > /dev/null || { echo "Installing the APKs failed"; exit 2; }
