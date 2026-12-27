@@ -4,7 +4,7 @@ Dec 4, 2026 · @Andreas
 
 ## Summary
 
-The project in Claude Code built the app in phases 0 to 5: its coordinator (Opus 5.5) started threads that wrote the code, mostly on Sonnet 5.5, and the owner tested on the phone at each gate. Version 1.0.0 was published on 2026-12-13. This plan is the record of that build; since 1.0, work goes as small PRs straight into `main` without rows here (see [`NOTES.md`](NOTES.md), "After 1.0"), except for the batches planned on 2026-12-16, 2026-12-18, 2026-12-19, 2026-12-21, 2026-12-23 and 2026-12-26, phases 6 to 12 below.
+The project in Claude Code built the app in phases 0 to 5: its coordinator (Opus 5.5) started threads that wrote the code, mostly on Sonnet 5.5, and the owner tested on the phone at each gate. Version 1.0.0 was published on 2026-12-13. This plan is the record of that build; since 1.0, work goes as small PRs straight into `main`, without rows here (see [`NOTES.md`](NOTES.md), "After 1.0"). The exceptions are the larger batches, phases 6 to 12 below.
 
 The app:
 
@@ -623,7 +623,7 @@ Stage 2: German and the choice of language
 - [x] 12.9 One check that a file stays in the app's folder
 - [x] 12.10 Repository methods that only tests call
 - [x] 12.11 One "adding a language"
-- [ ] 12.12 Unclear wording
+- [x] 12.12 Unclear wording
 - [ ] 12.13 Shared CI steps
 - [ ] 12.14 One screen for Categories and Tags
 - [ ] G12 passed
