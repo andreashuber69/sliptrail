@@ -1,4 +1,5 @@
-# A backup protected with a password: a wrong password changes nothing and says so, the right one restores everything.
+# A backup protected with a password: a wrong password changes nothing and says so, the right one restores everything. Android
+# destroys the activity while a file picker is open (the pre script), as a rotation does: the typed password survives it.
 appId: app.sliptrail
 ---
 - runFlow: ../subflows/start.yaml
