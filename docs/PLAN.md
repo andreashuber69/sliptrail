@@ -617,7 +617,7 @@ Stage 2: German and the choice of language
 - [x] 12.3 The misread report masks the total in its table
 - [x] 12.4 A backup or restore goes on through a rotation
 - [x] 12.5 The release run stops on a check that did not pass
-- [ ] 12.6 A rate of today is looked up after 17:00 while the app is open
+- [x] 12.6 A rate of today is looked up after 17:00 while the app is open
 - [ ] 12.7 Docs that state wrong or outdated things
 - [ ] 12.8 `AGENTS.md` and `TESTING.md` no longer repeat `WORKFLOWS.md`
 - [ ] 12.9 One check that a file stays in the app's folder

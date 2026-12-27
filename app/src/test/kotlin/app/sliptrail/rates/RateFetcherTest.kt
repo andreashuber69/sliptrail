@@ -166,6 +166,24 @@ class RateFetcherTest {
     }
 
     @Test
+    fun looksUpTodaysRateOnceItIsSettledWhileTheAppStaysOpen() = runTest {
+        val id = save(db.newAccount(), LocalDate.of(2026, 12, 9))
+        val pending = repository.pendingRate()
+        // 16:59:59.700 in Frankfurt, and the clock goes on from there.
+        val almostSettled = Instant.parse("2026-12-09T15:59:59.700Z")
+        val clock = Clock.offset(Clock.systemUTC(), java.time.Duration.between(Instant.now(), almostSettled))
+
+        withContext(Dispatchers.Default) {
+            val job = launch { RateFetcher(repository, cache, source, clock).keepFetching(flowOf(pending)) }
+            withTimeout(10.seconds) { db.expenses().observe(id).first { it?.rate != null } }
+            job.cancel()
+        }
+
+        assertEquals(listOf(Triple(LocalDate.of(2026, 12, 9), "CHF", "EUR")), asked)
+        assertEquals(rate, rateOf(id))
+    }
+
+    @Test
     fun triesAgainAfterAFailure() = runTest {
         val id = save(db.newAccount())
         val pending = repository.pendingRate()

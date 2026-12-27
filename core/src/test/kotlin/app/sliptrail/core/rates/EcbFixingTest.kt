@@ -38,6 +38,12 @@ class EcbFixingTest {
     }
 
     @Test
+    fun aDayIsSettledAtFiveInFrankfurt() {
+        assertEquals(frankfurt(9, 17), rateSettledAt(LocalDate.of(2026, 12, 9)))
+        assertEquals(frankfurt(1, 17, month = 7), rateSettledAt(LocalDate.of(2026, 7, 1)))
+    }
+
+    @Test
     fun theDayIsFrankfurtsNotTheCallersTimeZone() {
         // 2026-12-09 23:30 in Los Angeles is already 2026-12-10 08:30 in Frankfurt.
         val now = ZonedDateTime.of(2026, 12, 9, 23, 30, 0, 0, ZoneId.of("America/Los_Angeles")).toInstant()

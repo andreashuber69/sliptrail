@@ -3,14 +3,17 @@ package app.sliptrail.rates
 import app.sliptrail.core.rates.RateResult
 import app.sliptrail.core.rates.RateSource
 import app.sliptrail.core.rates.isRateSettled
+import app.sliptrail.core.rates.rateSettledAt
 import app.sliptrail.data.ExchangeRate
 import app.sliptrail.data.ExchangeRateDao
 import app.sliptrail.data.ExpenseRepository
 import app.sliptrail.data.PendingRate
 import java.time.Clock
+import java.time.Instant
 import java.time.LocalDate
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.minutes
+import kotlin.time.toKotlinDuration
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
@@ -34,9 +37,23 @@ class RateFetcher(
     /** Lookups that found no rate; not repeated until the app restarts. */
     private val none = mutableSetOf<Lookup>()
 
-    /** Fetches what [pending] lists now and whenever it changes, and again after a failure, until canceled. */
+    /**
+     * Fetches what [pending] lists now and whenever it changes, again after a failure, and again once the rate of a day
+     * that was not settled is, until canceled.
+     */
     suspend fun keepFetching(pending: Flow<List<PendingRate>>) {
-        pending.distinctUntilChanged().collectLatest { while (fetch(it)) delay(retryAfter) }
+        pending.distinctUntilChanged().collectLatest { list ->
+            while (true) {
+                val started = clock.instant()
+                delay((if (fetch(list)) retryAfter else untilSettled(list, started)) ?: break)
+            }
+        }
+    }
+
+    /** How long until the first of the [pending] days that were not settled at [started] is, or null if there is none. */
+    private fun untilSettled(pending: List<PendingRate>, started: Instant): Duration? {
+        val next = pending.map { rateSettledAt(it.date) }.filter { it > started }.minOrNull() ?: return null
+        return java.time.Duration.between(clock.instant(), next).toKotlinDuration()
     }
 
     /**
