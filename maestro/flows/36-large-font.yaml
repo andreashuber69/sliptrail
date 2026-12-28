@@ -6,6 +6,8 @@ appId: app.sliptrail
 - runFlow: 03-expense-by-hand.yaml
 - tapOn: "Add expense"
 - tapOn: "Enter by hand"
+- scrollUntilVisible:
+    element: "Currency"
 - assertVisible:
     text: "Currency"
     below: "Amount"

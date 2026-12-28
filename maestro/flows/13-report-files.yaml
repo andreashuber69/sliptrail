@@ -13,6 +13,8 @@ appId: app.sliptrail
       MERCHANT: Corner Cafe
       AMOUNT: "12.50"
 - tapOn: "Report"
+- scrollUntilVisible:
+    element: "Create PDF"
 - tapOn: "Create PDF"
 - runFlow: ../subflows/save-in-downloads.yaml
 - assertVisible: "Saved 1 page.*"

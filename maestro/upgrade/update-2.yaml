@@ -18,7 +18,8 @@ appId: app.sliptrail
 - tapOn: "Report"
 - runFlow: ../subflows/a4-paper.yaml
 - assertVisible: "November 2026"
-- assertVisible: "69 expenses, 5 photos.*"
+- scrollUntilVisible:
+    element: "69 expenses, 5 photos.*"
 - tapOn: "Back"
 - tapOn: "Back"
 - tapOn: "Options for Demo"
@@ -43,4 +44,5 @@ appId: app.sliptrail
 - tapOn: "Report"
 - runFlow: ../subflows/a4-paper.yaml
 - assertVisible: "November 2026"
-- assertVisible: "69 expenses, 5 photos.*"
+- scrollUntilVisible:
+    element: "69 expenses, 5 photos.*"

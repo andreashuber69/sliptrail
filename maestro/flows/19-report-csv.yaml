@@ -23,6 +23,8 @@ appId: app.sliptrail
     direction: UP
 - tapOn: "November 2026"
 - tapOn: "October 2026"
+- scrollUntilVisible:
+    element: "Comma"
 - tapOn: "Comma"
 - tapOn: "Semicolon"
 - scrollUntilVisible:
@@ -38,6 +40,8 @@ appId: app.sliptrail
     direction: UP
 - tapOn: "October 2026"
 - tapOn: "November 2026"
+- scrollUntilVisible:
+    element: "Semicolon"
 - tapOn: "Semicolon"
 - tapOn: "Comma"
 - tapOn: "Include the receipt photos"

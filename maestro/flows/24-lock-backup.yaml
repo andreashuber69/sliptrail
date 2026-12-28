@@ -20,6 +20,8 @@ appId: app.sliptrail
 - tapOn: "Repeat password"
 - inputText: "correct horse battery staple"
 - hideKeyboard
+- scrollUntilVisible:
+    element: "Create encrypted backup"
 - tapOn: "Create encrypted backup"
 - runFlow: ../subflows/save-in-downloads.yaml
 - assertVisible: "Encrypted backup saved: .*"

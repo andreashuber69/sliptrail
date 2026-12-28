@@ -39,6 +39,8 @@ appId: app.sliptrail
 # Typing may bring the keyboard back over the button: a tap on a field opens it for certain, and hiding it closes it.
 - tapOn: "Password"
 - hideKeyboard
+- scrollUntilVisible:
+    element: "Create encrypted backup"
 - tapOn: "Create encrypted backup"
 - runFlow: ../subflows/save-in-downloads.yaml
 - assertVisible: "Encrypted backup saved: .*"
