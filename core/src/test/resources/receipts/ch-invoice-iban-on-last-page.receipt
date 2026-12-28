@@ -1,0 +1,21 @@
+# Switzerland, invoice whose second page has the payment terms: no amount, so that the last group of the IBAN was read as
+# the total, "5295 7" as 7. Synthetic.
+date: 2026-11-05 HIGH (page 1)
+time: -
+total: 39.00 HIGH (page 1)
+currency: CHF HIGH (page 1)
+---
+   MUSTER SERVICE AG
+   Beispielweg 1, 8000 Zuerich
+
+Rechnung Nr 2026-1187
+Datum 05.11.2026
+Domainname                39.00
+Total CHF                 39.00
+--- page 2 ---
+Zahlungsbedingungen
+
+Zahlbar innert 30 Tagen auf das Konto
+Muster Service AG
+CH93 0076 2011 6238 5295 7
+Beispielbank Musterstadt

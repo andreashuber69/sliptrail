@@ -213,6 +213,7 @@ Totals
 - A labeled total row wins. With several currencies on the receipt, total rows in another currency than the receipt's are dropped, and the largest unconfirmed amount wins, LOW. A total is confirmed (HIGH) when the items above add up to it, or when cash paid minus change equals a subtotal row.
 - A label's amount may stand on the next row, or in a two-column layout on the line below it in the same column.
 - Without a total row: cash paid minus change (LOW unless a subtotal row confirms it), a card payment (MEDIUM; EFT-POS counts as a card word), or else the largest amount (LOW).
+- The groups of an IBAN are no amounts (13.12, `groupedIban` in `parser/Tokens.kt`). Only an IBAN printed in groups of four counts, a stricter pattern than the one that the misread report masks: that one also takes an amount behind an invoice number ("RE2026110500123 1'290.00"). A last page with the payment terms and no amount read "5295 7" as a total of 7, which `mergePages` took over the first page's.
 - A space after the decimal point ("8. 40") counts only for the amount that ends its row; elsewhere it turned an address into 1.00. There is no colon variant, since it would switch colon-decimal mode on. "EFT/POS" with a slash is not a card word. A header such as "Kasse 3. 15" can break a sum of items (HIGH to MEDIUM).
 - Colon decimals ("Att betala 49:50") only when a colon price cannot be a time, or, for time-like numbers, when the receipt looks Swedish (kr, SEK, `:-` or Swedish words).
 
@@ -237,6 +238,7 @@ Each of these was weighed in a review and left as it is:
 - Amount columns aligned right under their labels are not paired; a currency code on the row below a Total label is missed; "USD23.45" without a space is not an amount.
 - Under a heading row labeled Total, an item row's code such as KGS can be read as a currency.
 - The largest-amount fallback reads the rightmost amount of a row, so a two-column row can give the wrong one when no total is labeled. Column pairing needs the amount's left edge within one text height of the label's line.
+- On a page without any amount with cents, a phone number, a postal account or a payment slip's reference that ends its row can still give its last group as the total, LOW ("Tel. 044 123 45 67" reads 67), and so can an IBAN whose groups OCR split elsewhere ("62 38") or whose country code stands apart ("CH 93"). An IBAN whose length is a multiple of four, as in Austria, takes the thousands of an amount behind it in the same line ("1 290,00" reads 290.00).
 - A false HIGH for cash minus change equal to a subtotal needs a coincidence: one row that is both subtotal and cash, or a paid amount equal to a pre-discount subtotal with the change row lost.
 
 OCR losses that no rule can see in the text, closed as not planned: #54 (a leading 1 lost in the time; the day's is doubted since G6), #62 ("11:99:99"), #64 (19:42 read as 19:12), #66 ("12:0") and #72 (a crease through the date row in every photo).
