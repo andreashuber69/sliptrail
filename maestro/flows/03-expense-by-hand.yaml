@@ -35,6 +35,9 @@ appId: app.sliptrail
 - tapOn: "Corner Cafe"
 - scrollUntilVisible:
     element: "Lunch"
+# A sliver of the field at the bottom edge counts as visible, and a tap on it can land on the Home button of a phone's navigation bar
+# (flow 36, at the largest font): one more swipe brings the end of the form up, and does nothing to a form that fits.
+- scroll
 - tapOn: "Lunch"
 - eraseText: 50
 - inputText: "Lunch and tip"
