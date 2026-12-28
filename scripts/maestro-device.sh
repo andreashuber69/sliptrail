@@ -9,8 +9,8 @@
 #             ocr/build/outputs/apk/debug; the counters of every flow are pulled to app/build/coverage.
 #             release: the signed APKs of the app and of the helper (sliptrail-<version>.apk and sliptrail-ocr-<version>.apk, or
 #             app-release.apk and ocr-release.apk of an older build), from --apks DIR or the build outputs of both modules.
-#   --release downloads the APKs of the build from the release TAG (a draft too) with gh, into build/release-apks/TAG, and installs
-#             those: scripts/fetch-release-apks.sh. Files that are there already are kept.
+#   --release downloads the signed APKs of the release TAG (a draft too) with gh, into build/release-apks/TAG, and installs
+#             those, as --build release: scripts/fetch-release-apks.sh. Files that are there already are kept.
 #   --shard   runs the Ith of N shares of the flows, so that N emulators share them (CI does this); the flows do not depend on each
 #             other, and maestro/durations.txt lets the shares take about the same time. Flows named on the command line are shared out too.
 #   --explore runs maestro/explore/ instead and prints the screen after every step, to find what a flow can tap.
@@ -47,8 +47,8 @@ dump_ui=${DUMP_UI:-failed}
 mkdir -p "$out"
 
 if [ -n "$release" ]; then
-  apks=$root/build/release-apks/$release
-  "$root/scripts/fetch-release-apks.sh" "$release" "$build" "$apks" || exit 2
+  build=release apks=$root/build/release-apks/$release
+  "$root/scripts/fetch-release-apks.sh" "$release" "$apks" || exit 2
 fi
 [ -z "$apks" ] || apks=$(cd "$apks" && pwd) || { echo "No folder $apks"; exit 2; }
 # The first file of a folder that matches one of the patterns: the APKs are named after their version, those of older builds after their module.

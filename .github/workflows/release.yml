@@ -95,12 +95,8 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           PREVIOUS: ${{ needs.previous.outputs.tag }}
         run: |
-          scripts/fetch-release-apks.sh "$PREVIOUS" release "$RUNNER_TEMP/previous"
+          scripts/fetch-release-apks.sh "$PREVIOUS" "$RUNNER_TEMP/previous"
           scripts/check-signer.sh "$RUNNER_TEMP"/previous/*.apk app/build/outputs/apk/release/sliptrail-*.apk ocr/build/outputs/apk/release/sliptrail-ocr-*.apk
-      # The pair of APKs for the full test run on a phone (docs/TESTING.md): both are signed with the debug key of this
-      # machine, which the helper needs to be bound, and carry the version of the release.
-      - name: Build the coverage app and the helper
-        run: VERSION_NAME="${TAG#v}" ./gradlew :app:assembleCoverage :ocr:assembleDebug
       - name: Publish the release
         shell: bash
         env:
@@ -118,5 +114,4 @@ jobs:
           # The title is the full version (tag and versionCode, as in the APK names), the tag stays v<major>.<minor>.<patch>.
           gh release create "$TAG" --title "$TAG.$GITHUB_RUN_NUMBER" --target "$(git rev-parse HEAD)" \
             app/build/outputs/apk/release/sliptrail-*.apk ocr/build/outputs/apk/release/sliptrail-ocr-*.apk \
-            app/build/outputs/apk/coverage/sliptrail-*-coverage.apk ocr/build/outputs/apk/debug/sliptrail-ocr-*-debug.apk \
             --generate-notes $flags

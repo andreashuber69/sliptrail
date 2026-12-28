@@ -11,28 +11,25 @@ How SlipTrail is tested and released, from the JVM tests to the checks that only
 
 ## Part 1: Releasing
 
-The steps from a branch that passed CI to a published release. A release is a draft that `release.yml` builds from one commit, tested on the phone, merged, then published. Two kinds of work end in one: a phase (the work PRs are merged into `phase-N`, and the PR `phase-N` into `main` carries the gate's steps as a comment: the gate's test is this part) and small PRs or a stack of them into `main`. The steps are the same for both; step 11 says where they differ.
+The steps from a branch that passed CI to a published release. A release is a draft that `release.yml` builds from one commit, tested on the phone, merged, then published. Two kinds of work end in one: a phase (the work PRs are merged into `phase-N`, and the PR `phase-N` into `main` carries the gate's steps as a comment: the gate's test is this part) and small PRs or a stack of them into `main`. The steps are the same for both; step 8 says where they differ.
 
-In this part **you** are the owner, at the computer with the phone attached ([Part 3](#part-3-setting-up) sets both up); an agent can do steps 1, 2, 7 and 14. Every command runs in the checkout of the repository, in a terminal where `TAG` is set to the new version, such as `TAG=v1.4.0`.
+In this part **you** are the owner, at the computer with the phone attached ([Part 3](#part-3-setting-up) sets both up); an agent can do steps 1, 2, 3 and 11. Every command runs in the checkout of the repository, in a terminal where `TAG` is set to the new version, such as `TAG=v1.4.0`.
 
 | Step | What | Takes |
 | --- | --- | --- |
 | 1 | Pick the commit and the tag | 5 minutes |
 | 2 | Start the release run, which makes the draft | 40 minutes, unattended |
-| 3 | Check out the commit, check the phone | 5 minutes |
-| 4 | Install the coverage build | 5 minutes |
-| 5 | Do the manual tests on the coverage build | 1 to 2 hours |
-| 6 | Send the manual coverage | 5 minutes |
-| 7 | Check the lines that no test ran | 15 minutes |
-| 8 | Run the flows on the release pair, with the live rate and O1 | 1½ hours, unattended, and 15 minutes |
-| 9 | Run the smoke list on the release pair | 15 minutes |
-| 10 | Record the result | 10 minutes |
-| 11 | Merge | |
-| 12 | Check that `main` holds the built commit | 2 minutes |
-| 13 | Publish the draft | 2 minutes |
-| 14 | Record the release in the docs | |
+| 3 | Check the lines that no test ran | 15 minutes |
+| 4 | Check out the commit, check the phone | 5 minutes |
+| 5 | Run the flows on the release pair, with the live rate and O1 | 1½ hours, unattended, and 15 minutes |
+| 6 | Do the manual tests on the release pair | 1 to 2 hours |
+| 7 | Record the result | 10 minutes |
+| 8 | Merge | |
+| 9 | Check that `main` holds the built commit | 2 minutes |
+| 10 | Publish the draft | 2 minutes |
+| 11 | Record the release in the docs | |
 
-Three things must happen in a set order, and the steps name them: the counters are pulled before a test that clears the app's data (step 5), the manual coverage is sent before the flows replace the coverage build (steps 6 and 8), and the screen lock of S2 comes off before the flows run (steps 5 and 8). The flows run on the release pair, not on the coverage build: CI's `maestro` run of the commit has their counters, and the phone adds only those of the manual tests.
+The flows run before the manual tests: the runner installs the release pair and needs a phone without a screen lock, which S2, the last of the manual tests, sets. Coverage comes from CI alone (step 3); what a person does on the phone is not counted.
 
 ### Step 1: Pick the commit and the tag
 
@@ -57,15 +54,25 @@ The tag is `vMAJOR.MINOR.PATCH`. To know whether the release changes the databas
 gh workflow run release.yml --ref main -f tag=$TAG -f commit=<full SHA>
 ```
 
-**You should see** in Actions, `release`, the jobs `previous`, `compat` (the flows on Android 33 and 36), `upgrade` (the update from the last release) and then `release`, which tests, builds and signs both APKs, checks that the last release has the same signing key, builds the coverage pair and creates the draft. It takes about 40 minutes (38 for 1.4.0). The draft is titled `$TAG.<run number>`, which is the full version, and holds four APKs: the release pair and the coverage pair.
+**You should see** in Actions, `release`, the jobs `previous`, `compat` (the flows on Android 33 and 36), `upgrade` (the update from the last release) and then `release`, which tests, builds and signs both APKs, checks that the last release has the same signing key and creates the draft. It takes about 40 minutes (38 for 1.4.0). The draft is titled `$TAG.<run number>`, which is the full version, and holds two APKs, of the app and of the OCR helper.
 
 ```
 gh api repos/andreashuber69/sliptrail/releases --jq '.[] | select(.tag_name == "'$TAG'") | {name, draft, target_commitish, assets: [.assets[].name]}'
 ```
 
-**If it fails**: `compat` or `upgrade` is a real finding: read the failing job's log (`gh api repos/andreashuber69/sliptrail/actions/jobs/<id>/logs`; a failed flow ends with the screen it left) and fix it with a PR. A job that failed for a reason outside the repository (Maven Central answering 429, an emulator image that did not download) gets one re-run: `gh api -X POST repos/andreashuber69/sliptrail/actions/runs/<run id>/rerun-failed-jobs`. "$TAG exists already" means the tag is published: take the next one. "Release signing secrets are missing" and "signed with another key" are the owner's to fix ([`ENVIRONMENT.md`](ENVIRONMENT.md), "Secrets"). A new run for the same tag deletes its draft and makes a new one with a new build number, which is how a fix is released; the phone then holds the old draft's build and steps 4 to 9 start again for what the fix changed.
+**If it fails**: `compat` or `upgrade` is a real finding: read the failing job's log (`gh api repos/andreashuber69/sliptrail/actions/jobs/<id>/logs`; a failed flow ends with the screen it left) and fix it with a PR. A job that failed for a reason outside the repository (Maven Central answering 429, an emulator image that did not download) gets one re-run: `gh api -X POST repos/andreashuber69/sliptrail/actions/runs/<run id>/rerun-failed-jobs`. "$TAG exists already" means the tag is published: take the next one. "Release signing secrets are missing" and "signed with another key" are the owner's to fix ([`ENVIRONMENT.md`](ENVIRONMENT.md), "Secrets"). A new run for the same tag deletes its draft and makes a new one with a new build number, which is how a fix is released; the phone then holds the old draft's build and steps 3 to 6 start again for what the fix changed.
 
-### Step 3: Check out the commit, check the phone
+### Step 3: Check the lines that no test ran
+
+This needs no phone and no draft, so it can be done while the release run works. CI's `maestro` run of the commit has the lines: its `coverage` job adds up what the flows ran on the coverage build and what the unit tests ran, and its summary ends with the lines that no test ran (Actions, `maestro`, the run of the commit, Summary; an agent reads the job's log). A run that found its content passed before ran nothing and names the run to read; a commit that changed only docs has no run, so read the one before it.
+
+```
+gh api "repos/andreashuber69/sliptrail/actions/workflows/maestro.yml/runs?head_sha=<full SHA>" --jq '.workflow_runs[].html_url'
+```
+
+Each line is expected or a gap: the expected ones are listed under "What the numbers mean" in [Coverage](#coverage). Compare with the last release's list: lines that are new or that a test can reach are gaps. **Open an issue** for each (a flow or a unit test closes it, a manual test where neither can reach it); whether one holds up the release is the owner's to say. An agent can write the comparison: the lines by file with the cause of each.
+
+### Step 4: Check out the commit, check the phone
 
 The flows and scripts that run are the checkout's, so it must be the commit that the draft was built from.
 
@@ -75,52 +82,15 @@ git fetch origin && git switch --detach $SHA
 adb devices
 ```
 
-**You should see** one device with the state `device`. Step 4 removes SlipTrail from it, from every profile (it asks first if another profile than the one in front has it); step 8 needs the main profile in front, and by then it must be pristine (see [The phone](#the-phone-and-the-emulator)): no screen lock, the system language English (United States) and no other receipts or PDFs in the picker. **If not**: `unauthorized` means that the phone has not trusted the computer yet (confirm the prompt on the phone); no device, or two: [Part 3](#part-3-setting-up). Something missing on the computer shows at the first flow; check Part 3's list once before a first run.
+**You should see** one device with the state `device`. Step 5 needs the main profile in front and a pristine phone (see [The phone](#the-phone-and-the-emulator)): no screen lock, the system language English (United States) and no other receipts or PDFs in the picker. It removes SlipTrail from the phone, from every profile (it asks first if another profile than the one in front has it). **If not**: `unauthorized` means that the phone has not trusted the computer yet (confirm the prompt on the phone); no device, or two: [Part 3](#part-3-setting-up). Something missing on the computer shows at the first flow; check Part 3's list once before a first run.
 
-### Step 4: Install the coverage build
-
-```
-scripts/install-release-apks.sh $TAG coverage --uninstall
-```
-
-The script fetches the draft's coverage pair, removes the app and the helper from the phone (and with them their data, and `app/build/coverage`, so that the session starts with no counters) and installs the pair. The flows do not run on this build.
-
-**You should see** `Installed sliptrail-ocr-…-debug.apk` and `Installed sliptrail-…-coverage.apk`. **If not**: "Release $TAG has no APKs of the coverage build" means that `gh` is not signed in to an account with access, or that step 2 has not made the draft; "Connect exactly one device, or set ANDROID_SERIAL" is the phone ([Part 3](#part-3-setting-up)).
-
-### Step 5: Do the manual tests on the coverage build
-
-The coverage build is on the phone now, and it records every test, the ones by hand too. Do the tests of [Part 2](#part-2-manual-tests), in any order but these:
-
-- **S2 last**, since it needs a screen lock and the runner refuses a phone that has one. Take the lock off again before step 8.
-
-Which tests are in the run: all of Part 2 except these.
-
-- O1 (step 8), which needs the release pair.
-- L1, when no screen is new or changed ("The look").
-
-Write each result down as you go ([step 10](#step-10-record-the-result)).
-
-### Step 6: Send the manual coverage
-
-```
-scripts/coverage-manual.sh $TAG
-```
-
-Do it before step 8: the runner installs the release pair there, which removes the coverage build and with it the counters. The script checks that the phone holds this draft's coverage build, pulls the counters, packs those that the phone wrote after the coverage APK was uploaded and starts `coverage-manual.yml` with them and the draft's commit. The run takes a few minutes; its summary (Actions, `coverage-manual`, the run, Summary) has the table of the flows, the unit tests and the manual tests together, the lines that only the manual tests ran and the lines that no test ran.
-
-**You should see** `Started for commit <SHA>`, a green run, and 0 in the summary's line "Classes of the phone's counters that are of another build". **If not**: "the phone holds build N, but ... is build M" means the tests ran on another build: install the right one with `scripts/install-release-apks.sh $TAG coverage --uninstall` and repeat the tests that matter. "The phone has no counters" means that nothing ran on it. Counters of a draft that a fix has replaced are left out by themselves. The by-hand variant and what the report holds are in [Coverage](#coverage).
-
-### Step 7: Check the lines that no test ran
-
-Read the list of lines that no test ran in the run's summary. Each line is expected or a gap: the expected ones are the isolated PDF renderer (`PdfRenderService`, always listed), the failure paths of the PDF pages, the camera's errors and failed writes, cancellation rethrows, failures of I/O and memory, system callbacks, the rollback of a migration and closing lines that JaCoCo counts apart ("What the numbers mean" in [Coverage](#coverage)). Compare with the last release's list: lines that are new or that a test can reach are gaps. **Open an issue** for each (a flow or a manual test closes it); whether one holds up the release is the owner's to say. An agent can write the comparison: the lines by file with the cause of each, as in the earlier coverage reports.
-
-### Step 8: Run the flows on the release pair
+### Step 5: Run the flows on the release pair
 
 ```
 scripts/maestro-device.sh --build release --release $TAG
 ```
 
-The runner fetches the release pair of the draft, replaces the coverage build on the phone with it and runs every flow. About 1½ hours (the sum of `maestro/durations.txt`); leave the phone alone and plugged in, and with no screen lock (take off the one of S2).
+The runner fetches the release pair of the draft, installs it in place of what the phone holds and runs every flow. About 1½ hours (the sum of `maestro/durations.txt`); leave the phone alone and plugged in, and with no screen lock.
 
 **You should see** a line per flow and, last, `0 of N flows failed`, N being the number of flows; the exit status is the number of failed flows. **If a flow fails**, the runner prints the screen it left. Run it alone: `scripts/maestro-device.sh --build release --no-install maestro/flows/<flow>.yaml`. A flow that fails twice in the same place is a real failure: an issue, and the PR that fixes it, then step 2 again (the runner runs a flow again by itself when the phone's USB connection dropped). The other tools it may need and troubleshooting are in [Running the flows](#running-the-flows) and "Maintaining the flows".
 
@@ -129,11 +99,11 @@ Two more checks with the same build, which stays installed:
 - **The live rate lookup**, the one flow that asks the service. The phone must be online. `scripts/maestro-device.sh --build release --no-install maestro/rates/live-rate.yaml`. **If it fails** and the post script could not ask the service (api.frankfurter.dev), the service is down, which is not the release's: try again later.
 - **O1, how the reports look**, only when the report code changed ([Reports](#reports-o)). Each flow deletes the files of the one before, and the run above leaves only those of its last flow, so run flows 17, 18, 19 and 43 again, one by one, and look at what each saved (O1 says what to look for): `scripts/maestro-device.sh --build release --no-install maestro/flows/17-report-pdf.yaml`, then 18, 19 and 43 the same way.
 
-### Step 9: Run the smoke list on the release pair
+### Step 6: Do the manual tests on the release pair
 
-On the release APKs, in the order of [Release smoke list](#release-smoke-list): C1, C3, A1, S1, S2. The smoke tests record no coverage.
+The release pair stays on the phone after the flows. Do all the tests of [Part 2](#part-2-manual-tests) on it, except O1, which step 5 has done, and L1 when no screen is new or changed ("The look"). **S2 goes last**, since it needs a screen lock; take the lock off afterwards, or the runner refuses the phone the next time. Write each result down as you go ([step 7](#step-7-record-the-result)).
 
-### Step 10: Record the result
+### Step 7: Record the result
 
 Comment the result on the PR of the release (the PR `phase-N` into `main`, or the top PR of the stack), as a table:
 
@@ -143,25 +113,25 @@ Comment the result on the PR of the release (the PR `phase-N` into `main`, or th
 | live rate flow | pass or fail | |
 | C1 | pass, fail or skipped | what was seen, an issue number |
 
-Add the coverage table (the summary of step 6, of the manual tests and CI together) and the build that was tested (`$TAG.<run number>` and the commit). A failure becomes an issue; a misread becomes a fixture (see AGENTS.md); what is skipped or deferred is written beside the gate in `PLAN.md`. A failure that the release must not carry gets a PR, and the release goes back to step 2.
+Add the coverage table of step 3 and the build that was tested (`$TAG.<run number>` and the commit). A failure becomes an issue; a misread becomes a fixture (see AGENTS.md); what is skipped or deferred is written beside the gate in `PLAN.md`. A failure that the release must not carry gets a PR, and the release goes back to step 2.
 
-### Step 11: Merge
+### Step 8: Merge
 
-Merge with **Create a merge commit**, the only method that `main` allows. A merge commit keeps the commits of the branch, so the commit that was built and tested should be in the history of `main` afterwards, and the tag will point at it: the draft's target stays as it is (step 12 checks it).
+Merge with **Create a merge commit**, the only method that `main` allows. A merge commit keeps the commits of the branch, so the commit that was built and tested should be in the history of `main` afterwards, and the tag will point at it: the draft's target stays as it is (step 9 checks it).
 
-The ruleset of `main` requires the branch to be up to date with it. If GitHub says that it is not, `main` has moved on since step 1: rebase the branch (never merge `main` into it) and build a new draft, since the rebase gave its commits new hashes and the draft was built from commits that will not be in `main`: step 2 again with the new SHA, then the steps from 4 on for what changed.
+The ruleset of `main` requires the branch to be up to date with it. If GitHub says that it is not, `main` has moved on since step 1: rebase the branch (never merge `main` into it) and build a new draft, since the rebase gave its commits new hashes and the draft was built from commits that will not be in `main`: step 2 again with the new SHA, then the steps from 3 on for what changed.
 
 - **A phase**: merge the PR `phase-N` into `main`, after the gate's result is on it. No PR into `phase-N` may be open (AGENTS.md).
 - **One PR**: merge it, after the result is on it.
 - **A stack of PRs**: the draft was built from the head of the topmost PR that belongs to the release. GitHub merges a stack as a group that starts at the lowest PR that is not merged yet, in one operation, with one merge commit per PR: choose that topmost PR and merge it, and everything below it goes in with it. Do not merge the bottom PR alone first: GitHub then rebases the PRs above it, and the built commit is lost. The PRs above the group, which are not part of the release, are rebased by GitHub afterwards.
 
-### Step 12: Check that `main` holds the built commit
+### Step 9: Check that `main` holds the built commit
 
 ```
 git fetch origin && git merge-base --is-ancestor $SHA origin/main && echo "the built commit is in main"
 ```
 
-**You should see** the line. Go on to step 13.
+**You should see** the line. Go on to step 10.
 
 **If not**, the commits did not keep their hashes (GitHub rebased them, or the branch was rebased after the draft was built). The tag would point at a commit that is not on `main`. Compare what `main` holds with what was built; the two trees must be equal:
 
@@ -170,21 +140,21 @@ gh api repos/andreashuber69/sliptrail/git/commits/$SHA --jq .tree.sha
 gh api repos/andreashuber69/sliptrail/commits/main --jq .commit.tree.sha
 ```
 
-If they are equal, `main` holds exactly what was tested: publish in step 13 with the target set to `main`. If they differ, `main` holds something that the draft was not built from: `git diff --stat $SHA origin/main` says what. If it is only docs, treat them as equal; anything else is not what was tested, so do not publish: start again at step 2 with the commit that is in `main` now.
+If they are equal, `main` holds exactly what was tested: publish in step 10 with the target set to `main`. If they differ, `main` holds something that the draft was not built from: `git diff --stat $SHA origin/main` says what. If it is only docs, treat them as equal; anything else is not what was tested, so do not publish: start again at step 2 with the commit that is in `main` now.
 
-### Step 13: Publish the draft
+### Step 10: Publish the draft
 
-On GitHub, Releases, the draft, Edit, then **Publish release**. Leave the target as it is, the built commit: publishing creates the tag `$TAG` there. If step 12 had to compare trees, set **Target** to `main` first, right after step 12, so that `main` has not moved.
+On GitHub, Releases, the draft, Edit, then **Publish release**. Leave the target as it is, the built commit: publishing creates the tag `$TAG` there. If step 9 had to compare trees, set **Target** to `main` first, right after step 9, so that `main` has not moved.
 
-**You should see** a release titled `$TAG.<run number>` with its four APKs, and the tag on `main`:
+**You should see** a release titled `$TAG.<run number>` with its two APKs, and the tag on `main`:
 
 ```
 git fetch --tags origin && git merge-base --is-ancestor $TAG origin/main && echo "$TAG is on main"
 ```
 
-**If it is not on `main`**, step 12 was skipped or misread, and the tag stays where it is: a published tag is not reused (AGENTS.md).
+**If it is not on `main`**, step 9 was skipped or misread, and the tag stays where it is: a published tag is not reused (AGENTS.md).
 
-### Step 14: Record the release in the docs
+### Step 11: Record the release in the docs
 
 An agent records the result beside the gate in `PLAN.md` (what passed, what the owner skipped or deferred, the coverage numbers) and the release in NOTES.md ("After 1.0"). For a phase the first docs PR of the next one checks off the gate (AGENTS.md).
 
@@ -192,7 +162,7 @@ An agent records the result beside the gate in `PLAN.md` (what passed, what the 
 
 ### Before you start
 
-Each test has an ID, steps and the expected result. **R** marks the tests of the release smoke list. Use the coverage build for the full run (step 5 of Part 1), the release pair for O1 (step 8) and the smoke run (step 9). A test that clears the app's data wipes the coverage counters of the coverage build: pull them first with `scripts/coverage-pull.sh`. Receipts for the tests are invented ones from `maestro/data` (print `cafe.png` or open it on a second screen) and the owner's real ones, which stay on the phone.
+Each test has an ID, steps and the expected result. **R** marks the tests of the release smoke list. The tests run on the release pair (step 6 of Part 1; O1 in step 5). Receipts for the tests are invented ones from `maestro/data` (print `cafe.png` or open it on a second screen) and the owner's real ones, which stay on the phone.
 
 **The invented files** are committed in `maestro/data`, so nothing has to be drawn: PDFs `cafe-text.pdf` (one page with a text layer), `cafe-scanned.pdf` (one page that is a picture), `hotel-scanned.pdf` (two pages, pictures), `cafe-12-pages.pdf` (twelve pages; ten is the most), `cafe-turned.pdf` (on its side), `cafe-locked.pdf` (asks for a password), `cafe-cut-off.pdf` (ends too early) and `invoice-slip.pdf` and `invoice-logo.pdf` (invoices with a text layer whose logo is a picture, with and without the payment slip of a Swiss QR-bill), the receipts `cafe.png`, `hotel-1.png`, `hotel-2.png` and `dates.png`, and two files that cannot be used: `cafe-damaged.png` (a picture cut off in its data) and `not-a-backup.zip` (a ZIP file without a manifest). To use one on a phone, push it, tell the media scanner and pick it in the file picker through the side menu, Downloads:
 
@@ -213,7 +183,7 @@ A file copied over USB shows too. To draw them anew: `python3 maestro/data/gener
 
 #### Rates (R)
 
-No manual test is left (R1, R2 and R4 were tests by hand): `RateFetcherTest`, `EcbFixingTest` and `FrankfurterClientTest` cover the lookup, its retries and the 17:00 rule, flow 29 the offline side, `rates.yml` asks the service once a week and step 8 of Part 1 asks it from the phone.
+No manual test is left (R1, R2 and R4 were tests by hand): `RateFetcherTest`, `EcbFixingTest` and `FrankfurterClientTest` cover the lookup, its retries and the 17:00 rule, flow 29 the offline side, `rates.yml` asks the service once a week and step 5 of Part 1 asks it from the phone.
 
 #### Reports (O)
 
@@ -221,7 +191,7 @@ Flows 17 to 19, 23, 33, 43, 44 and 46 make the reports of the demo account (33 a
 
 | ID | Steps | Expected |
 | --- | --- | --- |
-| O1 | On the release pair, after the flows of step 8 (the run leaves only the files of its last flow): run flow 17 on its own (`scripts/maestro-device.sh --build release --no-install maestro/flows/17-report-pdf.yaml`) and open `Download/Demo-2026-11.pdf` in a PDF viewer; run flow 18 on its own and open its three PDFs; run flow 19 on its own and open `Demo-2026-11.csv` (comma) and `Demo-2026-10.csv` (semicolon) in your spreadsheet; run flow 43 on its own and open its German `Demo-2026-11.pdf` (each flow clears the files of the one before) | The November PDF reads well: nothing overlaps or is cut off, the table's header repeats on page 2, the photos are sharp and in pairs, the bill with fine print is larger on a page of its own, the comment stands under its photo. The Letter and A4 PDFs lay out on their paper, the margins show, the header names the tag. In the spreadsheet umlauts read right, the merchant `=1+1` shows as text, not 2, the share is a decimal and the amounts add up. The German report fits its page and reads naturally |
+| O1 | On the release pair, after the flows of step 5 (the run leaves only the files of its last flow): run flow 17 on its own (`scripts/maestro-device.sh --build release --no-install maestro/flows/17-report-pdf.yaml`) and open `Download/Demo-2026-11.pdf` in a PDF viewer; run flow 18 on its own and open its three PDFs; run flow 19 on its own and open `Demo-2026-11.csv` (comma) and `Demo-2026-10.csv` (semicolon) in your spreadsheet; run flow 43 on its own and open its German `Demo-2026-11.pdf` (each flow clears the files of the one before) | The November PDF reads well: nothing overlaps or is cut off, the table's header repeats on page 2, the photos are sharp and in pairs, the bill with fine print is larger on a page of its own, the comment stands under its photo. The Letter and A4 PDFs lay out on their paper, the margins show, the header names the tag. In the spreadsheet umlauts read right, the merchant `=1+1` shows as text, not 2, the share is a decimal and the amounts add up. The German report fits its page and reads naturally |
 
 #### Backup (B)
 
@@ -234,11 +204,11 @@ Flows 20 to 22 and 24 do the screenshot block, the app lock with the phone's PIN
 | ID | Steps | Expected |
 | --- | --- | --- |
 | S1 R | Settings, Block screenshots on; press the phone's screenshot keys on a list and in the photo viewer; open Recents; switch it off | A black picture from the keys, "Can't take screenshot" from the screenshot button in Recents; Recents shows nothing of the app; off, all three work |
-| S2 R | Last of the tests of a session: the runner refuses a phone that has a screen lock, so take it off again before the flows of step 8 of Part 1. Settings, App lock on (a screen lock is needed); with a scan open, then with the photo viewer open, leave for two minutes (it locks after more than one, counted from when Android stops the app) and return; unlock | The lock screen covers everything, Recents shows nothing; after the unlock the scan or the viewer is as it was. Flow 40 checks the viewer above the lock screen after the phone killed the app (#203); note anything else that shows above it |
+| S2 R | Last of the tests of a session: the runner refuses a phone that has a screen lock, so take it off again afterwards. Settings, App lock on (a screen lock is needed); with a scan open, then with the photo viewer open, leave for two minutes (it locks after more than one, counted from when Android stops the app) and return; unlock | The lock screen covers everything, Recents shows nothing; after the unlock the scan or the viewer is as it was. Flow 40 checks the viewer above the lock screen after the phone killed the app (#203); note anything else that shows above it |
 
 #### Apps and the system (A)
 
-A2 to A6 were tests by hand until automated ones took them over (flows 11, 28, 32 and 39, `PhotoViewerTest` and the upgrade test; step 8 of Part 1 runs the flows on the phone, a GrapheneOS one included), and A4 is part of L1, so the numbering skips them.
+A2 to A6 were tests by hand until automated ones took them over (flows 11, 28, 32 and 39, `PhotoViewerTest` and the upgrade test; step 5 of Part 1 runs the flows on the phone, a GrapheneOS one included), and A4 is part of L1, so the numbering skips them.
 
 | ID | Steps | Expected |
 | --- | --- | --- |
@@ -256,13 +226,13 @@ The German is written by Claude and read at G11 by the owner, who corrects it in
 
 ### Release smoke list
 
-On the release APKs of the commit (step 9 of Part 1), in this order, after the flows have passed on them (step 8): **C1, C3, A1, S1, S2.** The flows on the release pair cover what R8 and signing could break in the screens: the helper's binding (the OCR self-test flow), the PDF and CSV writers (flows 17 to 19), the backup's cryptography (flows 14, 16 and 24) and, with `maestro/rates`, the exchange-rate lookup. The five smoke tests cover what no flow can do on a phone: the camera and the camera app, other apps' Share menu with three images, Recents and the hardware screenshot keys, and the app lock after a real minute away. A smoke test stays manual even where a flow covers part of it (flows 20, 21 and 40 do the screenshot block and the lock without the keys and Recents). The flows run first, on emulators in CI and on the phone. Then a person does the smoke list on the release APKs.
+On the release APKs of the commit (step 6 of Part 1), after the flows have passed on them (step 5), in this order: **C1, C3, A1, S1, S2.** The flows on the release pair cover what R8 and signing could break in the screens: the helper's binding (the OCR self-test flow), the PDF and CSV writers (flows 17 to 19), the backup's cryptography (flows 14, 16 and 24) and, with `maestro/rates`, the exchange-rate lookup. The five smoke tests cover what no flow can do on a phone: the camera and the camera app, other apps' Share menu with three images, Recents and the hardware screenshot keys, and the app lock after a real minute away. A smoke test stays manual even where a flow covers part of it (flows 20, 21 and 40 do the screenshot block and the lock without the keys and Recents). The flows run first, on emulators in CI and on the phone. Then a person does the manual tests on the release APKs, the smoke list among them.
 
 ## Part 3: Setting up
 
 ### The computer
 
-A Linux computer, as in CI (Ubuntu 24.04 here): the runner, the flows' scripts and the build are bash and Python 3, and nothing else has been tried. Once per computer; step 3 of Part 1 checks what is needed each time.
+A Linux computer, as in CI (Ubuntu 24.04 here): the runner, the flows' scripts and the build are bash and Python 3, and nothing else has been tried. Once per computer; step 4 of Part 1 checks what is needed each time.
 
 1. **The tools of the distribution**, Ubuntu and Debian:
 
@@ -271,13 +241,13 @@ A Linux computer, as in CI (Ubuntu 24.04 here): the runner, the flows' scripts a
    ```
 
    `adb` runs everything the runner does on the device (any other install of the Android platform tools will do, on the `PATH`). The JDK is a full 21 (a JRE is not enough): Maestro needs 17 or later, the Gradle build exactly 21. poppler's `pdftotext`, `pdfinfo` and `pdfimages` serve the flows that read the PDFs the app saved (17, 18, 23, 33, 43): `scripts/check-report.py` stops when one is missing. Python 3 needs only its standard library; `tar` pulls the coverage and `curl` asks the live rate service.
-2. **The GitHub CLI**, signed in: install it from <https://cli.github.com>, then `gh auth login`. The runner downloads the APKs of a release, a draft too, with it, and `scripts/coverage-manual.sh` starts a workflow, so the account needs write access to the repository.
+2. **The GitHub CLI**, signed in: install it from <https://cli.github.com>, then `gh auth login`. The runner downloads the APKs of a release, a draft too, with it, and only an account with write access to the repository sees a draft.
 
    ```
    gh api repos/andreashuber69/sliptrail --jq .permissions.push
    ```
 
-   **You should see** `true`. **If not**, the account cannot start workflows: ask the owner of the repository for write access.
+   **You should see** `true`. **If not**, the account cannot see drafts: ask the owner of the repository for write access.
 3. **The repository**:
 
    ```
@@ -342,10 +312,10 @@ Maestro runs on the host and sees the app from outside, so the same flow runs un
 
 | Build | What it is | Tested with |
 | --- | --- | --- |
-| Coverage | `:app:assembleCoverage` with `:ocr:assembleDebug`: the debug build with JaCoCo counters in the classes of `:app` and `:core`, signed with the debug key; the `CoverageProvider` writes the counters to the app's files. The draft release carries this pair too (arm64, the release's version, one debug key), so a phone needs no local build | The manual tests of the full run: the counters of the flows come from CI's `maestro` run of the same commit, which runs them on this build. On a phone the flows run on it only to try a change |
-| Release | The two signed APKs of a release (the draft that `release.yml` makes), R8-shrunk | Every flow, the live rate flow and the smoke list of Part 2, on the phone, to see that shrinking and signing broke nothing |
+| Coverage | `:app:assembleCoverage` with `:ocr:assembleDebug`: the debug build with JaCoCo counters in the classes of `:app` and `:core`, signed with the debug key; the `CoverageProvider` writes the counters to the app's files | CI's `maestro` run, which counts what the flows run; on an emulator or phone, a try of a change |
+| Release | The two signed APKs of a release (the draft that `release.yml` makes), R8-shrunk | Every flow, the live rate flow and the manual tests of Part 2, on the phone, to see that shrinking and signing broke nothing |
 
-The lines of `PdfRenderService` count as uncovered: it runs in an isolated process that has no file to write counters to, though flows 11, 28, 38 and 39 run it. Neither build installs over the other, since they carry different keys: uninstall both apps first, as `scripts/maestro-device.sh` does itself. For a manual test session, `scripts/install-release-apks.sh TAG coverage|release` fetches the pair of a release, a draft too, and installs it. Without `--uninstall` it updates what is installed and keeps its data. With `--uninstall` it removes both apps first, and installing the coverage build then also deletes `app/build/coverage`, the counters pulled so far. The coverage build has the same application IDs as the release, so a phone holds one of them at a time. Coverage is registered only in the coverage build; the release carries no test code.
+The lines of `PdfRenderService` count as uncovered: it runs in an isolated process that has no file to write counters to, though flows 11, 28, 38 and 39 run it. Neither build installs over the other, since they carry different keys: uninstall both apps first, as `scripts/maestro-device.sh` does itself. `scripts/install-release-apks.sh TAG` fetches the pair of a release, a draft too, and installs it over what is there, keeping its data; with `--uninstall` it removes both apps first. The coverage build has the same application IDs as the release, so a phone holds one of them at a time. The `CoverageProvider` is only in the coverage build; the release carries no test code.
 
 ### Running the flows
 
@@ -353,13 +323,12 @@ The lines of `PdfRenderService` count as uncovered: it runs in an isolated proce
 ./gradlew :app:assembleCoverage :ocr:assembleDebug            # add -Pabi=x86_64 for an emulator
 scripts/maestro-device.sh                                      # every flow, coverage build
 scripts/maestro-device.sh maestro/flows/03-expense-by-hand.yaml
-scripts/maestro-device.sh --release v1.3.0                                                   # the coverage pair of a release, a draft too (needs gh)
-scripts/maestro-device.sh --build release --release v1.3.0                                   # its release pair
+scripts/maestro-device.sh --build release --release v1.3.0                                   # the APKs of a release, a draft too (needs gh)
 scripts/maestro-device.sh --apks <folder with the APKs of a release>                         # the same from a folder
 scripts/maestro-device.sh --shard 2/8                          # the second of 8 shares of the flows: what one of CI's emulators runs
 ```
 
-The script uninstalls both apps, installs the build, runs each flow on its own (every flow clears the app's data first), pulls the coverage after each one (coverage build), prints a line per flow, and leaves the JUnit files and Maestro's own output in `build/maestro`. The coverage build is the default, for trying a change; a release is tested with `--build release` (step 8 of Part 1). Its exit status is the number of failed flows. On an emulator it first switches off the dialogs for crashes and not-responding apps, and a flow that fails with the launcher or such a dialog on screen instead of the app (a slow emulator loses the app) is run again, up to three times. After a failed flow it prints the screen it left: one line per element with a text, a description or an id, which is what a flow can tap or assert. `scripts/maestro-device.sh --explore` runs `maestro/explore` instead, small steps that print the screen after each, to find what a new flow can use.
+The script uninstalls both apps, installs the build, runs each flow on its own (every flow clears the app's data first), pulls the coverage after each one (coverage build), prints a line per flow, and leaves the JUnit files and Maestro's own output in `build/maestro`. The coverage build is the default, for trying a change; a release is tested with `--build release` (step 5 of Part 1). Its exit status is the number of failed flows. On an emulator it first switches off the dialogs for crashes and not-responding apps, and a flow that fails with the launcher or such a dialog on screen instead of the app (a slow emulator loses the app) is run again, up to three times. After a failed flow it prints the screen it left: one line per element with a text, a description or an id, which is what a flow can tap or assert. `scripts/maestro-device.sh --explore` runs `maestro/explore` instead, small steps that print the screen after each, to find what a new flow can use.
 
 The flows do not depend on each other, so `--shard I/N` lets N devices share them: it runs the Ith of N shares that take about the same time (the flows' durations are in `maestro/durations.txt`), and `scripts/coverage-pull.sh` of each device leaves counters that the report adds up. CI builds the APKs of each build once, in a job of its own, and runs 8 shards of it on 8 emulators as soon as it is built (`SHARDS` in `maestro.yml`); a run takes about 19 minutes, where one emulator needed 50. The checks of a PR are `build (...)`, `flows (<build>, <shard>)` and `coverage`.
 
@@ -383,27 +352,19 @@ Where the versions differ, the flows cover both: the photo picker of 33 to 35 li
 
 ### Coverage
 
-How the counters get from the phone into a report. A release sends the phone's counters to CI with step 6 of Part 1; the steps below are the same by hand, and the only way to make a report on your own computer.
+CI makes the report of every `maestro` run (below). The counters of a run on your own phone or emulator go into a report on your computer like this.
 
-1. Install the coverage build and run the flows and/or do the manual tests on it (for a release only the manual tests: the counters of the flows come from CI). Do not clear the app's storage or uninstall it before the next step.
-2. `scripts/coverage-pull.sh` pulls the counters (`maestro-device.sh` already does after every flow) into `app/build/coverage/*.exec`. The files from several sessions and devices can lie together: the report adds them up. A test that clears the app's data wipes the counters too (every flow does, and so does a manual test that clears it): pull before it; for flows of a manual test (O1) give `maestro-device.sh` `--no-install`, or it installs the build anew.
+1. Install the coverage build and run the flows on it and/or tap through it. Do not clear the app's storage or uninstall it before the next step.
+2. `scripts/coverage-pull.sh` pulls the counters (`maestro-device.sh` already does after every flow) into `app/build/coverage/*.exec`. The files from several sessions and devices can lie together: the report adds them up. Clearing the app's data wipes the counters too (every flow does): pull before it.
 3. `./gradlew :app:coverageReport` writes `app/build/reports/coverage/html/index.html` and `coverage.xml` (JaCoCo's XML, which IntelliJ, Android Studio, Codecov, SonarQube and most CI tools read). The report covers `:app` and `:core`; generated Room code and the `CoverageProvider` are left out.
 4. To add what the unit tests cover, run `./gradlew test` and copy `core/build/jacoco/test.exec` and `app/build/outputs/unit_test_code_coverage/coverageUnitTest/testCoverageUnitTest.exec` into `app/build/coverage/`; `./gradlew :core:jacocoTestReport` reports the first alone.
 5. To add what CI counted of the same commit, download the artifact `coverage` of the PR's `maestro` run (the counters of the flows, from 8 emulators, and of the unit tests; from the run's page in Actions, or `gh run download <run id> -n coverage`) and copy its `*.exec` files into `app/build/coverage/`. When it holds no `test.exec` and `testCoverageUnitTest.exec`, the run is older or its `test` run left none: take `unit-test-counters` of that `test` run too. Counters from CI, from a phone and from the unit tests fit one report when they come from builds of one commit and that commit is checked out for the report: JaCoCo matches counters to classes by a checksum of the class file, and the Kotlin compile gives the same classes everywhere (CI's coverage job compiles them again for its report, on another runner than the build that ran the flows, and they match; the version is in no class). Counters of an older commit count only for the classes that did not change since, and the report logs a warning for each class whose counters do not match.
 
-6. To add the manual tests of a phone to what CI counted, run `scripts/coverage-manual.sh TAG` with the tag of the release whose coverage pair is on the phone (a draft too; needs `gh` signed in to an account that may run workflows). It checks that the phone holds that release's coverage build, pulls the counters (step 2), packs those in `app/build/coverage` that the phone wrote after the coverage APK was uploaded (so the ones pulled earlier in the session are added up, while a file of an earlier build or from CI is left out, and it says how many) and starts the workflow `coverage-manual.yml` with them and the commit that `release.yml` built the release from. By hand, for a phone with a build of another commit, start the workflow with the commit that the build was built from and the counters packed into one line of text:
+In CI the `coverage` job collects the counters of the coverage build's shards and the unit tests' (`scripts/fetch-artifact.sh` takes `unit-test-counters` from the `test` run of the same commit, which is long done by then; without them the summary says that the report is of the flows alone), prints the table of the run and the lines that no test ran to its summary and keeps the files as an artifact for 14 days; the `test` job of `test.yml` keeps the counters of the unit tests the same way. A PR that changes only docs has no `maestro` run, and so no report. A run that finds the same content passed before (a rebase, the push of a merge) runs no flows and names the run that passed, which has the report.
 
-   ```
-   gh workflow run coverage-manual.yml -f commit=<full SHA> -f counters="$(scripts/coverage-pack.py app/build/coverage/*.exec)"
-   ```
+What the numbers mean: the flows exercise the screens and the data layer, the unit tests the parser and the arithmetic, so neither is expected near 100 % alone. A screen that stays at 0 % in CI, or a branch of the PDF code that no test reaches, is a gap in this protocol, to be closed with a flow or a unit test, or with a manual test where neither can reach it.
 
-   The run takes a few minutes. It fetches the counters of that commit's `maestro` and `test` runs (CI keeps them for 14 days), adds those of the phone and writes to its summary the table of all of them, the lines that only the manual tests ran, the lines that no test ran (by file and as ranges; those of `PdfRenderService` are always among them; a commit from before the option `--missed` of `scripts/coverage-summary.py` has no list) and how many classes of the phone's counters are of another build; the HTML report is the artifact `coverage-manual`. Only the coverage build records anything, so the flows and the smoke list on the release pair do not count. The report is for the commit given: a class that changed since the phone's build was made counts as not run (a comment above it is enough, since the checksum includes line numbers), which the count of classes of another build shows. The packed text holds the names and checksums of the app's classes that ran and which of their instructions and branches did, and no session, so no host name and no time of the test; it has no receipt text, amounts or file names. The repository is public, and so are a run's inputs and artifacts.
-
-In CI the `coverage` job collects the counters of the coverage build's shards and the unit tests' (`scripts/fetch-artifact.sh` takes `unit-test-counters` from the `test` run of the same commit, which is long done by then; without them the summary says that the report is of the flows alone), prints the table of the run to its summary and keeps the files as an artifact for 14 days; the `test` job of `test.yml` keeps the counters of the unit tests the same way. A PR that changes only docs has no `maestro` run, and so no report. A run that finds the same content passed before (a rebase, the push of a merge) runs no flows and copies the files of that run's `coverage` artifact.
-
-What the numbers mean: the flows exercise the screens and the data layer, the unit tests the parser and the arithmetic, so neither is expected near 100 % alone. A screen that stays at 0 % after the full run, or a branch of the PDF code that no test reaches, is a gap in this protocol, to be closed with a flow or a manual test.
-
-The lines that no test ran in a full run are mostly expected (at G10, 252 of 5,311, 95.3 % covered): `PdfRenderService`, whose counters cannot be pulled and which is always listed; the failure paths of the PDF pages (the renderer dying, timing out or answering nonsense, a failed copy, no text layer on Android 14 and earlier); the live camera's errors and failed writes, and the phone's camera app when no run took a photo with it (C3 on the release pair leaves no trace); cancellation rethrows; failures of I/O and memory; system callbacks such as `OcrConnection`'s; the rollback of a migration; closing lines of constructors, which JaCoCo counts apart; and a few lines left out on purpose. Step 7 of Part 1 looks for the others.
+The lines that no test ran are mostly expected: `PdfRenderService`, whose counters cannot be pulled and which is always listed; the failure paths of the PDF pages (the renderer dying, timing out or answering nonsense, a failed copy, no text layer on Android 14 and earlier); the live camera's errors and failed writes; what only a manual test runs, the phone's camera app (C3) and a share of several files (A1); cancellation rethrows; failures of I/O and memory; system callbacks such as `OcrConnection`'s; the rollback of a migration; closing lines of constructors, which JaCoCo counts apart; and a few lines left out on purpose. Step 3 of Part 1 looks for the others.
 
 ### Automated flows
 
@@ -466,7 +427,7 @@ A flow that must act between two of its steps (wait a minute, take a screenshot,
 
 A flow may change the phone's settings (a PIN, airplane mode, rotation, "Don't keep activities", the camera permission, the clock, dark mode, the font size, the app's language) or remove the OCR helper: the runner puts every one back after the flow, also when it fails, and the settings when the run is interrupted.
 
-Not automated, and why: what the camera sees, that is the live outline, the crop and the reading of a real receipt on a real surface (the emulator's camera shows none, so flow 47 takes photos but reads nothing from them; flow 25 does the permission), the live rate lookup (a flow must not depend on a service; `rates.yml` asks it once a week, step 8 asks it from the phone, and unit tests cover the lookup and the 17:00 rule), the hardware screenshot keys, the list of recent apps, other apps' Share menus, and the second phone. They are the manual tests of Part 2.
+Not automated, and why: what the camera sees, that is the live outline, the crop and the reading of a real receipt on a real surface (the emulator's camera shows none, so flow 47 takes photos but reads nothing from them; flow 25 does the permission), the live rate lookup (a flow must not depend on a service; `rates.yml` asks it once a week, step 5 asks it from the phone, and unit tests cover the lookup and the 17:00 rule), the hardware screenshot keys, the list of recent apps, other apps' Share menus, and the second phone. They are the manual tests of Part 2.
 
 ### Maintaining the flows
 
