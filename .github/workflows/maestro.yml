@@ -113,7 +113,10 @@ jobs:
       - name: Run the flows on an emulator
         uses: ./.github/actions/maestro-emulator
         with:
-          script: scripts/maestro-device.sh --build ${{ matrix.build }} --apks apks --shard ${{ matrix.shard }}/${{ env.SHARDS }}
+          # Each line runs on its own. The coverage build's flows run on a small phone's screen, the release build's on the Pixel 6's.
+          script: |
+            [ ${{ matrix.build }} != coverage ] || scripts/emulator-small-screen.sh
+            scripts/maestro-device.sh --build ${{ matrix.build }} --apks apks --shard ${{ matrix.shard }}/${{ env.SHARDS }}
       - uses: actions/upload-artifact@v7
         if: "!cancelled()"
         with:
