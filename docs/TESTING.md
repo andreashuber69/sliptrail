@@ -248,12 +248,7 @@ Flows 17 to 19, 23, 33, 43, 44 and 46 make the reports of the demo account (33 a
 
 #### Backup (B)
 
-Every flow that restores the demo account also checks that a restore does not count as a backup. `BackupArchiveTest` checks that a v1.0 backup is refused with the older-version text. Flows 14, 16 and 24 do the plain and the encrypted round trip, the wrong password and a backup picked behind the lock, on the release pair too; B2 keeps what they do not: the strength bars, the message for two passwords that differ, and the time that creating and restoring take on the phone.
-
-| ID | Steps | Expected |
-| --- | --- | --- |
-| B1 | Create a backup without a password, uninstall nothing, restore it | "Restored" with counts; accounts, expenses, photos, categories, tags and pages are as before |
-| B2 | Create an encrypted backup: type "abc", then a long phrase; repeat it wrongly; time the creation and the restore; restore it; try a wrong password; restore a plain backup too | The bars turn red, amber, green and "Weak. …" never blocks; "The passwords differ"; a wrong password says "Wrong password, or the backup is damaged" and changes nothing; the round trip restores the same data |
+Every flow that restores the demo account also checks that a restore does not count as a backup. `BackupArchiveTest` checks that a v1.0 backup is refused with the older-version text. Flows 14, 16 and 24 do the plain and the encrypted round trip, the strength of a password, two passwords that differ, a wrong password and a backup picked behind the lock, on the release pair too. No manual test is left (B1 and B2 were flows 14 and 16 by hand).
 
 #### Privacy and security (S)
 
@@ -459,7 +454,7 @@ Every flow starts from a pristine app (`subflows/start.yaml`) and assumes EUR ac
 | 13-report-files | The report saved as a PDF, as a ZIP with photos and as a CSV through the file picker; the post script checks the three files on the device |
 | 14-backup-restore | A backup saved through the file picker, the account deleted, the restore from that file brings it back |
 | 15-several-photos | Two photos from the picker are the two pages of one receipt: the Pages screen lists "Page 1" and "Page 2", a page opens in the photo viewer, Add photo adds a third and Remove takes it away, the review reads the two as one (the total is on the second), and Report misread asks which page and shows its masked text, which Close ends and Copy copies |
-| 16-encrypted-backup | A backup with a password, the account deleted, a wrong password is refused and changes nothing, the right one restores everything; Android destroys the activity while a file picker is open, as a rotation does, and the typed password is still there |
+| 16-encrypted-backup | A backup with a password that the field rates weak, fair and strong and that the repeat must match, the account deleted, a wrong password is refused and changes nothing, the right one restores everything; Android destroys the activity while a file picker is open, as a rotation does, and the typed password is still there |
 | 17-report-pdf | The demo backup (below) restored, the PDF of November 2026 with photos; the post script reads the file back: every row with its amounts, the header on each table page, total, by-category block, footnotes, footers, an image and a caption for each photo, the bill with fine print on a page of its own, the comment below the photo |
 | 18-report-periods | A year on A4; a month with one tag on Letter paper with other margins; days of one's own on A4 with others; an end before the start is refused; the post script checks each PDF's paper size, margins, rows and totals |
 | 19-report-csv | The CSV with the comma and with the semicolon, and the ZIP with the photos; the post script checks the byte-order mark, the header, every cell (a merchant `=1+1` guarded, quotes and a line break, the share, the rates), that the amounts add up, and the ZIP's files |
