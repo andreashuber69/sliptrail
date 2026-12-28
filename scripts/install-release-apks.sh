@@ -3,7 +3,7 @@
 # the coverage pair of the full test run or the signed release pair. scripts/fetch-release-apks.sh downloads them first, into
 # build/release-apks/TAG (the folder of `scripts/maestro-device.sh --release TAG`); an earlier install is updated, its data kept.
 # --uninstall removes the app and the OCR helper first, which deletes their data (and the coverage counters: pull them first with
-# scripts/coverage-pull.sh); it is needed when the installed build carries another key, as the coverage build does against the release.
+# scripts/coverage-pull.sh), in every profile of the phone; if another profile has them, it asks first. It is needed when the installed build carries another key, as the coverage build does against the release.
 # With the coverage build it also deletes app/build/coverage, the counters pulled so far, so that a new test session starts with none;
 # with the release build it leaves them, since they may not have been sent yet (the smoke tests on the release APKs do not count).
 # Usage: scripts/install-release-apks.sh TAG coverage|release [--uninstall]
@@ -32,6 +32,7 @@ for pattern in "${patterns[@]}"; do
 done
 
 if [ "$uninstall" = 1 ]; then
+  "$root/scripts/confirm-uninstall.sh" || exit 1
   adb uninstall app.sliptrail > /dev/null 2>&1 || true
   adb uninstall app.sliptrail.ocr > /dev/null 2>&1 || true
   if [ "$build" = coverage ] && [ -d "$root/app/build/coverage" ]; then rm -r "$root/app/build/coverage"; echo "Deleted app/build/coverage"; fi

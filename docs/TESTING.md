@@ -75,7 +75,7 @@ git fetch origin && git switch --detach $SHA
 adb devices
 ```
 
-**You should see** one device with the state `device`. Step 4 removes SlipTrail from it; by step 8 it must be pristine (see [The phone](#the-phone-and-the-emulator)): no screen lock, the system language English (United States) and no other receipts or PDFs in the picker. **If not**: `unauthorized` means that the phone has not trusted the computer yet (confirm the prompt on the phone); no device, or two: [Part 3](#part-3-setting-up). Something missing on the computer shows at the first flow; check Part 3's list once before a first run.
+**You should see** one device with the state `device`. Step 4 removes SlipTrail from it, from every profile (it asks first if another profile than the one in front has it); step 8 needs the main profile in front, and by then it must be pristine (see [The phone](#the-phone-and-the-emulator)): no screen lock, the system language English (United States) and no other receipts or PDFs in the picker. **If not**: `unauthorized` means that the phone has not trusted the computer yet (confirm the prompt on the phone); no device, or two: [Part 3](#part-3-setting-up). Something missing on the computer shows at the first flow; check Part 3's list once before a first run.
 
 ### Step 4: Install the coverage build
 
@@ -298,7 +298,7 @@ A flow that needs a tool the computer lacks fails in its post script, after the 
 
 ### The phone and the emulator
 
-A **pristine** device is assumed: no SlipTrail data, no other receipts or PDFs in the picker, the system language English (United States) and no screen lock. The runner sets the three animation scales to 0 and "Stay awake" (the screen stays on while the phone is plugged in) for the run and puts them back, and gives the phone the PIN 1234 for the app-lock flows 21 and 22 and removes it after each flow; it refuses a phone that has a screen lock already, so as never to remove one that is not its own. If a run is killed hard (kill -9) the PIN stays: `adb shell locksettings clear --old 1234`.
+A **pristine** device is assumed: no SlipTrail data, no other receipts or PDFs in the picker, the system language English (United States) and no screen lock. A phone has to have its main profile in front, or the runner stops. It removes SlipTrail before it installs, which on Android removes it from every profile with its data, so it asks first if another profile has it (without a terminal it stops instead); `scripts/install-release-apks.sh --uninstall` asks the same. It closes the notification shade before each flow, and leaves what is in it out of the screens that it prints. The runner sets the three animation scales to 0 and "Stay awake" (the screen stays on while the phone is plugged in) for the run and puts them back, and gives the phone the PIN 1234 for the app-lock flows 21 and 22 and removes it after each flow; it refuses a phone that has a screen lock already, so as never to remove one that is not its own. If a run is killed hard (kill -9) the PIN stays: `adb shell locksettings clear --old 1234`.
 
 **The phone**, the dedicated test phone (the default build is arm64-v8a, which the phones run):
 
@@ -310,7 +310,7 @@ A **pristine** device is assumed: no SlipTrail data, no other receipts or PDFs i
    ```
 
    **You should see** the phone with the state `device`. **If not**: `unauthorized` means that the prompt on the phone has not been confirmed (unplug, plug in, look at the screen); an empty list is the cable (one for charging only has no data) or USB debugging. With several devices attached, name one: `export ANDROID_SERIAL=<serial from adb devices>`.
-3. Make it pristine: remove the app and the helper if they are installed (`adb uninstall app.sliptrail; adb uninstall app.sliptrail.ocr`), set the system language to English (United States), take off the screen lock (in Settings, Security; the menus differ by phone) and remove other receipts and PDFs, which would show in the pickers. The manual test S2 needs a screen lock and a fingerprint: set them for that test, and take the lock off again before the next flow run.
+3. Make it pristine: remove the app and the helper if they are installed (`adb uninstall app.sliptrail; adb uninstall app.sliptrail.ocr`), set the system language to English (United States), take off the screen lock (in Settings, Security; the menus differ by phone) and remove other receipts and PDFs, which would show in the pickers. The manual test S2 needs a screen lock: set one for that test, and take it off again before the next flow run.
 4. Try it with one flow, with the tag of a release (a draft too):
 
    ```
