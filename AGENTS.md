@@ -53,7 +53,7 @@ SlipTrail (the sliptrail repository) is a personal Android app that scans paper 
 ## Reviews and gates
 
 - A PR that changes the receipt parser, the OCR service (its AIDL interface, its permission and the manifest lines that bind it) or the database schema is reviewed by an Opus thread before it is merged: fix the must-fix findings, then a delta check.
-- A phase ends at a gate. The `phase-N` -> `main` PR carries the gate's test steps as a comment, and the owner reports the result there. What the owner skips or defers is written beside the gate in `docs/PLAN.md`.
+- A phase ends at a gate. The `phase-N` -> `main` PR carries the gate's test steps as a comment, only what no flow or test covers, and the owner reports the result there. What the owner skips or defers is written beside the gate in `docs/PLAN.md`.
 
 ## Test builds and releases
 
