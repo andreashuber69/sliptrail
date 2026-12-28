@@ -370,7 +370,7 @@ Starts from `main` after phase 12 was merged (2026-12-27). Testing phase 12 foun
 | --- | --- |
 | Manual tests | Apart from the release smoke list, none for code that an automated test can reach just as well |
 | Also in the phase | The password of an encrypted backup that a rotation loses, the merchant misread, and `scripts/maestro-device.sh` on a phone with several profiles |
-| Coverage from the phone | Decided last: a choice of the profile to upload from, or no upload any more (13.11) |
+| Coverage from the phone | Decided last (13.11): no upload any more (owner, 2026-12-28) |
 | Branches | `main` <- `phase-13` <- `wp/13-<id>-<slug>`, one stack of PRs, each merged into `phase-13` once CI is green (AGENTS.md); the owner merges `phase-13` into `main` after G13 |
 | Release | A new build at the end of the phase |
 | Unchanged | Schema, permissions, the app's dependencies, network use and the OCR service. A package that finds it must change one stops and asks |
@@ -390,7 +390,7 @@ Starts from `main` after phase 12 was merged (2026-12-27). Testing phase 12 foun
 | 13.11 | Report which manual tests are left; the owner then chooses between a profile choice for the coverage upload (which also refuses an upload in which no screen ran) and removing the upload | Sonnet | The owner has chosen, and it is done |
 | 13.12 | The last group of an IBAN is no longer read as the total, found in the review of 13.10. It can be left out of the phase | Opus (parser) | Opus reviews the parser diff |
 
-Order: 13.1 to 13.10, each PR stacked on the one before, then 13.12 while 13.11 waits for the owner. G13 follows 13.11.
+Order: 13.1 to 13.10, each PR stacked on the one before, then 13.12 while 13.11 waited for the owner, then 13.11. G13 follows 13.11.
 
 ## Coordinator operating rules
 
@@ -671,6 +671,6 @@ Stage 2: German and the choice of language
 - [x] 13.8 The other manual tests
 - [x] 13.9 The test script on a phone with several profiles
 - [x] 13.10 The merchant misread on a PDF invoice
-- [ ] 13.11 What is left to test by hand, and the coverage upload
+- [x] 13.11 What is left to test by hand, and the coverage upload
 - [x] 13.12 An IBAN is no total
 - [ ] G13 passed
