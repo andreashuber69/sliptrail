@@ -26,11 +26,13 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -51,6 +53,7 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.LifecycleOwner
@@ -222,9 +225,11 @@ private fun LiveCamera(
                 color = Color.White,
             )
             if (onMultiPage != null) {
-                Row(Modifier.padding(top = 8.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
+                // The words toggle the switch too, as everywhere else in the app, and a screen reader reads the two as one.
+                val toggle = Modifier.toggleable(multiPage, enabled = !working, role = Role.Switch, onValueChange = onMultiPage)
+                Row(Modifier.padding(top = 8.dp).minimumInteractiveComponentSize().then(toggle), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
                     Text(stringResource(R.string.camera_multi_page), color = Color.White)
-                    Switch(multiPage, onMultiPage, enabled = !working)
+                    Switch(multiPage, onCheckedChange = null, enabled = !working)
                 }
             }
         }
