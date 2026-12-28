@@ -5,7 +5,7 @@ appId: app.sliptrail
 - launchApp:
     stopApp: false
 - assertVisible: "Unlock SlipTrail"
-- assertNotVisible: "Photos per scan"
+- assertNotVisible: "App lock"
 # The first Back closes the PIN field's keyboard, if it is showing; the next cancels the prompt. (Tapping the background does not:
 # the center of the screen is the PIN field.)
 - runFlow:
@@ -20,9 +20,9 @@ appId: app.sliptrail
     commands:
       - pressKey: Back
 - assertVisible: "SlipTrail is locked"
-- assertNotVisible: "Photos per scan"
+- assertNotVisible: "App lock"
 - tapOn: "Unlock"
 - assertVisible: "Unlock SlipTrail"
 - inputText: "1234"
 - pressKey: Enter
-- assertVisible: "Photos per scan"
+- assertVisible: "App lock"

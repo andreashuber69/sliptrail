@@ -14,6 +14,9 @@ appId: app.sliptrail
       AMOUNT: "12.50"
 - tapOn: "Back"
 - tapOn: "Settings"
+- scrollUntilVisible:
+    element: "Backup and restore"
+    centerElement: true
 - tapOn: "Backup and restore"
 - tapOn: "Create backup"
 - runFlow: ../subflows/save-in-downloads.yaml
@@ -25,6 +28,9 @@ appId: app.sliptrail
 - tapOn: "Delete"
 - assertVisible: "No accounts yet.*"
 - tapOn: "Settings"
+- scrollUntilVisible:
+    element: "Backup and restore"
+    centerElement: true
 - tapOn: "Backup and restore"
 - tapOn: "Restore from backup"
 - tapOn: "Choose backup"

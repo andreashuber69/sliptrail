@@ -6,6 +6,9 @@ appId: app.sliptrail
 ---
 - runFlow: ../subflows/start.yaml
 - tapOn: "Settings"
+- scrollUntilVisible:
+    element: "App lock"
+    centerElement: true
 - tapOn: "App lock"
 - assertVisible: "Switch the app lock on"
 - inputText: "1234"
@@ -16,7 +19,7 @@ appId: app.sliptrail
 # The app must be out of sight for the whole minute: Home once more if it is still there, and the flow fails if it stays (it would never lock).
 - runFlow:
     when:
-      visible: "Photos per scan"
+      visible: "App lock"
     commands:
       - pressKey: home
-- assertNotVisible: "Photos per scan"
+- assertNotVisible: "App lock"

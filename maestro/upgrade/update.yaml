@@ -5,6 +5,9 @@ appId: app.sliptrail
 - runFlow: ../subflows/start.yaml
 - runFlow: ../subflows/restore-demo.yaml
 - tapOn: "Settings"
+- scrollUntilVisible:
+    element: "Backup and restore"
+    centerElement: true
 - tapOn: "Backup and restore"
 - tapOn: "Create backup"
 - runFlow: ../subflows/save-in-downloads.yaml

@@ -4,13 +4,21 @@ appId: app.sliptrail
 ---
 - runFlow: ../subflows/start.yaml
 - tapOn: "Settings"
+- scrollUntilVisible:
+    element: "OCR self-test"
+    centerElement: true
 - tapOn: "OCR self-test"
 - extendedWaitUntil:
     visible: "3 of 4 checks passed"
     timeout: 120000
 - assertVisible: "PASS: OCR runs in .*"
 - assertVisible: "PASS: Blocked: .*"
-- assertVisible: "PASS: .* lines in .*"
+- scrollUntilVisible:
+    element: "PASS: .* lines in .*"
+# The button lies above the checks: back up to the count, which is above it.
+- scrollUntilVisible:
+    element: "3 of 4 checks passed"
+    direction: UP
 - tapOn: "Pick a photo"
 # Android 36's picker is a bottom sheet; the one photo is in its first row.
 - tapOn: ".*Photo taken on.*"
