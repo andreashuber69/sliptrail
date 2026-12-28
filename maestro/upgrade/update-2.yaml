@@ -1,9 +1,16 @@
-# The new build, started without clearing anything: the account, its expenses and photos came through the update, and the backup that the
-# old build made restores into the new one.
+# The new build, started without clearing anything: the account, its expenses and photos came through the update, the updated helper is
+# bound and reads, and the backup that the old build made restores into the new one.
 appId: app.sliptrail
 ---
 - launchApp
 - assertVisible: "Demo"
+- tapOn: "Settings"
+- tapOn: "OCR self-test"
+- extendedWaitUntil:
+    visible: "3 of 4 checks passed"
+    timeout: 120000
+- tapOn: "Back"
+- tapOn: "Back"
 - tapOn: "Demo"
 - tapOn: "Report"
 - runFlow: ../subflows/a4-paper.yaml

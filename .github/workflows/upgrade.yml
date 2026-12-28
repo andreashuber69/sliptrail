@@ -1,8 +1,8 @@
 name: upgrade
 
-# Builds the app of the PR's base and of the PR (release builds, signed with one key made for the run), installs the old one on an
-# emulator, restores the demo account into it, installs the new one over it and checks that the data and the old build's backup
-# are still good (maestro/upgrade). A PR that is meant to drop the data gets the label breaking-upgrade, which skips the job.
+# Builds the app and the OCR helper of the PR's base and of the PR (release builds, signed with one key made for the run), installs the
+# old pair on an emulator, restores the demo account into it, installs the new pair over it and checks that the updated helper reads and
+# that the data and the old build's backup are still good (maestro/upgrade). A PR that is meant to drop the data gets the label breaking-upgrade, which skips the job.
 # It runs for a PR into main, for a PR into another branch that changes the schema or its migrations (the one failure that loses
 # data), and in the release run (release.yml), where the old build is the last release. By hand, `old` and `new` name the commits.
 # The base of a stacked PR is the branch below it, not the base of its stack that `github.base_ref` names. The top PR of a stack holds
@@ -108,13 +108,13 @@ jobs:
         run: |
           . new/scripts/test-key.sh
           mkdir -p "$RUNNER_TEMP/apks/old" "$RUNNER_TEMP/apks/new"
-          # The OCR helper is not under test, but the runner installs one: the new build's serves for both.
           (cd new && scripts/setup-android-sdk.sh && ./gradlew :app:assembleRelease :ocr:assembleRelease -Pabi=x86_64)
           cp new/app/build/outputs/apk/release/sliptrail-*.apk "$RUNNER_TEMP/apks/new/app-release.apk"
-          cp new/ocr/build/outputs/apk/release/sliptrail-ocr-*.apk "$RUNNER_TEMP/apks/old"
-          (cd old && scripts/setup-android-sdk.sh && ./gradlew :app:assembleRelease -Pabi=x86_64)
-          # The base may be older than the names of the APKs: whatever file the build left is the old app.
+          cp new/ocr/build/outputs/apk/release/sliptrail-ocr-*.apk "$RUNNER_TEMP/apks/new/ocr-release.apk"
+          (cd old && scripts/setup-android-sdk.sh && ./gradlew :app:assembleRelease :ocr:assembleRelease -Pabi=x86_64)
+          # The base may be older than the names of the APKs: whatever files the build left are the old app and helper.
           cp old/app/build/outputs/apk/release/*.apk "$RUNNER_TEMP/apks/old"
+          cp old/ocr/build/outputs/apk/release/*.apk "$RUNNER_TEMP/apks/old"
       - uses: actions/upload-artifact@v7
         with:
           name: apks-upgrade
@@ -140,7 +140,7 @@ jobs:
       - name: Update the old build to the new one on an emulator
         uses: ./.github/actions/maestro-emulator
         with:
-          script: NEW_APK=apks/new/app-release.apk scripts/maestro-device.sh --build release --apks apks/old maestro/upgrade/update.yaml
+          script: NEW_APK=apks/new/app-release.apk NEW_OCR_APK=apks/new/ocr-release.apk scripts/maestro-device.sh --build release --apks apks/old maestro/upgrade/update.yaml
       - uses: actions/upload-artifact@v7
         if: "!cancelled()"
         with:
