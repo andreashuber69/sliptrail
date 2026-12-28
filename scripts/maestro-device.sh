@@ -36,6 +36,7 @@ while [ $# -gt 0 ]; do
   esac
 done
 PATH=$PATH:$HOME/.maestro/bin # where Maestro's installer puts it
+export MAESTRO_DISABLE_UPDATE_CHECK=true # the version is the one that CI uses (docs/TESTING.md)
 command -v adb > /dev/null || { echo "adb is not on the PATH"; exit 2; }
 command -v maestro > /dev/null || { echo "maestro was not found (see Part 3 of docs/TESTING.md)"; exit 2; }
 [ "$(adb devices | grep -cw device)" -eq 1 ] || [ -n "${ANDROID_SERIAL:-}" ] || { echo "Connect exactly one device, or set ANDROID_SERIAL"; exit 2; }
@@ -115,7 +116,8 @@ share_image() {
   run_maestro "$root/maestro/setup/household.yaml" || return 1
   send_share "$1"
 }
-run_maestro() { maestro ${ANDROID_SERIAL:+--device "$ANDROID_SERIAL"} test "$@"; }
+# --no-ansi: one line per step or result instead of a display that a terminal redraws, which fills a copied log with fragments.
+run_maestro() { maestro ${ANDROID_SERIAL:+--device "$ANDROID_SERIAL"} test --no-ansi "$@"; }
 # The app lock needs a screen lock: set_pin gives the phone the PIN 1234, and the runner takes it away after the flow, whatever
 # became of the flow. A phone that has a screen lock already is refused, so that the runner never removes one that is not its own.
 pin_file=$out/pin-set
