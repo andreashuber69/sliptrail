@@ -262,7 +262,7 @@ for flow in "${flows[@]}"; do
     start=$SECONDS
     adb logcat -b all -c
     connection=$(transport_id)
-    run_maestro --format junit --output "$out/$name.xml" --test-output-dir "$out/$name" --debug-output "$out/$name/debug" "$flow"
+    run_maestro --format junit --output "$out/$name.xml" --test-output-dir "$out/$name" --debug-output "$out/$name/debug" --flatten-debug-output "$flow"
     status=$?
     dropped=0
     if [ $status -ne 0 ] && wait_for_device && [ "$(transport_id)" != "$connection" ]; then
@@ -282,7 +282,7 @@ for flow in "${flows[@]}"; do
     adb logcat -b events -v time -d | grep -E "wm_on_(create|restart|start|resume|paused|stop|destroy)_called.*app\.sliptrail" | tail -25 | cut -c1-200
     echo "The crashes in the phone's log:"
     adb logcat -b crash -d | tail -40 | cut -c1-220
-    echo "End of Maestro's log:"; tail -n 12 "$out/$name/debug/maestro.log" 2> /dev/null | cut -c1-240
+    echo "Maestro's last steps and taps:"; grep -E 'RUNNING|FAILED|Tapping at' "$out/$name/debug/maestro.log" 2> /dev/null | tail -30 | cut -c1-240
     if [ $attempt -lt 3 ] && [ $dropped = 1 ]; then echo "The device dropped out: running $name again"; continue; fi
     if [ $attempt -lt 3 ] && lost_the_app; then echo "The app was not on screen: running $name again"; continue; fi
     break
