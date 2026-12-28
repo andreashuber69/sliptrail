@@ -41,6 +41,9 @@ appId: app.sliptrail
     commands:
       - hideKeyboard
 - assertVisible: "Strong\\."
+# A keyboard that the typing brought back may cover the next field.
+- tapOn: "Password"
+- hideKeyboard
 - tapOn: "Repeat password"
 - inputText: "correct horse"
 - hideKeyboard
