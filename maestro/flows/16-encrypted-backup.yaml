@@ -25,10 +25,21 @@ appId: app.sliptrail
 - inputText: "cor"
 - hideKeyboard
 - assertVisible: "Weak\\. A longer phrase.*"
-# Typed on at the end of the field without a tap, which would put the cursor where it hits; the keyboard stays closed.
+# Typed on at the end of the field without a tap, which would put the cursor where it hits. The typing may bring the keyboard back,
+# which on a smaller screen covers the note: it is closed only then, since Back without a keyboard leaves the screen.
 - inputText: "rect horse"
+- runFlow:
+    when:
+      notVisible: "Fair\\. A few more characters.*"
+    commands:
+      - hideKeyboard
 - assertVisible: "Fair\\. A few more characters.*"
 - inputText: " battery staple"
+- runFlow:
+    when:
+      notVisible: "Strong\\."
+    commands:
+      - hideKeyboard
 - assertVisible: "Strong\\."
 - tapOn: "Repeat password"
 - inputText: "correct horse"
