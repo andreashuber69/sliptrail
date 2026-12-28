@@ -12,6 +12,7 @@ appId: app.sliptrail
 - tapOn: "Enter by hand"
 - tapOn: "Merchant"
 - inputText: "Souk"
+- hideKeyboard
 - tapOn: "Amount"
 - inputText: "100.00"
 - hideKeyboard

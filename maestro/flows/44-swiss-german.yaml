@@ -40,6 +40,7 @@ appId: app.sliptrail
 - tapOn: "Von Hand eingeben"
 - tapOn: "Händler"
 - inputText: "Kasehof"
+- hideKeyboard
 - tapOn: "Betrag"
 - inputText: "1234.50"
 - hideKeyboard
@@ -52,6 +53,7 @@ appId: app.sliptrail
 - tapOn: "Von Hand eingeben"
 - tapOn: "Händler"
 - inputText: "Baeckerei"
+- hideKeyboard
 - tapOn: "Betrag"
 - inputText: "7,80"
 - hideKeyboard

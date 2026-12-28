@@ -5,6 +5,7 @@ appId: app.sliptrail
 - tapOn: "Enter by hand"
 - tapOn: "Merchant"
 - inputText: ${MERCHANT}
+- hideKeyboard
 - tapOn: "Amount"
 - inputText: "100.00"
 - hideKeyboard
