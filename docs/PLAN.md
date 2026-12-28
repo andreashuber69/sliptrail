@@ -665,7 +665,7 @@ Stage 2: German and the choice of language
 - [x] 13.3 Swiss German is tested; L5 to L7 go
 - [x] 13.4 Backup flows; B1 and B2 go
 - [x] 13.5 A camera flow; C2 goes
-- [ ] 13.6 The photo viewer's gestures; A5 goes
+- [x] 13.6 The photo viewer's gestures; A5 goes
 - [ ] 13.7 The release run checks the signing key; A3 goes
 - [ ] 13.8 The other manual tests
 - [ ] 13.9 The test script on a phone with several profiles

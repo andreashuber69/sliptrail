@@ -61,6 +61,8 @@ android {
     testOptions {
         // The Compose runtime that a test runs logs through android.util.Log.
         unitTests.isReturnDefaultValues = true
+        // The UI tests (Robolectric) read the app's texts.
+        unitTests.isIncludeAndroidResources = true
     }
 }
 
@@ -75,6 +77,14 @@ androidComponents {
         for (output in variant.outputs) {
             output.outputFileName = output.versionName.zip(output.versionCode) { name, code -> "sliptrail-$name.$code$suffix.apk" }
         }
+    }
+}
+
+// Robolectric loads the app's classes itself, without a location, which JaCoCo leaves out unless told otherwise.
+tasks.withType<Test>().configureEach {
+    configure<JacocoTaskExtension> {
+        isIncludeNoLocationClasses = true
+        excludes = listOf("jdk.internal.*")
     }
 }
 
@@ -120,4 +130,6 @@ dependencies {
     testImplementation(libs.junit)
     testImplementation(libs.kotlinx.coroutines.test)
     testImplementation(libs.androidx.sqlite.bundled.jvm)
+    testImplementation(libs.androidx.compose.ui.test.junit4)
+    testImplementation(libs.robolectric)
 }

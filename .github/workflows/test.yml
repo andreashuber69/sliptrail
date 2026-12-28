@@ -19,6 +19,11 @@ jobs:
           distribution: temurin
           java-version: 21
           cache: gradle
+      # The Android that Robolectric's tests run on, which it fetches from Maven Central itself.
+      - uses: actions/cache@v6
+        with:
+          path: ~/.m2/repository/org/robolectric
+          key: robolectric-${{ hashFiles('gradle/libs.versions.toml') }}
       - run: scripts/setup-android-sdk.sh
       - run: ./gradlew test assembleDebug assembleRelease
       - run: scripts/check-ocr-apk.sh ocr/build/outputs/apk/release/sliptrail-ocr-*-unsigned.apk
