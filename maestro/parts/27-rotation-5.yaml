@@ -2,7 +2,9 @@
 appId: app.sliptrail
 ---
 - assertVisible: "Review receipt"
-- assertVisible: "456.00"
+- scrollUntilVisible:
+    element: "456.00"
+    direction: UP
 - tapOn: "Save"
 - assertVisible: "1 expense"
 - assertVisible: "456.00 EUR.*"

@@ -4,9 +4,11 @@ appId: app.sliptrail
 - assertVisible: "2 of 10 pages"
 - runFlow: ../subflows/read-pages.yaml
 - assertVisible: "Review receipt"
-- assertVisible: "456.00"
+- scrollUntilVisible:
+    element: "456.00"
 - scrollUntilVisible:
     element: "Comment"
+    centerElement: true
 - tapOn: "Comment"
 - inputText: "Kept after turning"
 - hideKeyboard

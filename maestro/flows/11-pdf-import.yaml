@@ -14,8 +14,10 @@ appId: app.sliptrail
     env:
       FILE: cafe-scanned.pdf
 - runFlow: ../subflows/read-pages.yaml
-- assertVisible: "9.80"
-- assertVisible: "Nov 5, 2026"
+- scrollUntilVisible:
+    element: "Nov 5, 2026"
+- scrollUntilVisible:
+    element: "9.80"
 - tapOn: "Save"
 - assertVisible: "9.80 EUR.*"
 - tapOn: "Add expense"
@@ -25,7 +27,8 @@ appId: app.sliptrail
     env:
       FILE: cafe-text.pdf
 - runFlow: ../subflows/read-pages.yaml
-- assertVisible: "9.80"
+- scrollUntilVisible:
+    element: "9.80"
 - tapOn: "Back"
 - assertVisible: "Discard this scan?"
 - tapOn: "Discard"

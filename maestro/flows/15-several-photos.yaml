@@ -54,8 +54,9 @@ appId: app.sliptrail
 - assertVisible: "2 of 10 pages"
 - runFlow: ../subflows/read-pages.yaml
 - assertVisible: "Review receipt"
-- assertVisible: "456.00"
 - assertVisible: ".*SEEBLICK.*"
+- scrollUntilVisible:
+    element: "456.00"
 # Report misread asks which of the two pages was misread, then shows the masked text of that page. Close and Copy both end the dialog.
 - scrollUntilVisible:
     element: "Report misread"
