@@ -42,21 +42,28 @@ internal fun problems(language: String, english: Map<String, Entry>, translated:
 
 private fun Entry.texts() = when (this) {
     is Entry.Str -> listOf(text)
-    is Entry.Plurals -> items.values.toList()
+    is Entry.Plurals -> items.toSortedMap().values.toList()
 }
 
 /** What German writes and Swiss German does not: ß, the quotation marks „…“ and the comma of a number such as 1,0710. */
 private val NOT_SWISS = Regex("""[ß„“]|\d,\d""")
 
+/** [text], in German, as Swiss German writes it: ss for ß, «…» for „…“ and a decimal point in a number such as 1,0710. */
+private fun swissSpelling(text: String) = text.replace("ß", "ss").replace('„', '«').replace('“', '»').replace(Regex("""(\d),(\d)"""), "$1.$2")
+
 /**
  * What is wrong with the Swiss German texts [swiss] next to the German ones: a German text with ß, „…“ or a decimal comma needs
- * a Swiss one, and a Swiss one has none of them.
+ * a Swiss one, and a Swiss one is the German text in the Swiss spelling, so that a German text cannot change without it.
  */
 internal fun swissProblems(german: Map<String, Entry>, swiss: Map<String, Entry>): List<String> = buildList {
     for ((name, entry) in german) {
         if (name !in swiss && entry.texts().any(NOT_SWISS::containsMatchIn)) add("de-CH: $name has ß, „…“ or a decimal comma in German and needs a text of its own")
     }
-    for ((name, entry) in swiss) if (entry.texts().any(NOT_SWISS::containsMatchIn)) add("de-CH: $name still has ß, „…“ or a decimal comma")
+    for ((name, entry) in swiss) {
+        if (entry.texts().any(NOT_SWISS::containsMatchIn)) add("de-CH: $name still has ß, „…“ or a decimal comma")
+        val source = german[name] ?: continue
+        if (source.texts().map(::swissSpelling) != entry.texts()) add("de-CH: $name is not the German text with ss, «…» and decimal points")
+    }
 }
 
 /** The placeholders of a text as a sorted list: the order may differ between languages, if they have positions. */

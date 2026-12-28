@@ -1,6 +1,6 @@
 # Deutsch (Schweiz): Settings offers it next to Deutsch, and with it the app reads German with ss for ß ("Belegfotos einschliessen"), writes its amounts the
-# way Android does for de-CH (1’234.50 EUR, with a straight apostrophe on some phones) and understands an amount typed with a point. The report follows
-# the app: the PDF and the CSV of November, which the post script reads back against the data they were made from (scripts/check-report.py).
+# way Android does for de-CH (1’234.50 EUR, with a straight apostrophe on some phones) and understands an amount typed with a point or with a comma. The
+# report follows the app: the PDF and the CSV of November, which the post script reads back against the data they were made from (scripts/check-report.py).
 appId: app.sliptrail
 ---
 - runFlow: ../subflows/start.yaml
@@ -47,3 +47,22 @@ appId: app.sliptrail
 - assertVisible: "Kasehof"
 # The point was taken as the decimal separator, and the list writes the amount the Swiss way.
 - assertVisible: "1['’]234\\.50 EUR · \\d{2}\\.\\d{2}\\.\\d{4}.*"
+# A comma is taken as the decimal separator as well, and the list still writes the point.
+- tapOn: "Auslage hinzufügen"
+- tapOn: "Von Hand eingeben"
+- tapOn: "Händler"
+- inputText: "Baeckerei"
+- tapOn: "Betrag"
+- inputText: "7,80"
+- hideKeyboard
+- tapOn: "Speichern"
+- assertVisible: "7\\.80 EUR · \\d{2}\\.\\d{2}\\.\\d{4}.*"
+# The filter's note about amounts the wrong way round, which German writes with a ß.
+- tapOn: "Filter"
+- tapOn: "Betrag ab"
+- inputText: "10"
+- hideKeyboard
+- tapOn: "Betrag bis"
+- inputText: "5"
+- hideKeyboard
+- assertVisible: "Der grösste Betrag liegt unter dem kleinsten\\."

@@ -662,7 +662,7 @@ Stage 2: German and the choice of language
 
 - [x] 13.1 The plan of the phase
 - [x] 13.2 A rotation keeps the typed password of a backup
-- [ ] 13.3 Swiss German is tested; L5 to L7 go
+- [x] 13.3 Swiss German is tested; L5 to L7 go
 - [ ] 13.4 Backup flows; B1 and B2 go
 - [ ] 13.5 A camera flow; C2 goes
 - [ ] 13.6 The photo viewer's gestures; A5 goes
