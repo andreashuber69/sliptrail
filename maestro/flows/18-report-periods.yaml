@@ -58,9 +58,14 @@ appId: app.sliptrail
 - tapOn: "OK"
 - assertVisible: "The end is before the start."
 # The button is disabled: pressing it opens no file picker.
+- scrollUntilVisible:
+    element: "Create PDF"
 - tapOn: "Create PDF"
 - waitForAnimationToEnd
 - assertNotVisible: "SAVE"
+- scrollUntilVisible:
+    element: "To .*"
+    direction: UP
 - tapOn: "To .*"
 - tapOn: ".*November 20, 2026.*"
 - tapOn: "OK"
