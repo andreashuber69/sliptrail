@@ -10,7 +10,8 @@ import java.time.LocalTime
  *
  * [total] is the amount as printed, with as many decimals as the receipt shows; it becomes minor
  * units only once the currency is settled, which the user may still change on the review screen.
- * [currency] is an ISO 4217 code. [merchant] is the shop's name as printed at the top of the receipt.
+ * [currency] is an ISO 4217 code. [merchant] is the shop's name as printed at the top of the receipt,
+ * or the payee of its payment slip.
  */
 data class ParsedReceipt(
     val date: Field<LocalDate>?,

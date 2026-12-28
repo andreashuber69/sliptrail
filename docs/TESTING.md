@@ -194,14 +194,14 @@ An agent records the result beside the gate in `PLAN.md` (what passed, what the 
 
 Each test has an ID, steps and the expected result. **R** marks the tests of the release smoke list. Use the coverage build for the full run (step 5 of Part 1), the release pair for O1 (step 8) and the smoke run (step 9). A test that clears the app's data wipes the coverage counters of the coverage build: pull them first with `scripts/coverage-pull.sh`. Receipts for the tests are invented ones from `maestro/data` (print `cafe.png` or open it on a second screen) and the owner's real ones, which stay on the phone.
 
-**The invented files** are committed in `maestro/data`, so nothing has to be drawn: PDFs `cafe-text.pdf` (one page with a text layer), `cafe-scanned.pdf` (one page that is a picture), `hotel-scanned.pdf` (two pages, pictures), `cafe-12-pages.pdf` (twelve pages; ten is the most), `cafe-turned.pdf` (on its side), `cafe-locked.pdf` (asks for a password) and `cafe-cut-off.pdf` (ends too early), the receipts `cafe.png`, `hotel-1.png`, `hotel-2.png` and `dates.png`, and two files that cannot be used: `cafe-damaged.png` (a picture cut off in its data) and `not-a-backup.zip` (a ZIP file without a manifest). To use one on a phone, push it, tell the media scanner and pick it in the file picker through the side menu, Downloads:
+**The invented files** are committed in `maestro/data`, so nothing has to be drawn: PDFs `cafe-text.pdf` (one page with a text layer), `cafe-scanned.pdf` (one page that is a picture), `hotel-scanned.pdf` (two pages, pictures), `cafe-12-pages.pdf` (twelve pages; ten is the most), `cafe-turned.pdf` (on its side), `cafe-locked.pdf` (asks for a password), `cafe-cut-off.pdf` (ends too early) and `invoice-slip.pdf` and `invoice-logo.pdf` (invoices with a text layer whose logo is a picture, with and without the payment slip of a Swiss QR-bill), the receipts `cafe.png`, `hotel-1.png`, `hotel-2.png` and `dates.png`, and two files that cannot be used: `cafe-damaged.png` (a picture cut off in its data) and `not-a-backup.zip` (a ZIP file without a manifest). To use one on a phone, push it, tell the media scanner and pick it in the file picker through the side menu, Downloads:
 
 ```
 adb push maestro/data/cafe-text.pdf /sdcard/Download/
 adb shell am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE -d file:///sdcard/Download/cafe-text.pdf
 ```
 
-A file copied over USB shows too. To draw them anew: `python3 maestro/data/generate.py` (Pillow and the font DejaVu Sans Mono) for the receipts, `cafe-text.pdf`, `cafe-scanned.pdf` and `hotel-scanned.pdf`, and `python3 maestro/data/odd_pdfs.py` (also pypdf and cryptography) for the four odd ones.
+A file copied over USB shows too. To draw them anew: `python3 maestro/data/generate.py` (Pillow and the font DejaVu Sans Mono) for the receipts, `cafe-text.pdf`, `cafe-scanned.pdf`, `hotel-scanned.pdf` and the two invoices, and `python3 maestro/data/odd_pdfs.py` (also pypdf and cryptography) for the four odd ones.
 
 #### Capture (C)
 
@@ -458,6 +458,7 @@ Every flow starts from a pristine app (`subflows/start.yaml`) and assumes EUR ac
 | 45-language-form | The app's language changed while an expense form is open, as Android's own page for the app does it (the post script sets de-DE): the form is still open, now German ("Neue Auslage"), with the merchant and the comment typed before, and it saves with the amount typed before, listed as 12,50 EUR (L2 of the manual tests) |
 | 46-german-english-report | German chosen in Settings (the app's locale has a language and no region), the report made in English: PDF and CSV in a ZIP, read back against the data (`check-report.py`, no `--decimal-comma`): English words and months, amounts as 1,234.50 EUR (L4 of the manual tests; flow 43 does it with de-DE, which reads 1.234,50 EUR) |
 | 47-camera-pages | The in-app camera on the emulator's (or the phone's) camera: with Multi-page on, two photos are two pages of one receipt on the Pages screen, which move down and up and can be removed, Back asks "Discard these photos?", Add photo opens the camera again and the review reads the pages |
+| 48-invoice-pdf | The merchant of a PDF invoice whose logo is a picture and whose text names the customer first: the payee of its Swiss payment slip, marked "Not sure", and without a slip the logo, which the OCR helper reads |
 
 The report flows restore `maestro/data/report-data.zip`, a format-3 backup of the invented account Demo (99 expenses over four months, five with photos, a CHF and an AED receipt, a split one, umlauts), so that nobody types a month in. `maestro/data/report_data.py` draws it from the schema JSON and the invented receipts, and `scripts/check-report.py` reads the same file to say what a report of it must hold. It restores like a backup of an older version once the schema moves on, which tests that too.
 

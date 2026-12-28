@@ -250,6 +250,7 @@
     <string name="reason_name_small_beside">große Schrift oben, aber mit kleinerer Schrift daneben</string>
     <string name="reason_name_largest">die größte Schrift oben</string>
     <string name="reason_name_as_large">eine Zeile in großer Schrift, aber andere oben sind ungefähr so groß</string>
+    <string name="reason_name_payee">der Zahlungsempfänger auf dem Einzahlungsschein, nicht unbedingt der Händler</string>
     <plurals name="reason_pages_dates">
         <item quantity="one">jüngstes von %1$d Datum auf den Seiten</item>
         <item quantity="other">jüngstes von %1$d verschiedenen Daten auf den Seiten</item>

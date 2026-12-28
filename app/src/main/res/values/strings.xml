@@ -252,6 +252,7 @@
     <string name="reason_name_small_beside">large print at the top, but with smaller print beside it</string>
     <string name="reason_name_largest">the largest print at the top</string>
     <string name="reason_name_as_large">a line in large print, but others at the top are about as large</string>
+    <string name="reason_name_payee">the payee of the payment slip, who may not be the shop</string>
     <plurals name="reason_pages_dates">
         <item quantity="one">latest of %1$d different date on the pages</item>
         <item quantity="other">latest of %1$d different dates on the pages</item>

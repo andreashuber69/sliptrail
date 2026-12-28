@@ -14,10 +14,12 @@ import app.sliptrail.core.parser.Box
 import app.sliptrail.core.parser.OcrLine
 import app.sliptrail.core.parser.ParsedReceipt
 import app.sliptrail.core.parser.bestShot
+import app.sliptrail.core.parser.mayHaveLogo
 import app.sliptrail.core.parser.parseReceipt
 import app.sliptrail.core.parser.keepTurned
 import app.sliptrail.core.parser.scoreOf
 import app.sliptrail.core.parser.uprightTurns
+import app.sliptrail.core.parser.withLogo
 import app.sliptrail.core.pdf.hasPdfHeader
 import app.sliptrail.core.pdf.pagesToRead
 import app.sliptrail.data.MAX_PAGES
@@ -45,6 +47,9 @@ import kotlinx.coroutines.withContext
 
 /** A line break in a recognized line would break [OcrLine.format]'s one-line-per-line form. */
 private val LINE_BREAKS = Regex("[\r\n]+")
+
+/** The first line of the text layer kept for a PDF's first page, the one that may have a logo; [OcrLine.parse] skips it. */
+private const val FIRST_PAGE = "# first page"
 
 /**
  * What reading a receipt image found. [lines] is the recognized text in [OcrLine.format] form, kept for the misread export,
@@ -190,7 +195,7 @@ class ReceiptScanner(private val context: Context, val multiShot: MultiShot) {
         for (index in 0 until taken) {
             try {
                 currentCoroutineContext().ensureActive()
-                ids += savePdfPage(pdf.draw(index, MAX_EDGE)).also { read(it) }
+                ids += savePdfPage(pdf.draw(index, MAX_EDGE), first = index == 0).also { read(it) }
             } catch (e: CancellationException) {
                 ids.forEach(::discard)
                 throw e
@@ -292,12 +297,15 @@ class ReceiptScanner(private val context: Context, val multiShot: MultiShot) {
         FileImport(pages, failed, cut)
     }
 
-    /** Saves the drawn [page] as a scan, with its text layer next to it, and recycles its image. Returns the scan's id. */
-    private fun savePdfPage(page: PdfPage): String {
+    /**
+     * Saves the drawn [page] as a scan, with its text layer next to it, which says whether it is the [first] of its PDF, and
+     * recycles its image. Returns the scan's id.
+     */
+    private fun savePdfPage(page: PdfPage, first: Boolean): String {
         val id = UUID.randomUUID().toString()
         try {
             save(page.image, file(id))
-            page.lines?.let { textFile(id).writeText(OcrLine.format(it)) }
+            page.lines?.let { textFile(id).writeText((if (first) "$FIRST_PAGE\n" else "") + OcrLine.format(it)) }
         } catch (e: Throwable) {
             deleteFiles(id)
             throw e
@@ -394,17 +402,41 @@ class ReceiptScanner(private val context: Context, val multiShot: MultiShot) {
     }
 
     private suspend fun recognize(image: File): Reading {
-        // A text layer is an improvement on OCR, never a reason to lose the page.
-        textLayer(image)?.let { layer -> runCatching { Reading(parseReceipt(layer), OcrLine.format(layer)) }.getOrNull()?.let { return it } }
+        readLayer(image)?.let { return it }
         var lines = ocr(image)
         val turns = uprightTurns(lines)
         if (turns != 0) lines = readTurned(image, turns, lines) ?: lines
         return Reading(parseReceipt(lines), OcrLine.format(lines))
     }
 
-    /** The text layer saved with a PDF page's [image], if there is one and it can be read. */
-    private fun textLayer(image: File): List<OcrLine>? =
-        File(image.path.removeSuffix(".jpg") + ".text").takeIf { it.isFile }?.let { runCatching { OcrLine.parse(it.readText()) }.getOrNull() }?.takeIf { it.isNotEmpty() }
+    /**
+     * What the text layer saved with a PDF page's [image] reads as, if there is one and it can be read: it is an improvement on
+     * OCR, never a reason to lose the page.
+     */
+    private suspend fun readLayer(image: File): Reading? {
+        val file = File(image.path.removeSuffix(".jpg") + ".text")
+        if (!file.isFile) return null
+        return try {
+            val text = file.readText()
+            val lines = OcrLine.parse(text).ifEmpty { return null }
+            val parsed = parseReceipt(lines)
+            val picture = if (text.startsWith(FIRST_PAGE) && parsed.mayHaveLogo) readPicture(image) else null
+            Reading(picture?.let(parsed::withLogo) ?: parsed, OcrLine.format(lines))
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            null
+        }
+    }
+
+    /** What OCR reads from a PDF page's [image], for the logo that its text lacks, or null if it cannot, as without the helper. */
+    private suspend fun readPicture(image: File): List<OcrLine>? = try {
+        ocr(image)
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        null
+    }
 
     /**
      * Turns [image] by [turns] quarter turns clockwise, so that its text reads top to bottom, and reads
