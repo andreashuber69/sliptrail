@@ -389,8 +389,9 @@ Starts from `main` after phase 12 was merged (2026-12-27). Testing phase 12 foun
 | 13.10 | The merchant misread on a PDF invoice | Opus (parser) | Opus reviews the parser diff |
 | 13.11 | Report which manual tests are left; the owner then chooses between a profile choice for the coverage upload (which also refuses an upload in which no screen ran) and removing the upload | Sonnet | The owner has chosen, and it is done |
 | 13.12 | The last group of an IBAN is no longer read as the total, found in the review of 13.10. It can be left out of the phase | Opus (parser) | Opus reviews the parser diff |
+| 13.13 | What the phone runs of the 1.4.1 flows found: flows 10 and 36 failed, and a copied log was full of redrawn fragments | Sonnet | Both flows pass, and a failed flow prints Maestro's last steps |
 
-Order: 13.1 to 13.10, each PR stacked on the one before, then 13.12 while 13.11 waited for the owner, then 13.11. G13 follows 13.11.
+Order: 13.1 to 13.10, each PR stacked on the one before, then 13.12 while 13.11 waited for the owner, then 13.11 and 13.13. G13 follows 13.13.
 
 ## Coordinator operating rules
 
@@ -673,4 +674,5 @@ Stage 2: German and the choice of language
 - [x] 13.10 The merchant misread on a PDF invoice
 - [x] 13.11 What is left to test by hand, and the coverage upload
 - [x] 13.12 An IBAN is no total
+- [x] 13.13 What the phone runs of the flows found
 - [ ] G13 passed
