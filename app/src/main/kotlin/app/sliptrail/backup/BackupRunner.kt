@@ -1,6 +1,9 @@
 package app.sliptrail.backup
 
 import android.net.Uri
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import app.sliptrail.text.UiText
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -21,10 +24,30 @@ sealed interface BackupOutcome {
 data class BackupState(val busy: Boolean = false, val outcome: BackupOutcome? = null)
 
 /**
+ * What was typed into the password fields of the backup screen. It is kept here so that a new screen, as turning the
+ * phone makes one, still has it, also when that happens while the file picker is open. It is only in memory, never in
+ * the screen's saved state, so it is gone with the process.
+ */
+class TypedPasswords {
+    var password by mutableStateOf("")
+    var repeat by mutableStateOf("")
+
+    /** For the encrypted backup that is to be restored. */
+    var unlock by mutableStateOf("")
+
+    fun forget() {
+        password = ""
+        repeat = ""
+        unlock = ""
+    }
+}
+
+/**
  * Runs backups and restores for the backup screen and keeps their state. It lives as long as the process: turning the phone
  * makes a new screen, while the task goes on.
  */
 class BackupRunner(private val scope: CoroutineScope) {
+    val typed = TypedPasswords()
     private val current = MutableStateFlow(BackupState())
     val state: StateFlow<BackupState> = current
 

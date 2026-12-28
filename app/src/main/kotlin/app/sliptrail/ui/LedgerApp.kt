@@ -74,12 +74,17 @@ fun LedgerApp(app: LedgerApplication) {
     }
     // What the list says when it is shown again, such as that an expense was copied.
     var notice by remember { mutableStateOf<UiText?>(null) }
-    val open = { route: Route -> stack = stack + route }
+    val open = { route: Route ->
+        // The backup screen starts with empty password fields, whatever was typed into them before.
+        if (route is Route.Backup) app.backupRunner.typed.forget()
+        stack = stack + route
+    }
     val back = {
         val top = stack.last()
         // The scans' files are no longer needed: either the expense has its own copies, or the user gave up.
         if (top is Route.Review) top.pages.forEach(app.scanner::discard)
         if (top is Route.Shared) app.scanner.discardStaged(top.files)
+        if (top is Route.Backup) app.backupRunner.typed.forget()
         states.discard(top)
         stack = stack.dropLast(1)
     }
