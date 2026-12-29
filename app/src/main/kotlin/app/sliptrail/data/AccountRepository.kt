@@ -21,6 +21,9 @@ class AccountRepository(private val dao: AccountDao, private val filesDir: File)
      */
     suspend fun rename(id: Long, name: String): Boolean = dao.rename(id, requireName(name)) > 0
 
+    /** Says whether the account keeps track of who has to be paid back. What it kept so far stays, also while it is off. */
+    suspend fun setTracking(id: Long, tracking: Tracking) = dao.setTracking(id, tracking)
+
     suspend fun expenseCount(id: Long) = dao.expenseCount(id)
 
     /**

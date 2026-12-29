@@ -6,7 +6,7 @@ import androidx.room3.Relation
 import app.sliptrail.core.report.PhotoPage
 import app.sliptrail.core.report.ReportExpense
 
-/** An expense with what other tables hold for it: its category, its tags and the photos of its pages. */
+/** An expense with what other tables hold for it: its category, its tags, the photos of its pages, its paybacks and its report. */
 data class ExpenseDetails(
     @Embedded val expense: Expense,
     @Relation(parentColumns = ["categoryId"], entityColumns = ["id"])
@@ -19,7 +19,18 @@ data class ExpenseDetails(
     val tags: List<Tag>,
     @Relation(parentColumns = ["id"], entityColumns = ["expenseId"])
     val photos: List<ExpensePhoto>,
+    @Relation(
+        parentColumns = ["id"],
+        entityColumns = ["id"],
+        associateBy = Junction(PaybackExpense::class, parentColumns = ["expenseId"], entityColumns = ["paybackId"]),
+    )
+    val paybacks: List<Payback>,
+    @Relation(parentColumns = ["reportId"], entityColumns = ["id"])
+    val report: SubmittedReport?,
 ) {
+    /** Who has to be paid back for it. */
+    val paid get() = PaidExpense(expense, paybacks, report)
+
     /** The tags by name and the photos in page order, as relations come in no particular order. */
     internal fun inOrder() = copy(tags = tags.sortedWith(compareBy(String.CASE_INSENSITIVE_ORDER) { it.name }), photos = photos.sortedBy { it.position })
 }

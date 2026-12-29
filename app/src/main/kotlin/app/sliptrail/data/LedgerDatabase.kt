@@ -132,4 +132,8 @@ abstract class LedgerDatabase : RoomDatabase() {
     abstract fun expenses(): ExpenseDao
 
     abstract fun exchangeRates(): ExchangeRateDao
+
+    abstract fun people(): PersonDao
+
+    abstract fun reimbursements(): ReimbursementDao
 }

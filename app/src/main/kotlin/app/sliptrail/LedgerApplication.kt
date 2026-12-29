@@ -11,6 +11,8 @@ import app.sliptrail.data.AccountRepository
 import app.sliptrail.data.CategoryRepository
 import app.sliptrail.data.ExpenseRepository
 import app.sliptrail.data.LedgerDatabase
+import app.sliptrail.data.PersonRepository
+import app.sliptrail.data.ReimbursementRepository
 import app.sliptrail.data.TagRepository
 import app.sliptrail.data.allowDroppingOldVersions
 import app.sliptrail.data.starterCategoryNames
@@ -39,7 +41,9 @@ class LedgerApplication : Application() {
     val accounts by lazy { AccountRepository(database.accounts(), filesDir) }
     val categories by lazy { CategoryRepository(database.categories()) }
     val tags by lazy { TagRepository(database.tags()) }
+    val people by lazy { PersonRepository(database.people()) }
     val expenses by lazy { ExpenseRepository(database.expenses(), filesDir) }
+    val reimbursements by lazy { ReimbursementRepository(database.reimbursements(), filesDir) }
     val exchangeRates by lazy { database.exchangeRates() }
     val rates by lazy { RateFetcher(expenses, exchangeRates, FrankfurterClient()) }
     val multiShot by lazy { MultiShot(this) }

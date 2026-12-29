@@ -99,8 +99,11 @@ class ExpenseRepository(private val dao: ExpenseDao, private val filesDir: File)
         dao.updateWithRate(edit.copy(currency = requireCurrency(edit.currency)), typedRate, tagIds)
     }
 
-    /** Moves the expense to the account [accountId]. Its photos and tags stay with it. */
-    suspend fun move(id: Long, accountId: Long) = dao.move(id, accountId)
+    /**
+     * Moves the expense to the account [accountId]. Its photos and tags stay with it. Returns false, and moves nothing, when
+     * it is in an open or paid report or has a payback.
+     */
+    suspend fun move(id: Long, accountId: Long): Boolean = dao.move(id, accountId)
 
     /**
      * Adds a copy of the expense with its tags to the account [accountId] and returns its id, or null when the expense

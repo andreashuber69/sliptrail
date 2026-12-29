@@ -23,6 +23,9 @@ abstract class AccountDao {
     @Query("UPDATE OR IGNORE Account SET name = :name WHERE id = :id")
     abstract suspend fun rename(id: Long, name: String): Int
 
+    @Query("UPDATE Account SET tracking = :tracking WHERE id = :id")
+    abstract suspend fun setTracking(id: Long, tracking: Tracking)
+
     @Query("SELECT COUNT(*) FROM Expense WHERE accountId = :id")
     abstract suspend fun expenseCount(id: Long): Int
 

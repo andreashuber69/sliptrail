@@ -35,7 +35,7 @@ class ExpenseRepositoryTest {
         val id = repository.add(expense(account))
         val saved = dao.get(id)!!
 
-        repository.updateWithRate(ExpenseEdit(id, account.id, saved.date, null, 500, "CHF", Share.ALL, "tea", "Shop", null), null, emptyList())
+        repository.updateWithRate(ExpenseEdit(id, account.id, saved.date, null, 500, "CHF", Share.ALL, "tea", "Shop", null, null), null, emptyList())
 
         val edited = saved.copy(amountMinor = 500, currency = "CHF", comment = "tea", merchant = "Shop")
         assertEquals(listOf(edited), repository.expensesOf(account.id))
@@ -49,7 +49,7 @@ class ExpenseRepositoryTest {
         val id = repository.add(expense(account))
         val saved = dao.get(id)!!
         assertFailsWith<IllegalArgumentException> {
-            repository.updateWithRate(ExpenseEdit(id, account.id, saved.date, null, 1, "chf", Share.ALL, "", "", null), null, emptyList())
+            repository.updateWithRate(ExpenseEdit(id, account.id, saved.date, null, 1, "chf", Share.ALL, "", "", null, null), null, emptyList())
         }
         assertEquals(saved, dao.get(id))
     }
@@ -69,7 +69,7 @@ class ExpenseRepositoryTest {
     fun rejectsATypedRateThatIsNotPositiveOnEdit() = runTest {
         val account = db.newAccount()
         val saved = dao.get(repository.add(expense(account, currency = "CHF")))!!
-        val edit = ExpenseEdit(saved.id, account.id, saved.date, null, 500, "CHF", Share.ALL, "", "", null)
+        val edit = ExpenseEdit(saved.id, account.id, saved.date, null, 500, "CHF", Share.ALL, "", "", null, null)
 
         for (bad in listOf(BigDecimal.ZERO, BigDecimal("-1.1"))) {
             assertFailsWith<IllegalArgumentException> { repository.updateWithRate(edit, bad, emptyList()) }
@@ -313,7 +313,7 @@ class ExpenseRepositoryTest {
         categories.delete(gone)
 
         val added = repository.add(expense(account).copy(categoryId = gone))
-        repository.updateWithRate(dao.get(id)!!.let { ExpenseEdit(id, it.accountId, it.date, null, 500, "EUR", Share.ALL, "", "Shop", gone) }, null, emptyList())
+        repository.updateWithRate(dao.get(id)!!.let { ExpenseEdit(id, it.accountId, it.date, null, 500, "EUR", Share.ALL, "", "Shop", gone, null) }, null, emptyList())
 
         assertNull(dao.get(added)!!.categoryId)
         assertEquals("Shop", dao.get(id)!!.merchant)
@@ -413,7 +413,7 @@ class ExpenseRepositoryTest {
         outside.delete()
     }
 
-    private suspend fun Expense.edit() = ExpenseEdit(id, accountId, date, time, amountMinor, currency, share, comment, merchant, categoryId)
+    private suspend fun Expense.edit() = ExpenseEdit(id, accountId, date, time, amountMinor, currency, share, comment, merchant, categoryId, paidById)
 
     @Test
     fun aNewExpenseOfTheSameReceiptIsFound() = runTest {

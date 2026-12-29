@@ -23,5 +23,8 @@ enum class Tracking {
     USER_PAYS,
 
     /** The account pays, as a household's does, and a person only now and then. */
-    ACCOUNT_PAYS,
+    ACCOUNT_PAYS;
+
+    /** Who paid a new expense unless the user says otherwise; null for the account. */
+    val usualPayer: Long? get() = if (this == USER_PAYS) USER_ID else null
 }
