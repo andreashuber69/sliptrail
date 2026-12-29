@@ -2,6 +2,9 @@
 appId: app.sliptrail
 ---
 - tapOn: "Settings"
+- scrollUntilVisible:
+    element: "Block screenshots"
+    centerElement: true
 - tapOn: "Block screenshots"
 - tapOn: "Back"
 - assertVisible: "Household"

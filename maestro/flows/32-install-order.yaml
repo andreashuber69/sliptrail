@@ -4,6 +4,9 @@ appId: app.sliptrail
 ---
 - runFlow: ../subflows/start.yaml
 - tapOn: "Settings"
+- scrollUntilVisible:
+    element: "OCR self-test"
+    centerElement: true
 - tapOn: "OCR self-test"
 - extendedWaitUntil:
     visible: "3 of 4 checks passed"

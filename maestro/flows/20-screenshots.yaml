@@ -8,6 +8,9 @@ appId: app.sliptrail
     env:
       NAME: Household
 - tapOn: "Settings"
+- scrollUntilVisible:
+    element: "Block screenshots"
+    centerElement: true
 - tapOn: "Block screenshots"
 - stopApp
 - launchApp

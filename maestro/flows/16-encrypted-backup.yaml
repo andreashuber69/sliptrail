@@ -16,17 +16,34 @@ appId: app.sliptrail
       AMOUNT: "12.50"
 - tapOn: "Back"
 - tapOn: "Settings"
+- scrollUntilVisible:
+    element: "Backup and restore"
+    centerElement: true
 - tapOn: "Backup and restore"
 - tapOn: "Protect with a password"
 - tapOn: "Password"
 - inputText: "cor"
 - hideKeyboard
 - assertVisible: "Weak\\. A longer phrase.*"
-# Typed on at the end of the field without a tap, which would put the cursor where it hits; the keyboard stays closed.
+# Typed on at the end of the field without a tap, which would put the cursor where it hits. The typing may bring the keyboard back,
+# which on a smaller screen covers the note: it is closed only then, since Back without a keyboard leaves the screen.
 - inputText: "rect horse"
+- runFlow:
+    when:
+      notVisible: "Fair\\. A few more characters.*"
+    commands:
+      - hideKeyboard
 - assertVisible: "Fair\\. A few more characters.*"
 - inputText: " battery staple"
+- runFlow:
+    when:
+      notVisible: "Strong\\."
+    commands:
+      - hideKeyboard
 - assertVisible: "Strong\\."
+# A keyboard that the typing brought back may cover the next field.
+- tapOn: "Password"
+- hideKeyboard
 - tapOn: "Repeat password"
 - inputText: "correct horse"
 - hideKeyboard
@@ -36,6 +53,8 @@ appId: app.sliptrail
 # Typing may bring the keyboard back over the button: a tap on a field opens it for certain, and hiding it closes it.
 - tapOn: "Password"
 - hideKeyboard
+- scrollUntilVisible:
+    element: "Create encrypted backup"
 - tapOn: "Create encrypted backup"
 - runFlow: ../subflows/save-in-downloads.yaml
 - assertVisible: "Encrypted backup saved: .*"
@@ -46,6 +65,9 @@ appId: app.sliptrail
 - tapOn: "Delete"
 - assertVisible: "No accounts yet.*"
 - tapOn: "Settings"
+- scrollUntilVisible:
+    element: "Backup and restore"
+    centerElement: true
 - tapOn: "Backup and restore"
 - tapOn: "Restore from backup"
 - tapOn: "Choose backup"

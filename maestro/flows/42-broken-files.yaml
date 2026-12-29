@@ -27,6 +27,9 @@ appId: app.sliptrail
 - assertVisible: "Cannot read this image"
 - tapOn: "Back"
 - tapOn: "Settings"
+- scrollUntilVisible:
+    element: "Backup and restore"
+    centerElement: true
 - tapOn: "Backup and restore"
 - tapOn: "Protect with a password"
 - assertVisible: "Repeat password"

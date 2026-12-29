@@ -23,6 +23,9 @@ appId: app.sliptrail
 - tapOn: "Back"
 - assertNotVisible: "No backup yet"
 - tapOn: "Settings"
+- scrollUntilVisible:
+    element: "Backup and restore"
+    centerElement: true
 - tapOn: "Backup and restore"
 - tapOn: "Remind me of a backup"
 - tapOn: "After 7 days"

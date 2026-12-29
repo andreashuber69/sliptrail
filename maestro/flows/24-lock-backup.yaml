@@ -9,6 +9,9 @@ appId: app.sliptrail
     env:
       NAME: Household
 - tapOn: "Settings"
+- scrollUntilVisible:
+    element: "Backup and restore"
+    centerElement: true
 - tapOn: "Backup and restore"
 - tapOn: "Protect with a password"
 - tapOn: "Password"
@@ -17,16 +20,24 @@ appId: app.sliptrail
 - tapOn: "Repeat password"
 - inputText: "correct horse battery staple"
 - hideKeyboard
+- scrollUntilVisible:
+    element: "Create encrypted backup"
 - tapOn: "Create encrypted backup"
 - runFlow: ../subflows/save-in-downloads.yaml
 - assertVisible: "Encrypted backup saved: .*"
 - tapOn: "Back"
+- scrollUntilVisible:
+    element: "App lock"
+    direction: UP
 - tapOn: "App lock"
 - assertVisible: "Switch the app lock on"
 - inputText: "1234"
 - pressKey: Enter
 - assertVisible:
     checked: true
+- scrollUntilVisible:
+    element: "Backup and restore"
+    centerElement: true
 - tapOn: "Backup and restore"
 - tapOn: "Restore from backup"
 - tapOn: "Choose backup"

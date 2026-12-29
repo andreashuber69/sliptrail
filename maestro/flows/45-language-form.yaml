@@ -13,6 +13,7 @@ appId: app.sliptrail
 - assertVisible: "New expense"
 - tapOn: "Merchant"
 - inputText: "Corner Cafe"
+- hideKeyboard
 - tapOn: "Amount"
 - inputText: "12.50"
 - hideKeyboard

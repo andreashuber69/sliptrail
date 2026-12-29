@@ -13,10 +13,13 @@ appId: app.sliptrail
 - tapOn: "Done|Add \\(\\d+\\)"
 - runFlow: ../subflows/read-pages.yaml
 - assertVisible: "Review receipt"
-- assertVisible: "9.80"
-- assertVisible: "Nov 5, 2026"
-- assertVisible: "9:41.AM"
+# From the top of the form down, scrolling where the screen is too short for the photo and the fields.
 - assertVisible: ".*FLUSSBLICK.*"
+- scrollUntilVisible:
+    element: "Nov 5, 2026"
+- assertVisible: "9:41.AM"
+- scrollUntilVisible:
+    element: "9.80"
 - tapOn: "Save"
 - assertVisible: "1 expense"
 - assertVisible: "9.80 EUR.*"

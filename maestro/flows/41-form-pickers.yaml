@@ -13,6 +13,7 @@ appId: app.sliptrail
 - tapOn: "Enter by hand"
 - tapOn: "Merchant"
 - inputText: "Picker Shop"
+- hideKeyboard
 - tapOn: "Amount"
 - inputText: "40.00"
 - hideKeyboard
@@ -31,7 +32,13 @@ appId: app.sliptrail
 - tapOn: "No time"
 - assertVisible: "No time"
 # A share above 1/1 is refused; one of 2/5 says what counts.
+- scrollUntilVisible:
+    element: "Custom"
+    centerElement: true
 - tapOn: "Custom"
+- scrollUntilVisible:
+    element: "Fraction, for example 2/5"
+    centerElement: true
 - tapOn: "Fraction, for example 2/5"
 - eraseText: 10
 - inputText: "7/5"
@@ -41,7 +48,8 @@ appId: app.sliptrail
 - eraseText: 10
 - inputText: "2/5"
 - hideKeyboard
-- assertVisible: "Counts 16.00.*of 40.00.*"
+- scrollUntilVisible:
+    element: "Counts 16.00.*of 40.00.*"
 - tapOn: "Save"
 - assertVisible: "Picker Shop"
 # Two expenses can be swiped through; the form says which one it shows.
@@ -57,6 +65,9 @@ appId: app.sliptrail
     end: 15%, 50%
 - assertVisible: "Expense . of 2"
 # With an edit that is not saved the swipe is off, and says so.
+- scrollUntilVisible:
+    element: "Comment"
+    centerElement: true
 - tapOn: "Comment"
 - inputText: "Unsaved"
 - hideKeyboard

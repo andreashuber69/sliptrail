@@ -9,6 +9,9 @@ appId: app.sliptrail
     env:
       NAME: Household
 - tapOn: "Settings"
+- scrollUntilVisible:
+    element: "Remove OCR helper"
+    centerElement: true
 - tapOn: "Remove OCR helper"
 - assertVisible: "Remove the OCR helper?"
 - tapOn: "Remove"
@@ -28,6 +31,7 @@ appId: app.sliptrail
 - scrollUntilVisible:
     element: "OCR self-test"
     direction: UP
+    centerElement: true
 - tapOn: "OCR self-test"
 - extendedWaitUntil:
     visible: "0 of 4 checks passed"

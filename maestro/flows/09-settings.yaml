@@ -16,9 +16,9 @@ appId: app.sliptrail
 - assertVisible: "Photos per scan"
 - assertVisible: "Categories"
 - assertVisible: "Tags"
-- assertVisible: "App lock"
-- assertVisible: "Backup and restore"
-- assertVisible: "OCR self-test"
+- scrollUntilVisible:
+    element: "Block screenshots"
+    centerElement: true
 - assertNotVisible:
     checked: true
 - tapOn: "Block screenshots"
@@ -27,14 +27,27 @@ appId: app.sliptrail
 - stopApp
 - launchApp
 - tapOn: "Settings"
+- scrollUntilVisible:
+    element: "Block screenshots"
+    centerElement: true
 - assertVisible:
     checked: true
 - tapOn: "Block screenshots"
 - assertNotVisible:
     checked: true
 - scrollUntilVisible:
+    element: "App lock"
+- scrollUntilVisible:
+    element: "Backup and restore"
+- scrollUntilVisible:
+    element: "OCR self-test"
+- scrollUntilVisible:
     element: "OCR helper .*"
 - assertVisible: "SlipTrail .*"
+- scrollUntilVisible:
+    element: "Backup and restore"
+    direction: UP
+    centerElement: true
 - tapOn: "Backup and restore"
 - assertVisible: "No backup made yet."
 - assertVisible: "Create backup"

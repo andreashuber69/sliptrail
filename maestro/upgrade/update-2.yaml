@@ -5,6 +5,9 @@ appId: app.sliptrail
 - launchApp
 - assertVisible: "Demo"
 - tapOn: "Settings"
+- scrollUntilVisible:
+    element: "OCR self-test"
+    centerElement: true
 - tapOn: "OCR self-test"
 - extendedWaitUntil:
     visible: "3 of 4 checks passed"
@@ -15,7 +18,8 @@ appId: app.sliptrail
 - tapOn: "Report"
 - runFlow: ../subflows/a4-paper.yaml
 - assertVisible: "November 2026"
-- assertVisible: "69 expenses, 5 photos.*"
+- scrollUntilVisible:
+    element: "69 expenses, 5 photos.*"
 - tapOn: "Back"
 - tapOn: "Back"
 - tapOn: "Options for Demo"
@@ -23,6 +27,9 @@ appId: app.sliptrail
 - tapOn: "Delete"
 - assertVisible: "No accounts yet.*"
 - tapOn: "Settings"
+- scrollUntilVisible:
+    element: "Backup and restore"
+    centerElement: true
 - tapOn: "Backup and restore"
 - tapOn: "Restore from backup"
 - tapOn: "Choose backup"
@@ -37,4 +44,5 @@ appId: app.sliptrail
 - tapOn: "Report"
 - runFlow: ../subflows/a4-paper.yaml
 - assertVisible: "November 2026"
-- assertVisible: "69 expenses, 5 photos.*"
+- scrollUntilVisible:
+    element: "69 expenses, 5 photos.*"

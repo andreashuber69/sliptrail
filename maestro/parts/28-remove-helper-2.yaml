@@ -12,4 +12,5 @@ appId: app.sliptrail
 - tapOn: "Done|Add \\(\\d+\\)"
 - runFlow: ../subflows/read-pages.yaml
 - assertVisible: "Review receipt"
-- assertVisible: "9.80"
+- scrollUntilVisible:
+    element: "9.80"

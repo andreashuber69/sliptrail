@@ -21,6 +21,7 @@ appId: app.sliptrail
 - tapOn: "Von Hand eingeben"
 - tapOn: "Händler"
 - inputText: "Kasehof"
+- hideKeyboard
 - tapOn: "Betrag"
 - inputText: "1234,50"
 - hideKeyboard

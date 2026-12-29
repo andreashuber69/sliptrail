@@ -19,8 +19,9 @@ appId: app.sliptrail
 - extendedWaitUntil:
     visible: "Merchant"
     timeout: 120000
+- scrollUntilVisible:
+    element: ".*Not sure: the payee of the payment slip.*"
 - assertVisible: "Musterwerk AG"
-- assertVisible: ".*Not sure: the payee of the payment slip.*"
 - scrollUntilVisible:
     element: "39.00"
 - tapOn: "Back"
