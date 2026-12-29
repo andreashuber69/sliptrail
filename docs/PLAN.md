@@ -675,4 +675,4 @@ Stage 2: German and the choice of language
 - [x] 13.11 What is left to test by hand, and the coverage upload
 - [x] 13.12 An IBAN is no total
 - [x] 13.13 What the phone runs of the flows found
-- [ ] G13 passed
+- [x] G13 passed (2026-12-29, build 1.4.2.44 from `a61ed8b`, published as v1.4.2): the flows on the release pair (on a phone with Android 15, without a display density override, with the flows of #310), the live rate flow, O1, the smoke list and the two checks of the phase pass on the owner's phones; at the largest font in German the form's date button broke its year and "Bis zu beliebigem Datum" took two lines, both fixed after 1.4.2 (#313). Coverage of CI: 95.8 % of lines, 83.7 % of branches
