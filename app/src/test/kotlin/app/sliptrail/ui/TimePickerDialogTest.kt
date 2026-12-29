@@ -1,5 +1,6 @@
 package app.sliptrail.ui
 
+import android.provider.Settings
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.ui.semantics.SemanticsActions
@@ -16,10 +17,11 @@ import org.junit.Test
 import org.junit.rules.RuleChain
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
-/** The time picker's buttons at the largest font, in German, whose words are longer than the English ones. */
+/** The time picker in German, whose words are longer than the English ones, at the largest font. */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(qualifiers = "de-w360dp-h780dp", fontScale = 2f)
@@ -45,5 +47,14 @@ class TimePickerDialogTest {
         }
         compose.onNodeWithText("OK").performClick()
         assertEquals(LocalTime.of(19, 58), picked)
+    }
+
+    /** Swiss German, which takes the text from German, with the phone set to a 12-hour clock. */
+    @Test
+    @Config(qualifiers = "de-rCH-w360dp-h780dp")
+    fun theAfternoonReadsPm() {
+        Settings.System.putString(RuntimeEnvironment.getApplication().contentResolver, Settings.System.TIME_12_24, "12")
+        compose.activityRule.scenario.onActivity { it.setContent { TimePickerDialogFor(LocalTime.of(19, 58), {}, {}) } }
+        compose.onNodeWithText("PM").assertIsDisplayed()
     }
 }
