@@ -92,12 +92,12 @@ scripts/maestro-device.sh --build release --release $TAG
 
 The runner fetches the release pair of the draft, installs it in place of what the phone holds and runs every flow. About 1½ hours (the sum of `maestro/durations.txt`); leave the phone alone and plugged in, and with no screen lock.
 
-**You should see** a line per flow and, last, `0 of N flows failed`, N being the number of flows; the exit status is the number of failed flows. **If a flow fails**, the runner prints the screen it left. Run it alone: `scripts/maestro-device.sh --build release --no-install maestro/flows/<flow>.yaml`. A flow that fails twice in the same place is a real failure: an issue, and the PR that fixes it, then step 2 again (the runner runs a flow again by itself when the phone's USB connection dropped). The other tools it may need and troubleshooting are in [Running the flows](#running-the-flows) and "Maintaining the flows".
+**You should see** a line per flow and, last, `0 of N flows failed`, N being the number of flows; the exit status is the number of failed flows. **If a flow fails**, the runner prints the screen it left. Run it alone: `scripts/maestro-device.sh --release $TAG --no-install maestro/flows/<flow>.yaml`. `--release` keeps the flows that install an APK again (28 and 32) on the release's pair; without it they take the checkout's own build. A flow that fails twice in the same place is a real failure: an issue, and the PR that fixes it, then step 2 again (the runner runs a flow again by itself when the phone's USB connection dropped). The other tools it may need and troubleshooting are in [Running the flows](#running-the-flows) and "Maintaining the flows".
 
 Two more checks with the same build, which stays installed:
 
-- **The live rate lookup**, the one flow that asks the service. The phone must be online. `scripts/maestro-device.sh --build release --no-install maestro/rates/live-rate.yaml`. **If it fails** and the post script could not ask the service (api.frankfurter.dev), the service is down, which is not the release's: try again later.
-- **O1, how the reports look**, only when the report code changed ([Reports](#reports-o)). Each flow deletes the files of the one before, and the run above leaves only those of its last flow, so run flows 17, 18, 19 and 43 again, one by one, and look at what each saved (O1 says what to look for): `scripts/maestro-device.sh --build release --no-install maestro/flows/17-report-pdf.yaml`, then 18, 19 and 43 the same way.
+- **The live rate lookup**, the one flow that asks the service. The phone must be online. `scripts/maestro-device.sh --release $TAG --no-install maestro/rates/live-rate.yaml`. **If it fails** and the post script could not ask the service (api.frankfurter.dev), the service is down, which is not the release's: try again later.
+- **O1, how the reports look**, only when the report code changed ([Reports](#reports-o)). Each flow deletes the files of the one before, and the run above leaves only those of its last flow, so run flows 17, 18, 19 and 43 again, one by one, and look at what each saved (O1 says what to look for): `scripts/maestro-device.sh --release $TAG --no-install maestro/flows/17-report-pdf.yaml`, then 18, 19 and 43 the same way.
 
 ### Step 6: Do the manual tests on the release pair
 
@@ -191,7 +191,7 @@ Flows 17 to 19, 23, 33, 43, 44 and 46 make the reports of the demo account (33 a
 
 | ID | Steps | Expected |
 | --- | --- | --- |
-| O1 | On the release pair, after the flows of step 5 (the run leaves only the files of its last flow): run flow 17 on its own (`scripts/maestro-device.sh --build release --no-install maestro/flows/17-report-pdf.yaml`) and open `Download/Demo-2026-11.pdf` in a PDF viewer; run flow 18 on its own and open its three PDFs; run flow 19 on its own and open `Demo-2026-11.csv` (comma) and `Demo-2026-10.csv` (semicolon) in your spreadsheet; run flow 43 on its own and open its German `Demo-2026-11.pdf` (each flow clears the files of the one before) | The November PDF reads well: nothing overlaps or is cut off, the table's header repeats on page 2, the photos are sharp and in pairs, the bill with fine print is larger on a page of its own, the comment stands under its photo. The Letter and A4 PDFs lay out on their paper, the margins show, the header names the tag. In the spreadsheet umlauts read right, the merchant `=1+1` shows as text, not 2, the share is a decimal and the amounts add up. The German report fits its page and reads naturally |
+| O1 | On the release pair, after the flows of step 5 (the run leaves only the files of its last flow): run flow 17 on its own (`scripts/maestro-device.sh --release $TAG --no-install maestro/flows/17-report-pdf.yaml`) and open `Download/Demo-2026-11.pdf` in a PDF viewer; run flow 18 on its own and open its three PDFs; run flow 19 on its own and open `Demo-2026-11.csv` (comma) and `Demo-2026-10.csv` (semicolon) in your spreadsheet; run flow 43 on its own and open its German `Demo-2026-11.pdf` (each flow clears the files of the one before) | The November PDF reads well: nothing overlaps or is cut off, the table's header repeats on page 2, the photos are sharp and in pairs, the bill with fine print is larger on a page of its own, the comment stands under its photo. The Letter and A4 PDFs lay out on their paper, the margins show, the header names the tag. In the spreadsheet umlauts read right, the merchant `=1+1` shows as text, not 2, the share is a decimal and the amounts add up. The German report fits its page and reads naturally |
 
 #### Backup (B)
 
@@ -262,7 +262,7 @@ A Linux computer, as in CI (Ubuntu 24.04 here): the runner, the flows' scripts a
    ```
 
    **You should see** `2.13.0`. The runner finds Maestro in `~/.maestro/bin`, so it needs no `PATH` entry.
-5. **To build the app yourself as well** (a release only downloads its APKs, so skip this for one): the Android SDK, once, with `scripts/setup-android-sdk.sh`, and a JDK 21 that Gradle finds (it looks in `JAVA_HOME`, the `PATH` and the usual install folders, and downloads none): `./gradlew -q javaToolchains` must list a 21 with `Is JDK: true`. After installing a JDK, run `./gradlew --stop`, since a running daemon keeps the old answer.
+5. **To try your own changes as well** (a release only downloads its APKs, so skip this for one): without `--apks`, `--release` or `--no-install` the runner builds the checkout, which takes the Android SDK, once, with `scripts/setup-android-sdk.sh`, and a JDK 21 that Gradle finds (it looks in `JAVA_HOME`, the `PATH` and the usual install folders, and downloads none): `./gradlew -q javaToolchains` must list a 21 with `Is JDK: true`. After installing a JDK, run `./gradlew --stop`, since a running daemon keeps the old answer.
 
 A flow that needs a tool the computer lacks fails in its post script, after the app part has passed: when only the flows that read PDFs fail, check poppler first. The invented receipts and PDFs in `maestro/data` are committed, so the flows need nothing to make them; only to draw them anew (`generate.py`, `report_data.py`, `odd_pdfs.py`) takes Pillow, pypdf, cryptography and the DejaVu Sans Mono font (`pip install pillow pypdf cryptography`).
 
@@ -289,7 +289,7 @@ A **pristine** device is assumed: no SlipTrail data, no other receipts or PDFs i
 
    **You should see** the two apps installed, `passed 03-expense-by-hand` and `0 of 1 flows failed`. Maestro puts its driver app on the phone (`dev.mobile.maestro`) and may ask to allow it. **If not**, the runner says what it lacks (adb, Maestro, a device) or prints the screen the flow left; "Running the flows" and "Maintaining the flows" in Part 4 have the troubleshooting.
 
-**An emulator** instead of a phone, for your own builds only (the APKs of a release are arm64, which it cannot run): an API 35 `google_apis` x86_64 image (`sdkmanager "system-images;android-35;google_apis;x86_64"`, `avdmanager create avd -n sliptrail -k "system-images;android-35;google_apis;x86_64" -d pixel_6`), on a computer with KVM, HAXM or Hyper-V, with 4 GB of RAM and 3 cores or more for it (with less, CI's emulators went offline after 15 minutes). The APKs must contain x86_64: build with `-Pabi=x86_64`. CI does this; the cloud sessions have no KVM and cannot.
+**An emulator** instead of a phone, for your own builds only (the APKs of a release are arm64, which it cannot run): an API 35 `google_apis` x86_64 image (`sdkmanager "system-images;android-35;google_apis;x86_64"`, `avdmanager create avd -n sliptrail -k "system-images;android-35;google_apis;x86_64" -d pixel_6`), on a computer with KVM, HAXM or Hyper-V, with 4 GB of RAM and 3 cores or more for it (with less, CI's emulators went offline after 15 minutes). The APKs must contain x86_64: the runner builds them for the device's ABI; a build by hand takes `-Pabi=x86_64`. CI does this; the cloud sessions have no KVM and cannot.
 
 ## Part 4: Reference
 
@@ -320,13 +320,14 @@ The lines of `PdfRenderService` count as uncovered: it runs in an isolated proce
 ### Running the flows
 
 ```
-./gradlew :app:assembleCoverage :ocr:assembleDebug            # add -Pabi=x86_64 for an emulator
-scripts/maestro-device.sh                                      # every flow, coverage build
+scripts/maestro-device.sh                                      # every flow, coverage build of the checkout
 scripts/maestro-device.sh maestro/flows/03-expense-by-hand.yaml
 scripts/maestro-device.sh --build release --release v1.3.0                                   # the APKs of a release, a draft too (needs gh)
 scripts/maestro-device.sh --apks <folder with the APKs of a release>                         # the same from a folder
 scripts/maestro-device.sh --shard 2/8                          # the second of 8 shares of the flows: what one of CI's emulators runs
 ```
+
+Without `--apks`, `--release` and `--no-install` the APKs are those of the checkout, and the runner first has Gradle bring them up to date: Gradle builds what changed since the last build, or nothing, for the ABI of the device (arm64-v8a of a phone, x86_64 of an emulator). A failed build leaves the device as it was. A release build is signed with `KEYSTORE_FILE` and the variables that go with it (README.md) when they are set, and otherwise with a throwaway key that the runner makes in `build/` (`scripts/test-key.sh`), since Android installs no unsigned APK.
 
 The script uninstalls both apps, installs the build, runs each flow on its own (every flow clears the app's data first), pulls the coverage after each one (coverage build), prints a line per flow, and leaves the JUnit files and Maestro's own output in `build/maestro`. The coverage build is the default, for trying a change; a release is tested with `--build release` (step 5 of Part 1). Its exit status is the number of failed flows. On an emulator it first switches off the dialogs for crashes and not-responding apps, and a flow that fails with the launcher or such a dialog on screen instead of the app (a slow emulator loses the app) is run again, up to three times. After a failed flow it prints the screen it left: one line per element with a text, a description or an id, which is what a flow can tap or assert. `scripts/maestro-device.sh --explore` runs `maestro/explore` instead, small steps that print the screen after each, to find what a new flow can use.
 

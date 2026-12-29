@@ -4,6 +4,10 @@
 # app and the OCR helper are uninstalled first, since the build may carry another key than the one installed. A phone has to
 # have its main profile in front; before SlipTrail is removed from other profiles too, the script asks (confirm-uninstall.sh).
 #
+# Without --apks, --release and --no-install the APKs of the checkout are installed, after Gradle has brought them up to date
+# (it builds only what changed), for the ABI of the device. A release build is signed with KEYSTORE_FILE and the variables
+# that go with it (README.md), or without them with a throwaway key in build/.
+#
 # Usage: scripts/maestro-device.sh [--build coverage|release] [--apks DIR | --release TAG] [--shard I/N] [--no-install] [--explore] [flow.yaml...]
 #   --build   coverage (default): the debug build with JaCoCo counters, built as app/build/outputs/apk/coverage and
 #             ocr/build/outputs/apk/debug; the counters of every flow are pulled to app/build/coverage.
@@ -32,6 +36,7 @@ while [ $# -gt 0 ]; do
     --no-install) install=0; shift ;;
     --explore) explore=1; shift ;;
     -h|--help) sed -n '2,/^set /p' "$0" | sed '$d' | cut -c3-; exit 0 ;;
+    -*) echo "Unknown option $1 (see --help)"; exit 2 ;;
     *) flows+=("$1"); shift ;;
   esac
 done
@@ -52,6 +57,21 @@ if [ -n "$release" ]; then
   "$root/scripts/fetch-release-apks.sh" "$release" "$apks" || exit 2
 fi
 [ -z "$apks" ] || apks=$(cd "$apks" && pwd) || { echo "No folder $apks"; exit 2; }
+# The checkout's own APKs, brought up to date before the phone is touched. An unsigned APK cannot be installed, and any key
+# does for a release build here, since both apps are uninstalled first.
+if [ "$install" = 1 ] && [ -z "$apks" ]; then
+  (
+    cd "$root" || exit
+    abi=$(adb shell getprop ro.product.cpu.abi | tr -d '\r')
+    if [ "$build" = coverage ]; then
+      tasks=(:app:assembleCoverage :ocr:assembleDebug)
+    else
+      tasks=(:app:assembleRelease :ocr:assembleRelease)
+      [ -n "${KEYSTORE_FILE:-}" ] || { mkdir -p build && RUNNER_TEMP=$root/build . scripts/test-key.sh; } || exit
+    fi
+    ./gradlew "${tasks[@]}" -Pabi="$abi"
+  ) || { echo "Building the APKs failed"; exit 2; }
+fi
 # The first file of a folder that matches one of the patterns: the APKs are named after their version, those of older builds after their module.
 find_apk() {
   local dir=$1 pattern file; shift
