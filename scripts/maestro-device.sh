@@ -32,6 +32,7 @@ while [ $# -gt 0 ]; do
     --no-install) install=0; shift ;;
     --explore) explore=1; shift ;;
     -h|--help) sed -n '2,/^set /p' "$0" | sed '$d' | cut -c3-; exit 0 ;;
+    -*) echo "Unknown option $1 (see --help)"; exit 2 ;;
     *) flows+=("$1"); shift ;;
   esac
 done
