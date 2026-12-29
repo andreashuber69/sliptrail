@@ -1,7 +1,5 @@
 package app.sliptrail.ui
 
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
@@ -147,7 +145,7 @@ private fun AccountDialog(title: String, account: Account?, onDismiss: () -> Uni
         onDismissRequest = onDismiss,
         title = { Text(title) },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            DialogBody(spacing = 8.dp) {
                 OutlinedTextField(
                     value = name,
                     onValueChange = { name = it; taken = false },

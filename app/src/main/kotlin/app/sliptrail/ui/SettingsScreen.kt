@@ -102,7 +102,7 @@ fun SettingsScreen(multiShot: MultiShot, screenshots: ScreenshotBlock, lock: App
         AlertDialog(
             onDismissRequest = { removingHelper = false },
             title = { Text(stringResource(R.string.settings_remove_helper_title)) },
-            text = { Text(stringResource(R.string.settings_remove_helper_body)) },
+            text = { DialogBody { Text(stringResource(R.string.settings_remove_helper_body)) } },
             confirmButton = {
                 TextButton(onClick = { removingHelper = false; context.startActivity(ocrHelperUninstallIntent()) }) { Text(stringResource(R.string.action_remove)) }
             },

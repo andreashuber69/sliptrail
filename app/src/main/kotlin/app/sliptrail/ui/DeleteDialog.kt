@@ -29,7 +29,7 @@ internal fun DeleteDialog(
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(title.asString()) },
-        text = body?.let { { Text(it.asString()) } },
+        text = body?.let { { DialogBody { Text(it.asString()) } } },
         confirmButton = {
             TextButton(enabled = count != null, onClick = { onDismiss(); onDelete() }) { Text(stringResource(R.string.action_delete)) }
         },

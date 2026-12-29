@@ -2,6 +2,7 @@ package app.sliptrail.ui
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -105,6 +106,11 @@ fun WideAlertDialog(
     text = text,
     properties = DialogProperties(usePlatformDefaultWidth = false),
 )
+
+/** What a dialog shows above its buttons. It scrolls: an [AlertDialog] cuts off what a large font or a rotated phone leaves no room for. */
+@Composable
+fun DialogBody(spacing: Dp = 0.dp, content: @Composable ColumnScope.() -> Unit) =
+    Column(Modifier.verticalScroll(rememberScrollState()), Arrangement.spacedBy(spacing), content = content)
 
 /** A read-only field that opens a menu of [options]; [text] says how an option reads. */
 @Composable

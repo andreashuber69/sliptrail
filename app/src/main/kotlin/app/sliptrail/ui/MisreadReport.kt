@@ -2,10 +2,6 @@ package app.sliptrail.ui
 
 import android.content.Context
 import android.content.pm.PackageManager.PackageInfoFlags
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -46,11 +42,10 @@ internal fun MisreadReportDialog(report: String, onCopy: () -> Unit, onDismiss: 
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.misread_title)) },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            DialogBody(spacing = 8.dp) {
                 Text(stringResource(R.string.misread_hint))
                 Text(
                     report,
-                    Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()),
                     fontFamily = FontFamily.Monospace,
                     style = MaterialTheme.typography.bodySmall,
                 )

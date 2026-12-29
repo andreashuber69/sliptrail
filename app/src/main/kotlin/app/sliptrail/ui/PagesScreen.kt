@@ -181,7 +181,7 @@ fun PagesScreen(
         AlertDialog(
             onDismissRequest = { confirmingDiscard = false },
             title = { Text(stringResource(R.string.pages_discard_title)) },
-            text = { Text(scanDiscardNote(pages.size).asString()) },
+            text = { DialogBody { Text(scanDiscardNote(pages.size).asString()) } },
             confirmButton = {
                 TextButton(onClick = {
                     confirmingDiscard = false
