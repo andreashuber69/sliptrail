@@ -391,12 +391,15 @@ internal fun ExpenseForm(
             notes[Part.MERCHANT]?.let { Note(stringResource(R.string.form_check_merchant, it.asString())) }
             CategoryField(categoryList, categoryId, onSelect = { categoryId = it; categoryPicked = true }, onAdd = { addingCategory = true }, Modifier.fillMaxWidth())
             TagField(tagList.orEmpty(), chosenTags, onToggle = { tagIds = if (it in chosenTags) chosenTags - it else chosenTags + it }, onAdd = { addingTag = true })
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedButton(onClick = { pickingDate = true }, modifier = Modifier.weight(1f)) { Text(formatDate(date, locale)) }
-                OutlinedButton(onClick = { pickingTime = true }, modifier = Modifier.weight(1f)) {
-                    Text(time?.let { formatTime(it, locale) } ?: stringResource(R.string.field_time_none))
-                }
-            }
+            FieldPair(
+                { OutlinedButton(onClick = { pickingDate = true }, modifier = it) { Text(formatDate(date, locale)) } },
+                { modifier ->
+                    OutlinedButton(onClick = { pickingTime = true }, modifier = modifier) {
+                        Text(time?.let { formatTime(it, locale) } ?: stringResource(R.string.field_time_none))
+                    }
+                },
+                stackFrom = STACK_DATES_FROM_FONT_SCALE,
+            )
             checks[Part.DATE]?.let { Check(stringResource(R.string.form_check_date, it.asString())) }
             val receiptDates = listOfNotNull(draft?.date) + draft?.otherDates.orEmpty()
             if (receiptDates.size > 1) {
