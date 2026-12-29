@@ -4,6 +4,7 @@ import androidx.room3.Room
 import androidx.sqlite.driver.bundled.BundledSQLiteDriver
 import app.sliptrail.core.Share
 import app.sliptrail.strings.EnglishResources
+import java.io.File
 import java.math.BigDecimal
 import java.time.Instant
 import java.time.LocalDate
@@ -14,6 +15,9 @@ import org.junit.Assert.assertTrue
 /** A fresh in-memory database on the JVM, so that the tests need no emulator. It has the starter categories, as in the app. */
 fun testDatabase(): LedgerDatabase =
     Room.inMemoryDatabaseBuilder<LedgerDatabase>().setDriver(BundledSQLiteDriver()).withStarterCategories(starterCategoryNames(EnglishResources)).build()
+
+/** Room's builder for the database in [file], as the restore of a backup needs it. */
+fun databaseFile(file: File) = Room.databaseBuilder<LedgerDatabase>(file.path)
 
 suspend fun LedgerDatabase.newAccount(name: String = "Cash", currency: String = "EUR"): Account =
     Account(accounts().insert(Account(name = name, currency = currency)), name, currency)

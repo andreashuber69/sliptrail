@@ -13,6 +13,7 @@ import app.sliptrail.data.LedgerDatabase
 import app.sliptrail.data.addSampleData
 import app.sliptrail.data.assertFailsWith
 import app.sliptrail.data.content
+import app.sliptrail.data.databaseFile
 import app.sliptrail.data.schemaVersion
 import app.sliptrail.data.testDatabase
 import java.io.ByteArrayInputStream
@@ -38,7 +39,7 @@ class LedgerBackupTest {
         val db: LedgerDatabase = testDatabase()
         val files: File = folder.newFolder(name, "files")
         val cache: File = folder.newFolder(name, "cache")
-        val backup = LedgerBackup(db, files, cache, "0.2.1", BundledSQLiteDriver())
+        val backup = LedgerBackup(db, files, cache, "0.2.1", BundledSQLiteDriver(), ::databaseFile)
 
         fun photo(path: String, content: String) = files.resolve(path).apply { parentFile.mkdirs() }.writeText(content)
 

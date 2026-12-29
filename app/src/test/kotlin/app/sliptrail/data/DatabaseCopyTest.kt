@@ -1,8 +1,11 @@
 package app.sliptrail.data
 
 import androidx.room3.useReaderConnection
+import androidx.sqlite.SQLiteConnection
+import androidx.sqlite.SQLiteDriver
 import androidx.sqlite.driver.bundled.BundledSQLiteDriver
 import app.sliptrail.core.backup.BackupException
+import app.sliptrail.core.backup.BackupProblem
 import java.io.File
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
@@ -52,7 +55,7 @@ class DatabaseCopyTest {
         val target = testDatabase().apply { newAccount("Old", "SEK").also { expenses().insert(expense(it)) } }
         assertNotEquals(source.content(), target.content())
 
-        target.replaceContentWith(source.snapshot(), driver)
+        target.replaceContentWith(source.snapshot(), driver, ::databaseFile)
 
         assertEquals(source.content(), target.content())
         // New rows go on after the restored ones.
@@ -64,9 +67,9 @@ class DatabaseCopyTest {
     fun replacingAnEmptyDatabaseAndWithAnEmptyOneWorks() = runTest {
         val full = testDatabase().apply { addSampleData() }
         val empty = testDatabase()
-        empty.replaceContentWith(full.snapshot(), driver)
+        empty.replaceContentWith(full.snapshot(), driver, ::databaseFile)
         assertEquals(full.content(), empty.content())
-        empty.replaceContentWith(testDatabase().snapshot(), driver)
+        empty.replaceContentWith(testDatabase().snapshot(), driver, ::databaseFile)
         assertEquals(testDatabase().content(), empty.content())
     }
 
@@ -76,9 +79,9 @@ class DatabaseCopyTest {
         val before = target.content()
         val file = testDatabase().apply { addSampleData(); newAccount("Extra") }.snapshot()
         file.execute("PRAGMA user_version = ${target.schemaVersion() + 1}")
-        assertFailsWith<BackupException> { target.replaceContentWith(file, driver) }
+        assertFailsWith<BackupException> { target.replaceContentWith(file, driver, ::databaseFile) }
         file.execute("PRAGMA user_version = ${target.schemaVersion() - 1}")
-        assertFailsWith<BackupException> { target.replaceContentWith(file, driver) }
+        assertFailsWith<BackupException> { target.replaceContentWith(file, driver, ::databaseFile) }
         assertEquals(before, target.content())
     }
 
@@ -88,7 +91,7 @@ class DatabaseCopyTest {
         val before = target.content()
         // Accounts and expenses copy fine, then the last table fails.
         val file = testDatabase().apply { addSampleData(); newAccount("Extra") }.snapshot().also { it.execute("DROP TABLE ExchangeRate") }
-        assertFailsWith<Exception> { target.replaceContentWith(file, driver) }
+        assertFailsWith<Exception> { target.replaceContentWith(file, driver, ::databaseFile) }
         assertEquals(before, target.content())
         // The database is still in working order.
         target.newAccount("After")
@@ -100,7 +103,34 @@ class DatabaseCopyTest {
         val target = testDatabase().apply { addSampleData() }
         val before = target.content()
         val file = folder.newFile("junk.db").apply { writeText("this is not a database ".repeat(100)) }
-        assertFailsWith<Exception> { target.replaceContentWith(file, driver) }
+        assertFailsWith<Exception> { target.replaceContentWith(file, driver, ::databaseFile) }
+        assertEquals(before, target.content())
+    }
+
+    @Test
+    fun aDatabaseWithoutItsTablesIsRefusedAndChangesNothing() = runTest {
+        val target = testDatabase().apply { addSampleData() }
+        val before = target.content()
+        val file = folder.root.resolve("no-tables.db").also { it.execute("PRAGMA user_version = ${target.schemaVersion()}") }
+        assertFailsWith<Exception> { target.replaceContentWith(file, driver, ::databaseFile) }
+        assertEquals(before, target.content())
+    }
+
+    @Test
+    fun aDamagedDatabaseThatAndroidReplacesWithAnEmptyOneChangesNothing() = runTest {
+        val target = testDatabase().apply { addSampleData() }
+        val before = target.content()
+        val file = testDatabase().apply { addSampleData() }.snapshot()
+        // The first look at the file finds the version; the damage shows only when Room opens it.
+        var opened = 0
+        val android = object : SQLiteDriver {
+            override fun open(fileName: String): SQLiteConnection {
+                if (++opened == 2) file.delete()
+                return driver.open(fileName)
+            }
+        }
+        val problem = runCatching { target.replaceContentWith(file, android, ::databaseFile) }.exceptionOrNull()
+        assertTrue("$problem", problem is BackupException && problem.problem == BackupProblem.DAMAGED)
         assertEquals(before, target.content())
     }
 }

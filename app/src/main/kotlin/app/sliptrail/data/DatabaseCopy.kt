@@ -12,6 +12,8 @@ import androidx.sqlite.SQLITE_DATA_INTEGER
 import androidx.sqlite.SQLITE_DATA_TEXT
 import androidx.sqlite.SQLiteConnection
 import androidx.sqlite.SQLiteDriver
+import app.sliptrail.core.backup.BackupException
+import app.sliptrail.core.backup.BackupProblem
 import app.sliptrail.core.backup.checkSchema
 import java.io.File
 
@@ -27,16 +29,20 @@ suspend fun RoomDatabase.snapshotTo(file: File) {
     useWriterConnection { it.usePrepared("VACUUM INTO ?") { statement -> statement.bindText(1, file.path); statement.step() } }
 }
 
+/** Starts building Room's database for a file; what it needs for that differs between Android and the tests. */
+typealias DatabaseBuilder = (File) -> RoomDatabase.Builder<LedgerDatabase>
+
 /**
  * Replaces all rows with those of the database in [file], which [driver] opens: all or nothing, so that a failure
- * leaves the data as it was. The rows are copied one by one instead of attaching the file, because attached
- * databases and Android's connection pool in write-ahead mode do not go together. A backup of another schema
- * version is refused; the first migration has to open the file with Room, which migrates it, before it comes here.
+ * leaves the data as it was. A database of an older version is migrated first, in the file, by Room, which [builder]
+ * gives for it; one of a newer version, or without a migration, is refused. The rows are copied one by one instead of
+ * attaching the file, because attached databases and Android's connection pool in write-ahead mode do not go together.
  * Observers of the tables are notified when it is done.
  */
-suspend fun RoomDatabase.replaceContentWith(file: File, driver: SQLiteDriver) {
+suspend fun RoomDatabase.replaceContentWith(file: File, driver: SQLiteDriver, builder: DatabaseBuilder) {
+    checkSchema(driver.open(file.path).use { it.schemaVersion() }, schemaVersion())
+    migrate(file, driver, builder)
     driver.open(file.path).use { source ->
-        checkSchema(source.prepare("PRAGMA user_version").use { it.step(); it.getLong(0).toInt() }, schemaVersion())
         useWriterConnection { target ->
             target.immediateTransaction {
                 for (table in TABLES.reversed()) executeSQL("DELETE FROM $table")
@@ -45,6 +51,24 @@ suspend fun RoomDatabase.replaceContentWith(file: File, driver: SQLiteDriver) {
         }
     }
 }
+
+/** Opens the database in [file] with Room, which brings it to the app's version and checks its tables, and closes it again. */
+private suspend fun migrate(file: File, driver: SQLiteDriver, builder: DatabaseBuilder) {
+    // Android deletes a damaged file when it opens it and goes on with an empty one. Room would fill that with empty tables,
+    // and the restore would replace the user's data with nothing.
+    val noNewDatabase = object : RoomDatabase.Callback() {
+        override suspend fun onCreate(connection: SQLiteConnection) = throw BackupException(BackupProblem.DAMAGED)
+    }
+    // Without write-ahead logging, so that everything is in the file itself.
+    val database = builder(file).setDriver(driver).setJournalMode(RoomDatabase.JournalMode.TRUNCATE).addCallback(noNewDatabase).build()
+    try {
+        database.schemaVersion()
+    } finally {
+        database.close()
+    }
+}
+
+private fun SQLiteConnection.schemaVersion(): Int = prepare("PRAGMA user_version").use { it.step(); it.getLong(0).toInt() }
 
 private suspend fun copyRows(source: SQLiteConnection, target: PooledConnection, table: String) {
     // The target's own column names, so that the order of columns in the file doesn't matter.
