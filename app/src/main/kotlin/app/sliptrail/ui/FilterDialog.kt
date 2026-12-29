@@ -39,9 +39,6 @@ internal fun filterChoices(list: List<ExpenseDetails>) = FilterChoices(
 
 private enum class FilterEdge { FROM, TO }
 
-/** The date buttons hold a whole date, which no longer fits beside the other one once the font is larger than the default. */
-private const val STACK_DATES_FROM_FONT_SCALE = 1f
-
 /**
  * The filters of the expense list: a date range, an amount range in the account's currency, a category, a tag and a
  * receipt currency. Each change is passed to [onChange] at once, so the list behind the dialog follows; a choice that

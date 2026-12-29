@@ -53,6 +53,9 @@ fun AccountLabel(account: Account) {
 /** From this font scale on, a label no longer fits a field of half the width without breaking inside a word (#206). */
 private const val STACK_FROM_FONT_SCALE = 1.5f
 
+/** The date buttons hold a whole date, which no longer fits beside another button once the font is larger than the default. */
+const val STACK_DATES_FROM_FONT_SCALE = 1f
+
 /**
  * Two fields side by side: [first] takes what [second] leaves, which is [secondWidth] wide, or half of the row. Above the font
  * scale [stackFrom] the two stack instead, each as wide as the row. Each field gets the modifier that places it.
