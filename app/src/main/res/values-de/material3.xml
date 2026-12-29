@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Texts of Material 3 that the app replaces. They are not the app's own, so they are not in strings.xml. -->
+<resources xmlns:tools="http://schemas.android.com/tools">
+    <!-- Material 3 writes "Nachmittags" for PM, which the time picker cuts off in its small button. -->
+    <string name="m3c_time_picker_pm" tools:override="true" tools:ignore="ExtraTranslation,UnusedResources">PM</string>
+</resources>
