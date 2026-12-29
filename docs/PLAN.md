@@ -434,7 +434,7 @@ Stage 1: the database. No screen changes.
 | --- | --- | --- | --- |
 | 14.1 | This plan | Opus | It is merged into `phase-14` |
 | 14.2 | A restore opens the database in the backup with Room, which can migrate it, before it copies the rows, and refuses an older backup only if there is no migration for it. The schema stays at 4. It comes before 14.3, because ten flows restore a backup of schema 4 and would fail with the new schema otherwise | Opus (schema); Opus reviews | Unit tests: a backup of schema 4 restores as before; one of schema 3 and one of a newer schema are refused with the texts of today and change nothing. The flows pass |
-| 14.3 | Schema 5 with `Migration(4, 5)`, `5.json` and the new tables in `TABLES`. A copy of an expense starts without a report, a payback and the two marks; an expense moved to another account leaves a rejected report. A removed photo does not count as missing in a backup, a restore or a CSV with photos | Opus (schema); Opus reviews | A `MigrationTestHelper` test against `4.json` with rows in every table; a backup of schema 4 restores, in a unit test and in the flows, whose demo backup stays at schema 4; `upgrade.yml` passes |
+| 14.3 | Schema 5 with `Migration(4, 5)`, `5.json` and the new tables in `TABLES`. A copy of an expense starts without a report, a payback and the two marks; an expense moved to another account leaves a rejected report. A removed photo does not count as missing in a backup or a restore (the PDF and the CSV follow in 14.9, before a photo can be removed) | Opus (schema); Opus reviews | A test migrates a database made from `4.json`, with rows in every table, and Room accepts it; a backup of schema 4 restores, in a unit test and in the flows, whose demo backup stays at schema 4; `upgrade.yml` passes |
 | 14.4 | The rules on top of the tables, without a screen: in `:core` who is out of pocket and who owes them, in the repositories what submitting a report, marking it as paid or rejected, setting it back to open, recording and deleting a payback, "not reimbursed" and hiding do. It comes before the test with real data, so that a missing column shows while the schema can still change | Opus; Opus reviews | Unit tests of every rule in #321, among them both orders of "When someone else paid for the employer" and the example of the child. The app looks and works as before |
 
 G14a: the owner tests a build of 14.4 with a copy of real data. Stage 2 does not wait for it; what the test finds is fixed first, before the next package.
@@ -753,7 +753,7 @@ Stage 1: the database
 
 - [x] 14.1 The plan of the phase
 - [x] 14.2 A restore can migrate an older backup
-- [ ] 14.3 Schema 5
+- [x] 14.3 Schema 5
 - [ ] 14.4 The rules, without a screen
 - [ ] G14a: a test with a copy of real data
 
