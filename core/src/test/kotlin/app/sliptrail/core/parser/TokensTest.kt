@@ -223,6 +223,33 @@ class TokensTest {
     }
 
     @Test
+    fun leavesAnIbanOutOfTheAmounts() {
+        for (iban in listOf(
+            "CH93 0076 2011 6238 5295 7", "CH9300762011623852957", "AT61 1904 3002 3457 3201", "DE89 3704 0044 0532 0130 00",
+            "GB29 NWBK 6016 1331 9268 19", "NO93 8601 1117 947",
+        )) {
+            assertEquals(emptyList(), tokenize("IBAN $iban").amounts.map { it.value }, iban)
+            for (amount in listOf("39.00", "CHF 39.00", "1'290.00", "1290.-", "39,-")) {
+                assertEquals(amounts(amount), amounts("Total $iban $amount"), "$iban $amount")
+            }
+        }
+        assertEquals(money("1290.00"), amounts("Total CH93 0076 2011 6238 5295 7 1 290,00"))
+        assertEquals(listOf(LocalDate.of(2026, 11, 5)), dates("CH93 0076 2011 6238 5295 7 05.11.2026"))
+    }
+
+    @Test
+    fun keepsTheAmountsBehindLongNumbersThatAreNoIban() {
+        assertEquals(money("1290.00"), amounts("Zahlbetrag RE2026110500123 1'290.00"))
+        assertEquals(money("1290.00"), amounts("Zahlbetrag RE2026110500123 1 290,00"))
+        assertEquals(money("1290"), amounts("Zahlbetrag RE2026110500123 1290.-"))
+        // Whole numbers behind two capitals, which may be a currency.
+        fun last(text: String) = tokenize(text).amounts.last().value
+        assertEquals(BigDecimal("38970"), last("KR 12 990   25 980   38 970"))
+        assertEquals(BigDecimal("38970"), last("KR 12 990 25 980 38 970"))
+        assertEquals(BigDecimal("4990"), last("MC 5412751234123456 4 990"))
+    }
+
+    @Test
     fun leavesOpeningHoursOutOfTheAmounts() {
         assertEquals(emptyList(), tokenize("Mo-Fr 08:00-18:00   Sa 0-24:00").amounts)
         // Not hours: a discount of 10:00 and a price of 39:50.

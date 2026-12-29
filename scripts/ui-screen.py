@@ -1,6 +1,7 @@
 """Reads a `uiautomator dump` (XML on stdin) and prints what Maestro can use on that screen: one line for every element
 that has a text, a description or an id, or that can be checked, with its depth in the tree, its bounds and its flags
-(C clickable, K checkable, X checked, F focused, - disabled).
+(C clickable, K checkable, X checked, F focused, - disabled). What is in the notification shade is left out: its texts
+are private, and the output ends up in logs and issues.
 `ui-screen.py --tap ID` prints instead the center of the element with that resource id, as "x y", or fails if there is none."""
 import re
 import sys
@@ -20,6 +21,9 @@ if len(sys.argv) == 3 and sys.argv[1] == "--tap":
 
 
 def walk(node, depth):
+    if node.get("resource-id") == "com.android.systemui:id/notification_stack_scroller":
+        print(f"  {depth:2} (the notification shade is open; its texts are left out)")
+        return
     if node.tag == "node":
         a = node.attrib
         if a.get("text") or a.get("content-desc") or a.get("resource-id") or a.get("checkable") == "true":

@@ -31,7 +31,6 @@ jobs:
     outputs:
       key: ${{ steps.tree.outputs.key }}
       skip: ${{ steps.tree.outputs.skip }}
-      run: ${{ steps.tree.outputs.run }}
     steps:
       - uses: actions/checkout@v7
       - id: tree
@@ -186,30 +185,6 @@ jobs:
             app/build/coverage
             app/build/reports/coverage
           retention-days: 14
-
-  # A skipped run keeps the counters of the run that passed: coverage-manual.yml takes them from the run of the commit.
-  reuse:
-    needs: check
-    if: needs.check.outputs.skip == 'true'
-    runs-on: ubuntu-latest
-    permissions:
-      contents: read
-      actions: read
-    steps:
-      # Gone after 14 days, a few minutes before the artifact `passed` of that run: the run then has no counters, as before.
-      - uses: actions/download-artifact@v8
-        continue-on-error: true
-        with:
-          name: coverage
-          run-id: ${{ needs.check.outputs.run }}
-          github-token: ${{ github.token }}
-          path: coverage
-      - uses: actions/upload-artifact@v7
-        with:
-          name: coverage
-          path: coverage
-          retention-days: 14
-          if-no-files-found: ignore
 
   # What a PR's later run finds, when it has the same content.
   passed:

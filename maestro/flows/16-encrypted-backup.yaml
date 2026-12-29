@@ -1,4 +1,6 @@
-# A backup protected with a password: a wrong password changes nothing and says so, the right one restores everything.
+# A backup protected with a password: the field rates it weak, fair or strong, two passwords that differ are refused, a wrong
+# password changes nothing and says so, and the right one restores everything. Android
+# destroys the activity while a file picker is open (the pre script), as a rotation does: the typed password survives it.
 appId: app.sliptrail
 ---
 - runFlow: ../subflows/start.yaml
@@ -17,10 +19,22 @@ appId: app.sliptrail
 - tapOn: "Backup and restore"
 - tapOn: "Protect with a password"
 - tapOn: "Password"
-- inputText: "correct horse battery staple"
+- inputText: "cor"
 - hideKeyboard
+- assertVisible: "Weak\\. A longer phrase.*"
+# Typed on at the end of the field without a tap, which would put the cursor where it hits; the keyboard stays closed.
+- inputText: "rect horse"
+- assertVisible: "Fair\\. A few more characters.*"
+- inputText: " battery staple"
+- assertVisible: "Strong\\."
 - tapOn: "Repeat password"
-- inputText: "correct horse battery staple"
+- inputText: "correct horse"
+- hideKeyboard
+- assertVisible: "The passwords differ"
+- inputText: " battery staple"
+- assertNotVisible: "The passwords differ"
+# Typing may bring the keyboard back over the button: a tap on a field opens it for certain, and hiding it closes it.
+- tapOn: "Password"
 - hideKeyboard
 - tapOn: "Create encrypted backup"
 - runFlow: ../subflows/save-in-downloads.yaml

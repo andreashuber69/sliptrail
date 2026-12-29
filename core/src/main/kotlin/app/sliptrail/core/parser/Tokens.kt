@@ -35,8 +35,8 @@ internal class Tokens(
 )
 
 /**
- * Reads a row's dates and times first, then its percentages and opening hours, then amounts from
- * what's left, so that "08.12.2026", "10%" or "08:00-18:00" never count as amounts. With
+ * Reads a row's dates and times first, then its IBANs, percentages and opening hours, then amounts from
+ * what's left, so that "08.12.2026", "10%", "08:00-18:00" or an account's groups never count as amounts. With
  * [timesAsAmounts], a row without a date reads "12:50" as an amount instead of a time.
  */
 internal fun tokenize(text: String, timesAsAmounts: Boolean = false): Tokens {
@@ -47,6 +47,7 @@ internal fun tokenize(text: String, timesAsAmounts: Boolean = false): Tokens {
     val dotTimes = dates.mapNotNull { dotTimeAfter(text, it.range.last + 1) }.onEach { mask(it.range) }
     val colonTimes = if (timesAsAmounts && dates.isEmpty()) emptyList() else findTimes(rest.toString())
     val times = colonTimes.onEach { mask(it.range) } + dotTimes
+    groupedIban.findAll(rest.toString()).forEach { mask(it.range) }
     val percents = percentRegex.findAll(rest.toString()).filter { plausible(it.groupValues[1]) }.toList()
     percents.forEach { mask(it.range) }
     hoursRange.findAll(rest.toString()).filter { number(it.groupValues[1]) <= 24 && number(it.groupValues[2]) <= 24 }
@@ -97,6 +98,18 @@ private val amountRegex = Regex(
         "(?:([.,:])(?:(?<=[.,]) (?=$D{2}$ROW_END\\z))?($D{2})|([.,:])(?:--?|–))?" + // 3: decimal mark, 4: cents, 5: "12,-" or "12:-"
         "(-)?" + // 6: trailing minus
         "(?![\\p{N}|]|(?!(?:$SIGN_AFTER)(?!\\p{L}))\\p{Ll}|[.,'’:]$D)",
+)
+
+/** A letter or digit of an IBAN's groups. */
+private const val G = "[\\p{Lu}0-9OoIl|]"
+
+/**
+ * An IBAN printed in groups of four, the last of which may be shorter, as in "CH93 0076 2011 6238 5295 7". Without spaces it
+ * gives no amount anyway. Stricter than the pattern of the misread report, which may hide too much: an amount behind an IBAN
+ * or behind any other long number, as in "RE2026110500123 1'290.00", must stay.
+ */
+private val groupedIban = Regex(
+    "(?<![\\p{L}\\p{N}])\\p{Lu}{2}$D{2}(?: $G{4}){2,7}(?: $G{1,3})?(?![\\p{L}\\p{N}]|[.,'’:/-]$D|[.,:][-–])",
 )
 
 private fun findAmounts(text: String): List<Amount> = amountRegex.findAll(text).mapNotNull { m ->

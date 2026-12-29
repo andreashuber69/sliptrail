@@ -104,6 +104,15 @@ class StringsRulesTest {
     }
 
     @Test
+    fun aSwissTextIsTheGermanOneInTheSwissSpelling() {
+        val german = strings("""<string name="a">Größte „Zahl“: 1,5</string><string name="b">Größe</string>""")
+        val swiss = """<string name="a">Grösste «Zahl»: 1.5</string>"""
+        assertEquals(emptyList<String>(), swissProblems(german, strings(swiss + """<string name="b">Grösse</string>""")))
+        val reworded = swissProblems(german, strings(swiss + """<string name="b">Die Grösse</string>"""))
+        assertEquals(listOf("de-CH: b is not the German text with ss, «…» and decimal points"), reworded)
+    }
+
+    @Test
     fun theFolderOfALanguageIsItsTag() {
         assertEquals("de", folderTag("values-de"))
         assertEquals("de-CH", folderTag("values-de-rCH"))

@@ -1,0 +1,38 @@
+# The bill of ch-qr-bill-payee on a tilted photo, in French. Synthetic.
+date: 2026-12-20 HIGH
+time: -
+total: 39.00 HIGH
+currency: CHF MEDIUM
+skew: 12
+merchant: Musterwerk AG LOW
+---
+                                                             Page 1 / 1
+
+Facture no   10000001
+
+                                             Monsieur
+Date:      20.12.2026                        Max Beispiel
+Client:    20000002                          Postfach
+Paiement:  30 jours net                      8001 Musterstadt
+
+Description                       Nombre     Prix             CHF
+Nom de domaine                    1 an       39.00          39.00
+
+Total:                                                      39.00
+
+Musterwerk AG | Beispielstrasse 1 | 8000 Musterstadt
+
+Récépissé                   Section paiement Compte / Payable à
+Compte / Payable à                           CH93 0076 2011 6238 5295 7
+CH93 0076 2011 6238 5295                     Musterwerk AG
+Musterwerk AG                                Beispielstrasse 1
+Beispielstrasse 1                            8000 Musterstadt
+8000 Musterstadt
+                                             Payable par
+Payable par                                  Max Beispiel
+Max Beispiel                                 Postfach
+Postfach                                     8001 Musterstadt
+8001 Musterstadt
+
+Monnaie   Montant           Monnaie   Montant
+CHF       39.00             CHF       39.00

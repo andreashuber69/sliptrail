@@ -1,6 +1,10 @@
-# Part 2 of flow 27: the phone lies on its side. The Pages screen is still there, and still after leaving the app, which Android destroys.
+# Part 2 of flow 27: the phone lies on its side. The photo viewer is still open, and Back closes it. The Pages screen is still there, and
+# still after leaving the app, which Android destroys.
 appId: app.sliptrail
 ---
+- assertVisible: "Page 1 of 2"
+- pressKey: Back
+- assertNotVisible: "Page 1 of 2"
 - assertVisible: "2 of 10 pages"
 - pressKey: Home
 - launchApp:

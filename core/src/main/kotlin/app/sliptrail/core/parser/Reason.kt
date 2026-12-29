@@ -75,6 +75,7 @@ data class Reason(val key: Key, val args: List<Any> = emptyList()) {
         NAME_SMALL_BESIDE("large print at the top, but with smaller print beside it"),
         NAME_LARGEST("the largest print at the top"),
         NAME_AS_LARGE("a line in large print, but others at the top are about as large"),
+        NAME_PAYEE("the payee of the payment slip, who may not be the shop"),
 
         // A receipt of several pages.
         PAGES_DATES("latest of %1\$d different dates on the pages", "latest of %1\$d different date on the pages"),

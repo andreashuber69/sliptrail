@@ -60,6 +60,7 @@ private fun resource(key: Key): Int = when (key) {
     Key.NAME_SMALL_BESIDE -> R.string.reason_name_small_beside
     Key.NAME_LARGEST -> R.string.reason_name_largest
     Key.NAME_AS_LARGE -> R.string.reason_name_as_large
+    Key.NAME_PAYEE -> R.string.reason_name_payee
     Key.PAGES_DATES -> R.plurals.reason_pages_dates
     Key.PAGES_TIMES -> R.plurals.reason_pages_times
     Key.PAGE_LARGER_AMOUNT -> R.string.reason_page_larger_amount

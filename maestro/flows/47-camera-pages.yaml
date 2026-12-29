@@ -1,0 +1,48 @@
+# The in-app camera, on the emulator's camera or the phone's: with Multi-page on, two photos are two pages of one receipt, which
+# move up and down and can be removed, Back asks before they are thrown away, and the review reads them. What the photos show
+# does not matter.
+appId: app.sliptrail
+---
+- launchApp:
+    clearState: true
+    permissions:
+      android.permission.CAMERA: allow
+- assertVisible: "Accounts"
+- runFlow:
+    file: ../subflows/new-account.yaml
+    env:
+      NAME: Household
+- tapOn: "Household"
+- tapOn: "Add expense"
+- tapOn: "Scan a receipt"
+- tapOn: "Multi-page"
+- runFlow:
+    file: ../subflows/take-photo.yaml
+    env:
+      PAGES: "1 of 10 pages"
+- tapOn: "Add photo"
+- runFlow:
+    file: ../subflows/take-photo.yaml
+    env:
+      PAGES: "2 of 10 pages"
+# The first page goes down and, as the second, up again.
+- tapOn:
+    text: "Down"
+    index: 0
+- tapOn:
+    text: "Up"
+    index: 1
+- tapOn: "Back"
+- assertVisible: "Discard these photos\\?"
+- tapOn: "Keep"
+- tapOn:
+    text: "Remove"
+    index: 1
+- assertVisible: "1 of 10 pages"
+- tapOn: "Add photo"
+- runFlow:
+    file: ../subflows/take-photo.yaml
+    env:
+      PAGES: "2 of 10 pages"
+- runFlow: ../subflows/read-pages.yaml
+- assertVisible: "Review receipt"

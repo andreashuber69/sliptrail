@@ -46,6 +46,7 @@ The owner tested on the phone at each gate, and the coordinator stopped there un
 | G10, end of Phase 10 (release candidate) | `scripts/maestro-device.sh` on the phone with the coverage build, the new flows included, and the coverage pulled and read (the lines of the six groups are covered); the fixes by hand (the lock screen after the app was restarted, the labels at the largest font, the PDF that failed A2); then the two APKs of the draft release over the build before, and A3 | 45–60 min |
 | G11, end of Phase 11 (release candidate) | The two APKs of the draft release over the build before; every screen with the app in German, once at the largest font, next to the English; a report in German from the English app and one in English from the German app, as PDF and CSV, with and without photos, on A4 and on Letter; Deutsch (Schweiz) with its ss and its numbers (L7); then `scripts/maestro-device.sh` on the phone with the coverage build, and the coverage pulled and read | 45–60 min |
 | G12, end of Phase 12 (cleanup) | The two APKs of the draft release over the build before; save an encrypted backup over an existing one and turn the phone while the save dialog is open (the old file is still whole), turn the phone while a backup and a restore run, type a rate and then change the receipt's currency, rename and delete a category and a tag; then the flows on the release pair ([step 8 of the release](TESTING.md#step-8-run-the-flows-on-the-release-pair)) | 30–45 min |
+| G13, end of Phase 13 (more cleanup) | The two APKs of the draft release over the build before; the flows on the release pair, the release smoke list and, of the phase's changes, only what no flow or test covers | 30 min |
 
 On GrapheneOS the Network permission stays on for the main app, which needs it for exchange rates. The OCR helper can't use the network either way.
 
@@ -118,9 +119,9 @@ G0 changed the plan's shape: ML Kit would not run in an isolated process, so pac
 
 - Gate results arrive as PR comments and issues; each phase's coordinator reads them before anything else.
 
-## After 1.0: phases 6 to 12
+## After 1.0: phases 6 to 13
 
-On 2026-12-16 the owner compared SlipTrail with other receipt apps (the report "SlipTrail: features to take from competing receipt apps", a document in the project's claude.ai workspace, ranked for private use) and planned two batches of work. Phase 6 holds every feature that changes the database schema, so that the schema changes only once; phase 7 holds the other must-haves, which build on the new fields, and (2026-12-18) the should-haves. Both follow the coordinator rules below, with `phase-6` and `phase-7` branches and a status list at the end of this file. The report's other ideas wait. On 2026-12-18, after v1.2.0, the owner asked for phase 8: a complete test protocol (below). On 2026-12-19, once phase 8 was merged, the owner asked for phase 9: more of its manual tests as flows. On 2026-12-21, after G9, the owner pulled the coverage of all flows and manual tests and asked for phase 10: flows for the lines that a flow can still reach and, in the same phase, the open issues, bugs first. On 2026-12-23, once phase 10 was merged, the owner asked for phase 11: the app and its reports in German next to English, the first language of #76. On 2026-12-26, after v1.4.0, the owner had `main` reviewed for bugs and for code and docs that say something twice or wrong, and asked for phase 12, a cleanup of what the two reviews found.
+On 2026-12-16 the owner compared SlipTrail with other receipt apps (the report "SlipTrail: features to take from competing receipt apps", a document in the project's claude.ai workspace, ranked for private use) and planned two batches of work. Phase 6 holds every feature that changes the database schema, so that the schema changes only once; phase 7 holds the other must-haves, which build on the new fields, and (2026-12-18) the should-haves. Both follow the coordinator rules below, with `phase-6` and `phase-7` branches and a status list at the end of this file. The report's other ideas wait. On 2026-12-18, after v1.2.0, the owner asked for phase 8: a complete test protocol (below). On 2026-12-19, once phase 8 was merged, the owner asked for phase 9: more of its manual tests as flows. On 2026-12-21, after G9, the owner pulled the coverage of all flows and manual tests and asked for phase 10: flows for the lines that a flow can still reach and, in the same phase, the open issues, bugs first. On 2026-12-23, once phase 10 was merged, the owner asked for phase 11: the app and its reports in German next to English, the first language of #76. On 2026-12-26, after v1.4.0, the owner had `main` reviewed for bugs and for code and docs that say something twice or wrong, and asked for phase 12, a cleanup of what the two reviews found. On 2026-12-27, when phase 12 was tested, the owner asked for phase 13: more cleanup, above all that no manual test remains for code that an automated one can reach just as well.
 
 ### Phase 6: merchant, categories, tags and several photos
 
@@ -360,6 +361,37 @@ Starts after phase 11 was merged into `main` and v1.4.0 was published (2026-12-2
 | 12.14 | Redundancy item 4: one screen for Categories and Tags, one delete dialog and one row menu | Sonnet | The flows of categories, tags and accounts pass unchanged |
 
 Order: the bugs 12.1 to 12.6, then 12.7 to 12.12, and last 12.13 and 12.14, each PR stacked on the one before. G12 follows 12.14: the phase PR into `main` carries the gate's test steps as a comment.
+
+### Phase 13: more cleanup (planned 2026-12-27)
+
+Starts from `main` after phase 12 was merged (2026-12-27). Testing phase 12 found one new bug, a merchant misread on a PDF invoice, and showed that many manual tests repeat what an automated one does or could do.
+
+| Decision (owner, 2026-12-27) | Choice |
+| --- | --- |
+| Manual tests | Apart from the release smoke list, none for code that an automated test can reach just as well |
+| Also in the phase | The password of an encrypted backup that a rotation loses, the merchant misread, and `scripts/maestro-device.sh` on a phone with several profiles |
+| Coverage from the phone | Decided last (13.11): no upload any more (owner, 2026-12-28) |
+| Branches | `main` <- `phase-13` <- `wp/13-<id>-<slug>`, one stack of PRs, each merged into `phase-13` once CI is green (AGENTS.md); the owner merges `phase-13` into `main` after G13 |
+| Release | A new build at the end of the phase |
+| Unchanged | Schema, permissions, the app's dependencies, network use and the OCR service. A package that finds it must change one stops and asks |
+
+| ID | Work package | Model, effort | Done when |
+| --- | --- | --- | --- |
+| 13.1 | This plan, and G12 checked off | Sonnet | |
+| 13.2 | The password typed for an encrypted backup survives a rotation, also while the file picker is open. It stays in memory and is never written with the screen's state | Sonnet | A flow has the screen destroyed while the picker is open, as a rotation does, and the backup is made |
+| 13.3 | Swiss German: a unit test that every Swiss text is the German one with ss, «» and decimal points; flow 44 shows the filter's error too. L5, L6 and L7 go | Sonnet | The test and the flow pass |
+| 13.4 | Flow 16 checks the strength words and "The passwords differ". B1 and B2 go | Sonnet | The flow passes |
+| 13.5 | A flow takes two pages with the in-app camera on the emulator's camera. C2 goes | Sonnet | The flow passes |
+| 13.6 | The photo viewer's gestures (pinch, drag, double tap, swipe, close) in an automated test. A5 goes | Sonnet | The test passes; if a pinch cannot be automated, A5 stays with the reason |
+| 13.7 | The release run stops if a new APK is not signed with the last release's key. A3 and its step of the release go | Sonnet | The check passes on the last release's APKs and fails on an APK with another key |
+| 13.8 | The rest of `TESTING.md`: R1, R2, R4, A2, A6 and S5 go, as automated tests cover them already; L1 and A4 become one look at new or changed screens; O1 only when report code changed, with L3 in it, and `check-report.py` fails on words that overlap; S2 needs no fingerprint; A1 says what it means; a gate lists only what no flow or test covers | Sonnet | Every manual test left has its reason |
+| 13.9 | `scripts/maestro-device.sh` stops if the main profile is not in front, and asks before it removes SlipTrail from other profiles (without a terminal it stops instead) | Sonnet | A run on an emulator asks nothing |
+| 13.10 | The merchant misread on a PDF invoice | Opus (parser) | Opus reviews the parser diff |
+| 13.11 | Report which manual tests are left; the owner then chooses between a profile choice for the coverage upload (which also refuses an upload in which no screen ran) and removing the upload | Sonnet | The owner has chosen, and it is done |
+| 13.12 | The last group of an IBAN is no longer read as the total, found in the review of 13.10. It can be left out of the phase | Opus (parser) | Opus reviews the parser diff |
+| 13.13 | What the phone runs of the 1.4.1 flows found: flows 10 and 36 failed, and a copied log was full of redrawn fragments | Sonnet | Both flows pass, and a failed flow prints Maestro's last steps |
+
+Order: 13.1 to 13.10, each PR stacked on the one before, then 13.12 while 13.11 waited for the owner, then 13.11 and 13.13. G13 follows 13.13.
 
 ## Coordinator operating rules
 
@@ -626,4 +658,21 @@ Stage 2: German and the choice of language
 - [x] 12.12 Unclear wording
 - [x] 12.13 Shared CI steps
 - [x] 12.14 One screen for Categories and Tags
-- [ ] G12 passed
+- [x] G12 passed (2026-12-27, build 1.4.1.42 from `6ceb426`): the four gate steps, the live rate flow, O1, A3 and the smoke list pass on the owner's phone; today's rate after 17:00 (optional) is open. Coverage with the manual tests: 96.1 % of lines, 84.5 % of branches
+
+### Phase 13: more cleanup (started 2026-12-27)
+
+- [x] 13.1 The plan of the phase
+- [x] 13.2 A rotation keeps the typed password of a backup
+- [x] 13.3 Swiss German is tested; L5 to L7 go
+- [x] 13.4 Backup flows; B1 and B2 go
+- [x] 13.5 A camera flow; C2 goes
+- [x] 13.6 The photo viewer's gestures; A5 goes
+- [x] 13.7 The release run checks the signing key; A3 goes
+- [x] 13.8 The other manual tests
+- [x] 13.9 The test script on a phone with several profiles
+- [x] 13.10 The merchant misread on a PDF invoice
+- [x] 13.11 What is left to test by hand, and the coverage upload
+- [x] 13.12 An IBAN is no total
+- [x] 13.13 What the phone runs of the flows found
+- [ ] G13 passed

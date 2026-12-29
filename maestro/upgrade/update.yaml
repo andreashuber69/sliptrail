@@ -1,5 +1,5 @@
 # The old build (what the runner installed) holds an account with expenses and photos, and a backup of it. The post script installs the
-# new build over it and runs update-2.yaml. docs/TESTING.md has how the CI job and a phone run it.
+# new app and helper over the old ones and runs update-2.yaml. docs/TESTING.md has how the CI job and a phone run it.
 appId: app.sliptrail
 ---
 - runFlow: ../subflows/start.yaml

@@ -1,0 +1,17 @@
+# The in-app camera's shutter, until the screen says how many PAGES there are: before the camera is ready the button takes no tap, and
+# Maestro cannot tell whether it is enabled, since the text is all that it finds of the button.
+appId: app.sliptrail
+---
+- repeat:
+    times: 6
+    while:
+      notVisible: ${PAGES}
+    commands:
+      - tapOn:
+          text: "Take photo"
+          optional: true
+      - extendedWaitUntil:
+          visible: ${PAGES}
+          timeout: 10000
+          optional: true
+- assertVisible: ${PAGES}

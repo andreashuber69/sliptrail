@@ -1,15 +1,16 @@
 #!/usr/bin/env bash
 # Runs the Maestro flows of maestro/ on the one phone or emulator that adb sees (ANDROID_SERIAL picks one of several),
 # after installing both APKs of a build on it. The device is assumed pristine: the flows clear the app's data, and the
-# app and the OCR helper are uninstalled first, since the build may carry another key than the one installed.
+# app and the OCR helper are uninstalled first, since the build may carry another key than the one installed. A phone has to
+# have its main profile in front; before SlipTrail is removed from other profiles too, the script asks (confirm-uninstall.sh).
 #
 # Usage: scripts/maestro-device.sh [--build coverage|release] [--apks DIR | --release TAG] [--shard I/N] [--no-install] [--explore] [flow.yaml...]
 #   --build   coverage (default): the debug build with JaCoCo counters, built as app/build/outputs/apk/coverage and
 #             ocr/build/outputs/apk/debug; the counters of every flow are pulled to app/build/coverage.
 #             release: the signed APKs of the app and of the helper (sliptrail-<version>.apk and sliptrail-ocr-<version>.apk, or
 #             app-release.apk and ocr-release.apk of an older build), from --apks DIR or the build outputs of both modules.
-#   --release downloads the APKs of the build from the release TAG (a draft too) with gh, into build/release-apks/TAG, and installs
-#             those: scripts/fetch-release-apks.sh. Files that are there already are kept.
+#   --release downloads the signed APKs of the release TAG (a draft too) with gh, into build/release-apks/TAG, and installs
+#             those, as --build release: scripts/fetch-release-apks.sh. Files that are there already are kept.
 #   --shard   runs the Ith of N shares of the flows, so that N emulators share them (CI does this); the flows do not depend on each
 #             other, and maestro/durations.txt lets the shares take about the same time. Flows named on the command line are shared out too.
 #   --explore runs maestro/explore/ instead and prints the screen after every step, to find what a flow can tap.
@@ -35,17 +36,20 @@ while [ $# -gt 0 ]; do
   esac
 done
 PATH=$PATH:$HOME/.maestro/bin # where Maestro's installer puts it
+export MAESTRO_DISABLE_UPDATE_CHECK=true # the version is the one that CI uses (docs/TESTING.md)
 command -v adb > /dev/null || { echo "adb is not on the PATH"; exit 2; }
 command -v maestro > /dev/null || { echo "maestro was not found (see Part 3 of docs/TESTING.md)"; exit 2; }
 [ "$(adb devices | grep -cw device)" -eq 1 ] || [ -n "${ANDROID_SERIAL:-}" ] || { echo "Connect exactly one device, or set ANDROID_SERIAL"; exit 2; }
+user=$(adb shell am get-current-user | tr -d '\r')
+[ "$user" = 0 ] || { echo "Profile $user is in front: switch the phone to its main profile, which the flows and the script's adb commands act on"; exit 2; }
 out=$root/build/maestro
 data=$root/maestro/data
 dump_ui=${DUMP_UI:-failed}
 mkdir -p "$out"
 
 if [ -n "$release" ]; then
-  apks=$root/build/release-apks/$release
-  "$root/scripts/fetch-release-apks.sh" "$release" "$build" "$apks" || exit 2
+  build=release apks=$root/build/release-apks/$release
+  "$root/scripts/fetch-release-apks.sh" "$release" "$apks" || exit 2
 fi
 [ -z "$apks" ] || apks=$(cd "$apks" && pwd) || { echo "No folder $apks"; exit 2; }
 # The first file of a folder that matches one of the patterns: the APKs are named after their version, those of older builds after their module.
@@ -66,6 +70,7 @@ fi
 
 if [ "$install" = 1 ]; then
   for apk in "$app" "$ocr"; do [ -f "$apk" ] || { echo "Missing $apk"; exit 2; }; done
+  "$root/scripts/confirm-uninstall.sh" || exit 2
   adb uninstall app.sliptrail > /dev/null 2>&1
   adb uninstall app.sliptrail.ocr > /dev/null 2>&1
   adb install "$ocr" > /dev/null && adb install "$app" > /dev/null || { echo "Installing the APKs failed"; exit 2; }
@@ -111,7 +116,8 @@ share_image() {
   run_maestro "$root/maestro/setup/household.yaml" || return 1
   send_share "$1"
 }
-run_maestro() { maestro ${ANDROID_SERIAL:+--device "$ANDROID_SERIAL"} test "$@"; }
+# --no-ansi: one line per step or result instead of a display that a terminal redraws, which fills a copied log with fragments.
+run_maestro() { maestro ${ANDROID_SERIAL:+--device "$ANDROID_SERIAL"} test --no-ansi "$@"; }
 # The app lock needs a screen lock: set_pin gives the phone the PIN 1234, and the runner takes it away after the flow, whatever
 # became of the flow. A phone that has a screen lock already is refused, so that the runner never removes one that is not its own.
 pin_file=$out/pin-set
@@ -178,9 +184,9 @@ dismiss_anr() {
   adb shell input tap $tap
 }
 
-# Whether the screen of a failed flow shows the launcher or that dialog instead of the app: the flow did not get to run,
-# because a slow emulator lost the app or the launcher stopped responding (a phone does neither).
-lost_the_app() { grep -qE 'aerr_wait|nexuslauncher' "$out/screen.xml" 2> /dev/null; }
+# Whether the screen of a failed flow shows the launcher, that dialog or the notification shade instead of the app: the flow did
+# not get to run, because a slow emulator lost the app or the launcher stopped responding, or something pulled down the shade.
+lost_the_app() { grep -qE 'aerr_wait|nexuslauncher|notification_stack_scroller' "$out/screen.xml" 2> /dev/null; }
 
 # No dialog for an app that crashes or does not respond: the flow's failure says enough, and the dialog hides the screen.
 [ "$(adb shell getprop ro.kernel.qemu | tr -d '\r')" = 1 ] && adb shell settings put global hide_error_dialogs 1
@@ -251,10 +257,12 @@ for flow in "${flows[@]}"; do
       [ $attempt -lt 3 ] && continue
     fi
     for _ in 1 2 3; do dismiss_anr || break; done
+    # An open notification shade covers the app.
+    adb shell cmd statusbar collapse
     start=$SECONDS
     adb logcat -b all -c
     connection=$(transport_id)
-    run_maestro --format junit --output "$out/$name.xml" --test-output-dir "$out/$name" --debug-output "$out/$name/debug" "$flow"
+    run_maestro --format junit --output "$out/$name.xml" --test-output-dir "$out/$name" --debug-output "$out/$name/debug" --flatten-debug-output "$flow"
     status=$?
     dropped=0
     if [ $status -ne 0 ] && wait_for_device && [ "$(transport_id)" != "$connection" ]; then
@@ -274,7 +282,7 @@ for flow in "${flows[@]}"; do
     adb logcat -b events -v time -d | grep -E "wm_on_(create|restart|start|resume|paused|stop|destroy)_called.*app\.sliptrail" | tail -25 | cut -c1-200
     echo "The crashes in the phone's log:"
     adb logcat -b crash -d | tail -40 | cut -c1-220
-    echo "End of Maestro's log:"; tail -n 12 "$out/$name/debug/maestro.log" 2> /dev/null | cut -c1-240
+    echo "Maestro's last steps and taps:"; grep -E 'RUNNING|FAILED|Tapping at' "$out/$name/debug/maestro.log" 2> /dev/null | tail -30 | cut -c1-240
     if [ $attempt -lt 3 ] && [ $dropped = 1 ]; then echo "The device dropped out: running $name again"; continue; fi
     if [ $attempt -lt 3 ] && lost_the_app; then echo "The app was not on screen: running $name again"; continue; fi
     break
