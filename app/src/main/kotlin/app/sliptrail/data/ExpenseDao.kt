@@ -110,8 +110,8 @@ abstract class ExpenseDao {
     @Query("SELECT COUNT(*) > 0 FROM Expense")
     abstract fun observeAny(): Flow<Boolean>
 
-    /** The photo files that expenses refer to, relative to the app's files directory. */
-    @Query("SELECT path FROM ExpensePhoto")
+    /** The photo files that expenses refer to, relative to the app's files directory, without those that were removed on purpose. */
+    @Query("SELECT path FROM ExpensePhoto WHERE NOT removed")
     abstract suspend fun photoPaths(): List<String>
 
     @Insert
@@ -160,7 +160,7 @@ abstract class ExpenseDao {
     /**
      * Saves an edit and drops a rate that no longer fits: always when the receipt currency or the account's
      * currency changed, and when the date changed unless the user typed the rate. As in [insertWithPhotos], a category
-     * that no longer exists counts as none.
+     * that no longer exists counts as none. In another account, the expense leaves the report it was submitted in.
      */
     @Transaction
     open suspend fun update(edit: ExpenseEdit) {
@@ -168,8 +168,12 @@ abstract class ExpenseDao {
         val converts = old.currency != edit.currency ||
             accountCurrency(old.accountId) != accountCurrency(edit.accountId)
         if (converts || (old.date != edit.date && !old.rateManual)) clearRate(edit.id)
+        if (old.accountId != edit.accountId) leaveReport(edit.id)
         updateFields(edit.copy(categoryId = existing(edit.categoryId)))
     }
+
+    @Query("UPDATE Expense SET reportId = NULL WHERE id = :id")
+    protected abstract suspend fun leaveReport(id: Long)
 
     /** [categoryId] if the category still exists, else null. */
     private suspend fun existing(categoryId: Long?): Long? = categoryId?.takeIf { categoryExists(it) }
@@ -209,7 +213,8 @@ abstract class ExpenseDao {
     /**
      * Adds a copy of the expense with its tags to the account [accountId], and returns its id, or null when the expense
      * is gone. [photoPaths] are the files of the copy's pages, in page order, one for each page of the original, whose
-     * lines they keep. As in [update], the rate stays only in an account of the same currency as the original's.
+     * lines they keep. As in [update], the rate stays only in an account of the same currency as the original's. The copy
+     * was not submitted or paid back yet, whatever became of the original.
      */
     @Transaction
     open suspend fun copy(id: Long, accountId: Long, photoPaths: List<String>): Long? {
@@ -218,7 +223,10 @@ abstract class ExpenseDao {
         require(photoPaths.size == photos.size) { "${photoPaths.size} files for ${photos.size} pages" }
         val keepsRate = accountCurrency(old.accountId) == accountCurrency(accountId)
         return insertWithPhotos(
-            old.copy(id = 0, accountId = accountId, rate = old.rate.takeIf { keepsRate }, rateManual = old.rateManual && keepsRate),
+            old.copy(
+                id = 0, accountId = accountId, rate = old.rate.takeIf { keepsRate }, rateManual = old.rateManual && keepsRate,
+                reportId = null, notReimbursed = false, hidden = false,
+            ),
             photos.zip(photoPaths) { photo, path -> photo.copy(path = path) },
             tagIds(id),
         )

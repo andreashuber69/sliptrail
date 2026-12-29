@@ -1,5 +1,6 @@
 package app.sliptrail.data
 
+import androidx.room3.ColumnInfo
 import androidx.room3.Embedded
 import androidx.room3.Entity
 import androidx.room3.ForeignKey
@@ -24,8 +25,20 @@ import java.time.LocalTime
             childColumns = ["categoryId"],
             onDelete = ForeignKey.SET_NULL,
         ),
+        ForeignKey(
+            entity = Person::class,
+            parentColumns = ["id"],
+            childColumns = ["paidById"],
+            onDelete = ForeignKey.RESTRICT,
+        ),
+        ForeignKey(
+            entity = SubmittedReport::class,
+            parentColumns = ["id"],
+            childColumns = ["reportId"],
+            onDelete = ForeignKey.SET_NULL,
+        ),
     ],
-    indices = [Index("accountId", "date"), Index("categoryId")],
+    indices = [Index("accountId", "date"), Index("categoryId"), Index("paidById"), Index("reportId")],
 )
 data class Expense(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
@@ -56,6 +69,14 @@ data class Expense(
      * counts describe the first page.
      */
     @Embedded(prefix = "scan_") val scan: ScanRecord? = null,
+    /** The person who paid with their own money; null when the account paid, which leaves nothing to pay back. */
+    val paidById: Long? = null,
+    /** The report it was last submitted in; null when it never was. */
+    val reportId: Long? = null,
+    /** True when the account refused to pay it back: it is no longer owed and goes into no further report. */
+    @ColumnInfo(defaultValue = "0") val notReimbursed: Boolean = false,
+    /** True when the user hid it after it was paid back. Its photos are deleted then ([ExpensePhoto.removed]). */
+    @ColumnInfo(defaultValue = "0") val hidden: Boolean = false,
 ) {
     /** True while a conversion is needed but no rate is known; the same test as [ExpenseDao.pendingRate]. */
     fun isRatePending(accountCurrency: String) = rate == null && currency != accountCurrency

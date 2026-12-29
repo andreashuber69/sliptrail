@@ -18,7 +18,9 @@ import app.sliptrail.core.backup.checkSchema
 import java.io.File
 
 /** Every table that holds data, parents before children. A test checks that none is missing. */
-internal val TABLES = listOf("Account", "Category", "Tag", "Expense", "ExpensePhoto", "ExpenseTag", "ExchangeRate")
+internal val TABLES = listOf(
+    "Person", "Account", "Category", "Tag", "SubmittedReport", "Expense", "ExpensePhoto", "ExpenseTag", "Payback", "PaybackExpense", "ExchangeRate",
+)
 
 /** The schema version, which Room keeps in `PRAGMA user_version`. */
 suspend fun RoomDatabase.schemaVersion(): Int =
@@ -60,7 +62,7 @@ private suspend fun migrate(file: File, driver: SQLiteDriver, builder: DatabaseB
         override suspend fun onCreate(connection: SQLiteConnection) = throw BackupException(BackupProblem.DAMAGED)
     }
     // Without write-ahead logging, so that everything is in the file itself.
-    val database = builder(file).setDriver(driver).setJournalMode(RoomDatabase.JournalMode.TRUNCATE).addCallback(noNewDatabase).build()
+    val database = builder(file).setDriver(driver).withMigrations().setJournalMode(RoomDatabase.JournalMode.TRUNCATE).addCallback(noNewDatabase).build()
     try {
         database.schemaVersion()
     } finally {

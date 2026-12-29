@@ -14,7 +14,8 @@ import app.sliptrail.data.LedgerDatabase
 import app.sliptrail.data.TagRepository
 import app.sliptrail.data.allowDroppingOldVersions
 import app.sliptrail.data.starterCategoryNames
-import app.sliptrail.data.withStarterCategories
+import app.sliptrail.data.withFirstRows
+import app.sliptrail.data.withMigrations
 import app.sliptrail.rates.RateFetcher
 import app.sliptrail.privacy.AppLock
 import app.sliptrail.privacy.ScreenshotBlock
@@ -29,7 +30,8 @@ class LedgerApplication : Application() {
         val starters = starterCategoryNames(resources)
         Room.databaseBuilder<LedgerDatabase>(this, getDatabasePath("ledger.db").path)
             .setDriver(AndroidSQLiteDriver())
-            .withStarterCategories(starters)
+            .withFirstRows(starters)
+            .withMigrations()
             .allowDroppingOldVersions(filesDir.resolve("photos"), starters)
             .build()
     }
