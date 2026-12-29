@@ -2,6 +2,7 @@ package app.sliptrail.ui
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -201,11 +202,12 @@ fun TimePickerDialogFor(time: LocalTime?, onPick: (LocalTime?) -> Unit, onDismis
     TimePickerDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.field_time_title)) },
-        confirmButton = { TextButton(onClick = { onPick(LocalTime.of(state.hour, state.minute)) }) { Text(stringResource(R.string.action_ok)) } },
-        dismissButton = {
-            Row {
+        // All three in one slot: the dialog puts its two slots in a row that cannot wrap, which pushes OK off it at a large font.
+        confirmButton = {
+            FlowRow(horizontalArrangement = Arrangement.End) {
                 TextButton(onClick = { onPick(null) }) { Text(stringResource(R.string.field_time_none)) }
                 TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) }
+                TextButton(onClick = { onPick(LocalTime.of(state.hour, state.minute)) }) { Text(stringResource(R.string.action_ok)) }
             }
         },
     ) { TimePicker(state) }
