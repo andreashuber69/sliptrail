@@ -240,10 +240,11 @@ private fun ReportForm(account: Account, repository: ExpenseRepository, onBack: 
                         DropdownField(stringResource(R.string.report_year), shownYear, years, { it.toString() }, { year = it })
                     }
                 PeriodKind.CUSTOM -> {
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        OutlinedButton(onClick = { picking = Edge.FROM }, modifier = Modifier.weight(1f)) { Text(stringResource(R.string.report_from, formatDate(start, locale))) }
-                        OutlinedButton(onClick = { picking = Edge.TO }, modifier = Modifier.weight(1f)) { Text(stringResource(R.string.report_to, formatDate(end, locale))) }
-                    }
+                    FieldPair(
+                        { OutlinedButton(onClick = { picking = Edge.FROM }, modifier = it) { Text(stringResource(R.string.report_from, formatDate(start, locale))) } },
+                        { OutlinedButton(onClick = { picking = Edge.TO }, modifier = it) { Text(stringResource(R.string.report_to, formatDate(end, locale))) } },
+                        stackFrom = STACK_DATES_FROM_FONT_SCALE,
+                    )
                     if (period == null) Text(stringResource(R.string.report_end_before_start), color = MaterialTheme.colorScheme.error)
                 }
             }
