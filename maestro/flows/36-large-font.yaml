@@ -1,11 +1,17 @@
 # With the largest font (the system's scale 2.0), flow 3 runs as it does with the normal one: every field and button it uses can be reached.
 # Then the form and the report screen stack the pairs of fields whose labels would break in a half-width field (#206): the currency under
-# the amount, the margins under each other. The filter dialog does the same with its two dates and its two amounts.
+# the amount, the margins under each other. The filter dialog does the same with its two dates and its two amounts, and the form and
+# the report screen also stack the time under the date and the end of a custom period under its start.
 appId: app.sliptrail
 ---
 - runFlow: 03-expense-by-hand.yaml
 - tapOn: "Add expense"
 - tapOn: "Enter by hand"
+- scrollUntilVisible:
+    element: "No time"
+- assertVisible:
+    text: "No time"
+    below: "[A-Z][a-z]{2} \\d{1,2}, \\d{4}"
 - scrollUntilVisible:
     element: "Currency"
 - assertVisible:
@@ -13,6 +19,13 @@ appId: app.sliptrail
     below: "Amount"
 - tapOn: "Back"
 - tapOn: "Report"
+- tapOn: "Period"
+- tapOn: "Custom period"
+- scrollUntilVisible:
+    element: "To .*"
+- assertVisible:
+    text: "To .*"
+    below: "From .*"
 - scrollUntilVisible:
     element: "Top and bottom"
 - assertVisible:
