@@ -519,7 +519,7 @@ internal fun ExpenseForm(
             onDismissRequest = { choosingReport = false },
             title = { Text(stringResource(R.string.form_report_misread)) },
             text = {
-                Column {
+                DialogBody {
                     Text(stringResource(R.string.form_report_which_page))
                     for (index in readPages) {
                         TextButton(onClick = { choosingReport = false; reporting = index }, Modifier.fillMaxWidth()) {
@@ -557,7 +557,7 @@ internal fun ExpenseForm(
             onDismissRequest = { transferring = null },
             title = { Text(stringResource(kind.title)) },
             text = {
-                Column(Modifier.verticalScroll(rememberScrollState())) {
+                DialogBody {
                     for (target in others) {
                         TextButton(onClick = { transferring = null; transfer(kind, original.id, target) }, Modifier.fillMaxWidth()) {
                             Text(stringResource(R.string.field_account_name_currency, target.name, target.currency), Modifier.fillMaxWidth())
@@ -579,7 +579,7 @@ internal fun ExpenseForm(
                     formatMoney(earlier.amountMinor, earlier.currency, locale),
                     formatDate(earlier.date, locale) + earlier.time?.let { " ${formatTime(it, locale)}" }.orEmpty(),
                 ).joinToString(" · ")
-                Text(stringResource(R.string.form_duplicate_body, line))
+                DialogBody { Text(stringResource(R.string.form_duplicate_body, line)) }
             },
             confirmButton = { TextButton(onClick = { duplicate = null; save(anyway = true) }) { Text(stringResource(R.string.form_save_anyway)) } },
             dismissButton = { TextButton(onClick = { duplicate = null }) { Text(stringResource(R.string.action_cancel)) } },
@@ -600,13 +600,15 @@ internal fun ExpenseForm(
                 )
             },
             text = {
-                Text(
-                    when {
-                        review != null -> scanDiscardNote(pages.size).asString()
-                        original != null -> stringResource(R.string.form_discard_changes_body)
-                        else -> stringResource(R.string.form_discard_entered_body)
-                    },
-                )
+                DialogBody {
+                    Text(
+                        when {
+                            review != null -> scanDiscardNote(pages.size).asString()
+                            original != null -> stringResource(R.string.form_discard_changes_body)
+                            else -> stringResource(R.string.form_discard_entered_body)
+                        },
+                    )
+                }
             },
             confirmButton = { TextButton(onClick = { confirmingDiscard = false; onBack() }) { Text(stringResource(R.string.form_discard)) } },
             dismissButton = { TextButton(onClick = { confirmingDiscard = false }) { Text(stringResource(R.string.form_keep)) } },
@@ -616,7 +618,7 @@ internal fun ExpenseForm(
         AlertDialog(
             onDismissRequest = { confirmingDelete = false },
             title = { Text(stringResource(R.string.form_delete_title)) },
-            text = { Text(photosDeletedNote(pages.size).asString()) },
+            text = { DialogBody { Text(photosDeletedNote(pages.size).asString()) } },
             confirmButton = {
                 TextButton(onClick = { confirmingDelete = false; scope.launch { repository.delete(original.id); onBack() } }) {
                     Text(stringResource(R.string.action_delete))

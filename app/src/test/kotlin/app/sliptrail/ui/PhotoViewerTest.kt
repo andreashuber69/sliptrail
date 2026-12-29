@@ -1,7 +1,5 @@
 package app.sliptrail.ui
 
-import android.content.ComponentName
-import android.content.Context
 import android.graphics.Bitmap
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -16,13 +14,11 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.pinch
 import androidx.compose.ui.test.swipeLeft
-import androidx.test.core.app.ApplicationProvider
 import java.io.File
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
-import org.junit.rules.ExternalResource
 import org.junit.rules.RuleChain
 import org.junit.rules.TemporaryFolder
 import org.junit.runner.RunWith
@@ -37,17 +33,10 @@ import org.robolectric.shadows.ShadowDialog
 class PhotoViewerTest {
     private val folder = TemporaryFolder()
 
-    /** The activity that the Compose rule starts, which the app's manifest does not name. */
-    private val activity = object : ExternalResource() {
-        override fun before() {
-            val context = ApplicationProvider.getApplicationContext<Context>()
-            shadowOf(context.packageManager).addActivityIfNotPresent(ComponentName(context.packageName, ComponentActivity::class.java.name))
-        }
-    }
     private val compose = createAndroidComposeRule<ComponentActivity>()
 
     @get:Rule
-    val rules: RuleChain = RuleChain.outerRule(folder).around(activity).around(compose)
+    val rules: RuleChain = RuleChain.outerRule(folder).around(ComposeActivity()).around(compose)
 
     private lateinit var files: List<File>
     private var closed = false

@@ -64,14 +64,16 @@ fun LabelDialog(title: String, taken: String, name: String?, onDismiss: () -> Un
         onDismissRequest = onDismiss,
         title = { Text(title) },
         text = {
-            OutlinedTextField(
-                value = text,
-                onValueChange = { text = it; isTaken = false },
-                label = { Text(stringResource(R.string.field_name)) },
-                singleLine = true,
-                isError = isTaken,
-                supportingText = { if (isTaken) Text(taken) },
-            )
+            DialogBody {
+                OutlinedTextField(
+                    value = text,
+                    onValueChange = { text = it; isTaken = false },
+                    label = { Text(stringResource(R.string.field_name)) },
+                    singleLine = true,
+                    isError = isTaken,
+                    supportingText = { if (isTaken) Text(taken) },
+                )
+            }
         },
         confirmButton = {
             TextButton(enabled = text.isNotBlank(), onClick = { scope.launch { if (save(text)) onDismiss() else isTaken = true } }) {

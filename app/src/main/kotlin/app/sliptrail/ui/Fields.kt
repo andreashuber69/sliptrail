@@ -2,11 +2,15 @@ package app.sliptrail.ui
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
@@ -24,6 +28,7 @@ import androidx.compose.material3.TimePickerDialog
 import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.material3.rememberTimePickerState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -31,6 +36,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.DialogProperties
@@ -100,6 +106,11 @@ fun WideAlertDialog(
     text = text,
     properties = DialogProperties(usePlatformDefaultWidth = false),
 )
+
+/** What a dialog shows above its buttons. It scrolls: an [AlertDialog] cuts off what a large font or a rotated phone leaves no room for. */
+@Composable
+fun DialogBody(spacing: Dp = 0.dp, content: @Composable ColumnScope.() -> Unit) =
+    Column(Modifier.verticalScroll(rememberScrollState()), Arrangement.spacedBy(spacing), content = content)
 
 /** A read-only field that opens a menu of [options]; [text] says how an option reads. */
 @Composable
@@ -191,8 +202,10 @@ fun DatePickerDialogFor(date: LocalDate, onPick: (LocalDate) -> Unit, onDismiss:
             ) { Text(stringResource(R.string.action_ok)) }
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) } },
-    ) { DatePicker(state) }
+    ) { DatePicker(state, Modifier.verticalScroll(rememberScrollState())) }
 }
+
+private const val CLOCK_MAX_FONT_SCALE = 1.3f
 
 /** Picks a time, or none: a receipt need not show one. */
 @Composable
@@ -201,12 +214,17 @@ fun TimePickerDialogFor(time: LocalTime?, onPick: (LocalTime?) -> Unit, onDismis
     TimePickerDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.field_time_title)) },
-        confirmButton = { TextButton(onClick = { onPick(LocalTime.of(state.hour, state.minute)) }) { Text(stringResource(R.string.action_ok)) } },
-        dismissButton = {
-            Row {
+        // All three in one slot: the dialog puts its two slots in a row that cannot wrap, which pushes OK off it at a large font.
+        confirmButton = {
+            FlowRow(horizontalArrangement = Arrangement.End) {
                 TextButton(onClick = { onPick(null) }) { Text(stringResource(R.string.field_time_none)) }
                 TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) }
+                TextButton(onClick = { onPick(LocalTime.of(state.hour, state.minute)) }) { Text(stringResource(R.string.action_ok)) }
             }
         },
-    ) { TimePicker(state) }
+    ) {
+        // The clock face has a fixed size, on which larger numbers run into each other.
+        val density = LocalDensity.current
+        CompositionLocalProvider(LocalDensity provides Density(density.density, minOf(density.fontScale, CLOCK_MAX_FONT_SCALE))) { TimePicker(state) }
+    }
 }

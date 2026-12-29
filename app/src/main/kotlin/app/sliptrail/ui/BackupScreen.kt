@@ -231,7 +231,7 @@ fun BackupScreen(backup: LedgerBackup, reminder: BackupReminder, runner: BackupR
         AlertDialog(
             onDismissRequest = { confirming = false },
             title = { Text(stringResource(R.string.backup_restore_title)) },
-            text = { Text(stringResource(R.string.backup_restore_body)) },
+            text = { DialogBody { Text(stringResource(R.string.backup_restore_body)) } },
             confirmButton = {
                 TextButton(
                     onClick = {
@@ -254,7 +254,7 @@ fun BackupScreen(backup: LedgerBackup, reminder: BackupReminder, runner: BackupR
             onDismissRequest = { if (!busy) cancel() },
             title = { Text(stringResource(R.string.backup_unlock_title)) },
             text = {
-                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                DialogBody(spacing = 12.dp) {
                     Text(stringResource(R.string.backup_unlock_body))
                     PasswordField(
                         stringResource(R.string.backup_password), unlockWith, { unlockWith = it; wrongPassword = false }, enabled = !busy,
