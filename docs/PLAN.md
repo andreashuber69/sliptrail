@@ -409,12 +409,13 @@ Starts from `main` after v1.4.2 (2026-12-29). The design is #321, which the owne
 | Release | 1.4.3 is skipped, so the fixes that `main` holds since v1.4.2 ship with this phase. If the owner releases after stage 2, that is v1.5.0 and stage 3 becomes v1.6.0; if not, the whole phase becomes v1.5.0 |
 | Unchanged | Permissions, dependencies, network use, the OCR service, the parser, the backup format (3) and the columns of the PDF and the CSV. A package that finds it must change one stops and asks |
 
-#321 leaves four small questions open, which this plan answers (the owner asked for no approval of it, 2026-12-29):
+#321 leaves five small questions open, which this plan answers (the owner asked for no approval of it, 2026-12-29):
 
 | Question | Answer |
 | --- | --- |
 | Can a person be deleted? | Only while no expense and no payback names them; otherwise they can be renamed. Deleting them would turn what they paid into something that the account paid |
 | Who paid an expense that is copied or moved to another account? | The same person if both accounts track reimbursements. Otherwise the usual payer of the account it goes to, and the account itself where tracking is off |
+| What becomes of "not reimbursed" when the expense moves to another account? | It goes, because the other account has not refused it |
 | Can "Paid by" be changed later? | Yes, until the expense is in a payback, which would no longer add up |
 | What if the payback of a hidden expense is taken back? | The expense shows in the list again, without its photos, because someone is out of pocket for it again |
 
@@ -754,7 +755,7 @@ Stage 1: the database
 - [x] 14.1 The plan of the phase
 - [x] 14.2 A restore can migrate an older backup
 - [x] 14.3 Schema 5
-- [ ] 14.4 The rules, without a screen
+- [x] 14.4 The rules, without a screen
 - [ ] G14a: a test with a copy of real data
 
 Stage 2: the employee part
