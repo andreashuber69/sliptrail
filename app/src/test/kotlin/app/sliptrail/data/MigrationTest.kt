@@ -93,12 +93,30 @@ class MigrationTest {
         databaseFile(migrated).setDriver(driver).withMigrations().build().apply { schemaVersion(); close() }
         val new = fileOfVersion(5)
 
-        fun File.columns() = driver.open(path).use { connection ->
+        // Room compares no sort rules (NOCASE), which are in the columns of the indexes.
+        fun File.tables() = driver.open(path).use { connection ->
             TABLES.associateWith { table ->
-                connection.rows("pragma_table_info('$table')").map { it - "cid" }.toSet() to
-                    connection.rows("pragma_foreign_key_list('$table')").map { it - "id" }.toSet()
+                val indexes = connection.rows("pragma_index_list('$table')").map { it - "seq" }
+                listOf(
+                    connection.rows("pragma_table_info('$table')").map { it - "cid" }.toSet(),
+                    connection.rows("pragma_foreign_key_list('$table')").map { it - "id" }.toSet(),
+                    indexes.map { index -> index to connection.rows("pragma_index_xinfo('${index["name"]}')").map { it - "cid" } }.toSet(),
+                )
             }
         }
-        assertEquals(new.columns(), migrated.columns())
+        assertEquals(new.tables(), migrated.tables())
+    }
+
+    @Test
+    fun aVersion4FileWhoseCleanupACrashCutShortOpens() = runTest {
+        val file = fileOfVersion(4)
+        // As version 4 left it after dropping the data of v1.0.x, before it added the first rows.
+        driver.open(file.path).use { it.execSQL("CREATE TABLE dropped_old_version (x)") }
+
+        val db = databaseFile(file).setDriver(driver).withMigrations().allowDroppingOldVersions(folder.root.resolve("photos"), listOf("Meals")).build()
+
+        assertEquals(listOf("Meals"), db.categories().observeAll().first().map { it.name })
+        assertEquals(listOf(mapOf("id" to "$USER_ID", "name" to "")), db.rows().getValue("Person"))
+        db.close()
     }
 }

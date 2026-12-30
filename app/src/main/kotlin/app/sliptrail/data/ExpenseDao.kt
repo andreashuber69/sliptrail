@@ -28,6 +28,7 @@ data class ExpenseEdit(
     val comment: String,
     val merchant: String,
     val categoryId: Long?,
+    val paidById: Long?,
 )
 
 private const val PENDING_RATE =
@@ -120,11 +121,11 @@ abstract class ExpenseDao {
     /**
      * Adds the expense with the photos of its pages and its tags, and returns its id. The photos' expense and position
      * are set here, in the order of [photos]. A category or tag that no longer exists, because it was deleted while the
-     * form was open, counts as none.
+     * form was open, counts as none, and a person as the account.
      */
     @Transaction
     open suspend fun insertWithPhotos(expense: Expense, photos: List<ExpensePhoto>, tagIds: Collection<Long> = emptyList()): Long {
-        val id = insert(expense.copy(categoryId = existing(expense.categoryId)))
+        val id = insert(expense.copy(categoryId = existing(expense.categoryId), paidById = existingPerson(expense.paidById)))
         insertPhotos(photos.mapIndexed { position, photo -> photo.copy(expenseId = id, position = position) })
         insertTags(existingTags(tagIds).map { ExpenseTag(id, it) })
         return id
@@ -160,23 +161,44 @@ abstract class ExpenseDao {
     /**
      * Saves an edit and drops a rate that no longer fits: always when the receipt currency or the account's
      * currency changed, and when the date changed unless the user typed the rate. As in [insertWithPhotos], a category
-     * that no longer exists counts as none. In another account, the expense leaves the report it was submitted in.
+     * that no longer exists counts as none. In another account, the expense leaves the rejected report it was submitted
+     * in, and that the old account refused to pay it back no longer counts. An expense that [staysInAccount] cannot go
+     * there, and one with a payback keeps who paid it.
      */
     @Transaction
     open suspend fun update(edit: ExpenseEdit) {
         val old = get(edit.id) ?: return
+        check(old.accountId == edit.accountId || !staysInAccount(edit.id)) { "The expense is submitted or paid back" }
+        check(old.paidById == edit.paidById || !hasPayback(edit.id)) { "The expense has a payback" }
         val converts = old.currency != edit.currency ||
             accountCurrency(old.accountId) != accountCurrency(edit.accountId)
         if (converts || (old.date != edit.date && !old.rateManual)) clearRate(edit.id)
-        if (old.accountId != edit.accountId) leaveReport(edit.id)
-        updateFields(edit.copy(categoryId = existing(edit.categoryId)))
+        if (old.accountId != edit.accountId) forgetReport(edit.id)
+        updateFields(edit.copy(categoryId = existing(edit.categoryId), paidById = existingPerson(edit.paidById)))
     }
 
-    @Query("UPDATE Expense SET reportId = NULL WHERE id = :id")
-    protected abstract suspend fun leaveReport(id: Long)
+    @Query("UPDATE Expense SET reportId = NULL, notReimbursed = 0 WHERE id = :id")
+    protected abstract suspend fun forgetReport(id: Long)
 
     /** [categoryId] if the category still exists, else null. */
     private suspend fun existing(categoryId: Long?): Long? = categoryId?.takeIf { categoryExists(it) }
+
+    /** [personId] if the person still exists, else null. */
+    private suspend fun existingPerson(personId: Long?): Long? = personId?.takeIf { personExists(it) }
+
+    @Query("SELECT COUNT(*) > 0 FROM Person WHERE id = :id")
+    protected abstract suspend fun personExists(id: Long): Boolean
+
+    /** Whether the expense has a payback, which would no longer add up if somebody else had paid the expense. */
+    @Query("SELECT COUNT(*) > 0 FROM PaybackExpense WHERE expenseId = :id")
+    abstract suspend fun hasPayback(id: Long): Boolean
+
+    /** Whether the expense cannot move to another account, which would not owe it: it is in an open or paid report or has a payback. */
+    @Query(
+        "SELECT EXISTS (SELECT 1 FROM PaybackExpense WHERE expenseId = :id) OR EXISTS (SELECT 1 FROM Expense " +
+            "JOIN SubmittedReport ON SubmittedReport.id = reportId WHERE Expense.id = :id AND state <> 'REJECTED')",
+    )
+    abstract suspend fun staysInAccount(id: Long): Boolean
 
     @Query("SELECT COUNT(*) > 0 FROM Category WHERE id = :id")
     protected abstract suspend fun categoryExists(id: Long): Boolean
@@ -203,12 +225,33 @@ abstract class ExpenseDao {
         updateWithRate(edit, typedRate)
     }
 
-    /** Moves the expense to the account [accountId]; its rate follows the rule of [update]. */
+    /**
+     * Moves the expense to the account [accountId]; its rate follows the rule of [update]. Returns false, and moves
+     * nothing, when the expense is gone or [staysInAccount].
+     */
     @Transaction
-    open suspend fun move(id: Long, accountId: Long) {
-        val old = get(id) ?: return
-        update(ExpenseEdit(id, accountId, old.date, old.time, old.amountMinor, old.currency, old.share, old.comment, old.merchant, old.categoryId))
+    open suspend fun move(id: Long, accountId: Long): Boolean {
+        val old = get(id)?.takeUnless { staysInAccount(id) } ?: return false
+        update(
+            ExpenseEdit(
+                id, accountId, old.date, old.time, old.amountMinor, old.currency, old.share, old.comment, old.merchant, old.categoryId,
+                payerIn(accountId, old),
+            ),
+        )
+        return true
     }
+
+    /**
+     * Who paid [old] once it, or a copy of it, is in the account [accountId]: the same person if both accounts track
+     * reimbursements, otherwise whoever usually pays there.
+     */
+    private suspend fun payerIn(accountId: Long, old: Expense): Long? {
+        val tracking = tracking(accountId) ?: Tracking.OFF
+        return if (tracking != Tracking.OFF && tracking(old.accountId) != Tracking.OFF) old.paidById else tracking.usualPayer
+    }
+
+    @Query("SELECT tracking FROM Account WHERE id = :id")
+    protected abstract suspend fun tracking(id: Long): Tracking?
 
     /**
      * Adds a copy of the expense with its tags to the account [accountId], and returns its id, or null when the expense
@@ -225,7 +268,7 @@ abstract class ExpenseDao {
         return insertWithPhotos(
             old.copy(
                 id = 0, accountId = accountId, rate = old.rate.takeIf { keepsRate }, rateManual = old.rateManual && keepsRate,
-                reportId = null, notReimbursed = false, hidden = false,
+                paidById = payerIn(accountId, old), reportId = null, notReimbursed = false, hidden = false,
             ),
             photos.zip(photoPaths) { photo, path -> photo.copy(path = path) },
             tagIds(id),

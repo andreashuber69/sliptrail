@@ -21,7 +21,7 @@ class ExpenseDaoTest {
 
     private fun third(parts: Int) = Share.of(parts, 3)!!
 
-    private fun Expense.edit() = ExpenseEdit(id, accountId, date, time, amountMinor, currency, share, comment, merchant, categoryId)
+    private fun Expense.edit() = ExpenseEdit(id, accountId, date, time, amountMinor, currency, share, comment, merchant, categoryId, paidById)
 
     @Test
     fun storesEveryField() = runTest {
@@ -476,7 +476,7 @@ class ExpenseDaoTest {
         assertEquals(listOf("photos/1.jpg", "photos/2.jpg", "photos/3.jpg"), first.photos.map { it.path })
         assertEquals(listOf(0, 1, 2), first.photos.map { it.position })
         assertEquals("Page 2", first.photos[1].ocrText!!.lines().last())
-        assertEquals(ExpenseDetails(plain, null, emptyList(), emptyList()), second)
+        assertEquals(ExpenseDetails(plain, null, emptyList(), emptyList(), emptyList(), null), second)
         assertEquals(first.photos, dao.photos(full.id))
     }
 

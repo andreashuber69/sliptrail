@@ -22,7 +22,10 @@ data class SubmittedReport(
     /** The total as submitted, in the minor units of the account's currency; later changes to the expenses leave it. */
     val totalMinor: Long,
     val state: ReportState = ReportState.OPEN,
-    /** True once an expense of this rejected report has gone into a later one: it cannot be set back to open any more. */
+    /**
+     * True once an expense of this report, which was rejected or refused it, has gone into a later one or is free to: the
+     * report cannot be set back to open any more.
+     */
     val resubmitted: Boolean = false,
 )
 

@@ -42,7 +42,9 @@ typealias DatabaseBuilder = (File) -> RoomDatabase.Builder<LedgerDatabase>
  * Observers of the tables are notified when it is done.
  */
 suspend fun RoomDatabase.replaceContentWith(file: File, driver: SQLiteDriver, builder: DatabaseBuilder) {
-    checkSchema(driver.open(file.path).use { it.schemaVersion() }, schemaVersion())
+    val version = driver.open(file.path).use { it.schemaVersion() }
+    if (version == 0) throw damaged()
+    checkSchema(version, schemaVersion())
     migrate(file, driver, builder)
     driver.open(file.path).use { source ->
         useWriterConnection { target ->
@@ -56,10 +58,8 @@ suspend fun RoomDatabase.replaceContentWith(file: File, driver: SQLiteDriver, bu
 
 /** Opens the database in [file] with Room, which brings it to the app's version and checks its tables, and closes it again. */
 private suspend fun migrate(file: File, driver: SQLiteDriver, builder: DatabaseBuilder) {
-    // Android deletes a damaged file when it opens it and goes on with an empty one. Room would fill that with empty tables,
-    // and the restore would replace the user's data with nothing.
     val noNewDatabase = object : RoomDatabase.Callback() {
-        override suspend fun onCreate(connection: SQLiteConnection) = throw BackupException(BackupProblem.DAMAGED)
+        override suspend fun onCreate(connection: SQLiteConnection) = throw damaged()
     }
     // Without write-ahead logging, so that everything is in the file itself.
     val database = builder(file).setDriver(driver).withMigrations().setJournalMode(RoomDatabase.JournalMode.TRUNCATE).addCallback(noNewDatabase).build()
@@ -69,6 +69,12 @@ private suspend fun migrate(file: File, driver: SQLiteDriver, builder: DatabaseB
         database.close()
     }
 }
+
+/**
+ * For a file that is empty when it is opened: Android deletes a damaged one then and goes on with an empty one. Room would
+ * fill that with empty tables, and the restore would replace the user's data with nothing.
+ */
+private fun damaged() = BackupException(BackupProblem.NOT_A_BACKUP)
 
 private fun SQLiteConnection.schemaVersion(): Int = prepare("PRAGMA user_version").use { it.step(); it.getLong(0).toInt() }
 

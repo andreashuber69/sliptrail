@@ -286,7 +286,7 @@ internal fun ExpenseForm(
         val text = comment.trim()
         val name = merchant.trim()
         try {
-            val edit = original?.let { ExpenseEdit(it.id, account.id, date, time, minor!!, currency, share!!, text, name, categoryId) }
+            val edit = original?.let { ExpenseEdit(it.id, account.id, date, time, minor!!, currency, share!!, text, name, categoryId, it.paidById) }
             val repeated = when {
                 anyway -> null
                 edit != null -> repository.duplicateAfter(edit)
