@@ -142,6 +142,9 @@
         <item quantity="other">Cannot copy the photos: %2$s</item>
     </plurals>
     <string name="form_swipe_blocked">Swiping is off while there are unsaved changes</string>
+    <string name="form_paid_by">Paid by</string>
+    <string name="form_paid_by_account">%1$s account</string>
+    <string name="form_paid_by_me">Me</string>
     <string name="form_merchant">Merchant</string>
     <string name="form_category">Category</string>
     <string name="form_category_none">None</string>

@@ -71,6 +71,8 @@ import app.sliptrail.data.ExpenseRepository
 import app.sliptrail.data.NewPage
 import app.sliptrail.data.ScanRecord
 import app.sliptrail.data.TagRepository
+import app.sliptrail.data.Tracking
+import app.sliptrail.data.USER_ID
 import app.sliptrail.scan.Draft
 import app.sliptrail.scan.Part
 import app.sliptrail.scan.photosDeletedNote
@@ -211,6 +213,8 @@ internal fun ExpenseForm(
     var shareText by rememberSaveable { mutableStateOf((original?.share ?: Share.ALL).toString()) }
     var customShare by rememberSaveable { mutableStateOf(original?.share?.let { it !in listOf(Share.ALL) + Share.PRESETS } == true) }
     var comment by rememberSaveable { mutableStateOf(original?.comment.orEmpty()) }
+    // Who paid, null for the account: a new expense starts with whoever usually does, which is the account while tracking is off.
+    var paidById by rememberSaveable { mutableStateOf(if (original != null) original.paidById else account.tracking.usualPayer) }
     var merchant by rememberSaveable { mutableStateOf(original?.merchant ?: draft?.merchant.orEmpty()) }
     var categoryId by rememberSaveable { mutableStateOf(original?.categoryId) }
     // True once the user chose a category, or the form is for a saved expense: the merchant's default then leaves it alone.
@@ -273,10 +277,10 @@ internal fun ExpenseForm(
     val converts = currency != account.currency
     val typedRate = if (converts) parseRate(rateField) else null
     val rateInvalid = converts && rateField.isNotBlank() && typedRate == null
-    val unsaved = original != null && hasChanges(original, date, time, amount, currency, share, comment, rateField, merchant, categoryId, chosenTags, savedTagIds)
+    val unsaved = original != null && hasChanges(original, date, time, amount, currency, share, comment, rateField, merchant, categoryId, paidById, chosenTags, savedTagIds)
     // A form for a new expense has something to lose once anything differs from the empty form; a scan always has its photo.
     val hasEntries = review != null || amount.isNotBlank() || merchant.isNotBlank() || categoryPicked || chosenTags.isNotEmpty() || comment.isNotBlank() || time != null || date != LocalDate.now() ||
-        currency != account.currency || shareText != Share.ALL.toString() || rateField.isNotBlank()
+        currency != account.currency || shareText != Share.ALL.toString() || rateField.isNotBlank() || paidById != account.tracking.usualPayer
     // Leaving asks first when something would be lost: a new expense with something entered, a scan, a saved expense with edits.
     val askBeforeLeaving = if (original == null) hasEntries else unsaved
     LaunchedEffect(unsaved) { onUnsaved(unsaved) }
@@ -286,7 +290,7 @@ internal fun ExpenseForm(
         val text = comment.trim()
         val name = merchant.trim()
         try {
-            val edit = original?.let { ExpenseEdit(it.id, account.id, date, time, minor!!, currency, share!!, text, name, categoryId, it.paidById) }
+            val edit = original?.let { ExpenseEdit(it.id, account.id, date, time, minor!!, currency, share!!, text, name, categoryId, paidById) }
             val repeated = when {
                 anyway -> null
                 edit != null -> repository.duplicateAfter(edit)
@@ -302,7 +306,7 @@ internal fun ExpenseForm(
             } else {
                 val expense = Expense(
                     accountId = account.id, date = date, time = time, amountMinor = minor!!, currency = currency, share = share!!,
-                    rate = typedRate, rateManual = typedRate != null, comment = text, scan = review?.scan, merchant = name,
+                    rate = typedRate, rateManual = typedRate != null, comment = text, scan = review?.scan, merchant = name, paidById = paidById,
                     // Looked up again, in case the user saves before the settled merchant's default was found.
                     categoryId = categoryAfterLookup(categoryPicked, categoryId, repository.latestCategoryOf(name)),
                 )
@@ -380,6 +384,18 @@ internal fun ExpenseForm(
                 }
             }
             AccountLabel(account)
+            if (account.tracking != Tracking.OFF) {
+                DropdownField(
+                    label = stringResource(R.string.form_paid_by),
+                    value = paidById,
+                    options = listOf(null, USER_ID),
+                    text = { if (it == null) stringResource(R.string.form_paid_by_account, account.name) else stringResource(R.string.form_paid_by_me) },
+                    onSelect = { paidById = it },
+                    modifier = Modifier.fillMaxWidth(),
+                    // A payback would no longer add up if somebody else had paid the expense.
+                    enabled = saved?.paybacks.isNullOrEmpty(),
+                )
+            }
             OutlinedTextField(
                 value = merchant,
                 onValueChange = { merchant = it; typedMerchant = true; edited += Part.MERCHANT },
@@ -654,6 +670,7 @@ internal fun hasChanges(
     rateField: String,
     merchant: String,
     categoryId: Long?,
+    paidById: Long?,
     tagIds: Set<Long>,
     savedTagIds: Set<Long>,
 ): Boolean {
@@ -663,7 +680,7 @@ internal fun hasChanges(
     val rateChanged = if (rateField.isBlank()) savedRate != null else typedRate == null || savedRate == null || typedRate.compareTo(savedRate) != 0
     return date != expense.date || time != expense.time || currency != expense.currency ||
         parseMinor(amount, currency) != expense.amountMinor || share != expense.share || comment.trim() != expense.comment || rateChanged ||
-        merchant.trim() != expense.merchant || categoryId != expense.categoryId || tagIds != savedTagIds
+        merchant.trim() != expense.merchant || categoryId != expense.categoryId || paidById != expense.paidById || tagIds != savedTagIds
 }
 
 /**

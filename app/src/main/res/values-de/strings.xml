@@ -140,6 +140,9 @@
         <item quantity="other">Die Fotos können nicht kopiert werden: %2$s</item>
     </plurals>
     <string name="form_swipe_blocked">Wischen ist aus, solange es ungespeicherte Änderungen gibt</string>
+    <string name="form_paid_by">Bezahlt von</string>
+    <string name="form_paid_by_account">Konto %1$s</string>
+    <string name="form_paid_by_me">Ich</string>
     <string name="form_merchant">Händler</string>
     <string name="form_category">Kategorie</string>
     <string name="form_category_none">Keine</string>
