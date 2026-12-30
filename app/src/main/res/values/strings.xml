@@ -311,6 +311,7 @@
     <string name="list_enter_by_hand">Enter by hand</string>
     <string name="list_empty">No expenses yet.</string>
     <string name="list_no_match">No expense matches.</string>
+    <string name="list_all_hidden">All expenses are hidden. The filter shows them.</string>
     <string name="list_clear_filters">Clear search and filters</string>
     <string name="list_search">Search</string>
     <string name="list_search_clear">Clear the search</string>
