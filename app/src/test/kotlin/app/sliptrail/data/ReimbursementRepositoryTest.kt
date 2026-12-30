@@ -100,6 +100,22 @@ class ReimbursementRepositoryTest {
     }
 
     @Test
+    fun nothingIsPaidWhileARateIsPending() = runTest {
+        val mine = add(1000)
+        val foreign = add(5000, currency = "EUR").also { db.expenses().setManualRate(it, BigDecimal("0.9")) }
+        val id = submit(mine, foreign)
+        // As after a change of the date, whose rate is not there yet.
+        db.execute("UPDATE Expense SET rate = NULL, rateManual = 0 WHERE id = $foreign")
+        refused { repository.pay(id, date) }
+        repository.reject(id)
+        refused { repository.payBack(work.id, listOf(mine, foreign), date, null, USER_ID) }
+
+        db.expenses().setManualRate(foreign, BigDecimal("0.9"))
+        repository.payBack(work.id, listOf(mine, foreign), date, null, USER_ID)
+        assertEquals(5500L, repository.paybacks(work.id).first().single().totalMinor)
+    }
+
+    @Test
     fun aRejectedReportLeavesItsExpensesToTheNextOne() = runTest {
         val good = add(1000)
         val bad = add(35)

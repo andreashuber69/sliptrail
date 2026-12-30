@@ -74,7 +74,8 @@ abstract class ReimbursementDao {
 
     /**
      * Marks the open report as paid on [date]: the account gave the person [toId] the money for every expense of the
-     * report that it still owed. For one that somebody else is out of pocket for, that person then owes it.
+     * report that it still owed. For one that somebody else is out of pocket for, that person then owes it. Refused while
+     * the rate of one of them is pending, as after a change of its date.
      */
     @Transaction
     open suspend fun pay(reportId: Long, date: LocalDate, toId: Long) {
@@ -99,7 +100,7 @@ abstract class ReimbursementDao {
 
     /**
      * Records that the person [fromId], or the account when that is null, gave the person [toId] the money for the
-     * expenses [ids] of the account; returns the payback's id.
+     * expenses [ids] of the account; returns the payback's id. Refused while the rate of one of them is pending.
      */
     @Transaction
     open suspend fun payBack(accountId: Long, ids: Collection<Long>, date: LocalDate, fromId: Long?, toId: Long): Long {
@@ -155,10 +156,11 @@ abstract class ReimbursementDao {
         return report
     }
 
-    /** Adds [payback] for [expenses], with the total of what counts of them; one whose rate is pending counts nothing. */
+    /** Adds [payback] for [expenses] with their total, which stays as it is and so needs every rate. */
     private suspend fun insertPayback(payback: Payback, expenses: List<PaidExpense>): Long {
         val currency = currency(payback.accountId)
-        val id = insert(payback.copy(totalMinor = expenses.sumOf { it.expense.amounts().convertedMinor(currency) ?: 0 }))
+        val total = expenses.sumOf { checkNotNull(it.expense.amounts().convertedMinor(currency)) { "A rate is pending" } }
+        val id = insert(payback.copy(totalMinor = total))
         insert(expenses.map { PaybackExpense(id, it.expense.id) })
         return id
     }
