@@ -199,7 +199,7 @@ Every flow that restores the demo account also checks that a restore does not co
 
 #### Privacy and security (S)
 
-Flows 20 to 22 and 24 do the screenshot block, the app lock with the phone's PIN, a phone that loses its PIN (S3) and what arrives behind the lock (S4: a share, and a picked backup). What a flow cannot do stays here.
+Flows 20 to 22, 24 and 54 do the screenshot block, the app lock with the phone's PIN, a phone that loses its PIN (S3) and what arrives behind the lock (S4: a share, a picked backup and a saved report). What a flow cannot do stays here.
 
 | ID | Steps | Expected |
 | --- | --- | --- |
