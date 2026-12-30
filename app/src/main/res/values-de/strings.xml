@@ -349,6 +349,7 @@
     <string name="filter_submitted">Eingereicht</string>
     <string name="filter_paid_back">Erstattet</string>
     <string name="filter_not_reimbursed">Wird nicht erstattet</string>
+    <string name="filter_hidden">Ausgeblendet</string>
     <string name="filter_done">Fertig</string>
     <string name="filter_clear">Filter zurücksetzen</string>
 

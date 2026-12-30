@@ -38,6 +38,7 @@ data class PaidExpense(
 
     /** What the filter calls it, or null when the account paid it itself, and while it only has to pass the money on. */
     val reimbursement get() = when {
+        expense.hidden -> Reimbursement.HIDDEN
         expense.notReimbursed -> Reimbursement.NOT_REIMBURSED
         isPaidBack -> Reimbursement.PAID_BACK
         debt?.byAccount != true -> null

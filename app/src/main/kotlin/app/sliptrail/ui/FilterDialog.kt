@@ -163,6 +163,7 @@ private val Reimbursement.label: Int
         Reimbursement.SUBMITTED -> R.string.filter_submitted
         Reimbursement.PAID_BACK -> R.string.filter_paid_back
         Reimbursement.NOT_REIMBURSED -> R.string.filter_not_reimbursed
+        Reimbursement.HIDDEN -> R.string.filter_hidden
     }
 
 @Composable

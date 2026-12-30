@@ -351,6 +351,7 @@
     <string name="filter_submitted">Submitted</string>
     <string name="filter_paid_back">Paid back</string>
     <string name="filter_not_reimbursed">Not reimbursed</string>
+    <string name="filter_hidden">Hidden</string>
     <string name="filter_done">Done</string>
     <string name="filter_clear">Clear filters</string>
 
