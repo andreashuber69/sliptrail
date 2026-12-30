@@ -512,6 +512,14 @@
     <string name="reimbursements_paid_title">Hat %1$s dir das Geld erstattet?</string>
     <string name="reimbursements_paid_body">%1$s für den Bericht vom %2$s.</string>
     <string name="reimbursements_paid_on">Bezahlt am %1$s</string>
+    <string name="reimbursements_hide">Erstattete Auslagen ausblenden</string>
+    <string name="reimbursements_hide_title">Erstattete Auslagen ausblenden?</string>
+    <plurals name="reimbursements_hide_body">
+        <item quantity="one">%1$d Auslage (%2$s) wird ausgeblendet und ihre Fotos werden gelöscht. Die Fotos lassen sich nicht wiederherstellen.</item>
+        <item quantity="other">%1$d Auslagen (%2$s) werden ausgeblendet und ihre Fotos gelöscht. Die Fotos lassen sich nicht wiederherstellen.</item>
+    </plurals>
+    <string name="reimbursements_hide_confirm">Ausblenden und Fotos löschen</string>
+    <string name="reimbursements_hide_keep">Behalten</string>
 
     <!-- The report screen -->
     <string name="report_title">Bericht</string>

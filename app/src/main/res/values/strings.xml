@@ -514,6 +514,14 @@
     <string name="reimbursements_paid_title">Has %1$s paid you?</string>
     <string name="reimbursements_paid_body">%1$s for the report of %2$s.</string>
     <string name="reimbursements_paid_on">Paid on %1$s</string>
+    <string name="reimbursements_hide">Hide reimbursed expenses</string>
+    <string name="reimbursements_hide_title">Hide reimbursed expenses?</string>
+    <plurals name="reimbursements_hide_body">
+        <item quantity="one">%1$d expense (%2$s) will be hidden and its photos deleted. The photos can\'t be restored.</item>
+        <item quantity="other">%1$d expenses (%2$s) will be hidden and their photos deleted. The photos can\'t be restored.</item>
+    </plurals>
+    <string name="reimbursements_hide_confirm">Hide and delete photos</string>
+    <string name="reimbursements_hide_keep">Keep them</string>
 
     <!-- The report screen -->
     <string name="report_title">Report</string>

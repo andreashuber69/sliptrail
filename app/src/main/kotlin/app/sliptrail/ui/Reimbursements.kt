@@ -87,6 +87,15 @@ private fun sumOf(expenses: List<PaidExpense>, currency: String): Sum {
     return Sum(amounts.size, amounts.filterNotNull().sum(), amounts.count { it == null })
 }
 
+/** What "Hide reimbursed expenses" takes out of the list: the expenses with these [ids], which add up to [sum]. */
+internal class Hideable(val ids: List<Long>, val sum: Sum)
+
+/** Those of [expenses] that are paid back and not hidden yet; with a [reportId], only those of that report. */
+internal fun hideable(expenses: List<PaidExpense>, currency: String, reportId: Long? = null): Hideable {
+    val found = expenses.filter { it.isPaidBack && !it.expense.hidden && (reportId == null || it.expense.reportId == reportId) }
+    return Hideable(found.map { it.expense.id }, sumOf(found, currency))
+}
+
 /** Those of [expenses] that the next report should have. */
 internal fun notSubmitted(expenses: List<PaidExpense>, currency: String): Sum = sumOf(expenses.filter { it.isNotSubmittedYet }, currency)
 
