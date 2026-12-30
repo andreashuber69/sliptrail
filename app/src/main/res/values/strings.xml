@@ -314,6 +314,8 @@
     <string name="list_without_rate">%1$d without a rate yet, left out of the total</string>
     <string name="list_rate_pending">rate pending</string>
     <string name="list_share">share %1$s</string>
+    <string name="list_paid_by_account">paid by %1$s account</string>
+    <string name="list_paid_by_me">paid by me</string>
     <string name="list_cannot_read_image">Cannot read this image</string>
     <string name="filter_title">Filter</string>
     <string name="filter_from">From %1$s</string>

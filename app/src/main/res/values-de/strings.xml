@@ -312,6 +312,8 @@
     <string name="list_without_rate">%1$d noch ohne Kurs, nicht in der Summe</string>
     <string name="list_rate_pending">Kurs ausstehend</string>
     <string name="list_share">Anteil %1$s</string>
+    <string name="list_paid_by_account">vom Konto %1$s bezahlt</string>
+    <string name="list_paid_by_me">von mir bezahlt</string>
     <string name="list_cannot_read_image">Dieses Bild kann nicht gelesen werden</string>
     <string name="filter_title">Filter</string>
     <string name="filter_from">Ab %1$s</string>
