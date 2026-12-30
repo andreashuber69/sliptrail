@@ -101,4 +101,17 @@ class MigrationTest {
         }
         assertEquals(new.columns(), migrated.columns())
     }
+
+    @Test
+    fun aVersion4FileWhoseCleanupACrashCutShortOpens() = runTest {
+        val file = fileOfVersion(4)
+        // As version 4 left it after dropping the data of v1.0.x, before it added the first rows.
+        driver.open(file.path).use { it.execSQL("CREATE TABLE dropped_old_version (x)") }
+
+        val db = databaseFile(file).setDriver(driver).withMigrations().allowDroppingOldVersions(folder.root.resolve("photos"), listOf("Meals")).build()
+
+        assertEquals(listOf("Meals"), db.categories().observeAll().first().map { it.name })
+        assertEquals(listOf(mapOf("id" to "$USER_ID", "name" to "")), db.rows().getValue("Person"))
+        db.close()
+    }
 }

@@ -101,7 +101,8 @@ private class DroppedVersion(private val photosDir: File, private val starters: 
 /** A table that exists from the drop of an old version until the photos are deleted and the first rows added. */
 private const val DROPPED = "dropped_old_version"
 
-private const val INSERT_USER = "INSERT INTO `Person` (`id`, `name`) VALUES ($USER_ID, '')"
+/** The user's row is there already when the migration added it to a database whose first rows [DroppedVersion] still has to add. */
+private const val INSERT_USER = "INSERT OR IGNORE INTO `Person` (`id`, `name`) VALUES ($USER_ID, '')"
 
 private fun SQLiteConnection.insertFirstRows(starters: List<String>) {
     execSQL(INSERT_USER)

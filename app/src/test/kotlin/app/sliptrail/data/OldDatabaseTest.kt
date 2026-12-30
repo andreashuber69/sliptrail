@@ -83,7 +83,7 @@ class OldDatabaseTest {
     }
 
     private fun open(file: File, photos: File = folder.root.resolve("photos")) =
-        Room.databaseBuilder<LedgerDatabase>(file.path).setDriver(driver).withFirstRows(starters).allowDroppingOldVersions(photos, starters).build()
+        Room.databaseBuilder<LedgerDatabase>(file.path).setDriver(driver).withFirstRows(starters).withMigrations().allowDroppingOldVersions(photos, starters).build()
 
     @Test
     fun aVersion1Or2FileIsEmptiedAndThenTakesSharesAndScanRecords() = runTest {
