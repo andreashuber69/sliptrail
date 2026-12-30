@@ -599,6 +599,7 @@
     <string name="report_saved_zip_missing">%1$s und %2$s (%3$d fehlen)</string>
     <string name="report_not_submitted">Noch nicht eingereicht</string>
     <string name="report_owed_to_me">Mir geschuldet</string>
+    <string name="report_owed_to">%1$s geschuldet</string>
     <string name="report_nothing_to_submit">Nichts mehr einzureichen.</string>
     <string name="report_all_hidden">Alle Auslagen sind ausgeblendet.</string>
     <string name="report_include_hidden">Ausgeblendete Auslagen einbeziehen</string>

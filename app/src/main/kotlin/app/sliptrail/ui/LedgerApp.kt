@@ -173,7 +173,7 @@ fun LedgerApp(app: LedgerApplication) {
                 onBack = back,
             )
             is Route.Review -> ReviewScreen(app.accounts, app.expenses, app.categories, app.tags, app.people, app.scanner, route.accountId, route.pages, onBack = back)
-            is Route.Report -> ReportScreen(app.accounts, app.expenses, app.reimbursements, route.accountId, onBack = back)
+            is Route.Report -> ReportScreen(app.accounts, app.expenses, app.people, app.reimbursements, route.accountId, onBack = back)
             is Route.Reimbursements -> ReimbursementsScreen(
                 app.accounts,
                 app.expenses,
