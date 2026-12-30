@@ -1,5 +1,6 @@
 # Reimbursements of an employee: switched on from the account's menu, an expense that the user paid is owed to them, and one that the
-# account paid is named in the list. Switched off, the screens are those of before, and what was kept shows again when switched back on.
+# account paid is not. Neither is named in the list. Switched off, the screens are those of before, and what was kept shows again
+# when switched back on.
 appId: app.sliptrail
 ---
 - runFlow: ../subflows/start.yaml
@@ -28,7 +29,7 @@ appId: app.sliptrail
 - tapOn: "Save"
 - assertVisible: "Corner Cafe"
 - assertNotVisible: ".*paid by.*"
-# One that the account paid is named in its row.
+# One that the account paid is not named either, and nothing is owed for it.
 - tapOn: "Add expense"
 - tapOn: "Enter by hand"
 - tapOn: "Paid by"
@@ -40,7 +41,8 @@ appId: app.sliptrail
 - inputText: "6.00"
 - hideKeyboard
 - tapOn: "Save"
-- assertVisible: ".*paid by Work account"
+- assertVisible: "Paper Shop"
+- assertNotVisible: ".*paid by.*"
 - tapOn: "Back"
 - assertVisible: "Owes you 12.50 EUR"
 # Changing who paid a saved expense changes what is owed.

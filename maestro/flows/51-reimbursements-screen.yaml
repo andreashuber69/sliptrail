@@ -93,7 +93,8 @@ appId: app.sliptrail
 - tapOn: "Cancel"
 - tapOn: "Save"
 - tapOn: "Change"
-- assertVisible: ".*paid by Work account"
+- assertVisible: "Work owes you 6.00 EUR"
+- assertNotVisible: ".*paid by.*"
 # It cannot move to the other account: the entry is off and offers none. Deleting it warns as well.
 - tapOn: "Paper Shop"
 - tapOn: "More options"
