@@ -148,6 +148,7 @@
     <string name="form_paid_by">Paid by</string>
     <string name="form_paid_by_account">%1$s account</string>
     <string name="form_paid_by_me">Me</string>
+    <string name="form_paid_by_add">Add person…</string>
     <string name="form_submitted_title">Change a submitted expense?</string>
     <string name="form_submitted_body">It is in the report that you submitted on %1$s, which will no longer match.</string>
     <string name="form_submitted_change">Change</string>
@@ -361,6 +362,10 @@
     <string name="filter_hidden">Hidden</string>
     <string name="filter_done">Done</string>
     <string name="filter_clear">Clear filters</string>
+
+    <!-- The people who can pay an expense with their own money -->
+    <string name="people_new">New person</string>
+    <string name="people_name_taken">Another person has this name</string>
 
     <!-- The categories that a new database starts with -->
     <string name="starter_category_meals">Meals</string>

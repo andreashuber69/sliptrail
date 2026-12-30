@@ -146,6 +146,7 @@
     <string name="form_paid_by">Bezahlt von</string>
     <string name="form_paid_by_account">Konto %1$s</string>
     <string name="form_paid_by_me">Ich</string>
+    <string name="form_paid_by_add">Person hinzufügen…</string>
     <string name="form_submitted_title">Eingereichte Auslage ändern?</string>
     <string name="form_submitted_body">Sie ist im Bericht, den du am %1$s eingereicht hast und der dann nicht mehr stimmt.</string>
     <string name="form_submitted_change">Ändern</string>
@@ -359,6 +360,10 @@
     <string name="filter_hidden">Ausgeblendet</string>
     <string name="filter_done">Fertig</string>
     <string name="filter_clear">Filter zurücksetzen</string>
+
+    <!-- The people who can pay an expense with their own money -->
+    <string name="people_new">Neue Person</string>
+    <string name="people_name_taken">Eine andere Person hat diesen Namen</string>
 
     <!-- The categories that a new database starts with -->
     <string name="starter_category_meals">Essen</string>
