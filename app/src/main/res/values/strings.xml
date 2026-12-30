@@ -508,6 +508,14 @@
     <string name="report_not_submitted">Not submitted yet</string>
     <string name="report_owed_to_me">Owed to me</string>
     <string name="report_nothing_to_submit">Nothing left to submit.</string>
+    <string name="report_saved_title">Report saved</string>
+    <string name="report_file_size">%1$s, %2$s</string>
+    <plurals name="report_submit_question">
+        <item quantity="one">Are you submitting this report? SlipTrail then remembers its %1$d expense (%2$s) until %3$s has paid you.</item>
+        <item quantity="other">Are you submitting this report? SlipTrail then remembers its %1$d expenses (%2$s) until %3$s has paid you.</item>
+    </plurals>
+    <string name="report_submit_yes">Yes, submitted</string>
+    <string name="report_submit_no">No</string>
     <string name="report_no_memory">Not enough memory for the photos: try a shorter period, or none</string>
     <string name="report_failed">Cannot create the %1$s: %2$s</string>
 

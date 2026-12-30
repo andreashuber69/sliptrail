@@ -11,7 +11,9 @@ import app.sliptrail.data.Tracking
 import app.sliptrail.data.USER_ID
 import java.time.LocalDate
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class ReportPeriodsTest {
@@ -86,5 +88,19 @@ class ReportPeriodsTest {
         val days = listOf(PeriodKind.MONTH, PeriodKind.YEAR, PeriodKind.CUSTOM)
         assertEquals(days, periodKinds(account(Tracking.OFF), all))
         assertEquals(days + PeriodKind.OWED_TO_ME, periodKinds(account(Tracking.ACCOUNT_PAYS), all))
+    }
+
+    @Test
+    fun asksOnlyAboutAReportThatCanBeSubmitted() {
+        assertTrue(asksAboutSubmitting(work, listOf(expense(1), expense(2, paidById = null))))
+        assertFalse(asksAboutSubmitting(work, emptyList()))
+        assertFalse(asksAboutSubmitting(work, listOf(expense(2, paidById = null))))
+        assertFalse(asksAboutSubmitting(work, listOf(expense(1), expense(5, report = ReportState.OPEN))))
+        // The user has the money for this one already.
+        assertFalse(asksAboutSubmitting(work, listOf(expense(1), expense(4, paidBack = true))))
+        // A rate that is still pending would leave the total too low.
+        assertFalse(asksAboutSubmitting(work, listOf(expense(1), expense(2, currency = "EUR"))))
+        assertFalse(asksAboutSubmitting(account(Tracking.OFF), listOf(expense(1))))
+        assertFalse(asksAboutSubmitting(account(Tracking.ACCOUNT_PAYS), listOf(expense(1))))
     }
 }

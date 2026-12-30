@@ -11,6 +11,7 @@ import app.sliptrail.data.PaidExpense
 import app.sliptrail.data.Tracking
 import app.sliptrail.data.USER_ID
 import app.sliptrail.data.amounts
+import app.sliptrail.data.submitProblem
 import app.sliptrail.text.UiText
 import app.sliptrail.text.uiText
 
@@ -45,3 +46,7 @@ internal fun expensesFor(kind: PeriodKind, expenses: List<ExpenseDetails>) = whe
 /** The days from the first to the last of [expenses], for a report that is not picked by its days; null when there are none. */
 internal fun daysOf(expenses: List<ExpenseDetails>): ReportPeriod? =
     if (expenses.isEmpty()) null else ReportPeriod.Custom(expenses.minOf { it.expense.date }, expenses.maxOf { it.expense.date })
+
+/** Whether saving a report of [account] with these [expenses] asks if it is being submitted. */
+internal fun asksAboutSubmitting(account: Account, expenses: List<ExpenseDetails>) =
+    account.tracking == Tracking.USER_PAYS && submitProblem(expenses.map { it.paid }, account.currency) == null

@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
@@ -23,6 +24,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -35,10 +37,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import app.sliptrail.R
+import app.sliptrail.core.formatMoney
 import app.sliptrail.core.report.CsvDelimiter
 import app.sliptrail.core.report.ExpenseReport
 import app.sliptrail.core.report.Margins
@@ -50,6 +54,7 @@ import app.sliptrail.core.report.writeCsvZip
 import app.sliptrail.data.Account
 import app.sliptrail.data.AccountRepository
 import app.sliptrail.data.ExpenseRepository
+import app.sliptrail.data.ReimbursementRepository
 import app.sliptrail.data.toReportExpense
 import app.sliptrail.report.PdfReport
 import app.sliptrail.text.UiText
@@ -57,6 +62,7 @@ import app.sliptrail.text.asString
 import app.sliptrail.text.joinedText
 import app.sliptrail.text.uiPlural
 import app.sliptrail.text.uiText
+import java.io.Serializable
 import java.time.LocalDate
 import java.time.YearMonth
 import java.util.Locale
@@ -79,6 +85,9 @@ private enum class Output(val extension: String, val mimeType: String) {
     CSV("csv", "text/csv"),
     ZIP("zip", "application/zip"),
 }
+
+/** A saved report that the screen asks about: what was saved, and what to keep if it is submitted. */
+private data class Submission(val saved: String, val expenses: ArrayList<Long>, val totalMinor: Long) : Serializable
 
 private const val PREFERENCES = "report"
 private const val PAPER = "paper"
@@ -104,16 +113,22 @@ private fun SharedPreferences.Editor.putMargin(key: String, margin: Float?) = if
 
 /**
  * Makes a PDF or a CSV of one account's expenses in a month, a year or a period of your own, and saves it through the file picker.
- * An account that tracks reimbursements also offers what is not paid back yet.
+ * An account that tracks reimbursements also offers what is not paid back yet, and asks whether a saved report is submitted.
  */
 @Composable
-fun ReportScreen(accounts: AccountRepository, expenses: ExpenseRepository, accountId: Long, onBack: () -> Unit) {
+fun ReportScreen(
+    accounts: AccountRepository,
+    expenses: ExpenseRepository,
+    reimbursements: ReimbursementRepository,
+    accountId: Long,
+    onBack: () -> Unit,
+) {
     val accountList by accounts.accounts.collectAsState(null)
-    accountList?.firstOrNull { it.id == accountId }?.let { ReportForm(it, expenses, onBack) }
+    accountList?.firstOrNull { it.id == accountId }?.let { ReportForm(it, expenses, reimbursements, onBack) }
 }
 
 @Composable
-private fun ReportForm(account: Account, repository: ExpenseRepository, onBack: () -> Unit) {
+private fun ReportForm(account: Account, repository: ExpenseRepository, reimbursements: ReimbursementRepository, onBack: () -> Unit) {
     val context = LocalContext.current
     val locale = AppLocale.current()
     val scope = rememberCoroutineScope()
@@ -141,6 +156,7 @@ private fun ReportForm(account: Account, repository: ExpenseRepository, onBack: 
     var target by rememberSaveable { mutableStateOf<String?>(null) }
     var targetOutput by rememberSaveable { mutableStateOf(Output.PDF) }
     var busy by remember { mutableStateOf(false) }
+    var submission by rememberSaveable { mutableStateOf<Submission?>(null) }
 
     val list = expenses
     val newestFirst = list.orEmpty()
@@ -172,9 +188,12 @@ private fun ReportForm(account: Account, repository: ExpenseRepository, onBack: 
         val chosenMargins = margins
         val chosenDelimiter = delimiter
         val chosenWords = words
+        val byId = list.orEmpty().associateBy { it.expense.id }
+        val rows = report.rows.map { byId.getValue(it.expense.id) }
+        val asks = asksAboutSubmitting(account, rows)
         scope.launch {
             busy = true
-            val message = try {
+            val message: UiText? = try {
                 val (what, size) = when (output) {
                     Output.PDF -> {
                         val (pages, size) = saveFile(context, uri) { PdfReport(context.filesDir, chosenWords.locale, chosenWords.texts).write(report, chosenPaper, chosenMargins, photos, LocalDate.now(), it) }
@@ -196,14 +215,20 @@ private fun ReportForm(account: Account, repository: ExpenseRepository, onBack: 
                         what to size
                     }
                 }
-                saved(context, what, size)
+                if (asks) {
+                    val file = if (size == null) what else uiText(R.string.report_file_size, what, Formatter.formatShortFileSize(context, size))
+                    submission = Submission(file.resolve(resources), ArrayList(rows.map { it.expense.id }), report.totalMinor)
+                    null
+                } else {
+                    saved(context, what, size)
+                }
             } catch (e: OutOfMemoryError) {
                 uiText(R.string.report_no_memory)
             } catch (e: Exception) {
                 uiText(R.string.report_failed, output.extension.uppercase(), e.message.toString())
             }
             busy = false
-            snackbar.showSnackbar(message.resolve(resources))
+            message?.let { snackbar.showSnackbar(it.resolve(resources)) }
         }
     }
     val pickers = Output.entries.associateWith { output ->
@@ -302,6 +327,19 @@ private fun ReportForm(account: Account, repository: ExpenseRepository, onBack: 
         }
     }
 
+    submission?.let { saved ->
+        SubmitDialog(
+            account,
+            saved,
+            onDismiss = { submission = null },
+            onSubmit = {
+                // Gone at once, so that a second tap cannot submit the report again.
+                submission = null
+                scope.launch { reimbursements.submit(account.id, saved.expenses, LocalDate.now(), saved.totalMinor) }
+            },
+        )
+    }
+
     picking?.let { edge ->
         DatePickerDialogFor(
             if (edge == Edge.FROM) start else end,
@@ -312,6 +350,24 @@ private fun ReportForm(account: Account, repository: ExpenseRepository, onBack: 
             onDismiss = { picking = null },
         )
     }
+}
+
+/** Says that the report is saved and asks whether it is being submitted, so that its expenses go into no further one. */
+@Composable
+private fun SubmitDialog(account: Account, report: Submission, onDismiss: () -> Unit, onSubmit: () -> Unit) {
+    val total = formatMoney(report.totalMinor, account.currency, AppLocale.current())
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.report_saved_title)) },
+        text = {
+            DialogBody(spacing = 12.dp) {
+                Text(report.saved)
+                Text(pluralStringResource(R.plurals.report_submit_question, report.expenses.size, report.expenses.size, total, account.name))
+            }
+        },
+        confirmButton = { TextButton(onClick = onSubmit) { Text(stringResource(R.string.report_submit_yes)) } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.report_submit_no)) } },
+    )
 }
 
 /** A margin to pick from the paper's choices, written in the paper's unit. One picked for the other paper stays in the list. */
