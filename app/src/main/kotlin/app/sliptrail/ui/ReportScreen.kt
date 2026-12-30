@@ -131,6 +131,7 @@ fun ReportScreen(
 private fun ReportForm(account: Account, repository: ExpenseRepository, reimbursements: ReimbursementRepository, onBack: () -> Unit) {
     val context = LocalContext.current
     val locale = AppLocale.current()
+    val appLocked = LocalAppLocked.current
     val scope = rememberCoroutineScope()
     val snackbar = remember { SnackbarHostState() }
     val resources = LocalResources.current
@@ -327,7 +328,8 @@ private fun ReportForm(account: Account, repository: ExpenseRepository, reimburs
         }
     }
 
-    submission?.let { saved ->
+    // A report saved while the app locked asks after the unlock: a dialog that opens by itself lies above the lock screen.
+    submission?.takeIf { !appLocked }?.let { saved ->
         SubmitDialog(
             account,
             saved,
