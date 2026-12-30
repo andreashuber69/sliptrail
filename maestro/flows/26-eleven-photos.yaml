@@ -22,6 +22,15 @@ appId: app.sliptrail
       - tapOn:
           text: "Dismiss"
           optional: true
+# The older picker has no drag handle and can open half high, when a flow before has used it: the third row then lies under that bar, and the
+# seventh tap opens the preview. A swipe up pulls the sheet up, and does nothing to one that is up already.
+- runFlow:
+    when:
+      notVisible: "Drag handle"
+    commands:
+      - swipe:
+          start: 50%, 60%
+          end: 50%, 30%
 - tapOn:
     text: ".*Photo taken on.*"
     index: 0

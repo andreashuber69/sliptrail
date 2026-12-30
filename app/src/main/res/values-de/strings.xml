@@ -33,9 +33,17 @@
     <string name="accounts_settings">Einstellungen</string>
     <string name="accounts_new">Neues Konto</string>
     <string name="accounts_rename">Konto umbenennen</string>
+    <string name="accounts_track_menu">Erstattungen verfolgen…</string>
+    <string name="accounts_track_title">Erstattungen verfolgen</string>
+    <string name="accounts_track_body">Zeigt, wer für die Auslagen von %1$s noch Geld zurückbekommt.</string>
+    <string name="accounts_track_off">Aus</string>
+    <string name="accounts_track_off_hint">%1$s bleibt, wie es heute ist</string>
+    <string name="accounts_track_user_pays">Ein, meist zahle ich</string>
+    <string name="accounts_track_user_pays_hint">Für Auslagen, die ein Arbeitgeber erstattet</string>
     <string name="accounts_empty">Noch keine Konten. Lege für jeden Geldbeutel und jede Karte eins an: Die Auslagen werden in die Währung des Kontos umgerechnet.</string>
     <string name="accounts_name_taken">Ein anderes Konto hat diesen Namen</string>
     <string name="accounts_backup_hint">Tippe, um eine Sicherung zu erstellen oder die Erinnerung dort zu ändern</string>
+    <string name="accounts_owes_you">Schuldet dir %1$s</string>
     <plurals name="accounts_delete_title">
         <item quantity="one">%2$s mit %1$d Auslage löschen?</item>
         <item quantity="other">%2$s mit %1$d Auslagen löschen?</item>
@@ -133,6 +141,9 @@
         <item quantity="other">Die Fotos können nicht kopiert werden: %2$s</item>
     </plurals>
     <string name="form_swipe_blocked">Wischen ist aus, solange es ungespeicherte Änderungen gibt</string>
+    <string name="form_paid_by">Bezahlt von</string>
+    <string name="form_paid_by_account">Konto %1$s</string>
+    <string name="form_paid_by_me">Ich</string>
     <string name="form_merchant">Händler</string>
     <string name="form_category">Kategorie</string>
     <string name="form_category_none">Keine</string>
@@ -302,6 +313,8 @@
     <string name="list_without_rate">%1$d noch ohne Kurs, nicht in der Summe</string>
     <string name="list_rate_pending">Kurs ausstehend</string>
     <string name="list_share">Anteil %1$s</string>
+    <string name="list_paid_by_account">vom Konto %1$s bezahlt</string>
+    <string name="list_paid_by_me">von mir bezahlt</string>
     <string name="list_cannot_read_image">Dieses Bild kann nicht gelesen werden</string>
     <string name="filter_title">Filter</string>
     <string name="filter_from">Ab %1$s</string>

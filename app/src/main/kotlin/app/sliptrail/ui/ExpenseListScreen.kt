@@ -238,7 +238,7 @@ fun ExpenseListScreen(
                                     style = MaterialTheme.typography.titleSmall,
                                 )
                             }
-                            items(group, key = { it.expense.id }) { ExpenseRow(it, current.currency) { onOpen(it.expense.id) } }
+                            items(group, key = { it.expense.id }) { ExpenseRow(it, current) { onOpen(it.expense.id) } }
                         }
                     }
                 }
@@ -292,8 +292,9 @@ private fun Summary(result: SearchResult, all: Int, accountCurrency: String) {
 }
 
 @Composable
-private fun ExpenseRow(details: ExpenseDetails, accountCurrency: String, onClick: () -> Unit) {
+private fun ExpenseRow(details: ExpenseDetails, account: Account, onClick: () -> Unit) {
     val expense = details.expense
+    val accountCurrency = account.currency
     // What counts in the account's currency: the share of the receipt, which the headline amount shows whole.
     val counted = when {
         expense.currency == accountCurrency -> if (expense.share.isAll) null else expense.share.of(expense.amountMinor)
@@ -307,6 +308,7 @@ private fun ExpenseRow(details: ExpenseDetails, accountCurrency: String, onClick
         formatDate(expense.date, locale) + expense.time?.let { " ${formatTime(it, locale)}" }.orEmpty(),
         expense.share.takeIf { !it.isAll }?.let { stringResource(R.string.list_share, it.toString()) },
         details.category?.name,
+        paidByNote(account, expense.paidById)?.asString(),
     )
     ListItem(
         onClick = onClick,

@@ -29,9 +29,10 @@ class HasChangesTest {
         rateField: String = "",
         merchant: String = "Café Ö",
         categoryId: Long? = 3,
+        paidById: Long? = null,
         tagIds: Set<Long> = setOf(1, 2),
         savedTagIds: Set<Long> = setOf(1, 2),
-    ) = hasChanges(expense, date, time, amount, currency, share, comment, rateField, merchant, categoryId, tagIds, savedTagIds)
+    ) = hasChanges(expense, date, time, amount, currency, share, comment, rateField, merchant, categoryId, paidById, tagIds, savedTagIds)
 
     @Test
     fun theFormAsItWasOpenedHasNoChanges() {
@@ -55,6 +56,7 @@ class HasChangesTest {
         assertTrue(changes(merchant = ""))
         assertTrue(changes(categoryId = 4))
         assertTrue(changes(categoryId = null))
+        assertTrue(changes(paidById = 1))
     }
 
     @Test
