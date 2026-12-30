@@ -162,8 +162,8 @@ abstract class ExpenseDao {
      * Saves an edit and drops a rate that no longer fits: always when the receipt currency or the account's
      * currency changed, and when the date changed unless the user typed the rate. As in [insertWithPhotos], a category
      * that no longer exists counts as none. In another account, the expense leaves the rejected report it was submitted
-     * in, and that the old account refused to pay it back no longer counts. An expense that [staysInAccount] cannot go
-     * there, and one with a payback keeps who paid it.
+     * in, and that the old account refused to pay it back no longer counts, nor does it once the account paid. An expense
+     * that [staysInAccount] cannot go there, and one with a payback keeps who paid it.
      */
     @Transaction
     open suspend fun update(edit: ExpenseEdit) {
@@ -174,11 +174,16 @@ abstract class ExpenseDao {
             accountCurrency(old.accountId) != accountCurrency(edit.accountId)
         if (converts || (old.date != edit.date && !old.rateManual)) clearRate(edit.id)
         if (old.accountId != edit.accountId) forgetReport(edit.id)
-        updateFields(edit.copy(categoryId = existing(edit.categoryId), paidById = existingPerson(edit.paidById)))
+        val paidById = existingPerson(edit.paidById)
+        if (paidById == null) forgetRefusal(edit.id)
+        updateFields(edit.copy(categoryId = existing(edit.categoryId), paidById = paidById))
     }
 
     @Query("UPDATE Expense SET reportId = NULL, notReimbursed = 0 WHERE id = :id")
     protected abstract suspend fun forgetReport(id: Long)
+
+    @Query("UPDATE Expense SET notReimbursed = 0 WHERE id = :id")
+    protected abstract suspend fun forgetRefusal(id: Long)
 
     /** [categoryId] if the category still exists, else null. */
     private suspend fun existing(categoryId: Long?): Long? = categoryId?.takeIf { categoryExists(it) }
