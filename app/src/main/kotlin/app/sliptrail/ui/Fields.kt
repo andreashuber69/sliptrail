@@ -94,9 +94,9 @@ fun FieldPair(
 fun WideAlertDialog(
     onDismissRequest: () -> Unit,
     confirmButton: @Composable () -> Unit,
-    dismissButton: @Composable () -> Unit,
     title: @Composable () -> Unit,
-    text: @Composable () -> Unit,
+    text: (@Composable () -> Unit)? = null,
+    dismissButton: (@Composable () -> Unit)? = null,
 ) = AlertDialog(
     onDismissRequest = onDismissRequest,
     confirmButton = confirmButton,
