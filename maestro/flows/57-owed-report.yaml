@@ -1,6 +1,6 @@
 # The report of what is owed to a person, in a household where a child paid two expenses and a parent, the user, one: the
 # report screen offers "Owed to Mia" and "Owed to me" while each is owed something, the post script reads the total from
-# the PDF and the CSV of Mia's, the filter finds what is owed to each, and paying back takes the period away.
+# the PDF and the CSV of Mia's, the filter finds what is owed to her, and paying back takes the period away.
 appId: app.sliptrail
 ---
 - runFlow: ../subflows/start.yaml

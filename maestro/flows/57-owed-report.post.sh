@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# The CSV and the PDF of what is owed to Mia hold her two expenses and no other, and add up to 52.50 EUR.
+# The CSV and the PDF of what is owed to Mia hold her two expenses and no other, and add up to 52.50 EUR; the PDF's
+# heading says whom they are owed to.
 tmp=$(mktemp -d); trap 'rm -rf "$tmp"' EXIT
 for extension in csv pdf; do
   file=$(adb shell "ls /sdcard/Download/Household-*.$extension" | tr -d '\r' | head -1)
@@ -16,7 +17,7 @@ if merchants != ["Book Shop", "Village Shop"] or total != Decimal("52.50"):
     sys.exit(f"The CSV holds {merchants}, which add up to {total}")
 PYTHON
 text=$(pdftotext -layout "$tmp/owed.pdf" -) || exit 1
-for expected in "Village Shop" "Book Shop" "Total (2 expenses)" "52.50"; do
+for expected in "Owed to Mia" "Village Shop" "Book Shop" "Total (2 expenses)" "52.50"; do
   grep -qF -- "$expected" <<< "$text" || { echo "The PDF lacks: $expected"; echo "$text"; exit 1; }
 done
 for other in "Corner Cafe" "Grand Hotel"; do
