@@ -766,7 +766,7 @@ Stage 2: the employee part
 - [x] 14.7 The Reimbursements screen
 - [x] 14.8 Not reimbursed, and the filter
 - [x] 14.9 Hide reimbursed expenses
-- [ ] 14.10 README, NOTES.md, TESTING.md
+- [x] 14.10 README, NOTES.md, TESTING.md
 - [ ] G14b: the employee part, and whether it is released
 
 Stage 3: the family part
