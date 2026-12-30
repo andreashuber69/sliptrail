@@ -97,6 +97,14 @@ class ReimbursementRepositoryTest {
         refused { submit(mine) }
         refused { repository.pay(id, date) }
         refused { repository.reject(id) }
+
+        // The account pays after all what it refused: the next report has it. What was paid stays in this one.
+        repository.setNotReimbursed(declined, false)
+        repository.setNotReimbursed(mine, false)
+        assertTrue(paid(declined).isNotSubmittedYet)
+        assertEquals(listOf(mine, byCard), db.reimbursements().expensesOfReport(id).map { it.expense.id })
+        submit(declined)
+        assertEquals(1250L, repository.paybacks(work.id).first().single().totalMinor)
     }
 
     @Test

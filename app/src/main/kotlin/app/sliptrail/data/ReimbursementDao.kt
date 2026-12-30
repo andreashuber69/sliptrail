@@ -127,10 +127,14 @@ abstract class ReimbursementDao {
         removePayback(id)
     }
 
-    /** Marks the expense as refused by the account, which has not paid it, or takes that back. */
+    /**
+     * Marks the expense as refused by the account, which has not paid it, or takes that back. It then leaves a report that
+     * is paid, so that the next one can have it.
+     */
     @Transaction
     open suspend fun setNotReimbursed(id: Long, notReimbursed: Boolean) {
         check(!notReimbursed || expenses(listOf(id)).singleOrNull()?.debt?.byAccount == true) { "The account does not owe the expense" }
+        if (!notReimbursed) leavePaidReport(id)
         updateNotReimbursed(id, notReimbursed)
     }
 
@@ -200,6 +204,9 @@ abstract class ReimbursementDao {
 
     @Query("DELETE FROM Payback WHERE id = :id")
     protected abstract suspend fun delete(id: Long)
+
+    @Query("UPDATE Expense SET reportId = NULL WHERE id = :id AND notReimbursed AND reportId IN (SELECT id FROM SubmittedReport WHERE state = 'PAID')")
+    protected abstract suspend fun leavePaidReport(id: Long)
 
     @Query("UPDATE Expense SET notReimbursed = :notReimbursed WHERE id = :id")
     protected abstract suspend fun updateNotReimbursed(id: Long, notReimbursed: Boolean)
