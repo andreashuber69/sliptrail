@@ -39,6 +39,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
@@ -69,6 +70,8 @@ import app.sliptrail.data.ExpenseDetails
 import app.sliptrail.data.ExpenseEdit
 import app.sliptrail.data.ExpenseRepository
 import app.sliptrail.data.NewPage
+import app.sliptrail.data.ReimbursementRepository
+import app.sliptrail.data.ReportState
 import app.sliptrail.data.ScanRecord
 import app.sliptrail.data.TagRepository
 import app.sliptrail.data.Tracking
@@ -107,14 +110,17 @@ fun ExpenseEditScreen(
     expenses: ExpenseRepository,
     categories: CategoryRepository,
     tags: TagRepository,
+    reimbursements: ReimbursementRepository,
     accountId: Long,
     expenseId: Long?,
     onBack: () -> Unit,
     onCopied: (UiText) -> Unit,
 ) {
     val accountList by accounts.accounts.collectAsState(null)
-    // Read once, so that the pages do not shift under the user while an expense is edited.
-    val loaded by produceState<Loaded?>(null, accountId, expenseId) {
+    // Read once, so that the pages do not shift under the user while an expense is edited, and again after the menu has
+    // changed one.
+    var reads by remember { mutableIntStateOf(0) }
+    val loaded by produceState<Loaded?>(null, accountId, expenseId, reads) {
         value = Loaded(if (expenseId == null) emptyList() else expenses.observeByAccount(accountId).first())
     }
     val list = accountList
@@ -123,7 +129,10 @@ fun ExpenseEditScreen(
         list == null || siblings == null -> Unit
         expenseId == null -> ExpenseForm(list, null, accountId, expenses, categories, tags, onBack)
         siblings.none { it.expense.id == expenseId } -> LaunchedEffect(Unit) { onBack() }
-        else -> ExpensePager(list, siblings, siblings.indexOfFirst { it.expense.id == expenseId }, accountId, expenses, categories, tags, onBack, onCopied)
+        else -> ExpensePager(
+            list, siblings, siblings.indexOfFirst { it.expense.id == expenseId }, accountId, expenses, categories, tags, reimbursements, onBack, onCopied,
+            onChanged = { reads++ },
+        )
     }
 }
 
@@ -137,8 +146,10 @@ private fun ExpensePager(
     repository: ExpenseRepository,
     categories: CategoryRepository,
     tags: TagRepository,
+    reimbursements: ReimbursementRepository,
     onBack: () -> Unit,
     onCopied: (UiText) -> Unit,
+    onChanged: () -> Unit,
 ) {
     val pager = rememberPagerState(start) { siblings.size }
     // Swiping on is blocked while this page has edits that are not saved, so that they are not left behind.
@@ -160,6 +171,12 @@ private fun ExpensePager(
             ExpenseForm(
                 accounts, siblings[page], accountId, repository, categories, tags, onBack,
                 place = page + 1 to siblings.size, onUnsaved = { unsaved = it }, onCopied = onCopied,
+                onMark = { notReimbursed ->
+                    scope.launch {
+                        reimbursements.setNotReimbursed(siblings[page].expense.id, notReimbursed)
+                        onChanged()
+                    }
+                },
             )
         }
         SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter).safeDrawingPadding())
@@ -177,7 +194,8 @@ class Review(val pages: List<NewPage>, val draft: Draft, val scan: ScanRecord?, 
  * The form for a new expense, an edit of the expense of [saved], or a new expense read from a photo for [review], all in
  * the account [accountId]. [place] is the number of the saved expense among the expenses that can be swiped through,
  * and their count; [onUnsaved] hears whether the form has changes that are not saved. [onCopied] is told what to say
- * about the copy of the saved expense that was made in another account, and leaves the form.
+ * about the copy of the saved expense that was made in another account, and leaves the form. [onMark] marks the saved
+ * expense as not reimbursed, or takes that back, after which [saved] is read again.
  */
 @Composable
 internal fun ExpenseForm(
@@ -192,6 +210,7 @@ internal fun ExpenseForm(
     place: Pair<Int, Int>? = null,
     onUnsaved: (Boolean) -> Unit = {},
     onCopied: (UiText) -> Unit = {},
+    onMark: (Boolean) -> Unit = {},
 ) {
     val original = saved?.expense
     val scope = rememberCoroutineScope()
@@ -235,6 +254,9 @@ internal fun ExpenseForm(
     var pickingTime by rememberSaveable { mutableStateOf(false) }
     var confirmingDelete by rememberSaveable { mutableStateOf(false) }
     var confirmingChange by rememberSaveable { mutableStateOf(false) }
+    var confirmingUnmark by rememberSaveable { mutableStateOf(false) }
+    // True from a tap on the mark until the expense is read again, so that a second tap cannot make a change that no longer fits.
+    var marking by remember(saved) { mutableStateOf(false) }
     var confirmingDiscard by rememberSaveable { mutableStateOf(false) }
     var menu by remember { mutableStateOf(false) }
     var transferring by rememberSaveable { mutableStateOf<Transfer?>(null) }
@@ -289,6 +311,11 @@ internal fun ExpenseForm(
     val submittedOn = saved?.report?.date?.takeIf { account.tracking != Tracking.OFF && saved.paid.isSubmitted }
     // The new account would not owe what is submitted or paid back, whether or not the account still tracks it.
     val staysInAccount = saved != null && (saved.paid.isSubmitted || saved.paybacks.isNotEmpty())
+    val offeredMark = saved?.let { markOffered(account.tracking, it.paid) }
+    fun mark(notReimbursed: Boolean) {
+        marking = true
+        onMark(notReimbursed)
+    }
 
     fun save(anyway: Boolean = false) = scope.launch {
         busy = true
@@ -368,6 +395,17 @@ internal fun ExpenseForm(
                                         )
                                     }
                                 }
+                                offeredMark?.let { notReimbursed ->
+                                    DropdownMenuItem(
+                                        text = { Text(stringResource(if (notReimbursed) R.string.form_mark_not_reimbursed else R.string.form_mark_reimbursable)) },
+                                        enabled = !unsaved && !busy && !marking,
+                                        onClick = {
+                                            menu = false
+                                            // It then leaves a report that is paid, which cannot be set back to open after that.
+                                            if (!notReimbursed && saved?.report?.state == ReportState.PAID) confirmingUnmark = true else mark(notReimbursed)
+                                        },
+                                    )
+                                }
                                 DropdownMenuItem(text = { Text(stringResource(R.string.action_delete)) }, enabled = !busy, onClick = { menu = false; confirmingDelete = true })
                             }
                         }
@@ -402,6 +440,8 @@ internal fun ExpenseForm(
                     // A payback would no longer add up if somebody else had paid the expense.
                     enabled = saved?.paybacks.isNullOrEmpty(),
                 )
+                // Gone as soon as the account is picked as the payer, which forgets it when saved.
+                if (original?.notReimbursed == true && paidById != null) Note(stringResource(R.string.form_not_reimbursed, account.name))
             }
             OutlinedTextField(
                 value = merchant,
@@ -644,6 +684,16 @@ internal fun ExpenseForm(
             text = { DialogBody { Text(stringResource(R.string.form_submitted_body, formatDate(submittedOn, locale))) } },
             confirmButton = { TextButton(onClick = { confirmingChange = false; save() }) { Text(stringResource(R.string.form_submitted_change)) } },
             dismissButton = { TextButton(onClick = { confirmingChange = false }) { Text(stringResource(R.string.action_cancel)) } },
+        )
+    }
+    val paidReport = saved?.report
+    if (confirmingUnmark && paidReport != null) {
+        AlertDialog(
+            onDismissRequest = { confirmingUnmark = false },
+            title = { Text(stringResource(R.string.form_reimbursable_title)) },
+            text = { DialogBody { Text(stringResource(R.string.form_reimbursable_body, formatDate(paidReport.date, locale))) } },
+            confirmButton = { TextButton(onClick = { confirmingUnmark = false; mark(false) }) { Text(stringResource(R.string.form_reimbursable_confirm)) } },
+            dismissButton = { TextButton(onClick = { confirmingUnmark = false }) { Text(stringResource(R.string.action_cancel)) } },
         )
     }
     if (confirmingDelete && original != null) {

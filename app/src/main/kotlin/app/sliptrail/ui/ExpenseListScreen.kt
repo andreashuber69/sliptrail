@@ -349,6 +349,7 @@ private fun ExpenseRow(details: ExpenseDetails, account: Account, onClick: () ->
         expense.share.takeIf { !it.isAll }?.let { stringResource(R.string.list_share, it.toString()) },
         details.category?.name,
         paidByNote(account, expense.paidById)?.asString(),
+        stringResource(R.string.list_not_reimbursed).takeIf { account.tracking != Tracking.OFF && expense.notReimbursed },
     )
     ListItem(
         onClick = onClick,

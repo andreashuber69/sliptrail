@@ -12,7 +12,7 @@ import java.time.LocalDate
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
-/** What the filter calls each expense. */
+/** What the filter calls each expense and what its menu offers about its reimbursement. */
 class ReimbursementStateTest {
     private val date = LocalDate.of(2026, 12, 17)
     private val spouse = 2L
@@ -51,6 +51,12 @@ class ReimbursementStateTest {
             ),
             all.map { it.paid.reimbursement },
         )
+    }
+
+    @Test
+    fun theMenuMarksWhatTheAccountOwesAndTakesTheMarkOff() {
+        assertEquals(listOf(true, null, false, null, true, true, null), all.map { markOffered(Tracking.USER_PAYS, it.paid) })
+        assertEquals(listOf<Boolean?>(null), all.map { markOffered(Tracking.OFF, it.paid) }.distinct())
     }
 
     @Test

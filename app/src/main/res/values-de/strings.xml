@@ -147,6 +147,12 @@
     <string name="form_submitted_title">Eingereichte Auslage ändern?</string>
     <string name="form_submitted_body">Sie ist im Bericht, den du am %1$s eingereicht hast und der dann nicht mehr stimmt.</string>
     <string name="form_submitted_change">Ändern</string>
+    <string name="form_mark_not_reimbursed">Als nicht erstattet markieren</string>
+    <string name="form_mark_reimbursable">Als erstattbar markieren</string>
+    <string name="form_not_reimbursed">%1$s erstattet sie nicht.</string>
+    <string name="form_reimbursable_title">Als erstattbar markieren?</string>
+    <string name="form_reimbursable_body">Sie verlässt den Bericht, den du am %1$s eingereicht hast und der bezahlt ist, damit der nächste sie aufnehmen kann. Dieser Bericht lässt sich dann nicht mehr wieder öffnen.</string>
+    <string name="form_reimbursable_confirm">Markieren</string>
     <string name="form_merchant">Händler</string>
     <string name="form_category">Kategorie</string>
     <string name="form_category_none">Keine</string>
@@ -318,6 +324,7 @@
     <string name="list_share">Anteil %1$s</string>
     <string name="list_paid_by_account">vom Konto %1$s bezahlt</string>
     <string name="list_paid_by_me">von mir bezahlt</string>
+    <string name="list_not_reimbursed">wird nicht erstattet</string>
     <string name="list_owes_you">%1$s schuldet dir %2$s</string>
     <string name="list_cannot_read_image">Dieses Bild kann nicht gelesen werden</string>
     <string name="filter_title">Filter</string>

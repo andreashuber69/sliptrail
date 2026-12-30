@@ -131,6 +131,7 @@ fun LedgerApp(app: LedgerApplication) {
                 app.expenses,
                 app.categories,
                 app.tags,
+                app.reimbursements,
                 route.accountId,
                 route.expenseId,
                 onBack = back,
