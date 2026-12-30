@@ -474,6 +474,23 @@
     <string name="backup_problem_wrong_password">Falsches Passwort, oder die Sicherung ist beschädigt.</string>
     <string name="backup_problem_password_lost">Das Passwort ging verloren. Erstelle die Sicherung erneut.</string>
 
+    <!-- The Reimbursements screen -->
+    <string name="reimbursements_title">Erstattungen: %1$s</string>
+    <string name="reimbursements_owes_you">%1$s schuldet dir</string>
+    <string name="reimbursements_submitted_reports">Eingereichte Berichte</string>
+    <string name="reimbursements_open">Eingereicht am %1$s · offen</string>
+    <string name="reimbursements_paid">Eingereicht am %1$s · bezahlt am %2$s</string>
+    <string name="reimbursements_rejected">Eingereicht am %1$s · abgelehnt</string>
+    <string name="reimbursements_not_resubmitted">Nicht neu eingereicht: %1$s</string>
+    <string name="reimbursements_mark_paid">Bezahlt</string>
+    <string name="reimbursements_mark_rejected">Abgelehnt</string>
+    <string name="reimbursements_waits_for_rate">Als bezahlt lässt er sich erst markieren, wenn alle Wechselkurse bekannt sind.</string>
+    <string name="reimbursements_report_options">Optionen für den Bericht vom %1$s</string>
+    <string name="reimbursements_reopen">Wieder öffnen</string>
+    <string name="reimbursements_paid_title">Hat %1$s dir das Geld erstattet?</string>
+    <string name="reimbursements_paid_body">%1$s für den Bericht vom %2$s.</string>
+    <string name="reimbursements_paid_on">Bezahlt am %1$s</string>
+
     <!-- The report screen -->
     <string name="report_title">Bericht</string>
     <string name="report_period">Zeitraum</string>

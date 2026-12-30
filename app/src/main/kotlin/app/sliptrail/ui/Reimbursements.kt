@@ -5,15 +5,19 @@ import app.sliptrail.core.payback.Debt
 import app.sliptrail.core.payback.Owed
 import app.sliptrail.core.payback.owed
 import app.sliptrail.core.report.ReportPeriod
+import app.sliptrail.core.report.convertedMinor
 import app.sliptrail.data.Account
 import app.sliptrail.data.ExpenseDetails
 import app.sliptrail.data.PaidExpense
+import app.sliptrail.data.Payback
+import app.sliptrail.data.SubmittedReport
 import app.sliptrail.data.Tracking
 import app.sliptrail.data.USER_ID
 import app.sliptrail.data.amounts
 import app.sliptrail.data.submitProblem
 import app.sliptrail.text.UiText
 import app.sliptrail.text.uiText
+import java.time.LocalDate
 
 /** Says who paid an expense of [account] when that is not who usually does; null otherwise, and while tracking is off. */
 internal fun paidByNote(account: Account, paidById: Long?): UiText? = when {
@@ -50,3 +54,36 @@ internal fun daysOf(expenses: List<ExpenseDetails>): ReportPeriod? =
 /** Whether saving a report of [account] with these [expenses] asks if it is being submitted. */
 internal fun asksAboutSubmitting(account: Account, expenses: List<ExpenseDetails>) =
     account.tracking == Tracking.USER_PAYS && submitProblem(expenses.map { it.paid }, account.currency) == null
+
+/** How many expenses, and their total in the account's currency as the report counts it: those without a rate are left out. */
+internal data class Sum(val count: Int, val totalMinor: Long, val pendingCount: Int)
+
+private fun sumOf(expenses: List<PaidExpense>, currency: String): Sum {
+    val amounts = expenses.map { it.expense.amounts().convertedMinor(currency) }
+    return Sum(amounts.size, amounts.filterNotNull().sum(), amounts.count { it == null })
+}
+
+/** Those of [expenses] that the next report should have. */
+internal fun notSubmitted(expenses: List<PaidExpense>, currency: String): Sum = sumOf(expenses.filter { it.isNotSubmittedYet }, currency)
+
+/**
+ * A submitted report as the Reimbursements screen shows it: when it was marked as paid, what the account would pay with
+ * it now ([due]), and what a rejected one still holds that somebody is out of pocket for ([notResubmitted]).
+ */
+internal data class ReportLine(val report: SubmittedReport, val paidOn: LocalDate?, val due: Sum, val notResubmitted: Sum)
+
+/** [reports] with what [paybacks] and [expenses] of their account say about them, in the same order. */
+internal fun reportLines(reports: List<SubmittedReport>, paybacks: List<Payback>, expenses: List<PaidExpense>, currency: String): List<ReportLine> {
+    val paidOn = paybacks.mapNotNull { payback -> payback.reportId?.let { it to payback.date } }.toMap()
+    val held = expenses.groupBy { it.expense.reportId }
+    return reports.map { report ->
+        val own = held[report.id].orEmpty()
+        ReportLine(
+            report,
+            paidOn[report.id],
+            due = sumOf(own.filter { it.debt?.byAccount == true }, currency),
+            // What the account paid itself was never anybody's to claim again.
+            notResubmitted = sumOf(own.filter { it.expense.paidById != null && !it.isPaidBack }, currency),
+        )
+    }
+}
