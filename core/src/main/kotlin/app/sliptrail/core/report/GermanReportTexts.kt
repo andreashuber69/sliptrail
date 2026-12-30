@@ -15,6 +15,8 @@ object GermanReportTexts : ReportTexts {
 
     override fun account(name: String, currency: String) = "Konto: $name ($currency)"
 
+    override fun owedTo(name: String?) = if (name == null) "Mir geschuldet" else "$name geschuldet"
+
     override fun period(period: String) = "Zeitraum: $period"
 
     override fun tag(name: String) = "Label: $name"

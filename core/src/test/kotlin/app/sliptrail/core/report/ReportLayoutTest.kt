@@ -49,8 +49,9 @@ class ReportLayoutTest {
         margins: Margins = MARGINS,
         tag: String? = null,
         words: ReportTexts = EnglishReportTexts,
+        owedTo: Creditor? = null,
         photoSize: ((String) -> PhotoSize?)? = null,
-    ): List<ReportPage> = layoutReport(buildReport("Travel", "EUR", november, expenses, tag), locale, paper, margins, created, MEASURER, photoSize, words)
+    ): List<ReportPage> = layoutReport(buildReport("Travel", "EUR", november, expenses, tag, owedTo), locale, paper, margins, created, MEASURER, photoSize, words)
 
     private fun List<ReportPage>.texts() = flatMap { page -> page.draws.filterIsInstance<DrawText>() }
 
@@ -823,6 +824,18 @@ class ReportLayoutTest {
         assertTrue("Tag: trip" in texts)
         assertTrue("Total (1 expense)" in texts && "10.00 EUR" in texts && "20.00 EUR" !in texts)
         assertEquals(texts.indexOf("Period: November 2026") + 1, texts.indexOf("Tag: trip"))
+    }
+
+    @Test
+    fun theHeadingOfAReportOfWhatIsOwedSaysWhomItIsOwedTo() {
+        val expenses = listOf(expense(1, "2026-11-02", 1000))
+        fun heading(owedTo: Creditor?, words: ReportTexts) = layout(expenses, words = words, owedTo = owedTo).texts().map { it.text }.take(5)
+
+        assertEquals(listOf("Expense report", "Account: Travel (EUR)", "Owed to Mia", "Period: November 2026", "Created: 2026-12-01"), heading(Creditor("Mia"), EnglishReportTexts))
+        assertEquals("Owed to me", heading(Creditor(null), EnglishReportTexts)[2])
+        assertEquals("Mia geschuldet", heading(Creditor("Mia"), GermanReportTexts)[2])
+        assertEquals("Mir geschuldet", heading(Creditor(null), GermanReportTexts)[2])
+        assertEquals("Period: November 2026", heading(null, EnglishReportTexts)[2])
     }
 
     @Test

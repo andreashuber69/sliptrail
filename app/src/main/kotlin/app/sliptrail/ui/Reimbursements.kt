@@ -50,6 +50,14 @@ internal fun markOffered(tracking: Tracking, paid: PaidExpense): Boolean? = when
 internal fun owedIn(account: Account, paid: List<PaidExpense>): List<Owed> =
     owed(paid.filter { it.expense.accountId == account.id }.map { it.expense.amounts() to it.debt }, account.currency)
 
+/** Who is out of pocket for one of [paid]: the others by their [names], then the user. */
+internal fun owedPeople(paid: List<PaidExpense>, names: Map<Long, String>): List<Long> =
+    paid.mapNotNull { it.debt?.to }.distinct().sortedWith(compareBy<Long> { it == USER_ID }.thenBy(String.CASE_INSENSITIVE_ORDER) { names[it].orEmpty() })
+
+/** "Owed to me" for the user and "Owed to Mia" for another person, whose name is empty in [names] until it is read. */
+internal fun owedToText(personId: Long, names: Map<Long, String>): UiText =
+    if (personId == USER_ID) uiText(R.string.report_owed_to_me) else uiText(R.string.report_owed_to, names[personId].orEmpty())
+
 /** What [account] owes the user for those of [paid] that are its own, or null when that is nothing. */
 internal fun owedToUser(account: Account, paid: List<PaidExpense>): Owed? = owedIn(account, paid).firstOrNull { it.debt == Debt(null, USER_ID) }
 
@@ -143,19 +151,22 @@ internal fun swipedThrough(account: Account, expenses: List<ExpenseDetails>, ope
     return if (open in shown) shown else expenses - shown.toSet()
 }
 
-/** The periods that the report screen offers for [account] with these [expenses]; it starts with the first. */
-internal fun periodKinds(account: Account, expenses: List<ExpenseDetails>): List<PeriodKind> = PeriodKind.entries.filter {
-    when (it) {
-        PeriodKind.NOT_SUBMITTED -> account.tracking == Tracking.USER_PAYS
-        PeriodKind.OWED_TO_ME -> account.tracking != Tracking.OFF && expensesFor(it, expenses).isNotEmpty()
-        PeriodKind.MONTH, PeriodKind.YEAR, PeriodKind.CUSTOM -> true
-    }
+/**
+ * The periods that the report screen offers for [account] with these [expenses]; it starts with the first. Those of what is
+ * owed come last, one for each person who is out of pocket, ordered by their [names].
+ */
+internal fun periodChoices(account: Account, expenses: List<ExpenseDetails>, names: Map<Long, String>): List<PeriodChoice> = buildList {
+    if (account.tracking == Tracking.USER_PAYS) add(PeriodChoice(PeriodKind.NOT_SUBMITTED))
+    add(PeriodChoice(PeriodKind.MONTH))
+    add(PeriodChoice(PeriodKind.YEAR))
+    add(PeriodChoice(PeriodKind.CUSTOM))
+    if (account.tracking != Tracking.OFF) owedPeople(expenses.map { it.paid }, names).forEach { add(PeriodChoice(PeriodKind.OWED, it)) }
 }
 
-/** Those of [expenses] that a report of [kind] picks from: all of them where its days say what it holds. */
-internal fun expensesFor(kind: PeriodKind, expenses: List<ExpenseDetails>) = when (kind) {
+/** Those of [expenses] that a report of [choice] picks from: all of them where its days say what it holds. */
+internal fun expensesFor(choice: PeriodChoice, expenses: List<ExpenseDetails>) = when (choice.kind) {
     PeriodKind.NOT_SUBMITTED -> expenses.filter { it.paid.isNotSubmittedYet }
-    PeriodKind.OWED_TO_ME -> expenses.filter { it.paid.debt?.to == USER_ID }
+    PeriodKind.OWED -> expenses.filter { it.paid.debt?.to == choice.owedTo }
     PeriodKind.MONTH, PeriodKind.YEAR, PeriodKind.CUSTOM -> expenses
 }
 

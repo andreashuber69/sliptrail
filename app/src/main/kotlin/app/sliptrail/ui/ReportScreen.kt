@@ -6,7 +6,6 @@ import android.net.Uri
 import android.text.format.Formatter
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -43,6 +42,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import app.sliptrail.R
 import app.sliptrail.core.formatMoney
+import app.sliptrail.core.report.Creditor
 import app.sliptrail.core.report.CsvDelimiter
 import app.sliptrail.core.report.ExpenseReport
 import app.sliptrail.core.report.Margins
@@ -54,7 +54,9 @@ import app.sliptrail.core.report.writeCsvZip
 import app.sliptrail.data.Account
 import app.sliptrail.data.AccountRepository
 import app.sliptrail.data.ExpenseRepository
+import app.sliptrail.data.PersonRepository
 import app.sliptrail.data.ReimbursementRepository
+import app.sliptrail.data.USER_ID
 import app.sliptrail.data.toReportExpense
 import app.sliptrail.report.PdfReport
 import app.sliptrail.text.UiText
@@ -69,12 +71,17 @@ import java.util.Locale
 import kotlinx.coroutines.launch
 
 /** What a report covers: days that the user picks, or what is not paid back yet, whatever its date. */
-internal enum class PeriodKind(@StringRes val label: Int) {
-    NOT_SUBMITTED(R.string.report_not_submitted),
-    MONTH(R.string.report_month),
-    YEAR(R.string.report_year),
-    CUSTOM(R.string.report_custom),
-    OWED_TO_ME(R.string.report_owed_to_me),
+internal enum class PeriodKind { NOT_SUBMITTED, MONTH, YEAR, CUSTOM, OWED }
+
+/** An entry of the list of periods; [owedTo] is the person of [PeriodKind.OWED], the user for "Owed to me". */
+internal data class PeriodChoice(val kind: PeriodKind, val owedTo: Long? = null) : Serializable
+
+private fun PeriodChoice.label(names: Map<Long, String>): UiText = when (kind) {
+    PeriodKind.NOT_SUBMITTED -> uiText(R.string.report_not_submitted)
+    PeriodKind.MONTH -> uiText(R.string.report_month)
+    PeriodKind.YEAR -> uiText(R.string.report_year)
+    PeriodKind.CUSTOM -> uiText(R.string.report_custom)
+    PeriodKind.OWED -> owedToText(requireNotNull(owedTo), names)
 }
 
 private enum class Edge { FROM, TO }
@@ -120,16 +127,23 @@ private fun SharedPreferences.Editor.putMargin(key: String, margin: Float?) = if
 fun ReportScreen(
     accounts: AccountRepository,
     expenses: ExpenseRepository,
+    people: PersonRepository,
     reimbursements: ReimbursementRepository,
     accountId: Long,
     onBack: () -> Unit,
 ) {
     val accountList by accounts.accounts.collectAsState(null)
-    accountList?.firstOrNull { it.id == accountId }?.let { ReportForm(it, expenses, reimbursements, onBack) }
+    accountList?.firstOrNull { it.id == accountId }?.let { ReportForm(it, expenses, people, reimbursements, onBack) }
 }
 
 @Composable
-private fun ReportForm(account: Account, repository: ExpenseRepository, reimbursements: ReimbursementRepository, onBack: () -> Unit) {
+private fun ReportForm(
+    account: Account,
+    repository: ExpenseRepository,
+    people: PersonRepository,
+    reimbursements: ReimbursementRepository,
+    onBack: () -> Unit,
+) {
     val context = LocalContext.current
     val locale = AppLocale.current()
     val appLocked = LocalAppLocked.current
@@ -137,7 +151,9 @@ private fun ReportForm(account: Account, repository: ExpenseRepository, reimburs
     val snackbar = remember { SnackbarHostState() }
     val resources = LocalResources.current
     val expenses by remember(account.id) { repository.observeByAccount(account.id) }.collectAsState(null)
-    var pickedKind by rememberSaveable { mutableStateOf<PeriodKind?>(null) }
+    val others by people.others.collectAsState(emptyList())
+    val names = remember(others) { others.associate { it.id to it.name } }
+    var picked by rememberSaveable { mutableStateOf<PeriodChoice?>(null) }
     var month by rememberSaveable { mutableStateOf<YearMonth?>(null) }
     var year by rememberSaveable { mutableStateOf<Int?>(null) }
     var from by rememberSaveable { mutableStateOf<LocalDate?>(null) }
@@ -175,17 +191,20 @@ private fun ReportForm(account: Account, repository: ExpenseRepository, reimburs
     val shownYear = year?.takeIf { it in years } ?: years.firstOrNull()
     val tags = remember(newestFirst) { newestFirst.flatMap { details -> details.tags.map { it.name } }.distinct().sortedWith(String.CASE_INSENSITIVE_ORDER) }
     val shownTag = tag?.takeIf { it in tags }
-    val kinds = remember(account, newestFirst) { periodKinds(account, newestFirst) }
-    val kind = pickedKind?.takeIf { it in kinds } ?: kinds.first()
-    val held = remember(newestFirst, kind) { expensesFor(kind, newestFirst) }
-    val period = when (kind) {
-        PeriodKind.NOT_SUBMITTED, PeriodKind.OWED_TO_ME -> daysOf(held)
+    val choices = remember(account, newestFirst, names) { periodChoices(account, newestFirst, names) }
+    val choice = picked?.takeIf { it in choices } ?: choices.first()
+    val held = remember(newestFirst, choice) { expensesFor(choice, newestFirst) }
+    val period = when (choice.kind) {
+        PeriodKind.NOT_SUBMITTED, PeriodKind.OWED -> daysOf(held)
         PeriodKind.MONTH -> shownMonth?.let { ReportPeriod.Month(it) }
         PeriodKind.YEAR -> shownYear?.let { ReportPeriod.Year(it) }
         PeriodKind.CUSTOM -> if (end.isBefore(start)) null else ReportPeriod.Custom(start, end)
     }
-    val report = remember(account, list, held, period, shownTag) {
-        if (list == null || period == null) null else buildReport(account.name, account.currency, period, held.map { it.toReportExpense() }, shownTag)
+    val owedTo = choice.owedTo?.let { id -> if (id == USER_ID) Creditor(null) else names[id]?.let(::Creditor) }
+    // A report of what is owed waits for the person's name, which its heading has.
+    val named = choice.owedTo == null || owedTo != null
+    val report = remember(account, list, held, period, shownTag, owedTo, named) {
+        if (list == null || period == null || !named) null else buildReport(account.name, account.currency, period, held.map { it.toReportExpense() }, shownTag, owedTo)
     }
 
     fun export(uri: Uri, report: ExpenseReport, output: Output) {
@@ -272,12 +291,12 @@ private fun ReportForm(account: Account, repository: ExpenseRepository, reimburs
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             AccountLabel(account)
-            DropdownField(stringResource(R.string.report_period), kind, kinds, { stringResource(it.label) }, { pickedKind = it })
+            DropdownField(stringResource(R.string.report_period), choice, choices, { it.label(names).asString() }, { picked = it })
             // Why there is no month or year to pick.
             val nothing = if (hasHidden) R.string.report_all_hidden else R.string.report_no_expenses
-            when (kind) {
+            when (choice.kind) {
                 PeriodKind.NOT_SUBMITTED -> if (list != null && held.isEmpty()) Text(stringResource(R.string.report_nothing_to_submit))
-                PeriodKind.OWED_TO_ME -> Unit
+                PeriodKind.OWED -> Unit
                 PeriodKind.MONTH ->
                     if (shownMonth == null) {
                         Text(stringResource(nothing))
@@ -300,7 +319,7 @@ private fun ReportForm(account: Account, repository: ExpenseRepository, reimburs
                 }
             }
             // The other periods hold what is still owed, which is never hidden.
-            if (hasHidden && (kind == PeriodKind.MONTH || kind == PeriodKind.YEAR || kind == PeriodKind.CUSTOM)) {
+            if (hasHidden && (choice.kind == PeriodKind.MONTH || choice.kind == PeriodKind.YEAR || choice.kind == PeriodKind.CUSTOM)) {
                 CheckRow(includeHidden, stringResource(R.string.report_include_hidden)) { includeHidden = it }
             }
             if (tags.isNotEmpty()) DropdownField(stringResource(R.string.report_tag), shownTag, listOf(null) + tags, { it ?: stringResource(R.string.report_all_expenses) }, { tag = it })

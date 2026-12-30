@@ -1,0 +1,126 @@
+# The report of what is owed to a person, in a household where a child paid two expenses and a parent, the user, one: the
+# report screen offers "Owed to Mia" and "Owed to me" while each is owed something, the post script reads the total from
+# the PDF and the CSV of Mia's, the filter finds what is owed to her, and paying back takes the period away.
+appId: app.sliptrail
+---
+- runFlow: ../subflows/start.yaml
+- runFlow:
+    file: ../subflows/new-account.yaml
+    env:
+      NAME: Household
+- tapOn: "Options for Household"
+- tapOn: "Track reimbursements…"
+- tapOn: "On, the account usually pays"
+- tapOn: "Save"
+- tapOn: "Household"
+
+# Mia paid two, the parent one and the household account one.
+- tapOn: "Add expense"
+- tapOn: "Enter by hand"
+- tapOn: "Paid by"
+- tapOn: "Add person…"
+- tapOn: "Name"
+- inputText: "Mia"
+- tapOn: "Save"
+- tapOn: "Merchant"
+- inputText: "Village Shop"
+- hideKeyboard
+- tapOn: "Amount"
+- inputText: "40.00"
+- hideKeyboard
+- tapOn: "Save"
+- tapOn: "Add expense"
+- tapOn: "Enter by hand"
+- tapOn: "Paid by"
+- tapOn: "Mia"
+- tapOn: "Merchant"
+- inputText: "Book Shop"
+- hideKeyboard
+- tapOn: "Amount"
+- inputText: "12.50"
+- hideKeyboard
+- tapOn: "Save"
+- tapOn: "Add expense"
+- tapOn: "Enter by hand"
+- tapOn: "Paid by"
+- tapOn: "Me"
+- tapOn: "Merchant"
+- inputText: "Corner Cafe"
+- hideKeyboard
+- tapOn: "Amount"
+- inputText: "7.00"
+- hideKeyboard
+- tapOn: "Save"
+- runFlow:
+    file: ../subflows/add-by-hand.yaml
+    env:
+      MERCHANT: Grand Hotel
+      AMOUNT: "90.00"
+
+# The report offers each who is owed something, and Mia's holds only what she paid. A household asks nothing after saving.
+- tapOn: "Report"
+- tapOn: "Period"
+- assertVisible: "Owed to me"
+- tapOn: "Owed to Mia"
+- scrollUntilVisible:
+    element: "Include the receipt photos"
+- tapOn: "Include the receipt photos"
+- scrollUntilVisible:
+    element: "Create CSV"
+- assertVisible: "2 expenses"
+- tapOn: "Create CSV"
+- runFlow: ../subflows/save-in-downloads.yaml
+- extendedWaitUntil:
+    visible: "Saved 2 expenses.*"
+    timeout: 60000
+- tapOn: "Create PDF"
+- runFlow: ../subflows/save-in-downloads.yaml
+- extendedWaitUntil:
+    visible: "Saved 1 page.*"
+    timeout: 60000
+- assertNotVisible: "Are you submitting.*"
+- tapOn: "Back"
+
+# The filter finds what is owed to one of them, with its total.
+- tapOn: "Filter"
+- scrollUntilVisible:
+    element: "Reimbursement"
+- tapOn: "Reimbursement"
+- tapOn: "Owed to Mia"
+- tapOn: "Done"
+- assertVisible: "2 of 4 expenses"
+- assertVisible: "Total 52.50 EUR"
+- assertNotVisible: "Corner Cafe"
+- assertNotVisible: "Grand Hotel"
+- tapOn: "Filter · 1"
+- tapOn: "Clear filters"
+- tapOn: "Done"
+
+# The parent gives Mia the money, so the household owes the parent what both paid and Mia nothing.
+- tapOn:
+    text: "Household owes Mia 52.50 EUR"
+- tapOn: "Pay back"
+- tapOn: "Record payback"
+- assertVisible: "Household owes you"
+- assertNotVisible: "Household owes Mia"
+- tapOn: "Back"
+- tapOn: "Report"
+- tapOn: "Period"
+- assertVisible: "Custom period"
+- assertNotVisible: "Owed to Mia"
+- tapOn: "Owed to me"
+- scrollUntilVisible:
+    element: "Create PDF"
+- assertVisible: "3 expenses, 0 photos.*"
+- tapOn: "Back"
+
+# The parent takes it from the household account: nothing is owed, and the report offers neither.
+- tapOn: "Household owes you 59.50 EUR"
+- tapOn: "Paid back"
+- tapOn: "Record payback"
+- assertVisible: "Nothing is owed\\."
+- tapOn: "Back"
+- tapOn: "Report"
+- tapOn: "Period"
+- assertVisible: "Custom period"
+- assertNotVisible: "Owed to.*"

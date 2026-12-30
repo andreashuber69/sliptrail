@@ -16,6 +16,7 @@ import org.junit.Test
 class ReimbursementStateTest {
     private val date = LocalDate.of(2026, 12, 17)
     private val spouse = 2L
+    private val names = mapOf(spouse to "Sam")
 
     private fun expense(
         paidById: Long? = USER_ID,
@@ -64,8 +65,18 @@ class ReimbursementStateTest {
 
     @Test
     fun theFilterOffersTheStatesThatOccurWhileTheAccountTracksThem() {
-        assertEquals(Reimbursement.entries, filterChoices(all, Tracking.USER_PAYS).reimbursements)
-        assertEquals(listOf(Reimbursement.NOT_REIMBURSED), filterChoices(listOf(byAccount, refused), Tracking.USER_PAYS).reimbursements)
-        assertEquals(emptyList<Reimbursement>(), filterChoices(all, Tracking.OFF).reimbursements)
+        assertEquals(Reimbursement.entries, filterChoices(all, Tracking.USER_PAYS, names).reimbursements)
+        assertEquals(listOf(Reimbursement.NOT_REIMBURSED), filterChoices(listOf(byAccount, refused), Tracking.USER_PAYS, names).reimbursements)
+        assertEquals(emptyList<Reimbursement>(), filterChoices(all, Tracking.OFF, names).reimbursements)
+    }
+
+    @Test
+    fun theFilterOffersWhoIsOwedWhileTheAccountTracksThem() {
+        // The spouse is owed what the user has to pass on, also where that is all, so no expense has a state.
+        assertEquals(listOf(spouse, USER_ID), filterChoices(all, Tracking.USER_PAYS, names).owedTo)
+        assertEquals(listOf(spouse), filterChoices(listOf(toPassOn), Tracking.ACCOUNT_PAYS, names).owedTo)
+        assertEquals(emptyList<Reimbursement>(), filterChoices(listOf(toPassOn), Tracking.ACCOUNT_PAYS, names).reimbursements)
+        assertEquals(emptyList<Long>(), filterChoices(listOf(byAccount, refused, paidBack), Tracking.USER_PAYS, names).owedTo)
+        assertEquals(emptyList<Long>(), filterChoices(all, Tracking.OFF, names).owedTo)
     }
 }

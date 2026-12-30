@@ -49,21 +49,36 @@ class ReportPeriodsTest {
 
     private fun ids(expenses: List<ExpenseDetails>) = expenses.map { it.expense.id }
 
+    private val notSubmitted = PeriodChoice(PeriodKind.NOT_SUBMITTED)
+    private val days = listOf(PeriodKind.MONTH, PeriodKind.YEAR, PeriodKind.CUSTOM).map { PeriodChoice(it) }
+    private val owedToMe = PeriodChoice(PeriodKind.OWED, USER_ID)
+    private val names = mapOf(2L to "Zoe", 3L to "mia")
+
+    private fun owedTo(personId: Long) = PeriodChoice(PeriodKind.OWED, personId)
+
     @Test
     fun notSubmittedYetHoldsWhatTheAccountOwesAndNoOpenReportHas() {
-        assertEquals(listOf(1L, 6L), ids(expensesFor(PeriodKind.NOT_SUBMITTED, all)))
+        assertEquals(listOf(1L, 6L), ids(expensesFor(notSubmitted, all)))
     }
 
     @Test
     fun owedToMeHoldsWhatIsNotPaidBackAlsoWhenSubmitted() {
-        assertEquals(listOf(1L, 5L, 6L), ids(expensesFor(PeriodKind.OWED_TO_ME, all)))
+        assertEquals(listOf(1L, 5L, 6L), ids(expensesFor(owedToMe, all)))
         // Once the user passed the account's money on, somebody else is out of pocket.
-        assertEquals(emptyList<Long>(), ids(expensesFor(PeriodKind.OWED_TO_ME, listOf(expense(1, paidById = 2)))))
+        assertEquals(emptyList<Long>(), ids(expensesFor(owedToMe, listOf(expense(1, paidById = 2)))))
+    }
+
+    @Test
+    fun owedToAPersonHoldsWhatTheyAreOutOfPocketForWhoeverOwesIt() {
+        // The spouse paid the first; the account gave the user the money for the second, who has to pass it on.
+        val expenses = listOf(expense(1, paidById = 2), expense(2, paidById = 2, paidBack = true), expense(3, paidById = 3), expense(4))
+        assertEquals(listOf(1L, 2L), ids(expensesFor(owedTo(2), expenses)))
+        assertEquals(listOf(3L), ids(expensesFor(owedTo(3), expenses)))
     }
 
     @Test
     fun daysHoldEverything() {
-        for (kind in listOf(PeriodKind.MONTH, PeriodKind.YEAR, PeriodKind.CUSTOM)) assertEquals(all, expensesFor(kind, all))
+        for (choice in days) assertEquals(all, expensesFor(choice, all))
     }
 
     @Test
@@ -75,19 +90,32 @@ class ReportPeriodsTest {
 
     @Test
     fun anAccountWhereTheUserPaysStartsWithWhatIsNotSubmitted() {
-        assertEquals(
-            listOf(PeriodKind.NOT_SUBMITTED, PeriodKind.MONTH, PeriodKind.YEAR, PeriodKind.CUSTOM, PeriodKind.OWED_TO_ME),
-            periodKinds(work, all),
-        )
+        assertEquals(listOf(notSubmitted) + days + owedToMe, periodChoices(work, all, names))
         // With nothing left, the period stays and says so.
-        assertEquals(listOf(PeriodKind.NOT_SUBMITTED, PeriodKind.MONTH, PeriodKind.YEAR, PeriodKind.CUSTOM), periodKinds(work, emptyList()))
+        assertEquals(listOf(notSubmitted) + days, periodChoices(work, emptyList(), names))
     }
 
     @Test
     fun otherAccountsStartWithTheMonth() {
-        val days = listOf(PeriodKind.MONTH, PeriodKind.YEAR, PeriodKind.CUSTOM)
-        assertEquals(days, periodKinds(account(Tracking.OFF), all))
-        assertEquals(days + PeriodKind.OWED_TO_ME, periodKinds(account(Tracking.ACCOUNT_PAYS), all))
+        assertEquals(days, periodChoices(account(Tracking.OFF), all, names))
+        assertEquals(days + owedToMe, periodChoices(account(Tracking.ACCOUNT_PAYS), all, names))
+    }
+
+    @Test
+    fun whoIsOwedIsOfferedByNameAndTheUserLast() {
+        val household = account(Tracking.ACCOUNT_PAYS)
+        val expenses = listOf(expense(1), expense(2, paidById = 2), expense(3, paidById = 3), expense(4, paidById = 3), expense(5, paidById = null))
+        assertEquals(days + owedTo(3) + owedTo(2) + owedToMe, periodChoices(household, expenses, names))
+        // Who is offered does not wait for the names, so that a choice stays while they are read.
+        assertEquals(setOf(owedTo(2), owedTo(3), owedToMe), periodChoices(household, expenses, emptyMap()).drop(3).toSet())
+    }
+
+    @Test
+    fun aPersonWhoIsOwedNothingAnyMoreIsNotOffered() {
+        // The account gave the user the money for what the spouse paid: the spouse is owed until the user passes it on.
+        val toPassOn = expense(1, paidById = 2, paidBack = true)
+        assertEquals(days + owedTo(2), periodChoices(account(Tracking.ACCOUNT_PAYS), listOf(toPassOn), names))
+        assertEquals(days, periodChoices(account(Tracking.ACCOUNT_PAYS), listOf(expense(1, paidBack = true)), names))
     }
 
     @Test

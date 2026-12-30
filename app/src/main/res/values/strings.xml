@@ -601,6 +601,7 @@
     <string name="report_saved_zip_missing">%1$s and %2$s (%3$d missing)</string>
     <string name="report_not_submitted">Not submitted yet</string>
     <string name="report_owed_to_me">Owed to me</string>
+    <string name="report_owed_to">Owed to %1$s</string>
     <string name="report_nothing_to_submit">Nothing left to submit.</string>
     <string name="report_all_hidden">All expenses are hidden.</string>
     <string name="report_include_hidden">Include hidden expenses</string>
