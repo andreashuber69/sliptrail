@@ -544,6 +544,21 @@
     </plurals>
     <string name="reimbursements_hide_confirm">Hide and delete photos</string>
     <string name="reimbursements_hide_keep">Keep them</string>
+    <string name="reimbursements_pay_back">Pay back</string>
+    <string name="reimbursements_got_back">Paid back</string>
+
+    <!-- The screen that records a payback -->
+    <string name="payback_title">Pay back %1$s</string>
+    <string name="payback_title_to_you">Paid back to you</string>
+    <string name="payback_total">Total</string>
+    <string name="payback_from">Paid from</string>
+    <string name="payback_from_own">My own money</string>
+    <string name="payback_then_owes_you">%1$s then owes you this amount.</string>
+    <string name="payback_then_you_owe">You then owe %1$s this amount.</string>
+    <string name="payback_then_owes">%1$s then owes %2$s this amount.</string>
+    <string name="payback_settles">These expenses are then settled.</string>
+    <string name="payback_from_account_hint">Choose “%1$s account” if you paid %2$s straight from it.</string>
+    <string name="payback_record">Record payback</string>
 
     <!-- The report screen -->
     <string name="report_title">Report</string>

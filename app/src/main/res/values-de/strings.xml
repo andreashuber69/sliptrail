@@ -542,6 +542,21 @@
     </plurals>
     <string name="reimbursements_hide_confirm">Ausblenden und Fotos löschen</string>
     <string name="reimbursements_hide_keep">Behalten</string>
+    <string name="reimbursements_pay_back">Zurückzahlen</string>
+    <string name="reimbursements_got_back">Erstattet</string>
+
+    <!-- The screen that records a payback -->
+    <string name="payback_title">An %1$s zurückzahlen</string>
+    <string name="payback_title_to_you">An dich zurückgezahlt</string>
+    <string name="payback_total">Summe</string>
+    <string name="payback_from">Geldquelle</string>
+    <string name="payback_from_own">Eigenes Geld</string>
+    <string name="payback_then_owes_you">%1$s schuldet dir dann diesen Betrag.</string>
+    <string name="payback_then_you_owe">Du schuldest %1$s dann diesen Betrag.</string>
+    <string name="payback_then_owes">%1$s schuldet %2$s dann diesen Betrag.</string>
+    <string name="payback_settles">Diese Auslagen sind damit erledigt.</string>
+    <string name="payback_from_account_hint">Wähle „Konto %1$s“, wenn du %2$s direkt davon bezahlt hast.</string>
+    <string name="payback_record">Rückzahlung erfassen</string>
 
     <!-- The report screen -->
     <string name="report_title">Bericht</string>

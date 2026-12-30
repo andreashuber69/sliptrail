@@ -12,6 +12,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import app.sliptrail.LedgerApplication
+import app.sliptrail.core.payback.Debt
 import app.sliptrail.scan.PageSource
 import app.sliptrail.scan.goesToReview
 import app.sliptrail.selftest.SelfTestScreen
@@ -44,6 +45,9 @@ sealed interface Route : Serializable {
 
     /** What an account that tracks reimbursements still owes, and its submitted reports. */
     data class Reimbursements(val accountId: Long) : Route
+
+    /** Recording a payback of what the person [toId] is owed in an account by the person [fromId], or by the account when that is null. */
+    data class Payback(val accountId: Long, val fromId: Long?, val toId: Long) : Route
 
     /** The settings, from which the backup and the OCR self-test open. */
     data object Settings : Route
@@ -178,7 +182,9 @@ fun LedgerApp(app: LedgerApplication) {
                 route.accountId,
                 onBack = back,
                 onReport = { open(Route.Report(route.accountId)) },
+                onPayBack = { open(Route.Payback(route.accountId, it.from, it.to)) },
             )
+            is Route.Payback -> PaybackScreen(app.accounts, app.expenses, app.people, app.reimbursements, route.accountId, Debt(route.fromId, route.toId), onBack = back)
             is Route.Settings -> SettingsScreen(
                 app.accounts,
                 app.people,

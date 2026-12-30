@@ -3,6 +3,7 @@ package app.sliptrail.ui
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -29,6 +30,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -51,8 +53,8 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 /**
- * What is still owed in an account, what is not submitted yet, with [onReport] to make the report of it, and the
- * submitted reports, which are marked as paid or rejected, or set back to open. What is paid back can be hidden, which is
+ * What is still owed in an account, which [onPayBack] records a payback of, what is not submitted yet, with [onReport] to
+ * make the report of it, and the submitted reports, which are marked as paid or rejected, or set back to open. What is paid back can be hidden, which is
  * offered when a report is marked as paid.
  */
 @Composable
@@ -64,6 +66,7 @@ fun ReimbursementsScreen(
     accountId: Long,
     onBack: () -> Unit,
     onReport: () -> Unit,
+    onPayBack: (Debt) -> Unit,
 ) {
     val account by produceState<Account?>(null, accountId) { value = accounts.get(accountId) }
     val details by remember(accountId) { expenses.observeByAccount(accountId) }.collectAsState(null)
@@ -122,7 +125,7 @@ fun ReimbursementsScreen(
             if (!usual || listed.isNotEmpty()) {
                 item { Heading(stringResource(R.string.reimbursements_still_owed)) }
                 if (listed.isEmpty()) item { Text(stringResource(R.string.reimbursements_nothing_owed), Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) }
-                items(listed, key = { "debt ${it.debt.from} ${it.debt.to}" }) { DebtCard(current, it, names) }
+                items(listed, key = { "debt ${it.debt.from} ${it.debt.to}" }) { DebtCard(current, it, names) { onPayBack(it.debt) } }
             }
             if (usual) {
                 item { Heading(stringResource(R.string.report_not_submitted)) }
@@ -241,16 +244,23 @@ private fun PendingNote(count: Int) {
     if (count > 0) Text(stringResource(R.string.list_without_rate, count), style = MaterialTheme.typography.bodySmall)
 }
 
-/** One debt of the account: who owes whom, the amount and how many expenses it is for. */
+/** One debt of the account: who owes whom, the amount and how many expenses it is for, and the way to record a payback. */
 @Composable
-private fun DebtCard(account: Account, owed: Owed, names: Map<Long, String>) {
+private fun DebtCard(account: Account, owed: Owed, names: Map<Long, String>, onPayBack: () -> Unit) {
     val title = debtTitle(owed.debt, account.name, names) ?: return
     Card(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp)) {
-        Column(Modifier.padding(16.dp)) {
-            Text(title.asString(), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
-            Text(formatMoney(owed.totalMinor, account.currency, AppLocale.current()), style = MaterialTheme.typography.headlineSmall)
-            Text(pluralStringResource(R.plurals.count_expenses, owed.expenses.size, owed.expenses.size), style = MaterialTheme.typography.bodyMedium)
-            PendingNote(owed.pendingCount)
+        // The button goes below the amount where a large font leaves no room beside it.
+        FlowRow(Modifier.fillMaxWidth().padding(16.dp), horizontalArrangement = Arrangement.SpaceBetween, itemVerticalAlignment = Alignment.CenterVertically) {
+            Column {
+                Text(title.asString(), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
+                Text(formatMoney(owed.totalMinor, account.currency, AppLocale.current()), style = MaterialTheme.typography.headlineSmall)
+                Text(pluralStringResource(R.plurals.count_expenses, owed.expenses.size, owed.expenses.size), style = MaterialTheme.typography.bodyMedium)
+                PendingNote(owed.pendingCount)
+            }
+            // What the user is owed, they got back; the rest they see paid.
+            BrandButton(onClick = onPayBack) {
+                Text(stringResource(if (owed.debt.to == USER_ID) R.string.reimbursements_got_back else R.string.reimbursements_pay_back))
+            }
         }
     }
 }

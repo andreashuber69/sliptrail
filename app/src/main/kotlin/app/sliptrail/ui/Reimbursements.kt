@@ -1,9 +1,13 @@
 package app.sliptrail.ui
 
+import androidx.annotation.StringRes
 import app.sliptrail.R
 import app.sliptrail.core.payback.Debt
 import app.sliptrail.core.payback.Owed
+import app.sliptrail.core.payback.Transfer
+import app.sliptrail.core.payback.after
 import app.sliptrail.core.payback.owed
+import app.sliptrail.core.payback.takes
 import app.sliptrail.core.report.ReportPeriod
 import app.sliptrail.core.report.convertedMinor
 import app.sliptrail.data.Account
@@ -74,12 +78,37 @@ internal fun debtTitle(debt: Debt, accountName: String, names: Map<Long, String>
     whoOwes(debt, accountName, names, R.string.reimbursements_owes_you, R.string.reimbursements_you_owe, R.string.reimbursements_owes)
 
 /** The sentence about [debt] among three, each naming who is not the user: [owesYou], [youOwe] and, between others, [owes]. */
-private fun whoOwes(debt: Debt, accountName: String, names: Map<Long, String>, owesYou: Int, youOwe: Int, owes: Int): UiText? {
+private fun whoOwes(
+    debt: Debt,
+    accountName: String,
+    names: Map<Long, String>,
+    @StringRes owesYou: Int,
+    @StringRes youOwe: Int,
+    @StringRes owes: Int,
+): UiText? {
     val (from, to) = debt
     val debtor = if (from == null) accountName else names[from]
     if (to == USER_ID) return debtor?.let { uiText(owesYou, it) }
     val creditor = names[to] ?: return null
     return if (from == USER_ID) uiText(youOwe, creditor) else debtor?.let { uiText(owes, it, creditor) }
+}
+
+/**
+ * Who can have given the money for [debt], the account being null: the account only pays what it owes itself, a person
+ * only somebody else. [others] are the people besides the user.
+ */
+internal fun payers(debt: Debt, others: List<Long>): List<Long?> = (listOf(null, USER_ID) + others).filter { debt.takes(Transfer(it, debt.to)) }
+
+/** Who a new payback of [debt] starts with: whoever owes it, and for what the account owes somebody else, the user. */
+internal fun usualPayer(debt: Debt): Long? = debt.from ?: USER_ID.takeIf { debt.to != USER_ID }
+
+/**
+ * What [debt] of the account [accountName] leaves owed when [payer] pays it, such as "Family then owes you this amount.";
+ * null until the people are read. [names] are those of the people besides the user.
+ */
+internal fun afterPayback(debt: Debt, payer: Long?, accountName: String, names: Map<Long, String>): UiText? {
+    val left = debt.after(Transfer(payer, debt.to)) ?: return uiText(R.string.payback_settles)
+    return whoOwes(left, accountName, names, R.string.payback_then_owes_you, R.string.payback_then_you_owe, R.string.payback_then_owes)
 }
 
 /**
