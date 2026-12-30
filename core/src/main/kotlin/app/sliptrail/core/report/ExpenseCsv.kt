@@ -47,16 +47,16 @@ data class CsvZipContents(val photos: Int, val missingPhotos: Int)
 /**
  * Writes a ZIP to [out] and closes it: [CSV_ENTRY] as [writeCsv] makes it plus a column "Photos" that names the pages of
  * each expense, then these photos as `photos/<expense number>-<page>.jpg` (see [csvPhotoName]). A page that is missing
- * is left out of the column and counted. The photos are streamed one at a time from [filesDir], which the pages' paths
- * are relative to.
+ * is left out of the column and counted; one whose photo was removed on purpose is left out and not counted. The photos
+ * are streamed one at a time from [filesDir], which the pages' paths are relative to.
  */
 fun writeCsvZip(report: ExpenseReport, delimiter: CsvDelimiter, filesDir: File, out: OutputStream, texts: ReportTexts = EnglishReportTexts): CsvZipContents {
     val files = report.rows.associateWith { row ->
-        row.expense.pages.mapIndexedNotNull { index, page ->
+        row.expense.pagesWithPhoto.mapIndexedNotNull { index, page ->
             filesDir.fileInside(page.path)?.takeIf { it.isFile }?.let { csvPhotoName(row, index) to it }
         }
     }
-    val missing = report.rows.sumOf { it.expense.pages.size } - files.values.sumOf { it.size }
+    val missing = report.rows.sumOf { it.expense.pagesWithPhoto.size } - files.values.sumOf { it.size }
     ZipOutputStream(out).use { zip ->
         zip.putNextEntry(ZipEntry(CSV_ENTRY))
         val writer = OutputStreamWriter(zip, Charsets.UTF_8)

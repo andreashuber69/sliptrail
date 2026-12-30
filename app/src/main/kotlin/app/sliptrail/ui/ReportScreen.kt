@@ -385,7 +385,7 @@ private fun summary(report: ExpenseReport, withPhotos: Boolean): UiText {
     val parts = buildList {
         add(uiPlural(R.plurals.count_expenses, rows.size))
         if (report.pendingCount > 0) add(uiText(R.string.report_without_rate, report.pendingCount))
-        if (withPhotos) add(uiPlural(R.plurals.count_photos, rows.sumOf { it.expense.pages.size }))
+        if (withPhotos) add(uiPlural(R.plurals.count_photos, rows.sumOf { it.expense.pagesWithPhoto.size }))
     }
     val listed = joinedText(parts, ", ")!!
     return if (withPhotos) uiText(R.string.report_summary_zip, listed) else listed
