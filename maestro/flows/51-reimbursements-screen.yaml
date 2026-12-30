@@ -1,0 +1,101 @@
+# The Reimbursements screen: opened from the line above the expense list, it takes a submitted report to rejected, which says
+# what was not submitted again, back to open, to paid and back to open again. An expense of a submitted report cannot move to
+# another account, and changing or deleting it warns first.
+appId: app.sliptrail
+---
+- runFlow: ../subflows/start.yaml
+- runFlow:
+    file: ../subflows/new-account.yaml
+    env:
+      NAME: Home
+- runFlow:
+    file: ../subflows/new-account.yaml
+    env:
+      NAME: Work
+- tapOn: "Options for Work"
+- tapOn: "Track reimbursements…"
+- tapOn: "On, I usually pay"
+- tapOn: "Save"
+- tapOn: "Work"
+- runFlow:
+    file: ../subflows/add-by-hand.yaml
+    env:
+      MERCHANT: Corner Cafe
+      AMOUNT: "12.50"
+- runFlow:
+    file: ../subflows/add-by-hand.yaml
+    env:
+      MERCHANT: Paper Shop
+      AMOUNT: "6.00"
+- tapOn: "Report"
+- scrollUntilVisible:
+    element: "Include the receipt photos"
+- tapOn: "Include the receipt photos"
+- scrollUntilVisible:
+    element: "Create CSV"
+- tapOn: "Create CSV"
+- runFlow: ../subflows/save-in-downloads.yaml
+- extendedWaitUntil:
+    visible: "Report saved"
+    timeout: 60000
+- tapOn: "Yes, submitted"
+- tapOn: "Back"
+
+# Open: what is owed, nothing left to submit, and the report with its two answers.
+- tapOn: "Work owes you 18.50 EUR"
+- assertVisible: "Reimbursements: Work"
+- assertVisible: "18.50 EUR"
+- assertVisible: "Nothing left to submit."
+- assertVisible: "Submitted reports"
+- assertVisible: "Submitted .* · open"
+
+# Rejected: everything on it is to be submitted again, and the report screen opens from there.
+- tapOn: "Rejected"
+- assertVisible: "Submitted .* · rejected"
+- assertVisible: "Not resubmitted: 18.50 EUR"
+- assertVisible: "2 expenses"
+- tapOn: "Report"
+- assertVisible: "Not submitted yet"
+- tapOn: "Back"
+- tapOn: "Options for the report of .*"
+- tapOn: "Set back to open"
+- assertVisible: "Submitted .* · open"
+- assertVisible: "Nothing left to submit."
+
+# Paid: nothing is owed any more.
+- tapOn: "Paid"
+- assertVisible: "Has Work paid you\\?"
+- assertVisible: "18.50 EUR for the report of .*"
+- assertVisible: "Paid on .*"
+- tapOn:
+    text: "Paid"
+    below: "Paid on .*"
+- assertVisible: "Submitted .* · paid .*"
+- assertVisible: "0.00 EUR"
+- tapOn: "Back"
+- tapOn: "Work owes you 0.00 EUR"
+- tapOn: "Options for the report of .*"
+- tapOn: "Set back to open"
+- assertVisible: "Submitted .* · open"
+- assertVisible: "18.50 EUR"
+- tapOn: "Back"
+
+# An expense of the open report: changing it warns first.
+- tapOn: "Corner Cafe"
+- tapOn: "Paid by"
+- tapOn: "Work account"
+- tapOn: "Save"
+- assertVisible: "Change a submitted expense\\?"
+- assertVisible: "It is in the report that you submitted on .*"
+- tapOn: "Cancel"
+- tapOn: "Save"
+- tapOn: "Change"
+- assertVisible: ".*paid by Work account"
+# It cannot move to the other account: the entry is off and offers none. Deleting it warns as well.
+- tapOn: "Paper Shop"
+- tapOn: "More options"
+- tapOn: "Move to account…"
+- assertNotVisible: "Home \\(EUR\\)"
+- tapOn: "Delete"
+- assertVisible: "It is in the report that you submitted on .*"
+- tapOn: "Cancel"
