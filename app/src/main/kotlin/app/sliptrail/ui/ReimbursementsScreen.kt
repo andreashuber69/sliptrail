@@ -41,6 +41,7 @@ import app.sliptrail.data.ReimbursementRepository
 import app.sliptrail.data.ReportState
 import app.sliptrail.data.Tracking
 import java.time.LocalDate
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 /**
@@ -164,6 +165,7 @@ fun ReimbursementsScreen(
             HideDialog(
                 current,
                 toHide,
+                openedItself = hidingReport != null,
                 onDismiss = { hiding = false },
                 onHide = {
                     hiding = false
@@ -174,9 +176,17 @@ fun ReimbursementsScreen(
     }
 }
 
-/** Asks before the expenses [toHide] leave the list, as their photos are deleted for good. */
+/**
+ * Asks before the expenses [toHide] leave the list, as their photos are deleted for good. When it [openedItself] after
+ * "Paid", the button that hides them is where that one was, so it waits a moment: the second tap of a double tap must not
+ * delete anything.
+ */
 @Composable
-private fun HideDialog(account: Account, toHide: Hideable, onDismiss: () -> Unit, onHide: () -> Unit) {
+private fun HideDialog(account: Account, toHide: Hideable, openedItself: Boolean, onDismiss: () -> Unit, onHide: () -> Unit) {
+    val ready by produceState(!openedItself) {
+        delay(1000)
+        value = true
+    }
     val count = toHide.ids.size
     val total = formatMoney(toHide.sum.totalMinor, account.currency, AppLocale.current())
     AlertDialog(
@@ -188,7 +198,7 @@ private fun HideDialog(account: Account, toHide: Hideable, onDismiss: () -> Unit
                 PendingNote(toHide.sum.pendingCount)
             }
         },
-        confirmButton = { TextButton(onClick = onHide) { Text(stringResource(R.string.reimbursements_hide_confirm)) } },
+        confirmButton = { TextButton(onClick = onHide, enabled = ready) { Text(stringResource(R.string.reimbursements_hide_confirm)) } },
         dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.reimbursements_hide_keep)) } },
     )
 }
