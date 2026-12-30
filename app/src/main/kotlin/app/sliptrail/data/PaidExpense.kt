@@ -23,8 +23,11 @@ data class PaidExpense(
     /** Who is out of pocket for it and who owes them; null when nobody is, or the account refused to pay. */
     val debt: Debt? get() = if (expense.notReimbursed) null else debtOf(expense.paidById, paybacks.sortedBy { it.id }.map { Transfer(it.fromId, it.toId) })
 
+    /** True once the account has given somebody the money for it, who may still owe it to the one who paid. */
+    val isPaidByAccount get() = expense.paidById != null && !expense.notReimbursed && debt?.byAccount != true
+
     /** True once whoever paid it has the money back. False when the account paid it itself, or refused to. */
-    val isPaidBack get() = expense.paidById != null && !expense.notReimbursed && debt == null
+    val isPaidBack get() = isPaidByAccount && debt == null
 
     /** True while it is in a report that is open or paid: no other report can have it, and it cannot leave the account. */
     val isSubmitted get() = report != null && report.state != ReportState.REJECTED

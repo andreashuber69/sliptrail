@@ -170,6 +170,9 @@ class ReimbursementRepositoryTest {
         val declined = add().also { repository.setNotReimbursed(it, true) }
         val hidden = add().also { repository.payBack(work.id, listOf(it), date, null, USER_ID); repository.hide(listOf(it)) }
         val submitted = add().also { submit(it) }
+        val paidBack = add().also { repository.payBack(work.id, listOf(it), date, null, USER_ID) }
+        // The account gave the user the money, who still owes it to the spouse.
+        val passedOn = add(paidBy = spouse).also { repository.payBack(work.id, listOf(it), date, null, USER_ID) }
         val elsewhere = add(account = db.newAccount("Other", "CHF"))
 
         suspend fun problem(vararg ids: Long) = submitProblem(db.reimbursements().expenses(ids.toList()), work.currency)
@@ -179,8 +182,10 @@ class ReimbursementRepositoryTest {
         assertEquals(SubmitProblem.SUBMITTED_ALREADY, problem(mine, submitted))
         assertEquals(SubmitProblem.NOT_REIMBURSED, problem(mine, declined))
         assertEquals(SubmitProblem.HIDDEN, problem(mine, hidden))
+        assertEquals(SubmitProblem.PAID_ALREADY, problem(mine, paidBack))
+        assertEquals(SubmitProblem.PAID_ALREADY, problem(mine, passedOn))
         assertEquals(SubmitProblem.RATE_PENDING, problem(mine, pending))
-        for (other in listOf(pending, declined, hidden, submitted, elsewhere, 999L)) refused { submit(mine, other) }
+        for (other in listOf(pending, declined, hidden, submitted, paidBack, passedOn, elsewhere, 999L)) refused { submit(mine, other) }
         refused { submit() }
         refused { repository.setNotReimbursed(999, true) }
         refused { repository.setNotReimbursed(byCard, true) }

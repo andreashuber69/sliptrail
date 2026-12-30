@@ -11,7 +11,7 @@ import java.time.LocalDate
 import kotlinx.coroutines.flow.Flow
 
 /** Why expenses cannot be submitted as one report; the first of these that applies. */
-enum class SubmitProblem { NOTHING_OWED, SUBMITTED_ALREADY, NOT_REIMBURSED, HIDDEN, RATE_PENDING }
+enum class SubmitProblem { NOTHING_OWED, SUBMITTED_ALREADY, NOT_REIMBURSED, HIDDEN, PAID_ALREADY, RATE_PENDING }
 
 /** Why a report with these [expenses] of an account with this [currency] cannot be submitted, or null when it can be. */
 fun submitProblem(expenses: List<PaidExpense>, currency: String): SubmitProblem? = when {
@@ -19,6 +19,7 @@ fun submitProblem(expenses: List<PaidExpense>, currency: String): SubmitProblem?
     expenses.any { it.isSubmitted } -> SubmitProblem.SUBMITTED_ALREADY
     expenses.any { it.expense.notReimbursed } -> SubmitProblem.NOT_REIMBURSED
     expenses.any { it.expense.hidden } -> SubmitProblem.HIDDEN
+    expenses.any { it.isPaidByAccount } -> SubmitProblem.PAID_ALREADY
     expenses.any { it.expense.isRatePending(currency) } -> SubmitProblem.RATE_PENDING
     else -> null
 }
