@@ -195,6 +195,7 @@ internal fun ExpenseForm(
     val scope = rememberCoroutineScope()
     val locale = AppLocale.current()
     val draft = review?.draft
+    val account = accounts.first { it.id == accountId }
     var date by rememberSaveable { mutableStateOf(original?.date ?: draft?.date ?: LocalDate.now()) }
     var time by rememberSaveable { mutableStateOf(original?.time ?: draft?.time) }
     var amount by rememberSaveable {
@@ -204,7 +205,7 @@ internal fun ExpenseForm(
         )
     }
     var currency by rememberSaveable {
-        mutableStateOf(original?.currency ?: draft?.currency ?: accounts.first { it.id == accountId }.currency)
+        mutableStateOf(original?.currency ?: draft?.currency ?: account.currency)
     }
     // The share is kept as the text of the fraction, which saves and restores without a custom saver.
     var shareText by rememberSaveable { mutableStateOf((original?.share ?: Share.ALL).toString()) }
@@ -253,7 +254,6 @@ internal fun ExpenseForm(
         }
     }
 
-    val account = accounts.first { it.id == accountId }
     val others = accounts.filter { it.id != accountId }
     val title = when {
         review != null -> stringResource(R.string.review_title)
