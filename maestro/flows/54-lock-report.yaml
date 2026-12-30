@@ -1,0 +1,36 @@
+# A report that is saved after more than a minute in the file picker finds the app locked: the question whether it is being
+# submitted comes only after the unlock. This part switches the app lock on (the pre script sets the phone's PIN) and opens the
+# picker for the report; the post script waits more than a minute and runs the second part, which saves it.
+appId: app.sliptrail
+---
+- runFlow: ../subflows/start.yaml
+- runFlow:
+    file: ../subflows/new-account.yaml
+    env:
+      NAME: Work
+- tapOn: "Options for Work"
+- tapOn: "Track reimbursements…"
+- tapOn: "On, I usually pay"
+- tapOn: "Save"
+- tapOn: "Settings"
+- scrollUntilVisible:
+    element: "App lock"
+    centerElement: true
+- tapOn: "App lock"
+- assertVisible: "Switch the app lock on"
+- inputText: "1234"
+- pressKey: Enter
+- assertVisible:
+    checked: true
+- tapOn: "Back"
+- tapOn: "Work"
+- runFlow:
+    file: ../subflows/add-by-hand.yaml
+    env:
+      MERCHANT: Corner Cafe
+      AMOUNT: "12.50"
+- tapOn: "Report"
+- scrollUntilVisible:
+    element: "Create PDF"
+- tapOn: "Create PDF"
+- runFlow: ../subflows/open-downloads.yaml
