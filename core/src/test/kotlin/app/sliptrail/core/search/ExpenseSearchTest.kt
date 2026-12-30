@@ -168,6 +168,23 @@ class ExpenseSearchTest {
     }
 
     @Test
+    fun filtersByWhereTheReimbursementStands() {
+        val expenses = listOf(
+            SearchableExpense(lunch, Reimbursement.NOT_REIMBURSED),
+            SearchableExpense(taxi, Reimbursement.NOT_SUBMITTED),
+            SearchableExpense(hotel, Reimbursement.SUBMITTED),
+            // Paid by the account, so it has no state.
+            SearchableExpense(shared),
+        )
+        fun found(state: Reimbursement?) = search(expenses, ExpenseFilter(reimbursement = state), "EUR").expenses.map { it.id }
+        assertEquals(listOf(1L, 2L, 3L, 4L), found(null))
+        assertEquals(listOf(1L), found(Reimbursement.NOT_REIMBURSED))
+        assertEquals(listOf(2L), found(Reimbursement.NOT_SUBMITTED))
+        assertEquals(listOf(3L), found(Reimbursement.SUBMITTED))
+        assertEquals(emptyList(), found(Reimbursement.PAID_BACK))
+    }
+
+    @Test
     fun combinesTheFiltersAndTheSearch() {
         val november = ExpenseFilter(from = LocalDate.of(2026, 11, 1), to = LocalDate.of(2026, 11, 30))
         assertEquals(listOf(1L, 3L), ids(november.copy(tag = "Work")))
@@ -210,13 +227,14 @@ class ExpenseSearchTest {
         assertEquals(0, ExpenseFilter(query = "x").count)
         assertEquals(1, ExpenseFilter(from = LocalDate.of(2026, 11, 1), to = LocalDate.of(2026, 11, 30)).count)
         assertEquals(1, ExpenseFilter(maxMinor = 5).count)
-        assertEquals(5, ExpenseFilter("x", LocalDate.MIN, null, 1, 2, "Meals", "Work", "EUR").count)
-        assertEquals(ExpenseFilter(query = "x"), ExpenseFilter("x", LocalDate.MIN, null, 1, 2, "Meals", "Work", "EUR").withoutFilters())
+        val everything = ExpenseFilter("x", LocalDate.MIN, null, 1, 2, "Meals", "Work", "EUR", Reimbursement.PAID_BACK)
+        assertEquals(6, everything.count)
+        assertEquals(ExpenseFilter(query = "x"), everything.withoutFilters())
     }
 
     @Test
     fun survivesBeingSavedAndRestored() {
-        val filter = ExpenseFilter("ärzte", LocalDate.of(2026, 11, 1), null, 100, 5000, "Meals", "Work", "CHF")
+        val filter = ExpenseFilter("ärzte", LocalDate.of(2026, 11, 1), null, 100, 5000, "Meals", "Work", "CHF", Reimbursement.SUBMITTED)
         val bytes = ByteArrayOutputStream().also { ObjectOutputStream(it).use { out -> out.writeObject(filter) } }.toByteArray()
         assertEquals(filter, ObjectInputStream(ByteArrayInputStream(bytes)).readObject())
     }
