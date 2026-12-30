@@ -99,6 +99,8 @@
     <string name="settings_categories_hint">Add, rename or delete the categories of your expenses</string>
     <string name="settings_tags">Tags</string>
     <string name="settings_tags_hint">Add, rename or delete the tags of your expenses</string>
+    <string name="settings_people">People</string>
+    <string name="settings_people_hint">Add, rename or delete the people who pay with their own money</string>
     <string name="settings_screenshots">Block screenshots</string>
     <string name="settings_screenshots_hint">Hides the app in screenshots, screen recordings and the list of recent apps</string>
     <string name="settings_lock">App lock</string>
@@ -368,8 +370,13 @@
     <string name="filter_clear">Clear filters</string>
 
     <!-- The people who can pay an expense with their own money -->
+    <string name="people_title">People</string>
     <string name="people_new">New person</string>
+    <string name="people_rename">Rename person</string>
+    <string name="people_empty">No people yet. Add someone who pays with their own money.</string>
     <string name="people_name_taken">Another person has this name</string>
+    <string name="people_kept_title">%1$s cannot be deleted</string>
+    <string name="people_kept_body">Expenses or paybacks name this person. You can rename them instead.</string>
 
     <!-- The categories that a new database starts with -->
     <string name="starter_category_meals">Meals</string>

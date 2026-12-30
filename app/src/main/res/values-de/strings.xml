@@ -97,6 +97,8 @@
     <string name="settings_categories_hint">Kategorien deiner Auslagen hinzufügen, umbenennen oder löschen</string>
     <string name="settings_tags">Labels</string>
     <string name="settings_tags_hint">Labels deiner Auslagen hinzufügen, umbenennen oder löschen</string>
+    <string name="settings_people">Personen</string>
+    <string name="settings_people_hint">Personen, die mit eigenem Geld bezahlen, hinzufügen, umbenennen oder löschen</string>
     <string name="settings_screenshots">Screenshots blockieren</string>
     <string name="settings_screenshots_hint">Blendet die App in Screenshots, Bildschirmaufnahmen und der Liste der zuletzt verwendeten Apps aus</string>
     <string name="settings_lock">App-Sperre</string>
@@ -366,8 +368,13 @@
     <string name="filter_clear">Filter zurücksetzen</string>
 
     <!-- The people who can pay an expense with their own money -->
+    <string name="people_title">Personen</string>
     <string name="people_new">Neue Person</string>
+    <string name="people_rename">Person umbenennen</string>
+    <string name="people_empty">Noch keine Personen. Lege an, wer mit eigenem Geld bezahlt.</string>
     <string name="people_name_taken">Eine andere Person hat diesen Namen</string>
+    <string name="people_kept_title">%1$s lässt sich nicht löschen</string>
+    <string name="people_kept_body">Auslagen oder Rückzahlungen nennen diese Person. Du kannst sie aber umbenennen.</string>
 
     <!-- The categories that a new database starts with -->
     <string name="starter_category_meals">Essen</string>

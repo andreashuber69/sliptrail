@@ -4,14 +4,17 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -20,13 +23,14 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import app.sliptrail.R
 import app.sliptrail.data.CategoryRepository
+import app.sliptrail.data.PersonRepository
 import app.sliptrail.data.TagRepository
 import app.sliptrail.text.UiText
 import app.sliptrail.text.uiPlural
 import app.sliptrail.text.uiText
 import kotlinx.coroutines.launch
 
-/** A category or a tag, as its screen lists it. */
+/** A category, a tag or a person, as its screen lists it. */
 private data class Label(val id: Long, val name: String)
 
 /** The dialog that deletes [label], or says why it cannot be; it calls [onDismiss] when it is done. */
@@ -74,6 +78,42 @@ fun TagsScreen(repository: TagRepository, onBack: () -> Unit) {
     )
 }
 
+/**
+ * The people besides the user who pay expenses with their own money: add, rename and delete them. One that an expense or a
+ * payback names cannot be deleted, as what they paid would then count as paid by the account.
+ */
+@Composable
+fun PeopleScreen(repository: PersonRepository, onBack: () -> Unit) {
+    val people by repository.others.collectAsState(null)
+    val scope = rememberCoroutineScope()
+    LabelScreen(
+        title = stringResource(R.string.people_title),
+        newTitle = stringResource(R.string.people_new),
+        renameTitle = stringResource(R.string.people_rename),
+        empty = stringResource(R.string.people_empty),
+        taken = stringResource(R.string.people_name_taken),
+        labels = people?.map { Label(it.id, it.name) },
+        create = { repository.create(it) != null },
+        rename = repository::rename,
+        delete = { label, onDismiss ->
+            val named by produceState<Boolean?>(null, label.id) { value = repository.isNamed(label.id) }
+            when (named) {
+                true -> AlertDialog(
+                    onDismissRequest = onDismiss,
+                    title = { Text(stringResource(R.string.people_kept_title, label.name)) },
+                    text = { DialogBody { Text(stringResource(R.string.people_kept_body)) } },
+                    confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_ok)) } },
+                )
+                false -> DeleteDialog(label.id, { 0 }, { uiText(R.string.delete_title, label.name) to null }, onDismiss) {
+                    scope.launch { repository.delete(label.id) }
+                }
+                null -> Unit
+            }
+        },
+        onBack = onBack,
+    )
+}
+
 /** The title and the body of the confirmation: expenses, which are kept without a category, are named only when there are some. */
 internal fun deleteCategoryPrompt(name: String, expenses: Int): Pair<UiText, UiText?> =
     uiText(R.string.delete_title, name) to if (expenses == 0) null else uiPlural(R.plurals.categories_delete_body, expenses)
@@ -82,7 +122,7 @@ internal fun deleteCategoryPrompt(name: String, expenses: Int): Pair<UiText, UiT
 internal fun deleteTagPrompt(name: String, expenses: Int): Pair<UiText, UiText?> =
     uiText(R.string.delete_title, name) to if (expenses == 0) null else uiPlural(R.plurals.tags_delete_body, expenses)
 
-/** The categories or the tags with their dialogs. [labels] is null until they are read, and [taken] says that a name is. */
+/** The categories, the tags or the people with their dialogs. [labels] is null until they are read, and [taken] says that a name is. */
 @Composable
 private fun LabelScreen(
     title: String,

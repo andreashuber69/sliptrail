@@ -54,6 +54,9 @@ sealed interface Route : Serializable {
     /** The tags of expenses, from the settings. */
     data object Tags : Route
 
+    /** The people who pay with their own money, from the settings. */
+    data object People : Route
+
     /** Backup and restore of everything on the phone. */
     data object Backup : Route
 
@@ -177,17 +180,21 @@ fun LedgerApp(app: LedgerApplication) {
                 onReport = { open(Route.Report(route.accountId)) },
             )
             is Route.Settings -> SettingsScreen(
+                app.accounts,
+                app.people,
                 app.multiShot,
                 app.screenshots,
                 app.lock,
                 onCategories = { open(Route.Categories) },
                 onTags = { open(Route.Tags) },
+                onPeople = { open(Route.People) },
                 onBackup = { open(Route.Backup) },
                 onSelfTest = { open(Route.SelfTest) },
                 onBack = back,
             )
             is Route.Categories -> CategoriesScreen(app.categories, onBack = back)
             is Route.Tags -> TagsScreen(app.tags, onBack = back)
+            is Route.People -> PeopleScreen(app.people, onBack = back)
             is Route.Backup -> BackupScreen(app.backup, app.backupReminder, app.backupRunner, onBack = back)
             is Route.SelfTest -> SelfTestScreen(onBack = back)
         }
