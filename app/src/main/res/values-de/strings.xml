@@ -43,6 +43,7 @@
     <string name="accounts_empty">Noch keine Konten. Lege für jeden Geldbeutel und jede Karte eins an: Die Auslagen werden in die Währung des Kontos umgerechnet.</string>
     <string name="accounts_name_taken">Ein anderes Konto hat diesen Namen</string>
     <string name="accounts_backup_hint">Tippe, um eine Sicherung zu erstellen oder die Erinnerung dort zu ändern</string>
+    <string name="accounts_owes_you">Schuldet dir %1$s</string>
     <plurals name="accounts_delete_title">
         <item quantity="one">%2$s mit %1$d Auslage löschen?</item>
         <item quantity="other">%2$s mit %1$d Auslagen löschen?</item>

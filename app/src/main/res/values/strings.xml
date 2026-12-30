@@ -45,6 +45,7 @@
     <string name="accounts_empty">No accounts yet. Add one for each wallet or card: its expenses are converted to its currency.</string>
     <string name="accounts_name_taken">Another account has this name</string>
     <string name="accounts_backup_hint">Tap to make one, or change the reminder there</string>
+    <string name="accounts_owes_you">Owes you %1$s</string>
     <plurals name="accounts_delete_title">
         <item quantity="one">Delete %2$s and its %1$d expense?</item>
         <item quantity="other">Delete %2$s and its %1$d expenses?</item>

@@ -1,5 +1,6 @@
 package app.sliptrail.ui
 
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
@@ -11,6 +12,7 @@ import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.ListItem
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -30,9 +32,12 @@ import app.sliptrail.R
 import app.sliptrail.backup.BackupReminder
 import app.sliptrail.core.backup.backupAge
 import app.sliptrail.core.backup.backupDue
+import app.sliptrail.core.formatMoney
+import app.sliptrail.core.payback.Owed
 import app.sliptrail.core.targetCurrencies
 import app.sliptrail.data.Account
 import app.sliptrail.data.AccountRepository
+import app.sliptrail.data.PaidExpense
 import app.sliptrail.text.UiText
 import app.sliptrail.text.asString
 import app.sliptrail.text.uiPlural
@@ -46,6 +51,7 @@ fun AccountsScreen(
     repository: AccountRepository,
     reminder: BackupReminder,
     hasExpenses: Flow<Boolean>,
+    paid: Flow<List<PaidExpense>>,
     onOpen: (Long) -> Unit,
     onSettings: () -> Unit,
     onBackup: () -> Unit,
@@ -54,6 +60,7 @@ fun AccountsScreen(
     val lastBackup by reminder.lastBackup.collectAsState()
     val interval by reminder.interval.collectAsState()
     val anyExpense by hasExpenses.collectAsState(false)
+    val paidExpenses by paid.collectAsState(emptyList())
     // Worked out as the screen opens, which is when the user comes back from a backup.
     val now = remember { Instant.now() }
     val due = backupDue(now, lastBackup, interval, anyExpense)
@@ -90,6 +97,7 @@ fun AccountsScreen(
             items(list, key = { it.id }) { account ->
                 AccountRow(
                     account,
+                    owedToUser(account, paidExpenses),
                     onOpen = { onOpen(account.id) },
                     onRename = { renaming = account.id },
                     onTrack = { tracking = account.id },
@@ -128,10 +136,23 @@ internal fun deleteAccountPrompt(name: String, expenses: Int): Pair<UiText, UiTe
     }
 
 @Composable
-private fun AccountRow(account: Account, onOpen: () -> Unit, onRename: () -> Unit, onTrack: () -> Unit, onDelete: () -> Unit) {
+private fun AccountRow(account: Account, owed: Owed?, onOpen: () -> Unit, onRename: () -> Unit, onTrack: () -> Unit, onDelete: () -> Unit) {
+    val locale = AppLocale.current()
     ListItem(
         onClick = onOpen,
-        supportingContent = { Text(account.currency) },
+        supportingContent = {
+            Column {
+                Text(account.currency)
+                if (owed != null) {
+                    Text(
+                        stringResource(R.string.accounts_owes_you, formatMoney(owed.totalMinor, account.currency, locale)),
+                        color = MaterialTheme.colorScheme.primary,
+                        style = MaterialTheme.typography.labelLarge,
+                    )
+                    if (owed.pendingCount > 0) Text(stringResource(R.string.list_without_rate, owed.pendingCount))
+                }
+            }
+        },
         trailingContent = { RowMenu(account.name, onRename, onDelete, onTrack) },
     ) { Text(account.name) }
 }

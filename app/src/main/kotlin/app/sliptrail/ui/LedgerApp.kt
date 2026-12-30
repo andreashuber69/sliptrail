@@ -102,6 +102,7 @@ fun LedgerApp(app: LedgerApplication) {
                 app.accounts,
                 app.backupReminder,
                 app.expenses.anyExpense,
+                app.reimbursements.paid,
                 onOpen = { open(Route.Expenses(it)) },
                 onSettings = { open(Route.Settings) },
                 onBackup = { open(Route.Backup) },
