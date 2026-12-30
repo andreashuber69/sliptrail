@@ -93,13 +93,18 @@ class MigrationTest {
         databaseFile(migrated).setDriver(driver).withMigrations().build().apply { schemaVersion(); close() }
         val new = fileOfVersion(5)
 
-        fun File.columns() = driver.open(path).use { connection ->
+        // Room compares no sort rules (NOCASE), which are in the columns of the indexes.
+        fun File.tables() = driver.open(path).use { connection ->
             TABLES.associateWith { table ->
-                connection.rows("pragma_table_info('$table')").map { it - "cid" }.toSet() to
-                    connection.rows("pragma_foreign_key_list('$table')").map { it - "id" }.toSet()
+                val indexes = connection.rows("pragma_index_list('$table')").map { it - "seq" }
+                listOf(
+                    connection.rows("pragma_table_info('$table')").map { it - "cid" }.toSet(),
+                    connection.rows("pragma_foreign_key_list('$table')").map { it - "id" }.toSet(),
+                    indexes.map { index -> index to connection.rows("pragma_index_xinfo('${index["name"]}')").map { it - "cid" } }.toSet(),
+                )
             }
         }
-        assertEquals(new.columns(), migrated.columns())
+        assertEquals(new.tables(), migrated.tables())
     }
 
     @Test
