@@ -48,6 +48,8 @@ class LedgerApplication : Application() {
     val screenshots by lazy { ScreenshotBlock(this) }
     val lock by lazy { AppLock(this) }
     val backup by lazy {
-        LedgerBackup(database, filesDir, cacheDir, packageManager.getPackageInfo(packageName, 0).versionName.orEmpty(), AndroidSQLiteDriver())
+        LedgerBackup(database, filesDir, cacheDir, packageManager.getPackageInfo(packageName, 0).versionName.orEmpty(), AndroidSQLiteDriver()) {
+            Room.databaseBuilder<LedgerDatabase>(this, it.path)
+        }
     }
 }

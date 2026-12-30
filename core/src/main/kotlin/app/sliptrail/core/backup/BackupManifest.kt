@@ -19,9 +19,12 @@ const val BACKUP_FORMAT = 3
  */
 private const val OLDEST_FORMAT = 3
 
+/** The oldest database that restores: a migration leads from it to the app's own version, and none from the ones before it. */
+private const val OLDEST_SCHEMA = 4
+
 /**
- * The first entry of a backup, as `key=value` lines. [schema] is the version of the database inside, which has to match the
- * app's own to restore it; [appVersion] and [created] only tell the user what they have.
+ * The first entry of a backup, as `key=value` lines. [schema] is the version of the database inside; an older one is migrated
+ * when it is restored, a newer one is refused. [appVersion] and [created] only tell the user what they have.
  */
 data class BackupManifest(val format: Int, val schema: Int, val appVersion: String, val created: Instant) {
     fun toText() = "format=$format\nschema=$schema\napp=$appVersion\ncreated=$created\n"
@@ -54,5 +57,5 @@ data class BackupManifest(val format: Int, val schema: Int, val appVersion: Stri
 /** Throws a [BackupException] unless a database of version [backup] can be restored into one of version [current]. */
 fun checkSchema(backup: Int, current: Int) {
     if (backup > current) throw BackupException(BackupProblem.NEWER)
-    if (backup < current) throw BackupException(BackupProblem.OLDER)
+    if (backup < OLDEST_SCHEMA) throw BackupException(BackupProblem.OLDER)
 }

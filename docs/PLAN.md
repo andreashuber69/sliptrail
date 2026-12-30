@@ -752,7 +752,7 @@ Stage 2: German and the choice of language
 Stage 1: the database
 
 - [x] 14.1 The plan of the phase
-- [ ] 14.2 A restore can migrate an older backup
+- [x] 14.2 A restore can migrate an older backup
 - [ ] 14.3 Schema 5
 - [ ] 14.4 The rules, without a screen
 - [ ] G14a: a test with a copy of real data

@@ -20,7 +20,7 @@ class BackupArchiveTest {
     private val root = Files.createTempDirectory("backup-test").toFile()
     private val source = root.resolve("source").apply { mkdirs() }
     private val target = root.resolve("target").apply { mkdirs() }
-    private val manifest = BackupManifest(BACKUP_FORMAT, 3, "0.2.1", Instant.parse("2026-12-10T15:00:00Z"))
+    private val manifest = BackupManifest(BACKUP_FORMAT, 4, "0.2.1", Instant.parse("2026-12-10T15:00:00Z"))
 
     @AfterTest
     fun cleanUp() {
@@ -164,16 +164,18 @@ class BackupArchiveTest {
 
     @Test
     fun manifestChecksTheFormatAndTheSchema() {
-        manifest.check(currentSchema = 3)
-        val newerApp = assertFailsWith<BackupException> { manifest.copy(format = BACKUP_FORMAT + 1).check(3) }
+        manifest.check(currentSchema = 4)
+        // An older database is migrated when it is restored.
+        manifest.check(currentSchema = 5)
+        val newerApp = assertFailsWith<BackupException> { manifest.copy(format = BACKUP_FORMAT + 1).check(4) }
         assertEquals(BackupProblem.NEWER, newerApp.problem)
-        assertEquals(BackupProblem.OLDER, assertFailsWith<BackupException> { manifest.copy(format = 1).check(3) }.problem)
+        assertEquals(BackupProblem.OLDER, assertFailsWith<BackupException> { manifest.copy(format = 1).check(4) }.problem)
         // Format 2 is v1.0.x (schema 3), and also refused when its manifest says schema 4.
         for (schema in 3..4) {
             assertEquals(BackupProblem.OLDER, assertFailsWith<BackupException> { manifest.copy(format = 2, schema = schema).check(4) }.problem)
         }
-        assertEquals(BackupProblem.NEWER, assertFailsWith<BackupException> { manifest.check(currentSchema = 2) }.problem)
-        assertEquals(BackupProblem.OLDER, assertFailsWith<BackupException> { manifest.check(currentSchema = 4) }.problem)
+        assertEquals(BackupProblem.NEWER, assertFailsWith<BackupException> { manifest.check(currentSchema = 3) }.problem)
+        assertEquals(BackupProblem.OLDER, assertFailsWith<BackupException> { manifest.copy(schema = 3).check(currentSchema = 5) }.problem)
     }
 
     private fun zipOf(vararg entries: Pair<String, String>): ByteArray {
