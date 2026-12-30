@@ -1,0 +1,113 @@
+# "Mark as not reimbursed" in the menu of an expense: the form and the list say so, the account no longer owes it, the next
+# report leaves it out and the filter finds it. Taking the mark off once the report was paid takes the expense out of that
+# report, which is said before.
+appId: app.sliptrail
+---
+- runFlow: ../subflows/start.yaml
+- runFlow:
+    file: ../subflows/new-account.yaml
+    env:
+      NAME: Work
+- tapOn: "Options for Work"
+- tapOn: "Track reimbursements…"
+- tapOn: "On, I usually pay"
+- tapOn: "Save"
+- tapOn: "Work"
+- runFlow:
+    file: ../subflows/add-by-hand.yaml
+    env:
+      MERCHANT: Corner Cafe
+      AMOUNT: "12.50"
+- runFlow:
+    file: ../subflows/add-by-hand.yaml
+    env:
+      MERCHANT: Paper Shop
+      AMOUNT: "6.00"
+- assertVisible: "Work owes you 18.50 EUR"
+
+# Marked: the form says so, the list too, and only the other one is owed.
+- tapOn: "Paper Shop"
+- tapOn: "More options"
+- tapOn: "Mark as not reimbursed"
+- assertVisible: "Work does not reimburse it\\."
+- tapOn: "Back"
+- assertVisible: "Work owes you 12.50 EUR"
+- assertVisible: ".*not reimbursed"
+# The filter finds it.
+- tapOn: "Filter"
+- tapOn: "All expenses"
+- tapOn: "Not reimbursed"
+- tapOn: "Done"
+- assertVisible: "1 of 2 expenses"
+- assertVisible: "Paper Shop"
+- assertNotVisible: "Corner Cafe"
+- tapOn: "Filter · 1"
+- tapOn: "Clear filters"
+- tapOn: "Done"
+# The next report leaves it out.
+- tapOn: "Report"
+- assertVisible: "Not submitted yet"
+- scrollUntilVisible:
+    element: "Create PDF"
+- assertVisible: "1 expense, 0 photos.*"
+- tapOn: "Back"
+
+# Taken off again, it is owed again. Both go into one report, and one is marked while that report is open.
+- tapOn: "Paper Shop"
+- tapOn: "More options"
+- tapOn: "Mark as reimbursable"
+- assertNotVisible: "Work does not reimburse it\\."
+- tapOn: "Back"
+- assertVisible: "Work owes you 18.50 EUR"
+- tapOn: "Report"
+- scrollUntilVisible:
+    element: "Include the receipt photos"
+- tapOn: "Include the receipt photos"
+- scrollUntilVisible:
+    element: "Create CSV"
+- tapOn: "Create CSV"
+- runFlow: ../subflows/save-in-downloads.yaml
+- extendedWaitUntil:
+    visible: "Report saved"
+    timeout: 60000
+- tapOn: "Yes, submitted"
+- tapOn: "Back"
+- tapOn: "Paper Shop"
+- tapOn: "More options"
+- tapOn: "Mark as not reimbursed"
+- assertVisible: "Work does not reimburse it\\."
+- tapOn: "Back"
+
+# The report is paid without it.
+- tapOn: "Work owes you 12.50 EUR"
+- tapOn: "Paid"
+- assertVisible: "12.50 EUR for the report of .*"
+- tapOn:
+    text: "Paid"
+    below: "Paid on .*"
+- assertVisible: "Submitted .* · paid .*"
+- tapOn: "Back"
+
+# Taking the mark off now takes it out of the paid report: "Cancel" changes nothing.
+- tapOn: "Paper Shop"
+- tapOn: "More options"
+- tapOn: "Mark as reimbursable"
+- assertVisible: "It leaves the report that you submitted on .*"
+- tapOn: "Cancel"
+- assertVisible: "Work does not reimburse it\\."
+- tapOn: "More options"
+- tapOn: "Mark as reimbursable"
+- tapOn: "Mark"
+- assertNotVisible: "Work does not reimburse it\\."
+- tapOn: "Back"
+
+# The next report has it, and the paid one can no longer be set back to open.
+- tapOn: "Work owes you 6.00 EUR"
+- assertVisible: "Submitted .* · paid .*"
+- assertNotVisible: "Options for the report of .*"
+- tapOn: "Back"
+- tapOn: "Report"
+- assertVisible: "Not submitted yet"
+- scrollUntilVisible:
+    element: "Create PDF"
+- assertVisible: "1 expense, 0 photos.*"
