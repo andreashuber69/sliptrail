@@ -125,13 +125,15 @@ fun ExpenseListScreen(
     // The search and the filters are kept as long as the account's list is open, also while an expense is.
     var chosen by rememberSaveable { mutableStateOf(ExpenseFilter()) }
     var filtering by rememberSaveable { mutableStateOf(false) }
-    val searchable = remember(list) { list.orEmpty().map { SearchableExpense(it.toReportExpense()) } }
-    val choices = remember(list) { filterChoices(list.orEmpty()) }
-    // A category, tag or currency that no expense has any more is no filter, so that what is shown matches what the dialog shows.
+    val searchable = remember(list) { list.orEmpty().map { SearchableExpense(it.toReportExpense(), it.paid.reimbursement) } }
+    val tracking = account?.tracking ?: Tracking.OFF
+    val choices = remember(list, tracking) { filterChoices(list.orEmpty(), tracking) }
+    // A category, tag, currency or reimbursement that no expense has any more is no filter, so that what is shown matches what the dialog shows.
     val filter = chosen.copy(
         category = chosen.category?.takeIf { it in choices.categories },
         tag = chosen.tag?.takeIf { it in choices.tags },
         currency = chosen.currency?.takeIf { it in choices.currencies },
+        reimbursement = chosen.reimbursement?.takeIf { it in choices.reimbursements },
     )
     val currency = account?.currency
     val result = remember(searchable, filter, currency) { currency?.let { search(searchable, filter, it) } }

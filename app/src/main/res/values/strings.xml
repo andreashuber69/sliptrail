@@ -339,6 +339,11 @@
     <string name="filter_all_tags">All tags</string>
     <string name="filter_currency">Receipt currency</string>
     <string name="filter_all_currencies">All currencies</string>
+    <string name="filter_reimbursement">Reimbursement</string>
+    <string name="filter_all_expenses">All expenses</string>
+    <string name="filter_submitted">Submitted</string>
+    <string name="filter_paid_back">Paid back</string>
+    <string name="filter_not_reimbursed">Not reimbursed</string>
     <string name="filter_done">Done</string>
     <string name="filter_clear">Clear filters</string>
 

@@ -337,6 +337,11 @@
     <string name="filter_all_tags">Alle Labels</string>
     <string name="filter_currency">Belegwährung</string>
     <string name="filter_all_currencies">Alle Währungen</string>
+    <string name="filter_reimbursement">Erstattung</string>
+    <string name="filter_all_expenses">Alle Auslagen</string>
+    <string name="filter_submitted">Eingereicht</string>
+    <string name="filter_paid_back">Erstattet</string>
+    <string name="filter_not_reimbursed">Wird nicht erstattet</string>
     <string name="filter_done">Fertig</string>
     <string name="filter_clear">Filter zurücksetzen</string>
 
