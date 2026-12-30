@@ -292,6 +292,10 @@
         <item quantity="other">The %1$d photos and what was read from them are thrown away.</item>
     </plurals>
     <string name="note_cannot_undo">This cannot be undone.</string>
+    <plurals name="form_photos_removed">
+        <item quantity="one">The photo was deleted.</item>
+        <item quantity="other">The %1$d photos were deleted.</item>
+    </plurals>
     <plurals name="note_photos_deleted">
         <item quantity="one">Its photo is deleted too.</item>
         <item quantity="other">Its %1$d photos are deleted too.</item>

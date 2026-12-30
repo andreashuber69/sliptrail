@@ -290,6 +290,10 @@
         <item quantity="other">Die %1$d Fotos und das, was daraus gelesen wurde, gehen verloren.</item>
     </plurals>
     <string name="note_cannot_undo">Das lässt sich nicht rückgängig machen.</string>
+    <plurals name="form_photos_removed">
+        <item quantity="one">Das Foto wurde gelöscht.</item>
+        <item quantity="other">Die %1$d Fotos wurden gelöscht.</item>
+    </plurals>
     <plurals name="note_photos_deleted">
         <item quantity="one">Das Foto wird ebenfalls gelöscht.</item>
         <item quantity="other">Die %1$d Fotos werden ebenfalls gelöscht.</item>

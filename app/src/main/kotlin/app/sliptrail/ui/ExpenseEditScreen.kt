@@ -52,6 +52,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.ClipEntry
 import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
@@ -293,6 +294,9 @@ internal fun ExpenseForm(
     val clipboard = LocalClipboard.current
     // The pages of the receipt, which a saved expense cannot add to.
     val pages = review?.pages ?: saved?.photos?.map { NewPage(File(context.filesDir, it.path), it.ocrText) }.orEmpty()
+    // The photos to show: a hidden expense keeps its pages and their text, but its photos were deleted.
+    val photos = pages.filterIndexed { index, _ -> saved?.photos?.get(index)?.removed != true }.map { it.photo }
+    val removedPhotos = pages.size - photos.size
     val readPages = pages.indices.filter { pages[it].ocrText != null }
     val minor = parseMinor(amount, currency)
     val amountInvalid = amount.isNotBlank() && minor == null
@@ -419,15 +423,16 @@ internal fun ExpenseForm(
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             review?.problem?.let { Check(it.asString()) }
-            when (pages.size) {
+            when (photos.size) {
                 0 -> Unit
-                1 -> Photo(pages.single().photo, onClick = { viewing = 0 })
+                1 -> Photo(photos.single(), onClick = { viewing = 0 })
                 else -> Row(Modifier.horizontalScroll(rememberScrollState()), Arrangement.spacedBy(8.dp)) {
-                    pages.forEachIndexed { index, page ->
-                        Thumbnail(page.photo, stringResource(R.string.field_page_of, index + 1, pages.size), onClick = { viewing = index }, Modifier.height(160.dp).widthIn(max = 120.dp))
+                    photos.forEachIndexed { index, photo ->
+                        Thumbnail(photo, stringResource(R.string.field_page_of, index + 1, photos.size), onClick = { viewing = index }, Modifier.height(160.dp).widthIn(max = 120.dp))
                     }
                 }
             }
+            if (removedPhotos > 0) Note(pluralStringResource(R.plurals.form_photos_removed, removedPhotos, removedPhotos))
             AccountLabel(account)
             if (account.tracking != Tracking.OFF) {
                 DropdownField(
@@ -561,7 +566,7 @@ internal fun ExpenseForm(
 
     // The system Back does what the arrow does.
     BackHandler(enabled = askBeforeLeaving) { confirmingDiscard = true }
-    viewing?.let { start -> if (pages.isNotEmpty()) PhotoViewer(pages.map { it.photo }, start, onClose = { viewing = null }) }
+    viewing?.let { start -> if (photos.isNotEmpty()) PhotoViewer(photos, start, onClose = { viewing = null }) }
     if (addingCategory) {
         LabelDialog(stringResource(R.string.categories_new), stringResource(R.string.categories_name_taken), null, onDismiss = { addingCategory = false }) { name ->
             categories.create(name)?.also { categoryId = it; categoryPicked = true } != null
@@ -702,7 +707,7 @@ internal fun ExpenseForm(
             title = { Text(stringResource(R.string.form_delete_title)) },
             text = {
                 DialogBody(spacing = 12.dp) {
-                    Text(photosDeletedNote(pages.size).asString())
+                    Text(photosDeletedNote(photos.size).asString())
                     submittedOn?.let { Text(stringResource(R.string.form_submitted_body, formatDate(it, locale))) }
                 }
             },
