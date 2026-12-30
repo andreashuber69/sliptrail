@@ -14,8 +14,10 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Clear
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.material3.Card
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExtendedFloatingActionButton
@@ -53,6 +55,7 @@ import androidx.compose.ui.unit.dp
 import app.sliptrail.R
 import app.sliptrail.core.convertMinor
 import app.sliptrail.core.formatMoney
+import app.sliptrail.core.payback.Owed
 import app.sliptrail.core.search.ExpenseFilter
 import app.sliptrail.core.search.SearchResult
 import app.sliptrail.core.search.SearchableExpense
@@ -62,6 +65,8 @@ import app.sliptrail.data.AccountRepository
 import app.sliptrail.data.ExpenseDetails
 import app.sliptrail.data.ExpenseRepository
 import app.sliptrail.data.MAX_PAGES
+import app.sliptrail.data.ReimbursementRepository
+import app.sliptrail.data.Tracking
 import app.sliptrail.data.toReportExpense
 import app.sliptrail.scan.PageSource
 import app.sliptrail.scan.ReceiptScanner
@@ -86,6 +91,7 @@ import kotlinx.coroutines.launch
 fun ExpenseListScreen(
     accounts: AccountRepository,
     expenses: ExpenseRepository,
+    reimbursements: ReimbursementRepository,
     scanner: ReceiptScanner,
     accountId: Long,
     onBack: () -> Unit,
@@ -94,11 +100,13 @@ fun ExpenseListScreen(
     onReview: (List<String>) -> Unit,
     onPages: (List<String>, PageSource, Int, Int) -> Unit,
     onReport: () -> Unit,
+    onReimbursements: () -> Unit,
     notice: UiText? = null,
     onNoticeShown: () -> Unit = {},
 ) {
     val account by produceState<Account?>(null, accountId) { value = accounts.get(accountId) }
     val list by remember(accountId) { expenses.observeByAccount(accountId) }.collectAsState(null)
+    val reports by remember(accountId) { reimbursements.reports(accountId) }.collectAsState(emptyList())
     val scope = rememberCoroutineScope()
     val locale = AppLocale.current()
     val snackbar = remember { SnackbarHostState() }
@@ -217,12 +225,23 @@ fun ExpenseListScreen(
     ) { padding ->
         val current = account
         val shown = list
+        // The way to the Reimbursements screen, once it has something to show. Submitted reports stay when their expenses go.
+        val reimbursementsLine = @Composable {
+            if (current != null && shown != null && current.tracking != Tracking.OFF) {
+                val owed = owedToUser(current, shown.map { it.paid })
+                if (owed != null || reports.isNotEmpty()) ReimbursementsLine(current, owed, onReimbursements)
+            }
+        }
         when {
             current == null || shown == null || result == null -> Unit
-            shown.isEmpty() -> Text(stringResource(R.string.list_empty), Modifier.padding(padding).padding(16.dp))
+            shown.isEmpty() -> Column(Modifier.padding(padding)) {
+                reimbursementsLine()
+                Text(stringResource(R.string.list_empty), Modifier.padding(16.dp))
+            }
             else -> Column(Modifier.padding(padding)) {
                 SearchAndFilter(filter, { chosen = it }, onFilter = { filtering = true })
                 Summary(result, shown.size, current.currency)
+                reimbursementsLine()
                 val rows = remember(result, byId) { result.expenses.map { byId.getValue(it.id) } }
                 if (rows.isEmpty()) {
                     Text(stringResource(R.string.list_no_match), Modifier.padding(horizontal = 16.dp, vertical = 8.dp))
@@ -247,6 +266,25 @@ fun ExpenseListScreen(
     }
 
     if (filtering && currency != null) FilterDialog(filter, currency, choices, onChange = { chosen = it }, onDismiss = { filtering = false })
+}
+
+/** What [account] owes the user, above its expenses; it opens the Reimbursements screen. */
+@Composable
+private fun ReimbursementsLine(account: Account, owed: Owed?, onClick: () -> Unit) {
+    val locale = AppLocale.current()
+    Card(onClick, Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)) {
+        Row(Modifier.padding(start = 16.dp, top = 12.dp, end = 8.dp, bottom = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text(
+                    stringResource(R.string.list_owes_you, account.name, formatMoney(owed?.totalMinor ?: 0, account.currency, locale)),
+                    color = MaterialTheme.colorScheme.primary,
+                    style = MaterialTheme.typography.labelLarge,
+                )
+                if (owed != null && owed.pendingCount > 0) Text(stringResource(R.string.list_without_rate, owed.pendingCount), style = MaterialTheme.typography.bodySmall)
+            }
+            Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+        }
+    }
 }
 
 /** The search field, with the button of the filters: it shows how many are set. */

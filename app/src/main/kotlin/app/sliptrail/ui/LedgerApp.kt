@@ -113,6 +113,7 @@ fun LedgerApp(app: LedgerApplication) {
             is Route.Expenses -> ExpenseListScreen(
                 app.accounts,
                 app.expenses,
+                app.reimbursements,
                 app.scanner,
                 route.accountId,
                 onBack = back,
@@ -121,6 +122,7 @@ fun LedgerApp(app: LedgerApplication) {
                 onReview = { open(Route.Review(route.accountId, ArrayList(it))) },
                 onPages = { pages, source, skipped, cut -> open(Route.Pages(route.accountId, ArrayList(pages), source, skipped, cut)) },
                 onReport = { open(Route.Report(route.accountId)) },
+                onReimbursements = { open(Route.Reimbursements(route.accountId)) },
                 notice = notice,
                 onNoticeShown = { notice = null },
             )
