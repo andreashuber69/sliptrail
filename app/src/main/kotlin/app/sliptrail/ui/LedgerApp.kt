@@ -113,6 +113,7 @@ fun LedgerApp(app: LedgerApplication) {
             is Route.Expenses -> ExpenseListScreen(
                 app.accounts,
                 app.expenses,
+                app.people,
                 app.reimbursements,
                 app.scanner,
                 route.accountId,

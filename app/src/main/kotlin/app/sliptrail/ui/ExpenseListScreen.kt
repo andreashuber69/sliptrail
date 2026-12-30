@@ -66,6 +66,7 @@ import app.sliptrail.data.AccountRepository
 import app.sliptrail.data.ExpenseDetails
 import app.sliptrail.data.ExpenseRepository
 import app.sliptrail.data.MAX_PAGES
+import app.sliptrail.data.PersonRepository
 import app.sliptrail.data.ReimbursementRepository
 import app.sliptrail.data.Tracking
 import app.sliptrail.data.toReportExpense
@@ -92,6 +93,7 @@ import kotlinx.coroutines.launch
 fun ExpenseListScreen(
     accounts: AccountRepository,
     expenses: ExpenseRepository,
+    people: PersonRepository,
     reimbursements: ReimbursementRepository,
     scanner: ReceiptScanner,
     accountId: Long,
@@ -108,6 +110,8 @@ fun ExpenseListScreen(
     val account by produceState<Account?>(null, accountId) { value = accounts.get(accountId) }
     val list by remember(accountId) { expenses.observeByAccount(accountId) }.collectAsState(null)
     val reports by remember(accountId) { reimbursements.reports(accountId) }.collectAsState(emptyList())
+    val others by people.others.collectAsState(emptyList())
+    val names = remember(others) { others.associate { it.id to it.name } }
     val scope = rememberCoroutineScope()
     val locale = AppLocale.current()
     val snackbar = remember { SnackbarHostState() }
@@ -269,7 +273,7 @@ fun ExpenseListScreen(
                                     style = MaterialTheme.typography.titleSmall,
                                 )
                             }
-                            items(group, key = { it.expense.id }) { ExpenseRow(it, current) { onOpen(it.expense.id) } }
+                            items(group, key = { it.expense.id }) { ExpenseRow(it, current, names) { onOpen(it.expense.id) } }
                         }
                     }
                 }
@@ -342,7 +346,7 @@ private fun Summary(result: SearchResult, all: Int, accountCurrency: String) {
 }
 
 @Composable
-private fun ExpenseRow(details: ExpenseDetails, account: Account, onClick: () -> Unit) {
+private fun ExpenseRow(details: ExpenseDetails, account: Account, names: Map<Long, String>, onClick: () -> Unit) {
     val expense = details.expense
     val accountCurrency = account.currency
     // What counts in the account's currency: the share of the receipt, which the headline amount shows whole.
@@ -358,7 +362,7 @@ private fun ExpenseRow(details: ExpenseDetails, account: Account, onClick: () ->
         formatDate(expense.date, locale) + expense.time?.let { " ${formatTime(it, locale)}" }.orEmpty(),
         expense.share.takeIf { !it.isAll }?.let { stringResource(R.string.list_share, it.toString()) },
         details.category?.name,
-        paidByNote(account, expense.paidById)?.asString(),
+        paidByNote(account, expense.paidById, names)?.asString(),
         stringResource(R.string.list_not_reimbursed).takeIf { account.tracking != Tracking.OFF && expense.notReimbursed },
     )
     ListItem(

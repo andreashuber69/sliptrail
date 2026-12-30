@@ -332,6 +332,7 @@
     <string name="list_share">Anteil %1$s</string>
     <string name="list_paid_by_account">vom Konto %1$s bezahlt</string>
     <string name="list_paid_by_me">von mir bezahlt</string>
+    <string name="list_paid_by">von %1$s bezahlt</string>
     <string name="list_not_reimbursed">wird nicht erstattet</string>
     <string name="list_owes_you">%1$s schuldet dir %2$s</string>
     <string name="list_cannot_read_image">Dieses Bild kann nicht gelesen werden</string>
