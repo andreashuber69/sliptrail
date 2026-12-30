@@ -102,8 +102,8 @@ private class Loaded(val expenses: List<ExpenseDetails>)
 
 /**
  * Shows the expense [expenseId] for editing, or an empty form for a new one when it is null. A saved expense is one
- * page of the account's expenses, in the order of the list, and the user swipes to the others. [onCopied] is told what
- * to say about a copy that was just made, and leaves the screen.
+ * page of the account's expenses, in the order of the list, and the user swipes to the others: from a hidden one to the
+ * other hidden ones. [onCopied] is told what to say about a copy that was just made, and leaves the screen.
  */
 @Composable
 fun ExpenseEditScreen(
@@ -130,10 +130,11 @@ fun ExpenseEditScreen(
         list == null || siblings == null -> Unit
         expenseId == null -> ExpenseForm(list, null, accountId, expenses, categories, tags, onBack)
         siblings.none { it.expense.id == expenseId } -> LaunchedEffect(Unit) { onBack() }
-        else -> ExpensePager(
-            list, siblings, siblings.indexOfFirst { it.expense.id == expenseId }, accountId, expenses, categories, tags, reimbursements, onBack, onCopied,
-            onChanged = { reads++ },
-        )
+        else -> {
+            val open = siblings.first { it.expense.id == expenseId }
+            val swiped = swipedThrough(list.first { it.id == accountId }, siblings, open)
+            ExpensePager(list, swiped, swiped.indexOf(open), accountId, expenses, categories, tags, reimbursements, onBack, onCopied, onChanged = { reads++ })
+        }
     }
 }
 

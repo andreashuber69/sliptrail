@@ -42,6 +42,19 @@ internal fun owedToUser(account: Account, paid: List<PaidExpense>): Owed? =
     owed(paid.filter { it.expense.accountId == account.id }.map { it.expense.amounts() to it.debt }, account.currency)
         .firstOrNull { it.debt == Debt(null, USER_ID) }
 
+/**
+ * Those of [expenses] that the list and a report of [account] start with: all but the hidden ones. While it does not track
+ * reimbursements, that is all of them, as nothing about reimbursements shows then.
+ */
+internal fun shownExpenses(account: Account, expenses: List<ExpenseDetails>) =
+    if (account.tracking == Tracking.OFF) expenses else expenses.filterNot { it.expense.hidden }
+
+/** Those of [expenses] that a swipe on the form of [open] goes through: the hidden ones among themselves, the others among theirs. */
+internal fun swipedThrough(account: Account, expenses: List<ExpenseDetails>, open: ExpenseDetails): List<ExpenseDetails> {
+    val shown = shownExpenses(account, expenses)
+    return if (open in shown) shown else expenses - shown.toSet()
+}
+
 /** The periods that the report screen offers for [account] with these [expenses]; it starts with the first. */
 internal fun periodKinds(account: Account, expenses: List<ExpenseDetails>): List<PeriodKind> = PeriodKind.entries.filter {
     when (it) {
