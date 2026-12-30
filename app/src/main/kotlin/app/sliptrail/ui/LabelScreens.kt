@@ -29,10 +29,14 @@ import kotlinx.coroutines.launch
 /** A category or a tag, as its screen lists it. */
 private data class Label(val id: Long, val name: String)
 
+/** The dialog that deletes [label], or says why it cannot be; it calls [onDismiss] when it is done. */
+private typealias DeleteLabel = @Composable (label: Label, onDismiss: () -> Unit) -> Unit
+
 /** The categories that expenses can have: add, rename and delete them. They are the same for every account. */
 @Composable
 fun CategoriesScreen(repository: CategoryRepository, onBack: () -> Unit) {
     val categories by repository.categories.collectAsState(null)
+    val scope = rememberCoroutineScope()
     LabelScreen(
         title = stringResource(R.string.categories_title),
         newTitle = stringResource(R.string.categories_new),
@@ -42,9 +46,9 @@ fun CategoriesScreen(repository: CategoryRepository, onBack: () -> Unit) {
         labels = categories?.map { Label(it.id, it.name) },
         create = { repository.create(it) != null },
         rename = repository::rename,
-        expenseCount = repository::expenseCount,
-        deletePrompt = ::deleteCategoryPrompt,
-        delete = repository::delete,
+        delete = { label, onDismiss ->
+            DeleteDialog(label.id, repository::expenseCount, { deleteCategoryPrompt(label.name, it) }, onDismiss) { scope.launch { repository.delete(label.id) } }
+        },
         onBack = onBack,
     )
 }
@@ -53,6 +57,7 @@ fun CategoriesScreen(repository: CategoryRepository, onBack: () -> Unit) {
 @Composable
 fun TagsScreen(repository: TagRepository, onBack: () -> Unit) {
     val tags by repository.tags.collectAsState(null)
+    val scope = rememberCoroutineScope()
     LabelScreen(
         title = stringResource(R.string.tags_title),
         newTitle = stringResource(R.string.tags_new),
@@ -62,9 +67,9 @@ fun TagsScreen(repository: TagRepository, onBack: () -> Unit) {
         labels = tags?.map { Label(it.id, it.name) },
         create = { repository.create(it) != null },
         rename = repository::rename,
-        expenseCount = repository::expenseCount,
-        deletePrompt = ::deleteTagPrompt,
-        delete = repository::delete,
+        delete = { label, onDismiss ->
+            DeleteDialog(label.id, repository::expenseCount, { deleteTagPrompt(label.name, it) }, onDismiss) { scope.launch { repository.delete(label.id) } }
+        },
         onBack = onBack,
     )
 }
@@ -88,12 +93,9 @@ private fun LabelScreen(
     labels: List<Label>?,
     create: suspend (String) -> Boolean,
     rename: suspend (Long, String) -> Boolean,
-    expenseCount: suspend (Long) -> Int,
-    deletePrompt: (String, Int) -> Pair<UiText, UiText?>,
-    delete: suspend (Long) -> Unit,
+    delete: DeleteLabel,
     onBack: () -> Unit,
 ) {
-    val scope = rememberCoroutineScope()
     var creating by rememberSaveable { mutableStateOf(false) }
     var renaming by rememberSaveable { mutableStateOf<Long?>(null) }
     var deleting by rememberSaveable { mutableStateOf<Long?>(null) }
@@ -119,9 +121,5 @@ private fun LabelScreen(
     list.firstOrNull { it.id == renaming }?.let { label ->
         LabelDialog(renameTitle, taken, label.name, onDismiss = { renaming = null }) { rename(label.id, it) }
     }
-    list.firstOrNull { it.id == deleting }?.let { label ->
-        DeleteDialog(label.id, expenseCount, { deletePrompt(label.name, it) }, onDismiss = { deleting = null }) {
-            scope.launch { delete(label.id) }
-        }
-    }
+    list.firstOrNull { it.id == deleting }?.let { label -> delete(label) { deleting = null } }
 }
