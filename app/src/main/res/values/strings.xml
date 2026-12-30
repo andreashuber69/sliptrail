@@ -292,6 +292,10 @@
         <item quantity="other">The %1$d photos and what was read from them are thrown away.</item>
     </plurals>
     <string name="note_cannot_undo">This cannot be undone.</string>
+    <plurals name="form_photos_removed">
+        <item quantity="one">The photo was deleted.</item>
+        <item quantity="other">The %1$d photos were deleted.</item>
+    </plurals>
     <plurals name="note_photos_deleted">
         <item quantity="one">Its photo is deleted too.</item>
         <item quantity="other">Its %1$d photos are deleted too.</item>
@@ -311,6 +315,7 @@
     <string name="list_enter_by_hand">Enter by hand</string>
     <string name="list_empty">No expenses yet.</string>
     <string name="list_no_match">No expense matches.</string>
+    <string name="list_all_hidden">All expenses are hidden. The filter shows them.</string>
     <string name="list_clear_filters">Clear search and filters</string>
     <string name="list_search">Search</string>
     <string name="list_search_clear">Clear the search</string>
@@ -351,6 +356,7 @@
     <string name="filter_submitted">Submitted</string>
     <string name="filter_paid_back">Paid back</string>
     <string name="filter_not_reimbursed">Not reimbursed</string>
+    <string name="filter_hidden">Hidden</string>
     <string name="filter_done">Done</string>
     <string name="filter_clear">Clear filters</string>
 
@@ -508,6 +514,14 @@
     <string name="reimbursements_paid_title">Has %1$s paid you?</string>
     <string name="reimbursements_paid_body">%1$s for the report of %2$s.</string>
     <string name="reimbursements_paid_on">Paid on %1$s</string>
+    <string name="reimbursements_hide">Hide reimbursed expenses</string>
+    <string name="reimbursements_hide_title">Hide reimbursed expenses?</string>
+    <plurals name="reimbursements_hide_body">
+        <item quantity="one">%1$d expense (%2$s) will be hidden and its photos deleted. The photos can\'t be restored.</item>
+        <item quantity="other">%1$d expenses (%2$s) will be hidden and their photos deleted. The photos can\'t be restored.</item>
+    </plurals>
+    <string name="reimbursements_hide_confirm">Hide and delete photos</string>
+    <string name="reimbursements_hide_keep">Keep them</string>
 
     <!-- The report screen -->
     <string name="report_title">Report</string>
@@ -541,6 +555,8 @@
     <string name="report_not_submitted">Not submitted yet</string>
     <string name="report_owed_to_me">Owed to me</string>
     <string name="report_nothing_to_submit">Nothing left to submit.</string>
+    <string name="report_all_hidden">All expenses are hidden.</string>
+    <string name="report_include_hidden">Include hidden expenses</string>
     <string name="report_saved_title">Report saved</string>
     <string name="report_file_size">%1$s, %2$s</string>
     <plurals name="report_submit_question">

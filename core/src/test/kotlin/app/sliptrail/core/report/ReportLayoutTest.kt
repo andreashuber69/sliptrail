@@ -917,6 +917,20 @@ class ReportLayoutTest {
     }
 
     @Test
+    fun leavesOutAPhotoThatWasRemoved() {
+        val hidden = expense(
+            1, "2026-11-01", 100, comment = "word ".repeat(30),
+            pages = listOf(PhotoPage("slip1.1", removed = true), PhotoPage("slip1.2", removed = true)),
+        )
+        val pages = layout(listOf(hidden, scanned(2, "slip")), photoSize = ::size)
+        assertEquals(listOf(listOf("slip2")), pages.pagePaths())
+        val texts = pages.texts().map { it.text }
+        assertFalse(EnglishReportTexts.photoUnavailable in texts, "$texts")
+        // Its comment has no photo to go under, so the table has all of it.
+        assertTrue(listOf(pages.first()).noteLines().size > 1)
+    }
+
+    @Test
     fun cutsTheCommentInTheTableToOneLineForAnExpenseWithPages() {
         val pages = layout(listOf(bundle(7, "slip", "slip", comment = "word ".repeat(30))), photoSize = ::size)
         assertEquals(1, listOf(pages.first()).noteLines().size)

@@ -20,6 +20,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -41,11 +42,13 @@ import app.sliptrail.data.ReimbursementRepository
 import app.sliptrail.data.ReportState
 import app.sliptrail.data.Tracking
 import java.time.LocalDate
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 /**
  * What an account still owes the user, what is not submitted yet, with [onReport] to make the report of it, and the
- * submitted reports, which are marked as paid or rejected, or set back to open.
+ * submitted reports, which are marked as paid or rejected, or set back to open. What is paid back can be hidden, which is
+ * offered when a report is marked as paid.
  */
 @Composable
 fun ReimbursementsScreen(
@@ -61,8 +64,12 @@ fun ReimbursementsScreen(
     val reports by remember(accountId) { reimbursements.reports(accountId) }.collectAsState(null)
     val paybacks by remember(accountId) { reimbursements.paybacks(accountId) }.collectAsState(null)
     val scope = rememberCoroutineScope()
+    val appLocked = LocalAppLocked.current
     // The report that the user is asked about as they mark it as paid.
     var paying by rememberSaveable { mutableStateOf<Long?>(null) }
+    // True while the user is asked about hiding what is paid back: of the report [hidingReport], or all of it when null.
+    var hiding by rememberSaveable { mutableStateOf(false) }
+    var hidingReport by rememberSaveable { mutableStateOf<Long?>(null) }
     // True from a tap until the reports have changed, so that a second tap cannot make a change that no longer fits.
     var changing by remember(reports) { mutableStateOf(false) }
     fun change(block: suspend () -> Unit) {
@@ -83,6 +90,7 @@ fun ReimbursementsScreen(
         val paid = details?.map { it.paid } ?: return@Scaffold
         val lines = reportLines(reports ?: return@Scaffold, paybacks ?: return@Scaffold, paid, current.currency)
         val owed = owedToUser(current, paid)
+        val canHide = hideable(paid, current.currency).ids.isNotEmpty()
         val locale = AppLocale.current()
         val money = { minor: Long -> formatMoney(minor, current.currency, locale) }
         LazyColumn(Modifier.padding(padding), contentPadding = PaddingValues(bottom = 16.dp)) {
@@ -116,6 +124,13 @@ fun ReimbursementsScreen(
                     }
                 }
             }
+            if (canHide) {
+                item {
+                    TextButton(onClick = { hidingReport = null; hiding = true }, modifier = Modifier.padding(horizontal = 8.dp)) {
+                        Text(stringResource(R.string.reimbursements_hide))
+                    }
+                }
+            }
             if (lines.isNotEmpty()) item { Heading(stringResource(R.string.reimbursements_submitted_reports)) }
             items(lines, key = { it.report.id }) { line ->
                 val id = line.report.id
@@ -135,11 +150,60 @@ fun ReimbursementsScreen(
                 onPaid = { date ->
                     // Gone at once, so that a second tap cannot pay the report again.
                     paying = null
-                    change { reimbursements.pay(line.report.id, date) }
+                    change {
+                        reimbursements.pay(line.report.id, date)
+                        hidingReport = line.report.id
+                        hiding = true
+                    }
+                },
+            )
+        }
+
+        // Shows once the flows have the expenses as paid back, and goes once they are hidden. After "Paid" it opens on its
+        // own, so while the app is locked it waits for the unlock.
+        val toHide = hideable(paid, current.currency, hidingReport)
+        // A paid report of which nothing can be hidden, as all of it was refused, must not be asked about later.
+        if (hiding && nothingToHide(paid, current.currency, hidingReport)) SideEffect { hiding = false }
+        if (hiding && toHide.ids.isNotEmpty() && !appLocked) {
+            HideDialog(
+                current,
+                toHide,
+                openedItself = hidingReport != null,
+                onDismiss = { hiding = false },
+                onHide = {
+                    hiding = false
+                    scope.launch { reimbursements.hide(toHide.ids) }
                 },
             )
         }
     }
+}
+
+/**
+ * Asks before the expenses [toHide] leave the list, as their photos are deleted for good. When it [openedItself] after
+ * "Paid", the button that hides them is where that one was, so it waits a moment: the second tap of a double tap must not
+ * delete anything.
+ */
+@Composable
+private fun HideDialog(account: Account, toHide: Hideable, openedItself: Boolean, onDismiss: () -> Unit, onHide: () -> Unit) {
+    val ready by produceState(!openedItself) {
+        delay(1000)
+        value = true
+    }
+    val count = toHide.ids.size
+    val total = formatMoney(toHide.sum.totalMinor, account.currency, AppLocale.current())
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.reimbursements_hide_title)) },
+        text = {
+            DialogBody(spacing = 12.dp) {
+                Text(pluralStringResource(R.plurals.reimbursements_hide_body, count, count, total))
+                PendingNote(toHide.sum.pendingCount)
+            }
+        },
+        confirmButton = { TextButton(onClick = onHide, enabled = ready) { Text(stringResource(R.string.reimbursements_hide_confirm)) } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.reimbursements_hide_keep)) } },
+    )
 }
 
 @Composable

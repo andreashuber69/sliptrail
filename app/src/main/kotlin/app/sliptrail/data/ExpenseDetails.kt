@@ -38,7 +38,7 @@ data class ExpenseDetails(
 /** The expense as the report and the search read it: every page of the receipt, with its merchant, category and tags. */
 fun ExpenseDetails.toReportExpense() = with(expense) {
     ReportExpense(
-        id, date, time, amountMinor, currency, rate, rateManual, comment, photos.map { PhotoPage(it.path, it.ocrText) }, share, merchant, category?.name,
+        id, date, time, amountMinor, currency, rate, rateManual, comment, photos.map { PhotoPage(it.path, it.ocrText, it.removed) }, share, merchant, category?.name,
         tags.map { it.name },
     )
 }

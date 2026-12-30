@@ -22,8 +22,9 @@ class ReimbursementStateTest {
         notReimbursed: Boolean = false,
         paybackTo: Long? = null,
         report: ReportState? = null,
+        hidden: Boolean = false,
     ) = ExpenseDetails(
-        Expense(1, 1, date, amountMinor = 1000, currency = "CHF", paidById = paidById, notReimbursed = notReimbursed),
+        Expense(1, 1, date, amountMinor = 1000, currency = "CHF", paidById = paidById, notReimbursed = notReimbursed, hidden = hidden),
         category = null,
         tags = emptyList(),
         photos = emptyList(),
@@ -40,14 +41,16 @@ class ReimbursementStateTest {
     // The account gave the user the money for what the spouse paid: the user has to pass it on.
     private val toPassOn = expense(paidById = spouse, paybackTo = USER_ID)
 
-    private val all = listOf(notSubmitted, byAccount, refused, paidBack, submitted, rejected, toPassOn)
+    private val hidden = expense(paybackTo = USER_ID, report = ReportState.PAID, hidden = true)
+
+    private val all = listOf(notSubmitted, byAccount, refused, paidBack, submitted, rejected, toPassOn, hidden)
 
     @Test
     fun everyExpenseThatSomebodyPaidHasOneState() {
         assertEquals(
             listOf(
                 Reimbursement.NOT_SUBMITTED, null, Reimbursement.NOT_REIMBURSED, Reimbursement.PAID_BACK, Reimbursement.SUBMITTED,
-                Reimbursement.NOT_SUBMITTED, null,
+                Reimbursement.NOT_SUBMITTED, null, Reimbursement.HIDDEN,
             ),
             all.map { it.paid.reimbursement },
         )
@@ -55,7 +58,7 @@ class ReimbursementStateTest {
 
     @Test
     fun theMenuMarksWhatTheAccountOwesAndTakesTheMarkOff() {
-        assertEquals(listOf(true, null, false, null, true, true, null), all.map { markOffered(Tracking.USER_PAYS, it.paid) })
+        assertEquals(listOf(true, null, false, null, true, true, null, null), all.map { markOffered(Tracking.USER_PAYS, it.paid) })
         assertEquals(listOf<Boolean?>(null), all.map { markOffered(Tracking.OFF, it.paid) }.distinct())
     }
 

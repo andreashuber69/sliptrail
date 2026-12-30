@@ -290,6 +290,10 @@
         <item quantity="other">Die %1$d Fotos und das, was daraus gelesen wurde, gehen verloren.</item>
     </plurals>
     <string name="note_cannot_undo">Das lässt sich nicht rückgängig machen.</string>
+    <plurals name="form_photos_removed">
+        <item quantity="one">Das Foto wurde gelöscht.</item>
+        <item quantity="other">Die %1$d Fotos wurden gelöscht.</item>
+    </plurals>
     <plurals name="note_photos_deleted">
         <item quantity="one">Das Foto wird ebenfalls gelöscht.</item>
         <item quantity="other">Die %1$d Fotos werden ebenfalls gelöscht.</item>
@@ -309,6 +313,7 @@
     <string name="list_enter_by_hand">Von Hand eingeben</string>
     <string name="list_empty">Noch keine Auslagen.</string>
     <string name="list_no_match">Keine Auslage passt.</string>
+    <string name="list_all_hidden">Alle Auslagen sind ausgeblendet. Der Filter zeigt sie.</string>
     <string name="list_clear_filters">Suche und Filter zurücksetzen</string>
     <string name="list_search">Suchen</string>
     <string name="list_search_clear">Suche löschen</string>
@@ -349,6 +354,7 @@
     <string name="filter_submitted">Eingereicht</string>
     <string name="filter_paid_back">Erstattet</string>
     <string name="filter_not_reimbursed">Wird nicht erstattet</string>
+    <string name="filter_hidden">Ausgeblendet</string>
     <string name="filter_done">Fertig</string>
     <string name="filter_clear">Filter zurücksetzen</string>
 
@@ -506,6 +512,14 @@
     <string name="reimbursements_paid_title">Hat %1$s dir das Geld erstattet?</string>
     <string name="reimbursements_paid_body">%1$s für den Bericht vom %2$s.</string>
     <string name="reimbursements_paid_on">Bezahlt am %1$s</string>
+    <string name="reimbursements_hide">Erstattete Auslagen ausblenden</string>
+    <string name="reimbursements_hide_title">Erstattete Auslagen ausblenden?</string>
+    <plurals name="reimbursements_hide_body">
+        <item quantity="one">%1$d Auslage (%2$s) wird ausgeblendet und ihre Fotos werden gelöscht. Die Fotos lassen sich nicht wiederherstellen.</item>
+        <item quantity="other">%1$d Auslagen (%2$s) werden ausgeblendet und ihre Fotos gelöscht. Die Fotos lassen sich nicht wiederherstellen.</item>
+    </plurals>
+    <string name="reimbursements_hide_confirm">Ausblenden und Fotos löschen</string>
+    <string name="reimbursements_hide_keep">Behalten</string>
 
     <!-- The report screen -->
     <string name="report_title">Bericht</string>
@@ -539,6 +553,8 @@
     <string name="report_not_submitted">Noch nicht eingereicht</string>
     <string name="report_owed_to_me">Mir geschuldet</string>
     <string name="report_nothing_to_submit">Nichts mehr einzureichen.</string>
+    <string name="report_all_hidden">Alle Auslagen sind ausgeblendet.</string>
+    <string name="report_include_hidden">Ausgeblendete Auslagen einbeziehen</string>
     <string name="report_saved_title">Bericht gespeichert</string>
     <string name="report_file_size">%1$s, %2$s</string>
     <plurals name="report_submit_question">

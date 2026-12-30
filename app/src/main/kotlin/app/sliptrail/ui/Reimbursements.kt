@@ -10,6 +10,7 @@ import app.sliptrail.data.Account
 import app.sliptrail.data.ExpenseDetails
 import app.sliptrail.data.PaidExpense
 import app.sliptrail.data.Payback
+import app.sliptrail.data.ReportState
 import app.sliptrail.data.SubmittedReport
 import app.sliptrail.data.Tracking
 import app.sliptrail.data.USER_ID
@@ -42,6 +43,19 @@ internal fun owedToUser(account: Account, paid: List<PaidExpense>): Owed? =
     owed(paid.filter { it.expense.accountId == account.id }.map { it.expense.amounts() to it.debt }, account.currency)
         .firstOrNull { it.debt == Debt(null, USER_ID) }
 
+/**
+ * Those of [expenses] that the list and a report of [account] start with: all but the hidden ones. While it does not track
+ * reimbursements, that is all of them, as nothing about reimbursements shows then.
+ */
+internal fun shownExpenses(account: Account, expenses: List<ExpenseDetails>) =
+    if (account.tracking == Tracking.OFF) expenses else expenses.filterNot { it.expense.hidden }
+
+/** Those of [expenses] that a swipe on the form of [open] goes through: the hidden ones among themselves, the others among theirs. */
+internal fun swipedThrough(account: Account, expenses: List<ExpenseDetails>, open: ExpenseDetails): List<ExpenseDetails> {
+    val shown = shownExpenses(account, expenses)
+    return if (open in shown) shown else expenses - shown.toSet()
+}
+
 /** The periods that the report screen offers for [account] with these [expenses]; it starts with the first. */
 internal fun periodKinds(account: Account, expenses: List<ExpenseDetails>): List<PeriodKind> = PeriodKind.entries.filter {
     when (it) {
@@ -73,6 +87,20 @@ private fun sumOf(expenses: List<PaidExpense>, currency: String): Sum {
     val amounts = expenses.map { it.expense.amounts().convertedMinor(currency) }
     return Sum(amounts.size, amounts.filterNotNull().sum(), amounts.count { it == null })
 }
+
+/** What "Hide reimbursed expenses" takes out of the list: the expenses with these [ids], which add up to [sum]. */
+internal class Hideable(val ids: List<Long>, val sum: Sum)
+
+/** Those of [expenses] that are paid back and not hidden yet; with a [reportId], only those of that report. */
+internal fun hideable(expenses: List<PaidExpense>, currency: String, reportId: Long? = null): Hideable {
+    val found = expenses.filter { it.isPaidBack && !it.expense.hidden && (reportId == null || it.expense.reportId == reportId) }
+    return Hideable(found.map { it.expense.id }, sumOf(found, currency))
+}
+
+/** True once the report [reportId] is paid and nothing of it can be hidden, so there is nothing to ask about, now or later. */
+internal fun nothingToHide(expenses: List<PaidExpense>, currency: String, reportId: Long?): Boolean =
+    hideable(expenses, currency, reportId).ids.isEmpty() &&
+        expenses.any { it.expense.reportId == reportId && it.report?.state == ReportState.PAID }
 
 /** Those of [expenses] that the next report should have. */
 internal fun notSubmitted(expenses: List<PaidExpense>, currency: String): Sum = sumOf(expenses.filter { it.isNotSubmittedYet }, currency)

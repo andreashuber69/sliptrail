@@ -57,6 +57,7 @@ import app.sliptrail.core.convertMinor
 import app.sliptrail.core.formatMoney
 import app.sliptrail.core.payback.Owed
 import app.sliptrail.core.search.ExpenseFilter
+import app.sliptrail.core.search.Reimbursement
 import app.sliptrail.core.search.SearchResult
 import app.sliptrail.core.search.SearchableExpense
 import app.sliptrail.core.search.search
@@ -125,8 +126,11 @@ fun ExpenseListScreen(
     // The search and the filters are kept as long as the account's list is open, also while an expense is.
     var chosen by rememberSaveable { mutableStateOf(ExpenseFilter()) }
     var filtering by rememberSaveable { mutableStateOf(false) }
-    val searchable = remember(list) { list.orEmpty().map { SearchableExpense(it.toReportExpense(), it.paid.reimbursement) } }
     val tracking = account?.tracking ?: Tracking.OFF
+    // With tracking off, nothing is hidden and no expense has a state.
+    val searchable = remember(list, tracking) {
+        list.orEmpty().map { SearchableExpense(it.toReportExpense(), it.paid.reimbursement.takeIf { tracking != Tracking.OFF }) }
+    }
     val choices = remember(list, tracking) { filterChoices(list.orEmpty(), tracking) }
     // A category, tag, currency or reimbursement that no expense has any more is no filter, so that what is shown matches what the dialog shows.
     val filter = chosen.copy(
@@ -242,12 +246,18 @@ fun ExpenseListScreen(
             }
             else -> Column(Modifier.padding(padding)) {
                 SearchAndFilter(filter, { chosen = it }, onFilter = { filtering = true })
-                Summary(result, shown.size, current.currency)
+                // What the filters narrow: the hidden expenses if they ask for those, else all the others.
+                val all = searchable.count { (it.reimbursement == Reimbursement.HIDDEN) == (filter.reimbursement == Reimbursement.HIDDEN) }
+                Summary(result, all, current.currency)
                 reimbursementsLine()
                 val rows = remember(result, byId) { result.expenses.map { byId.getValue(it.id) } }
                 if (rows.isEmpty()) {
-                    Text(stringResource(R.string.list_no_match), Modifier.padding(horizontal = 16.dp, vertical = 8.dp))
-                    TextButton(onClick = { chosen = ExpenseFilter() }, modifier = Modifier.padding(horizontal = 8.dp)) { Text(stringResource(R.string.list_clear_filters)) }
+                    // Without a search or a filter, nothing shows only while every expense is hidden.
+                    val narrowed = filter != ExpenseFilter()
+                    Text(stringResource(if (narrowed) R.string.list_no_match else R.string.list_all_hidden), Modifier.padding(horizontal = 16.dp, vertical = 8.dp))
+                    if (narrowed) {
+                        TextButton(onClick = { chosen = ExpenseFilter() }, modifier = Modifier.padding(horizontal = 8.dp)) { Text(stringResource(R.string.list_clear_filters)) }
+                    }
                 } else {
                     LazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(bottom = 88.dp)) {
                         for ((month, group) in rows.groupBy { YearMonth.from(it.expense.date) }) {

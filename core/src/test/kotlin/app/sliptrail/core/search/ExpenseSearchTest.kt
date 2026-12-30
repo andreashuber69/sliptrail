@@ -185,6 +185,20 @@ class ExpenseSearchTest {
     }
 
     @Test
+    fun leavesHiddenExpensesOutUnlessTheFilterAsksForThem() {
+        val removed = expense(5, "2026-12-02", 500, pages = listOf(PhotoPage("e.jpg", ocr, removed = true)))
+        val expenses = listOf(SearchableExpense(lunch, Reimbursement.PAID_BACK), SearchableExpense(taxi), SearchableExpense(removed, Reimbursement.HIDDEN))
+        fun found(filter: ExpenseFilter) = search(expenses, filter, "EUR")
+
+        assertEquals(listOf(1L, 2L), found(ExpenseFilter()).expenses.map { it.id })
+        assertEquals(3350L, found(ExpenseFilter()).totalMinor)
+        assertEquals(listOf(1L), found(ExpenseFilter(reimbursement = Reimbursement.PAID_BACK)).expenses.map { it.id })
+        assertEquals(listOf(5L), found(ExpenseFilter(reimbursement = Reimbursement.HIDDEN)).expenses.map { it.id })
+        // The text read from a page stays when its photo is removed.
+        assertEquals(listOf(5L), found(ExpenseFilter("spiegelei", reimbursement = Reimbursement.HIDDEN)).expenses.map { it.id })
+    }
+
+    @Test
     fun combinesTheFiltersAndTheSearch() {
         val november = ExpenseFilter(from = LocalDate.of(2026, 11, 1), to = LocalDate.of(2026, 11, 30))
         assertEquals(listOf(1L, 3L), ids(november.copy(tag = "Work")))

@@ -6,8 +6,11 @@ import app.sliptrail.core.report.convertedMinor
 import java.io.Serializable
 import java.time.LocalDate
 
-/** Where an expense stands that a person paid, or that the account refused to pay back, as the filter offers it. */
-enum class Reimbursement { NOT_SUBMITTED, SUBMITTED, PAID_BACK, NOT_REIMBURSED }
+/**
+ * Where an expense stands that a person paid, or that the account refused to pay back, as the filter offers it. A
+ * [HIDDEN] one was paid back and taken out of the list: it passes only the filter that asks for it.
+ */
+enum class Reimbursement { NOT_SUBMITTED, SUBMITTED, PAID_BACK, NOT_REIMBURSED, HIDDEN }
 
 /**
  * What the expense list is narrowed to; every part that is unset lets all through, so the default shows everything. It
@@ -55,7 +58,7 @@ class SearchableExpense(val expense: ReportExpense, val reimbursement: Reimburse
 class SearchResult(val expenses: List<ReportExpense>, val totalMinor: Long, val pendingCount: Int)
 
 /**
- * The [expenses] that [filter] lets through. A pending expense has no amount in the account's [currency], so it stays
+ * The [expenses] that [filter] lets through; hidden ones only if it asks for them. A pending expense has no amount in the account's [currency], so it stays
  * out while an amount range is set.
  */
 fun search(expenses: List<SearchableExpense>, filter: ExpenseFilter, currency: String): SearchResult {
@@ -63,13 +66,15 @@ fun search(expenses: List<SearchableExpense>, filter: ExpenseFilter, currency: S
     val amounts = ArrayList<Long?>()
     val passed = expenses.filter { searchable ->
         val amount = searchable.expense.convertedMinor(currency)
-        (filter.allows(searchable.expense, amount) && (filter.reimbursement == null || searchable.reimbursement == filter.reimbursement) &&
-            searchable.contains(words)).also { if (it) amounts += amount }
+        (filter.allows(searchable.expense, amount) && filter.allows(searchable.reimbursement) && searchable.contains(words))
+            .also { if (it) amounts += amount }
     }
     return SearchResult(passed.map { it.expense }, amounts.sumOf { it ?: 0L }, amounts.count { it == null })
 }
 
 private val WHITESPACE = Regex("\\s+")
+
+private fun ExpenseFilter.allows(state: Reimbursement?) = if (reimbursement == null) state != Reimbursement.HIDDEN else state == reimbursement
 
 /** Whether [expense], which counts [amount] in the account's currency, passes the filter without its search words and its state. */
 private fun ExpenseFilter.allows(expense: ReportExpense, amount: Long?): Boolean =
