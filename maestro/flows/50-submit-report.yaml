@@ -1,0 +1,104 @@
+# Submitting a report of an account where the user pays: the report screen starts with what is not submitted yet, asks after saving
+# whether it was submitted, and after "Yes" leaves those expenses to "Owed to me". A later report holds only what is new, and one of
+# the whole month, which has submitted expenses in it, asks nothing.
+appId: app.sliptrail
+---
+- runFlow: ../subflows/start.yaml
+- runFlow:
+    file: ../subflows/new-account.yaml
+    env:
+      NAME: Work
+- tapOn: "Options for Work"
+- tapOn: "Track reimbursements…"
+- tapOn: "On, I usually pay"
+- tapOn: "Save"
+# Two that the user paid, and one that the account paid, which is nothing to submit.
+- tapOn: "Work"
+- runFlow:
+    file: ../subflows/add-by-hand.yaml
+    env:
+      MERCHANT: Corner Cafe
+      AMOUNT: "12.50"
+- runFlow:
+    file: ../subflows/add-by-hand.yaml
+    env:
+      MERCHANT: Paper Shop
+      AMOUNT: "6.00"
+- tapOn: "Add expense"
+- tapOn: "Enter by hand"
+- tapOn: "Paid by"
+- tapOn: "Work account"
+- tapOn: "Merchant"
+- inputText: "Grand Hotel"
+- hideKeyboard
+- tapOn: "Amount"
+- inputText: "90.00"
+- hideKeyboard
+- tapOn: "Save"
+
+# The report starts with what is not submitted: "No" leaves it as it is.
+- tapOn: "Report"
+- assertVisible: "Not submitted yet"
+- scrollUntilVisible:
+    element: "Create PDF"
+- assertVisible: "2 expenses, 0 photos.*"
+- tapOn: "Create PDF"
+- runFlow: ../subflows/save-in-downloads.yaml
+- extendedWaitUntil:
+    visible: "Report saved"
+    timeout: 60000
+- assertVisible: "1 page, .*"
+- assertVisible: "Are you submitting this report\\?.*its 2 expenses \\(18.50 EUR\\).*until Work has paid you."
+- tapOn: "No"
+- assertVisible: "2 expenses, 0 photos.*"
+# "Yes" keeps them as submitted.
+- scrollUntilVisible:
+    element: "Include the receipt photos"
+    direction: UP
+- tapOn: "Include the receipt photos"
+- scrollUntilVisible:
+    element: "Create CSV"
+- tapOn: "Create CSV"
+- runFlow: ../subflows/save-in-downloads.yaml
+- extendedWaitUntil:
+    visible: "Report saved"
+    timeout: 60000
+- tapOn: "Yes, submitted"
+- scrollUntilVisible:
+    element: "Period"
+    direction: UP
+- assertVisible: "Nothing left to submit."
+# They are still owed to the user.
+- tapOn: "Period"
+- tapOn: "Owed to me"
+- scrollUntilVisible:
+    element: "Create PDF"
+- assertVisible: "2 expenses"
+- tapOn: "Back"
+
+# The next report has only what came in since.
+- runFlow:
+    file: ../subflows/add-by-hand.yaml
+    env:
+      MERCHANT: Taxi
+      AMOUNT: "7.00"
+- tapOn: "Report"
+- assertVisible: "Not submitted yet"
+- scrollUntilVisible:
+    element: "Create PDF"
+- assertVisible: "1 expense, 0 photos.*"
+# A report of the month has all four, submitted ones among them, so nothing is asked.
+- scrollUntilVisible:
+    element: "Period"
+    direction: UP
+- tapOn: "Period"
+- tapOn: "Month"
+- scrollUntilVisible:
+    element: "Create PDF"
+- assertVisible: "4 expenses, 0 photos.*"
+- tapOn: "Create PDF"
+- runFlow: ../subflows/save-in-downloads.yaml
+- extendedWaitUntil:
+    visible: "Saved \\d+ pages?.*"
+    timeout: 60000
+- assertNotVisible: "Are you submitting.*"
