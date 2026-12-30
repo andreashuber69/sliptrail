@@ -12,14 +12,15 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.res.stringResource
 import app.sliptrail.R
 
-/** The menu at the end of a list's row, to rename and delete what is called [name]. */
+/** The menu at the end of a list's row, to rename and delete what is called [name], and for an account to [onTrack] reimbursements. */
 @Composable
-internal fun RowMenu(name: String, onRename: () -> Unit, onDelete: () -> Unit) {
+internal fun RowMenu(name: String, onRename: () -> Unit, onDelete: () -> Unit, onTrack: (() -> Unit)? = null) {
     var menu by remember { mutableStateOf(false) }
     Box {
         OverflowButton(stringResource(R.string.field_options_for, name)) { menu = true }
         DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
             DropdownMenuItem(text = { Text(stringResource(R.string.action_rename)) }, onClick = { menu = false; onRename() })
+            if (onTrack != null) DropdownMenuItem(text = { Text(stringResource(R.string.accounts_track_menu)) }, onClick = { menu = false; onTrack() })
             DropdownMenuItem(text = { Text(stringResource(R.string.action_delete)) }, onClick = { menu = false; onDelete() })
         }
     }

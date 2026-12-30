@@ -33,6 +33,13 @@
     <string name="accounts_settings">Einstellungen</string>
     <string name="accounts_new">Neues Konto</string>
     <string name="accounts_rename">Konto umbenennen</string>
+    <string name="accounts_track_menu">Erstattungen verfolgen…</string>
+    <string name="accounts_track_title">Erstattungen verfolgen</string>
+    <string name="accounts_track_body">Zeigt, wer für die Auslagen von %1$s noch Geld zurückbekommt.</string>
+    <string name="accounts_track_off">Aus</string>
+    <string name="accounts_track_off_hint">%1$s bleibt, wie es heute ist</string>
+    <string name="accounts_track_user_pays">Ein, meist zahle ich</string>
+    <string name="accounts_track_user_pays_hint">Für Auslagen, die ein Arbeitgeber erstattet</string>
     <string name="accounts_empty">Noch keine Konten. Lege für jeden Geldbeutel und jede Karte eins an: Die Auslagen werden in die Währung des Kontos umgerechnet.</string>
     <string name="accounts_name_taken">Ein anderes Konto hat diesen Namen</string>
     <string name="accounts_backup_hint">Tippe, um eine Sicherung zu erstellen oder die Erinnerung dort zu ändern</string>

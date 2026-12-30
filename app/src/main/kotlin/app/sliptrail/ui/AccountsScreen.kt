@@ -60,6 +60,7 @@ fun AccountsScreen(
     val scope = rememberCoroutineScope()
     var creating by rememberSaveable { mutableStateOf(false) }
     var renaming by rememberSaveable { mutableStateOf<Long?>(null) }
+    var tracking by rememberSaveable { mutableStateOf<Long?>(null) }
     var deleting by rememberSaveable { mutableStateOf<Long?>(null) }
     val list = accounts.orEmpty()
 
@@ -91,6 +92,7 @@ fun AccountsScreen(
                     account,
                     onOpen = { onOpen(account.id) },
                     onRename = { renaming = account.id },
+                    onTrack = { tracking = account.id },
                     onDelete = { deleting = account.id },
                 )
             }
@@ -106,6 +108,9 @@ fun AccountsScreen(
         AccountDialog(stringResource(R.string.accounts_rename), account, onDismiss = { renaming = null }) { name, _ ->
             repository.rename(account.id, name)
         }
+    }
+    list.firstOrNull { it.id == tracking }?.let { account ->
+        TrackingDialog(account, onDismiss = { tracking = null }) { scope.launch { repository.setTracking(account.id, it) } }
     }
     list.firstOrNull { it.id == deleting }?.let { account ->
         DeleteDialog(account.id, repository::expenseCount, { deleteAccountPrompt(account.name, it) }, onDismiss = { deleting = null }) {
@@ -123,11 +128,11 @@ internal fun deleteAccountPrompt(name: String, expenses: Int): Pair<UiText, UiTe
     }
 
 @Composable
-private fun AccountRow(account: Account, onOpen: () -> Unit, onRename: () -> Unit, onDelete: () -> Unit) {
+private fun AccountRow(account: Account, onOpen: () -> Unit, onRename: () -> Unit, onTrack: () -> Unit, onDelete: () -> Unit) {
     ListItem(
         onClick = onOpen,
         supportingContent = { Text(account.currency) },
-        trailingContent = { RowMenu(account.name, onRename, onDelete) },
+        trailingContent = { RowMenu(account.name, onRename, onDelete, onTrack) },
     ) { Text(account.name) }
 }
 
