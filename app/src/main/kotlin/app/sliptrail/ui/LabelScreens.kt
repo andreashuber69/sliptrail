@@ -4,7 +4,6 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.Scaffold
@@ -98,7 +97,7 @@ fun PeopleScreen(repository: PersonRepository, onBack: () -> Unit) {
         delete = { label, onDismiss ->
             val named by produceState<Boolean?>(null, label.id) { value = repository.isNamed(label.id) }
             when (named) {
-                true -> AlertDialog(
+                true -> WideAlertDialog(
                     onDismissRequest = onDismiss,
                     title = { Text(stringResource(R.string.people_kept_title, label.name)) },
                     text = { DialogBody { Text(stringResource(R.string.people_kept_body)) } },

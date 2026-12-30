@@ -6,7 +6,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
@@ -29,7 +28,7 @@ import app.sliptrail.data.Tracking
 @Composable
 internal fun TrackingDialog(account: Account, onDismiss: () -> Unit, save: (Tracking) -> Unit) {
     var tracking by rememberSaveable { mutableStateOf(account.tracking) }
-    AlertDialog(
+    WideAlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.accounts_track_title)) },
         text = {

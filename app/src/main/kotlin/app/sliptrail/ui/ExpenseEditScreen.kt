@@ -694,7 +694,7 @@ internal fun ExpenseForm(
         )
     }
     if (confirmingChange && submittedOn != null) {
-        AlertDialog(
+        WideAlertDialog(
             onDismissRequest = { confirmingChange = false },
             title = { Text(stringResource(R.string.form_submitted_title)) },
             text = { DialogBody { Text(stringResource(R.string.form_submitted_body, formatDate(submittedOn, locale))) } },
@@ -704,7 +704,7 @@ internal fun ExpenseForm(
     }
     val paidReport = saved?.report
     if (confirmingUnmark && paidReport != null) {
-        AlertDialog(
+        WideAlertDialog(
             onDismissRequest = { confirmingUnmark = false },
             title = { Text(stringResource(R.string.form_reimbursable_title)) },
             text = { DialogBody { Text(stringResource(R.string.form_reimbursable_body, formatDate(paidReport.date, locale))) } },
@@ -713,7 +713,7 @@ internal fun ExpenseForm(
         )
     }
     if (confirmingDelete && original != null) {
-        AlertDialog(
+        WideAlertDialog(
             onDismissRequest = { confirmingDelete = false },
             title = { Text(stringResource(R.string.form_delete_title)) },
             text = {

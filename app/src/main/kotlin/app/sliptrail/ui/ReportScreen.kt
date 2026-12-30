@@ -14,7 +14,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
@@ -391,7 +390,7 @@ private fun CheckRow(checked: Boolean, label: String, onChange: (Boolean) -> Uni
 @Composable
 private fun SubmitDialog(account: Account, report: Submission, onDismiss: () -> Unit, onSubmit: () -> Unit) {
     val total = formatMoney(report.totalMinor, account.currency, AppLocale.current())
-    AlertDialog(
+    WideAlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.report_saved_title)) },
         text = {
