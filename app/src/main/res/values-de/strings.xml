@@ -544,6 +544,14 @@
     <string name="reimbursements_hide_keep">Behalten</string>
     <string name="reimbursements_pay_back">Zurückzahlen</string>
     <string name="reimbursements_got_back">Erstattet</string>
+    <string name="reimbursements_paybacks">Rückzahlungen</string>
+    <string name="payback_paid_you">von %1$s an dich</string>
+    <string name="payback_you_paid">von dir an %1$s</string>
+    <string name="payback_paid">von %1$s an %2$s</string>
+    <string name="reimbursements_payback_options">Optionen für die Rückzahlung vom %1$s</string>
+    <string name="payback_delete_title">Diese Rückzahlung löschen?</string>
+    <string name="payback_delete_body">Ihre Auslagen sind dann wieder offen.</string>
+    <string name="payback_delete_hidden">Ausgeblendete werden wieder angezeigt, ohne ihre Fotos.</string>
 
     <!-- The screen that records a payback -->
     <string name="payback_title">An %1$s zurückzahlen</string>

@@ -111,6 +111,25 @@ internal fun afterPayback(debt: Debt, payer: Long?, accountName: String, names: 
     return whoOwes(left, accountName, names, R.string.payback_then_owes_you, R.string.payback_then_you_owe, R.string.payback_then_owes)
 }
 
+/** Who gave whom the money of [payback], such as "you paid Mia"; null until the people are read, as in [owedNote]. */
+internal fun paybackNote(payback: Payback, accountName: String, names: Map<Long, String>): UiText? {
+    val from = payback.fromId
+    val to = payback.toId
+    if (from == USER_ID) return names[to]?.let { uiText(R.string.payback_you_paid, it) }
+    val payer = (if (from == null) accountName else names[from]) ?: return null
+    if (to == USER_ID) return uiText(R.string.payback_paid_you, payer)
+    return names[to]?.let { uiText(R.string.payback_paid, payer, it) }
+}
+
+/**
+ * Which of [paybacks] can be deleted: those that are not a report's, which is set back to open instead, and that are the
+ * latest of every one of [expenses] that they cover.
+ */
+internal fun deletable(paybacks: List<Payback>, expenses: List<PaidExpense>): Set<Long> {
+    val followed = expenses.flatMapTo(HashSet()) { expense -> expense.paybacks.map { it.id }.sorted().dropLast(1) }
+    return paybacks.filter { it.reportId == null && it.id !in followed }.mapTo(HashSet()) { it.id }
+}
+
 /**
  * Those of [expenses] that the list and a report of [account] start with: all but the hidden ones. While it does not track
  * reimbursements, that is all of them, as nothing about reimbursements shows then.

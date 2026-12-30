@@ -546,6 +546,14 @@
     <string name="reimbursements_hide_keep">Keep them</string>
     <string name="reimbursements_pay_back">Pay back</string>
     <string name="reimbursements_got_back">Paid back</string>
+    <string name="reimbursements_paybacks">Paybacks</string>
+    <string name="payback_paid_you">%1$s paid you</string>
+    <string name="payback_you_paid">you paid %1$s</string>
+    <string name="payback_paid">%1$s paid %2$s</string>
+    <string name="reimbursements_payback_options">Options for the payback of %1$s</string>
+    <string name="payback_delete_title">Delete this payback?</string>
+    <string name="payback_delete_body">Its expenses are owed again.</string>
+    <string name="payback_delete_hidden">Hidden ones show again, without their photos.</string>
 
     <!-- The screen that records a payback -->
     <string name="payback_title">Pay back %1$s</string>
