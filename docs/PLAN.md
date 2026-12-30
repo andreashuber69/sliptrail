@@ -416,7 +416,7 @@ Starts from `main` after v1.4.2 (2026-12-29). The design is #321, which the owne
 | Can a person be deleted? | Only while no expense and no payback names them; otherwise they can be renamed. Deleting them would turn what they paid into something that the account paid |
 | Who paid an expense that is copied or moved to another account? | The same person if both accounts track reimbursements. Otherwise the usual payer of the account it goes to, and the account itself where tracking is off |
 | What becomes of "not reimbursed" when the expense moves to another account? | It goes, because the other account has not refused it |
-| What if the account pays after all what it refused in a report that is paid? | Taking "not reimbursed" off takes the expense out of that report, so the next report has it |
+| What if the account pays after all what it refused in a report that is paid? | Taking "not reimbursed" off takes the expense out of that report, so the next report has it, and that report can no longer be set back to open |
 | Can "Paid by" be changed later? | Yes, until the expense is in a payback, which would no longer add up |
 | What if the payback of a hidden expense is taken back? | The expense shows in the list again, without its photos, because someone is out of pocket for it again |
 
