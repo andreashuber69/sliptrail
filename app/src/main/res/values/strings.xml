@@ -42,10 +42,13 @@
     <string name="accounts_track_off_hint">%1$s stays as it is today</string>
     <string name="accounts_track_user_pays">On, I usually pay</string>
     <string name="accounts_track_user_pays_hint">For expenses that an employer pays back</string>
+    <string name="accounts_track_account_pays">On, the account usually pays</string>
+    <string name="accounts_track_account_pays_hint">For a household or a club, where only some people pay with their own money</string>
     <string name="accounts_empty">No accounts yet. Add one for each wallet or card: its expenses are converted to its currency.</string>
     <string name="accounts_name_taken">Another account has this name</string>
     <string name="accounts_backup_hint">Tap to make one, or change the reminder there</string>
     <string name="accounts_owes_you">Owes you %1$s</string>
+    <string name="accounts_owes">Owes %1$s %2$s</string>
     <plurals name="accounts_delete_title">
         <item quantity="one">Delete %2$s and its %1$d expense?</item>
         <item quantity="other">Delete %2$s and its %1$d expenses?</item>
@@ -96,6 +99,8 @@
     <string name="settings_categories_hint">Add, rename or delete the categories of your expenses</string>
     <string name="settings_tags">Tags</string>
     <string name="settings_tags_hint">Add, rename or delete the tags of your expenses</string>
+    <string name="settings_people">People</string>
+    <string name="settings_people_hint">Add, rename or delete the people who pay with their own money</string>
     <string name="settings_screenshots">Block screenshots</string>
     <string name="settings_screenshots_hint">Hides the app in screenshots, screen recordings and the list of recent apps</string>
     <string name="settings_lock">App lock</string>
@@ -146,6 +151,7 @@
     <string name="form_paid_by">Paid by</string>
     <string name="form_paid_by_account">%1$s account</string>
     <string name="form_paid_by_me">Me</string>
+    <string name="form_paid_by_add">Add person…</string>
     <string name="form_submitted_title">Change a submitted expense?</string>
     <string name="form_submitted_body">It is in the report that you submitted on %1$s, which will no longer match.</string>
     <string name="form_submitted_change">Change</string>
@@ -331,8 +337,11 @@
     <string name="list_share">share %1$s</string>
     <string name="list_paid_by_account">paid by %1$s account</string>
     <string name="list_paid_by_me">paid by me</string>
+    <string name="list_paid_by">paid by %1$s</string>
     <string name="list_not_reimbursed">not reimbursed</string>
     <string name="list_owes_you">%1$s owes you %2$s</string>
+    <string name="debt_you_owe">You owe %1$s %2$s</string>
+    <string name="debt_owes">%1$s owes %2$s %3$s</string>
     <string name="list_cannot_read_image">Cannot read this image</string>
     <string name="filter_title">Filter</string>
     <string name="filter_from">From %1$s</string>
@@ -359,6 +368,15 @@
     <string name="filter_hidden">Hidden</string>
     <string name="filter_done">Done</string>
     <string name="filter_clear">Clear filters</string>
+
+    <!-- The people who can pay an expense with their own money -->
+    <string name="people_title">People</string>
+    <string name="people_new">New person</string>
+    <string name="people_rename">Rename person</string>
+    <string name="people_empty">No people yet. Add someone who pays with their own money.</string>
+    <string name="people_name_taken">Another person has this name</string>
+    <string name="people_kept_title">%1$s cannot be deleted</string>
+    <string name="people_kept_body">Expenses or paybacks name this person. You can rename them instead.</string>
 
     <!-- The categories that a new database starts with -->
     <string name="starter_category_meals">Meals</string>
@@ -501,6 +519,10 @@
     <!-- The Reimbursements screen -->
     <string name="reimbursements_title">Reimbursements: %1$s</string>
     <string name="reimbursements_owes_you">%1$s owes you</string>
+    <string name="reimbursements_you_owe">You owe %1$s</string>
+    <string name="reimbursements_owes">%1$s owes %2$s</string>
+    <string name="reimbursements_still_owed">Still owed</string>
+    <string name="reimbursements_nothing_owed">Nothing is owed.</string>
     <string name="reimbursements_submitted_reports">Submitted reports</string>
     <string name="reimbursements_open">Submitted %1$s · open</string>
     <string name="reimbursements_paid">Submitted %1$s · paid %2$s</string>

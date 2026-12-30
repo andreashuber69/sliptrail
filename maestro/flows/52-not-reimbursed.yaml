@@ -1,6 +1,6 @@
 # "Mark as not reimbursed" in the menu of an expense: the form and the list say so, the account no longer owes it, the next
-# report leaves it out and the filter finds it. Taking the mark off once the report was paid takes the expense out of that
-# report, which is said before.
+# report leaves it out and the filter finds it, and it finds the submitted and the paid-back ones. Taking the mark off once the
+# report was paid takes the expense out of that report, which is said before.
 appId: app.sliptrail
 ---
 - runFlow: ../subflows/start.yaml
@@ -78,6 +78,18 @@ appId: app.sliptrail
 - assertVisible: "Work does not reimburse it\\."
 - tapOn: "Back"
 
+# The filter finds what is in the open report.
+- tapOn: "Filter"
+- tapOn: "All expenses"
+- tapOn: "Submitted"
+- tapOn: "Done"
+- assertVisible: "1 of 2 expenses"
+- assertVisible: "Corner Cafe"
+- assertNotVisible: "Paper Shop"
+- tapOn: "Filter · 1"
+- tapOn: "Clear filters"
+- tapOn: "Done"
+
 # The report is paid without it.
 - tapOn: "Work owes you 12.50 EUR"
 - tapOn: "Paid"
@@ -90,6 +102,18 @@ appId: app.sliptrail
 - tapOn: "Keep them"
 - assertVisible: "Submitted .* · paid .*"
 - tapOn: "Back"
+
+# The filter finds what is paid back.
+- tapOn: "Filter"
+- tapOn: "All expenses"
+- tapOn: "Paid back"
+- tapOn: "Done"
+- assertVisible: "1 of 2 expenses"
+- assertVisible: "Corner Cafe"
+- assertNotVisible: "Paper Shop"
+- tapOn: "Filter · 1"
+- tapOn: "Clear filters"
+- tapOn: "Done"
 
 # Taking the mark off now takes it out of the paid report: "Cancel" changes nothing.
 - tapOn: "Paper Shop"

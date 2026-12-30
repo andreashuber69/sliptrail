@@ -34,6 +34,10 @@ abstract class PersonDao {
     open suspend fun renameUnique(id: Long, name: String): Boolean =
         all().none { it.id != id && it.name.equals(name, ignoreCase = true) } && rename(id, name) > 0
 
+    /** Whether an expense or a payback names the person, which keeps them from being deleted. */
+    @Query("SELECT EXISTS (SELECT 1 FROM Expense WHERE paidById = :id) OR EXISTS (SELECT 1 FROM Payback WHERE fromId = :id OR toId = :id)")
+    abstract suspend fun isNamed(id: Long): Boolean
+
     /** Deletes the person unless they are the user, paid an expense or took part in a payback; returns how many went. */
     @Query(
         "DELETE FROM Person WHERE id = :id AND id <> $USER_ID AND NOT EXISTS (SELECT 1 FROM Expense WHERE paidById = :id) " +

@@ -20,11 +20,15 @@ import app.sliptrail.text.UiText
 import app.sliptrail.text.uiText
 import java.time.LocalDate
 
-/** Says who paid an expense of [account] when that is not who usually does; null otherwise, and while tracking is off. */
-internal fun paidByNote(account: Account, paidById: Long?): UiText? = when {
+/**
+ * Says who paid an expense of [account] when that is not who usually does; null otherwise, and while tracking is off. [names]
+ * are those of the people besides the user; null too until the person's is read.
+ */
+internal fun paidByNote(account: Account, paidById: Long?, names: Map<Long, String>): UiText? = when {
     account.tracking == Tracking.OFF || paidById == account.tracking.usualPayer -> null
     paidById == null -> uiText(R.string.list_paid_by_account, account.name)
-    else -> uiText(R.string.list_paid_by_me)
+    paidById == USER_ID -> uiText(R.string.list_paid_by_me)
+    else -> names[paidById]?.let { uiText(R.string.list_paid_by, it) }
 }
 
 /**
@@ -38,10 +42,41 @@ internal fun markOffered(tracking: Tracking, paid: PaidExpense): Boolean? = when
     else -> null
 }
 
-/** What [account] owes the user for those of [paid] that are its own, or null when that is nothing. */
-internal fun owedToUser(account: Account, paid: List<PaidExpense>): Owed? =
+/** What is owed in [account] for those of [paid] that are its own, each debt once: first what the account owes. */
+internal fun owedIn(account: Account, paid: List<PaidExpense>): List<Owed> =
     owed(paid.filter { it.expense.accountId == account.id }.map { it.expense.amounts() to it.debt }, account.currency)
-        .firstOrNull { it.debt == Debt(null, USER_ID) }
+
+/** What [account] owes the user for those of [paid] that are its own, or null when that is nothing. */
+internal fun owedToUser(account: Account, paid: List<PaidExpense>): Owed? = owedIn(account, paid).firstOrNull { it.debt == Debt(null, USER_ID) }
+
+/**
+ * Who owes whom the [amount] of [debt], such as "Work owes you 12.50 EUR". Where the account is named above, [accountName]
+ * is null, and what the account owes reads "Owes you …". [names] are those of the people besides the user; null too until
+ * those of the debt are read.
+ */
+internal fun owedNote(debt: Debt, accountName: String?, names: Map<Long, String>, amount: String): UiText? {
+    val (from, to) = debt
+    val debtor = if (from == null) accountName else names[from]
+    if (to == USER_ID) {
+        if (from == null && accountName == null) return uiText(R.string.accounts_owes_you, amount)
+        return debtor?.let { uiText(R.string.list_owes_you, it, amount) }
+    }
+    val creditor = names[to] ?: return null
+    return when {
+        from == USER_ID -> uiText(R.string.debt_you_owe, creditor, amount)
+        from == null && accountName == null -> uiText(R.string.accounts_owes, creditor, amount)
+        else -> debtor?.let { uiText(R.string.debt_owes, it, creditor, amount) }
+    }
+}
+
+/** Who owes whom in [debt] of the account [accountName], without the amount, such as "Family owes Mia"; as [owedNote] otherwise. */
+internal fun debtTitle(debt: Debt, accountName: String, names: Map<Long, String>): UiText? {
+    val (from, to) = debt
+    val debtor = if (from == null) accountName else names[from]
+    if (to == USER_ID) return debtor?.let { uiText(R.string.reimbursements_owes_you, it) }
+    val creditor = names[to] ?: return null
+    return if (from == USER_ID) uiText(R.string.reimbursements_you_owe, creditor) else debtor?.let { uiText(R.string.reimbursements_owes, it, creditor) }
+}
 
 /**
  * Those of [expenses] that the list and a report of [account] start with: all but the hidden ones. While it does not track

@@ -40,10 +40,13 @@
     <string name="accounts_track_off_hint">%1$s bleibt, wie es heute ist</string>
     <string name="accounts_track_user_pays">Ein, meist zahle ich</string>
     <string name="accounts_track_user_pays_hint">Für Auslagen, die ein Arbeitgeber erstattet</string>
+    <string name="accounts_track_account_pays">Ein, meist zahlt das Konto</string>
+    <string name="accounts_track_account_pays_hint">Für einen Haushalt oder Verein, in dem nur manche mit eigenem Geld bezahlen</string>
     <string name="accounts_empty">Noch keine Konten. Lege für jeden Geldbeutel und jede Karte eins an: Die Auslagen werden in die Währung des Kontos umgerechnet.</string>
     <string name="accounts_name_taken">Ein anderes Konto hat diesen Namen</string>
     <string name="accounts_backup_hint">Tippe, um eine Sicherung zu erstellen oder die Erinnerung dort zu ändern</string>
     <string name="accounts_owes_you">Schuldet dir %1$s</string>
+    <string name="accounts_owes">Schuldet %1$s %2$s</string>
     <plurals name="accounts_delete_title">
         <item quantity="one">%2$s mit %1$d Auslage löschen?</item>
         <item quantity="other">%2$s mit %1$d Auslagen löschen?</item>
@@ -94,6 +97,8 @@
     <string name="settings_categories_hint">Kategorien deiner Auslagen hinzufügen, umbenennen oder löschen</string>
     <string name="settings_tags">Labels</string>
     <string name="settings_tags_hint">Labels deiner Auslagen hinzufügen, umbenennen oder löschen</string>
+    <string name="settings_people">Personen</string>
+    <string name="settings_people_hint">Personen, die mit eigenem Geld bezahlen, hinzufügen, umbenennen oder löschen</string>
     <string name="settings_screenshots">Screenshots blockieren</string>
     <string name="settings_screenshots_hint">Blendet die App in Screenshots, Bildschirmaufnahmen und der Liste der zuletzt verwendeten Apps aus</string>
     <string name="settings_lock">App-Sperre</string>
@@ -144,6 +149,7 @@
     <string name="form_paid_by">Bezahlt von</string>
     <string name="form_paid_by_account">Konto %1$s</string>
     <string name="form_paid_by_me">Ich</string>
+    <string name="form_paid_by_add">Person hinzufügen…</string>
     <string name="form_submitted_title">Eingereichte Auslage ändern?</string>
     <string name="form_submitted_body">Sie ist im Bericht, den du am %1$s eingereicht hast und der dann nicht mehr stimmt.</string>
     <string name="form_submitted_change">Ändern</string>
@@ -329,8 +335,11 @@
     <string name="list_share">Anteil %1$s</string>
     <string name="list_paid_by_account">vom Konto %1$s bezahlt</string>
     <string name="list_paid_by_me">von mir bezahlt</string>
+    <string name="list_paid_by">von %1$s bezahlt</string>
     <string name="list_not_reimbursed">wird nicht erstattet</string>
     <string name="list_owes_you">%1$s schuldet dir %2$s</string>
+    <string name="debt_you_owe">Du schuldest %1$s %2$s</string>
+    <string name="debt_owes">%1$s schuldet %2$s %3$s</string>
     <string name="list_cannot_read_image">Dieses Bild kann nicht gelesen werden</string>
     <string name="filter_title">Filter</string>
     <string name="filter_from">Ab %1$s</string>
@@ -357,6 +366,15 @@
     <string name="filter_hidden">Ausgeblendet</string>
     <string name="filter_done">Fertig</string>
     <string name="filter_clear">Filter zurücksetzen</string>
+
+    <!-- The people who can pay an expense with their own money -->
+    <string name="people_title">Personen</string>
+    <string name="people_new">Neue Person</string>
+    <string name="people_rename">Person umbenennen</string>
+    <string name="people_empty">Noch keine Personen. Lege an, wer mit eigenem Geld bezahlt.</string>
+    <string name="people_name_taken">Eine andere Person hat diesen Namen</string>
+    <string name="people_kept_title">%1$s lässt sich nicht löschen</string>
+    <string name="people_kept_body">Auslagen oder Rückzahlungen nennen diese Person. Du kannst sie aber umbenennen.</string>
 
     <!-- The categories that a new database starts with -->
     <string name="starter_category_meals">Essen</string>
@@ -499,6 +517,10 @@
     <!-- The Reimbursements screen -->
     <string name="reimbursements_title">Erstattungen: %1$s</string>
     <string name="reimbursements_owes_you">%1$s schuldet dir</string>
+    <string name="reimbursements_you_owe">Du schuldest %1$s</string>
+    <string name="reimbursements_owes">%1$s schuldet %2$s</string>
+    <string name="reimbursements_still_owed">Noch offen</string>
+    <string name="reimbursements_nothing_owed">Nichts ist offen.</string>
     <string name="reimbursements_submitted_reports">Eingereichte Berichte</string>
     <string name="reimbursements_open">Eingereicht am %1$s · offen</string>
     <string name="reimbursements_paid">Eingereicht am %1$s · bezahlt am %2$s</string>

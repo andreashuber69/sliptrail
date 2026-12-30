@@ -54,6 +54,9 @@ sealed interface Route : Serializable {
     /** The tags of expenses, from the settings. */
     data object Tags : Route
 
+    /** The people who pay with their own money, from the settings. */
+    data object People : Route
+
     /** Backup and restore of everything on the phone. */
     data object Backup : Route
 
@@ -106,6 +109,7 @@ fun LedgerApp(app: LedgerApplication) {
                 app.backupReminder,
                 app.expenses.anyExpense,
                 app.reimbursements.paid,
+                app.people,
                 onOpen = { open(Route.Expenses(it)) },
                 onSettings = { open(Route.Settings) },
                 onBackup = { open(Route.Backup) },
@@ -113,6 +117,7 @@ fun LedgerApp(app: LedgerApplication) {
             is Route.Expenses -> ExpenseListScreen(
                 app.accounts,
                 app.expenses,
+                app.people,
                 app.reimbursements,
                 app.scanner,
                 route.accountId,
@@ -131,6 +136,7 @@ fun LedgerApp(app: LedgerApplication) {
                 app.expenses,
                 app.categories,
                 app.tags,
+                app.people,
                 app.reimbursements,
                 route.accountId,
                 route.expenseId,
@@ -162,28 +168,33 @@ fun LedgerApp(app: LedgerApplication) {
                 },
                 onBack = back,
             )
-            is Route.Review -> ReviewScreen(app.accounts, app.expenses, app.categories, app.tags, app.scanner, route.accountId, route.pages, onBack = back)
+            is Route.Review -> ReviewScreen(app.accounts, app.expenses, app.categories, app.tags, app.people, app.scanner, route.accountId, route.pages, onBack = back)
             is Route.Report -> ReportScreen(app.accounts, app.expenses, app.reimbursements, route.accountId, onBack = back)
             is Route.Reimbursements -> ReimbursementsScreen(
                 app.accounts,
                 app.expenses,
+                app.people,
                 app.reimbursements,
                 route.accountId,
                 onBack = back,
                 onReport = { open(Route.Report(route.accountId)) },
             )
             is Route.Settings -> SettingsScreen(
+                app.accounts,
+                app.people,
                 app.multiShot,
                 app.screenshots,
                 app.lock,
                 onCategories = { open(Route.Categories) },
                 onTags = { open(Route.Tags) },
+                onPeople = { open(Route.People) },
                 onBackup = { open(Route.Backup) },
                 onSelfTest = { open(Route.SelfTest) },
                 onBack = back,
             )
             is Route.Categories -> CategoriesScreen(app.categories, onBack = back)
             is Route.Tags -> TagsScreen(app.tags, onBack = back)
+            is Route.People -> PeopleScreen(app.people, onBack = back)
             is Route.Backup -> BackupScreen(app.backup, app.backupReminder, app.backupRunner, onBack = back)
             is Route.SelfTest -> SelfTestScreen(onBack = back)
         }

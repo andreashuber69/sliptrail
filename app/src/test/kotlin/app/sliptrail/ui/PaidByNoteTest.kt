@@ -9,7 +9,7 @@ import org.junit.Assert.assertNull
 import org.junit.Test
 
 class PaidByNoteTest {
-    private fun note(tracking: Tracking, paidById: Long?) = paidByNote(Account(1, "Work", "CHF", tracking), paidById)?.english()
+    private fun note(tracking: Tracking, paidById: Long?) = paidByNote(Account(1, "Work", "CHF", tracking), paidById, mapOf(2L to "Mia"))?.english()
 
     @Test
     fun namesNobodyWhileTrackingIsOff() {
@@ -23,5 +23,14 @@ class PaidByNoteTest {
         assertEquals("paid by Work account", note(Tracking.USER_PAYS, null))
         assertNull(note(Tracking.ACCOUNT_PAYS, null))
         assertEquals("paid by me", note(Tracking.ACCOUNT_PAYS, USER_ID))
+    }
+
+    @Test
+    fun namesAPersonByName() {
+        assertEquals("paid by Mia", note(Tracking.USER_PAYS, 2))
+        assertEquals("paid by Mia", note(Tracking.ACCOUNT_PAYS, 2))
+        assertNull(note(Tracking.OFF, 2))
+        // Not read yet.
+        assertNull(note(Tracking.USER_PAYS, 3))
     }
 }

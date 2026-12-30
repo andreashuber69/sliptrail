@@ -14,6 +14,9 @@ class PersonRepository(private val dao: PersonDao) {
         return dao.renameUnique(id, requireName(name))
     }
 
+    /** Whether an expense or a payback names the person, so that [delete] would leave them. */
+    suspend fun isNamed(id: Long): Boolean = dao.isNamed(id)
+
     /**
      * Returns false, and deletes nobody, when an expense or a payback names the person: without them, what they paid would
      * count as paid by the account.

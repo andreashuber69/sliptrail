@@ -22,6 +22,7 @@ import app.sliptrail.data.AccountRepository
 import app.sliptrail.data.CategoryRepository
 import app.sliptrail.data.ExpenseRepository
 import app.sliptrail.data.NewPage
+import app.sliptrail.data.PersonRepository
 import app.sliptrail.data.TagRepository
 import app.sliptrail.scan.ReceiptScanner
 import app.sliptrail.scan.Scan
@@ -44,6 +45,7 @@ fun ReviewScreen(
     expenses: ExpenseRepository,
     categories: CategoryRepository,
     tags: TagRepository,
+    people: PersonRepository,
     scanner: ReceiptScanner,
     accountId: Long,
     scanned: List<String>,
@@ -79,7 +81,7 @@ fun ReviewScreen(
             val record = recordOf(scans.map { it?.record })
             Review(newPages, draftOf(read.parsed, currency, read.storedMerchant), record?.first, record?.second ?: 1, problem)
         }
-        ExpenseForm(list, null, accountId, expenses, categories, tags, onBack, review)
+        ExpenseForm(list, null, accountId, expenses, categories, tags, people, onBack, review)
     }
 }
 

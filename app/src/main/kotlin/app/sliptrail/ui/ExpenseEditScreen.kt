@@ -71,12 +71,12 @@ import app.sliptrail.data.ExpenseDetails
 import app.sliptrail.data.ExpenseEdit
 import app.sliptrail.data.ExpenseRepository
 import app.sliptrail.data.NewPage
+import app.sliptrail.data.PersonRepository
 import app.sliptrail.data.ReimbursementRepository
 import app.sliptrail.data.ReportState
 import app.sliptrail.data.ScanRecord
 import app.sliptrail.data.TagRepository
 import app.sliptrail.data.Tracking
-import app.sliptrail.data.USER_ID
 import app.sliptrail.scan.Draft
 import app.sliptrail.scan.Part
 import app.sliptrail.scan.photosDeletedNote
@@ -111,6 +111,7 @@ fun ExpenseEditScreen(
     expenses: ExpenseRepository,
     categories: CategoryRepository,
     tags: TagRepository,
+    people: PersonRepository,
     reimbursements: ReimbursementRepository,
     accountId: Long,
     expenseId: Long?,
@@ -128,12 +129,12 @@ fun ExpenseEditScreen(
     val siblings = loaded?.expenses
     when {
         list == null || siblings == null -> Unit
-        expenseId == null -> ExpenseForm(list, null, accountId, expenses, categories, tags, onBack)
+        expenseId == null -> ExpenseForm(list, null, accountId, expenses, categories, tags, people, onBack)
         siblings.none { it.expense.id == expenseId } -> LaunchedEffect(Unit) { onBack() }
         else -> {
             val open = siblings.first { it.expense.id == expenseId }
             val swiped = swipedThrough(list.first { it.id == accountId }, siblings, open)
-            ExpensePager(list, swiped, swiped.indexOf(open), accountId, expenses, categories, tags, reimbursements, onBack, onCopied, onChanged = { reads++ })
+            ExpensePager(list, swiped, swiped.indexOf(open), accountId, expenses, categories, tags, people, reimbursements, onBack, onCopied, onChanged = { reads++ })
         }
     }
 }
@@ -148,6 +149,7 @@ private fun ExpensePager(
     repository: ExpenseRepository,
     categories: CategoryRepository,
     tags: TagRepository,
+    people: PersonRepository,
     reimbursements: ReimbursementRepository,
     onBack: () -> Unit,
     onCopied: (UiText) -> Unit,
@@ -171,7 +173,7 @@ private fun ExpensePager(
         }
         HorizontalPager(pager, blocked, userScrollEnabled = !unsaved, key = { siblings[it].expense.id }) { page ->
             ExpenseForm(
-                accounts, siblings[page], accountId, repository, categories, tags, onBack,
+                accounts, siblings[page], accountId, repository, categories, tags, people, onBack,
                 place = page + 1 to siblings.size, onUnsaved = { unsaved = it }, onCopied = onCopied,
                 onMark = { notReimbursed ->
                     scope.launch {
@@ -207,6 +209,7 @@ internal fun ExpenseForm(
     repository: ExpenseRepository,
     categories: CategoryRepository,
     tags: TagRepository,
+    people: PersonRepository,
     onBack: () -> Unit,
     review: Review? = null,
     place: Pair<Int, Int>? = null,
@@ -244,6 +247,7 @@ internal fun ExpenseForm(
     var addingCategory by rememberSaveable { mutableStateOf(false) }
     var tagIds by rememberSaveable { mutableStateOf(saved?.tags?.mapTo(LinkedHashSet()) { it.id }.orEmpty()) }
     var addingTag by rememberSaveable { mutableStateOf(false) }
+    var addingPerson by rememberSaveable { mutableStateOf(false) }
     var rateField by rememberSaveable { mutableStateOf(typedRateFor(original, currency)) }
     // A part the user has edited no longer needs the draft's check.
     var edited by rememberSaveable { mutableStateOf(emptySet<Part>()) }
@@ -271,6 +275,7 @@ internal fun ExpenseForm(
 
     val categoryList by categories.categories.collectAsState(emptyList())
     val tagList by tags.tags.collectAsState(null)
+    val otherPeople by people.others.collectAsState(emptyList())
     // A tag that was deleted while the form is open is no longer one of the expense's.
     val chosenTags = existingTagIds(tagIds, tagList)
     val savedTagIds = existingTagIds(saved?.tags?.mapTo(LinkedHashSet()) { it.id }.orEmpty(), tagList)
@@ -436,12 +441,12 @@ internal fun ExpenseForm(
             if (removedPhotos > 0) Note(pluralStringResource(R.plurals.form_photos_removed, removedPhotos, removedPhotos))
             AccountLabel(account)
             if (account.tracking != Tracking.OFF) {
-                DropdownField(
-                    label = stringResource(R.string.form_paid_by),
-                    value = paidById,
-                    options = listOf(null, USER_ID),
-                    text = { if (it == null) stringResource(R.string.form_paid_by_account, account.name) else stringResource(R.string.form_paid_by_me) },
+                PaidByField(
+                    account,
+                    otherPeople,
+                    paidById,
                     onSelect = { paidById = it },
+                    onAdd = { addingPerson = true },
                     modifier = Modifier.fillMaxWidth(),
                     // A payback would no longer add up if somebody else had paid the expense.
                     enabled = saved?.paybacks.isNullOrEmpty(),
@@ -576,6 +581,11 @@ internal fun ExpenseForm(
     if (addingTag) {
         // A name that is taken picks the tag that has it.
         LabelDialog(stringResource(R.string.tags_new), stringResource(R.string.tags_name_taken), null, onDismiss = { addingTag = false }) { name -> tags.idOf(name).let { tagIds = chosenTags + it }; true }
+    }
+    if (addingPerson) {
+        LabelDialog(stringResource(R.string.people_new), stringResource(R.string.people_name_taken), null, onDismiss = { addingPerson = false }) { name ->
+            people.create(name)?.also { paidById = it } != null
+        }
     }
     if (pickingDate) {
         DatePickerDialogFor(date, onPick = { date = it; edited += Part.DATE; pickingDate = false }, onDismiss = { pickingDate = false })

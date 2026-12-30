@@ -418,13 +418,17 @@ class ReimbursementRepositoryTest {
         assertFalse(people.rename(child, "spouse"))
         assertFailsWith<IllegalArgumentException> { people.rename(USER_ID, "Boss") }
 
+        assertFalse(people.isNamed(child))
         val id = add(paidBy = child)
+        assertTrue(people.isNamed(child))
         assertFalse(people.delete(child))
         repository.payBack(work.id, listOf(id), date, spouse, child)
         assertFalse(people.delete(spouse))
         assertFalse(people.delete(USER_ID))
         expenses.delete(id)
         // The payback outlives the expense and still names both.
+        assertTrue(people.isNamed(child))
+        assertTrue(people.isNamed(spouse))
         assertFalse(people.delete(child))
         assertEquals(listOf("Kid", "Spouse"), people.others.first().map { it.name })
         val unused = people.create("Nobody")!!
