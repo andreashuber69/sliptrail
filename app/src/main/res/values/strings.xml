@@ -534,6 +534,8 @@
     <string name="reimbursements_report_options">Options for the report of %1$s</string>
     <string name="reimbursements_reopen">Set back to open</string>
     <string name="reimbursements_paid_title">Has %1$s paid you?</string>
+    <string name="reimbursements_paid_title_other">Has %1$s paid?</string>
+    <string name="reimbursements_paid_to">Paid to</string>
     <string name="reimbursements_paid_body">%1$s for the report of %2$s.</string>
     <string name="reimbursements_paid_on">Paid on %1$s</string>
     <string name="reimbursements_hide">Hide reimbursed expenses</string>

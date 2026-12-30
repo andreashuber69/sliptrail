@@ -194,9 +194,10 @@ internal fun notSubmitted(expenses: List<PaidExpense>, currency: String): Sum = 
 
 /**
  * A submitted report as the Reimbursements screen shows it: when it was marked as paid, what the account would pay with
- * it now ([due]), and what a rejected one still holds that somebody is out of pocket for ([notResubmitted]).
+ * it now ([due]) and whether someone else paid one of those, so that marking it as paid asks who received the money, and
+ * what a rejected one still holds that somebody is out of pocket for ([notResubmitted]).
  */
-internal data class ReportLine(val report: SubmittedReport, val paidOn: LocalDate?, val due: Sum, val notResubmitted: Sum)
+internal data class ReportLine(val report: SubmittedReport, val paidOn: LocalDate?, val due: Sum, val asksRecipient: Boolean, val notResubmitted: Sum)
 
 /** [reports] with what [paybacks] and [expenses] of their account say about them, in the same order. */
 internal fun reportLines(reports: List<SubmittedReport>, paybacks: List<Payback>, expenses: List<PaidExpense>, currency: String): List<ReportLine> {
@@ -204,10 +205,12 @@ internal fun reportLines(reports: List<SubmittedReport>, paybacks: List<Payback>
     val held = expenses.groupBy { it.expense.reportId }
     return reports.map { report ->
         val own = held[report.id].orEmpty()
+        val due = own.filter { it.debt?.byAccount == true }
         ReportLine(
             report,
             paidOn[report.id],
-            due = sumOf(own.filter { it.debt?.byAccount == true }, currency),
+            due = sumOf(due, currency),
+            asksRecipient = due.any { it.expense.paidById != USER_ID },
             // What the account paid itself was never anybody's to claim again.
             notResubmitted = sumOf(own.filter { it.expense.paidById != null && !it.isPaidBack }, currency),
         )

@@ -43,6 +43,7 @@ import app.sliptrail.data.Account
 import app.sliptrail.data.AccountRepository
 import app.sliptrail.data.ExpenseRepository
 import app.sliptrail.data.Payback
+import app.sliptrail.data.Person
 import app.sliptrail.data.PersonRepository
 import app.sliptrail.data.ReimbursementRepository
 import app.sliptrail.data.ReportState
@@ -191,12 +192,13 @@ fun ReimbursementsScreen(
             PaidDialog(
                 current,
                 line,
+                others,
                 onDismiss = { paying = null },
-                onPaid = { date ->
+                onPaid = { date, to ->
                     // Gone at once, so that a second tap cannot pay the report again.
                     paying = null
                     change {
-                        reimbursements.pay(line.report.id, date)
+                        reimbursements.pay(line.report.id, date, to)
                         hidingReport = line.report.id
                         hiding = true
                     }
@@ -383,15 +385,21 @@ private fun DeletePaybackDialog(hidden: Boolean, onDismiss: () -> Unit, onDelete
     )
 }
 
-/** Asks when the account paid what it owes of the report of [line]; [onPaid] gets the day. */
+/**
+ * Asks when the account paid what it owes of the report of [line], and who got the money if someone else paid one of its
+ * expenses, the user or one of the [others]; [onPaid] gets the day and that person.
+ */
 @Composable
-private fun PaidDialog(account: Account, line: ReportLine, onDismiss: () -> Unit, onPaid: (LocalDate) -> Unit) {
+private fun PaidDialog(account: Account, line: ReportLine, others: List<Person>, onDismiss: () -> Unit, onPaid: (LocalDate, Long) -> Unit) {
     var date by rememberSaveable { mutableStateOf(LocalDate.now()) }
+    var to by rememberSaveable { mutableStateOf(USER_ID) }
     var picking by rememberSaveable { mutableStateOf(false) }
     val locale = AppLocale.current()
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.reimbursements_paid_title, account.name)) },
+        title = {
+            Text(stringResource(if (line.asksRecipient) R.string.reimbursements_paid_title_other else R.string.reimbursements_paid_title, account.name))
+        },
         text = {
             DialogBody(spacing = 12.dp) {
                 Text(
@@ -401,12 +409,21 @@ private fun PaidDialog(account: Account, line: ReportLine, onDismiss: () -> Unit
                         formatDate(line.report.date, locale),
                     ),
                 )
+                if (line.asksRecipient) {
+                    DropdownField(
+                        label = stringResource(R.string.reimbursements_paid_to),
+                        value = to,
+                        options = listOf(USER_ID) + others.map { it.id },
+                        text = { id -> if (id == USER_ID) stringResource(R.string.form_paid_by_me) else others.firstOrNull { it.id == id }?.name.orEmpty() },
+                        onSelect = { to = it },
+                    )
+                }
                 OutlinedButton(onClick = { picking = true }, modifier = Modifier.fillMaxWidth()) {
                     Text(stringResource(R.string.reimbursements_paid_on, formatDate(date, locale)))
                 }
             }
         },
-        confirmButton = { TextButton(onClick = { onPaid(date) }) { Text(stringResource(R.string.reimbursements_mark_paid)) } },
+        confirmButton = { TextButton(onClick = { onPaid(date, to) }) { Text(stringResource(R.string.reimbursements_mark_paid)) } },
         dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) } },
     )
     if (picking) DatePickerDialogFor(date, onPick = { date = it; picking = false }, onDismiss = { picking = false })

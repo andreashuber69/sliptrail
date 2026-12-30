@@ -532,6 +532,8 @@
     <string name="reimbursements_report_options">Optionen für den Bericht vom %1$s</string>
     <string name="reimbursements_reopen">Wieder öffnen</string>
     <string name="reimbursements_paid_title">Hat %1$s dir das Geld erstattet?</string>
+    <string name="reimbursements_paid_title_other">Hat %1$s das Geld erstattet?</string>
+    <string name="reimbursements_paid_to">Bezahlt an</string>
     <string name="reimbursements_paid_body">%1$s für den Bericht vom %2$s.</string>
     <string name="reimbursements_paid_on">Bezahlt am %1$s</string>
     <string name="reimbursements_hide">Erstattete Auslagen ausblenden</string>

@@ -56,6 +56,12 @@ class ReportLinesTest {
     }
 
     @Test
+    fun asksWhoGotTheMoneyOnlyIfSomeoneElsePaidWhatIsDue() {
+        assertEquals(false, lines(expense(1000, open), expense(5000, open, paidById = null), expense(30, open, paidById = 2, notReimbursed = true)).first().asksRecipient)
+        assertEquals(true, lines(expense(1000, open), expense(200, open, paidById = 2)).first().asksRecipient)
+    }
+
+    @Test
     fun aPendingRateIsCountedAndLeftOutOfTheTotal() {
         val line = lines(expense(1000, open), expense(1800, open, currency = "EUR")).first()
         assertEquals(Sum(count = 2, totalMinor = 1000, pendingCount = 1), line.due)
