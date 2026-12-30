@@ -62,6 +62,7 @@ fun ReimbursementsScreen(
     val reports by remember(accountId) { reimbursements.reports(accountId) }.collectAsState(null)
     val paybacks by remember(accountId) { reimbursements.paybacks(accountId) }.collectAsState(null)
     val scope = rememberCoroutineScope()
+    val appLocked = LocalAppLocked.current
     // The report that the user is asked about as they mark it as paid.
     var paying by rememberSaveable { mutableStateOf<Long?>(null) }
     // True while the user is asked about hiding what is paid back: of the report [hidingReport], or all of it when null.
@@ -156,9 +157,10 @@ fun ReimbursementsScreen(
             )
         }
 
-        // Shows once the flows have the expenses as paid back, and goes once they are hidden.
+        // Shows once the flows have the expenses as paid back, and goes once they are hidden. After "Paid" it opens on its
+        // own, so while the app is locked it waits for the unlock.
         val toHide = hideable(paid, current.currency, hidingReport)
-        if (hiding && toHide.ids.isNotEmpty()) {
+        if (hiding && toHide.ids.isNotEmpty() && !appLocked) {
             HideDialog(
                 current,
                 toHide,
