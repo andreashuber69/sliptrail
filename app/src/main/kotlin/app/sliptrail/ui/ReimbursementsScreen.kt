@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -239,7 +238,7 @@ private fun HideDialog(account: Account, toHide: Hideable, openedItself: Boolean
     }
     val count = toHide.ids.size
     val total = formatMoney(toHide.sum.totalMinor, account.currency, AppLocale.current())
-    AlertDialog(
+    WideAlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.reimbursements_hide_title)) },
         text = {
@@ -371,7 +370,7 @@ private fun PaybackRow(account: Account, payback: Payback, names: Map<Long, Stri
 /** Asks before a payback is deleted, which makes its expenses owed again; [hidden] ones then show again. */
 @Composable
 private fun DeletePaybackDialog(hidden: Boolean, onDismiss: () -> Unit, onDelete: () -> Unit) {
-    AlertDialog(
+    WideAlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.payback_delete_title)) },
         text = {
@@ -395,7 +394,7 @@ private fun PaidDialog(account: Account, line: ReportLine, others: List<Person>,
     var to by rememberSaveable { mutableStateOf(USER_ID) }
     var picking by rememberSaveable { mutableStateOf(false) }
     val locale = AppLocale.current()
-    AlertDialog(
+    WideAlertDialog(
         onDismissRequest = onDismiss,
         title = {
             Text(stringResource(if (line.asksRecipient) R.string.reimbursements_paid_title_other else R.string.reimbursements_paid_title, account.name))

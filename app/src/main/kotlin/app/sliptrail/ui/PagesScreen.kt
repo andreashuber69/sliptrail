@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -178,7 +177,7 @@ fun PagesScreen(
         PhotoViewer(pages.ids.map(scanner::file), shown, onClose = { viewing = null })
     }
     if (confirmingDiscard) {
-        AlertDialog(
+        WideAlertDialog(
             onDismissRequest = { confirmingDiscard = false },
             title = { Text(stringResource(R.string.pages_discard_title)) },
             text = { DialogBody { Text(scanDiscardNote(pages.size).asString()) } },

@@ -25,12 +25,12 @@ import app.sliptrail.text.uiText
 import java.time.LocalDate
 
 /**
- * Says who paid an expense of [account] when that is not who usually does; null otherwise, and while tracking is off. [names]
- * are those of the people besides the user; null too until the person's is read.
+ * Says who paid an expense of [account] when that is a person who does not usually, and null otherwise, and while tracking is
+ * off. What the account paid is not named: it is who bears the cost in the end. [names] are those of the people besides the
+ * user; null too until the person's is read.
  */
 internal fun paidByNote(account: Account, paidById: Long?, names: Map<Long, String>): UiText? = when {
-    account.tracking == Tracking.OFF || paidById == account.tracking.usualPayer -> null
-    paidById == null -> uiText(R.string.list_paid_by_account, account.name)
+    account.tracking == Tracking.OFF || paidById == null || paidById == account.tracking.usualPayer -> null
     paidById == USER_ID -> uiText(R.string.list_paid_by_me)
     else -> names[paidById]?.let { uiText(R.string.list_paid_by, it) }
 }

@@ -35,7 +35,7 @@ internal fun scanSentence(record: ScanRecord?, installed: String, page: Int = 1,
     return if (pageCount > 1) "Page $page of $pageCount of one receipt; the entered values are those of the whole receipt. $scan" else scan
 }
 
-/** Shows the misread [report] as it will be copied, so that the user can see what leaves the app. The dialog is wide, so that fewer lines break. */
+/** Shows the misread [report] as it will be copied, so that the user can see what leaves the app. */
 @Composable
 internal fun MisreadReportDialog(report: String, onCopy: () -> Unit, onDismiss: () -> Unit) {
     WideAlertDialog(

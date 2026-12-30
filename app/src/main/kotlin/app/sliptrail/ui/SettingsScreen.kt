@@ -6,7 +6,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
@@ -123,7 +122,7 @@ fun SettingsScreen(
     }
 
     if (removingHelper) {
-        AlertDialog(
+        WideAlertDialog(
             onDismissRequest = { removingHelper = false },
             title = { Text(stringResource(R.string.settings_remove_helper_title)) },
             text = { DialogBody { Text(stringResource(R.string.settings_remove_helper_body)) } },

@@ -1,6 +1,5 @@
 package app.sliptrail.ui
 
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -60,7 +59,7 @@ fun LabelDialog(title: String, taken: String, name: String?, onDismiss: () -> Un
     var text by rememberSaveable { mutableStateOf(name.orEmpty()) }
     var isTaken by rememberSaveable { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
-    AlertDialog(
+    WideAlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(title) },
         text = {
