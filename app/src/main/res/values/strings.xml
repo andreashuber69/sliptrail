@@ -146,6 +146,9 @@
     <string name="form_paid_by">Paid by</string>
     <string name="form_paid_by_account">%1$s account</string>
     <string name="form_paid_by_me">Me</string>
+    <string name="form_submitted_title">Change a submitted expense?</string>
+    <string name="form_submitted_body">It is in the report that you submitted on %1$s, which will no longer match.</string>
+    <string name="form_submitted_change">Change</string>
     <string name="form_merchant">Merchant</string>
     <string name="form_category">Category</string>
     <string name="form_category_none">None</string>
@@ -317,6 +320,7 @@
     <string name="list_share">share %1$s</string>
     <string name="list_paid_by_account">paid by %1$s account</string>
     <string name="list_paid_by_me">paid by me</string>
+    <string name="list_owes_you">%1$s owes you %2$s</string>
     <string name="list_cannot_read_image">Cannot read this image</string>
     <string name="filter_title">Filter</string>
     <string name="filter_from">From %1$s</string>
@@ -475,6 +479,23 @@
     <string name="backup_problem_password_required">This backup is encrypted. Enter its password.</string>
     <string name="backup_problem_wrong_password">Wrong password, or the backup is damaged.</string>
     <string name="backup_problem_password_lost">The password was lost. Create the backup again.</string>
+
+    <!-- The Reimbursements screen -->
+    <string name="reimbursements_title">Reimbursements: %1$s</string>
+    <string name="reimbursements_owes_you">%1$s owes you</string>
+    <string name="reimbursements_submitted_reports">Submitted reports</string>
+    <string name="reimbursements_open">Submitted %1$s · open</string>
+    <string name="reimbursements_paid">Submitted %1$s · paid %2$s</string>
+    <string name="reimbursements_rejected">Submitted %1$s · rejected</string>
+    <string name="reimbursements_not_resubmitted">Not resubmitted: %1$s</string>
+    <string name="reimbursements_mark_paid">Paid</string>
+    <string name="reimbursements_mark_rejected">Rejected</string>
+    <string name="reimbursements_waits_for_rate">It can be marked as paid once every exchange rate is known.</string>
+    <string name="reimbursements_report_options">Options for the report of %1$s</string>
+    <string name="reimbursements_reopen">Set back to open</string>
+    <string name="reimbursements_paid_title">Has %1$s paid you?</string>
+    <string name="reimbursements_paid_body">%1$s for the report of %2$s.</string>
+    <string name="reimbursements_paid_on">Paid on %1$s</string>
 
     <!-- The report screen -->
     <string name="report_title">Report</string>

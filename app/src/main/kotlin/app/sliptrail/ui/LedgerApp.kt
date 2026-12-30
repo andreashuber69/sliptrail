@@ -42,6 +42,9 @@ sealed interface Route : Serializable {
     /** A PDF or CSV report of an account's expenses. */
     data class Report(val accountId: Long) : Route
 
+    /** What an account that tracks reimbursements still owes, and its submitted reports. */
+    data class Reimbursements(val accountId: Long) : Route
+
     /** The settings, from which the backup and the OCR self-test open. */
     data object Settings : Route
 
@@ -110,6 +113,7 @@ fun LedgerApp(app: LedgerApplication) {
             is Route.Expenses -> ExpenseListScreen(
                 app.accounts,
                 app.expenses,
+                app.reimbursements,
                 app.scanner,
                 route.accountId,
                 onBack = back,
@@ -118,6 +122,7 @@ fun LedgerApp(app: LedgerApplication) {
                 onReview = { open(Route.Review(route.accountId, ArrayList(it))) },
                 onPages = { pages, source, skipped, cut -> open(Route.Pages(route.accountId, ArrayList(pages), source, skipped, cut)) },
                 onReport = { open(Route.Report(route.accountId)) },
+                onReimbursements = { open(Route.Reimbursements(route.accountId)) },
                 notice = notice,
                 onNoticeShown = { notice = null },
             )
@@ -158,6 +163,14 @@ fun LedgerApp(app: LedgerApplication) {
             )
             is Route.Review -> ReviewScreen(app.accounts, app.expenses, app.categories, app.tags, app.scanner, route.accountId, route.pages, onBack = back)
             is Route.Report -> ReportScreen(app.accounts, app.expenses, app.reimbursements, route.accountId, onBack = back)
+            is Route.Reimbursements -> ReimbursementsScreen(
+                app.accounts,
+                app.expenses,
+                app.reimbursements,
+                route.accountId,
+                onBack = back,
+                onReport = { open(Route.Report(route.accountId)) },
+            )
             is Route.Settings -> SettingsScreen(
                 app.multiShot,
                 app.screenshots,

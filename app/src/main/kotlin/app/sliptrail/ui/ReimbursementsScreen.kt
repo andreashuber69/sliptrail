@@ -1,0 +1,244 @@
+package app.sliptrail.ui
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Card
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.ListItem
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import app.sliptrail.R
+import app.sliptrail.core.formatMoney
+import app.sliptrail.data.Account
+import app.sliptrail.data.AccountRepository
+import app.sliptrail.data.ExpenseRepository
+import app.sliptrail.data.ReimbursementRepository
+import app.sliptrail.data.ReportState
+import app.sliptrail.data.Tracking
+import java.time.LocalDate
+import kotlinx.coroutines.launch
+
+/**
+ * What an account still owes the user, what is not submitted yet, with [onReport] to make the report of it, and the
+ * submitted reports, which are marked as paid or rejected, or set back to open.
+ */
+@Composable
+fun ReimbursementsScreen(
+    accounts: AccountRepository,
+    expenses: ExpenseRepository,
+    reimbursements: ReimbursementRepository,
+    accountId: Long,
+    onBack: () -> Unit,
+    onReport: () -> Unit,
+) {
+    val account by produceState<Account?>(null, accountId) { value = accounts.get(accountId) }
+    val details by remember(accountId) { expenses.observeByAccount(accountId) }.collectAsState(null)
+    val reports by remember(accountId) { reimbursements.reports(accountId) }.collectAsState(null)
+    val paybacks by remember(accountId) { reimbursements.paybacks(accountId) }.collectAsState(null)
+    val scope = rememberCoroutineScope()
+    // The report that the user is asked about as they mark it as paid.
+    var paying by rememberSaveable { mutableStateOf<Long?>(null) }
+    // True from a tap until the reports have changed, so that a second tap cannot make a change that no longer fits.
+    var changing by remember(reports) { mutableStateOf(false) }
+    fun change(block: suspend () -> Unit) {
+        if (changing) return
+        changing = true
+        scope.launch { block() }
+    }
+
+    Scaffold(
+        topBar = {
+            LedgerTopAppBar(
+                title = { account?.let { Text(stringResource(R.string.reimbursements_title, it.name)) } },
+                navigationIcon = { BackButton(onBack) },
+            )
+        },
+    ) { padding ->
+        val current = account ?: return@Scaffold
+        val paid = details?.map { it.paid } ?: return@Scaffold
+        val lines = reportLines(reports ?: return@Scaffold, paybacks ?: return@Scaffold, paid, current.currency)
+        val owed = owedToUser(current, paid)
+        val locale = AppLocale.current()
+        val money = { minor: Long -> formatMoney(minor, current.currency, locale) }
+        LazyColumn(Modifier.padding(padding), contentPadding = PaddingValues(bottom = 16.dp)) {
+            item {
+                Column(Modifier.padding(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 4.dp)) {
+                    Text(
+                        stringResource(R.string.reimbursements_owes_you, current.name),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        style = MaterialTheme.typography.bodyMedium,
+                    )
+                    Text(money(owed?.totalMinor ?: 0), style = MaterialTheme.typography.headlineLarge)
+                    PendingNote(owed?.pendingCount ?: 0)
+                }
+            }
+            if (current.tracking == Tracking.USER_PAYS) {
+                item { Heading(stringResource(R.string.report_not_submitted)) }
+                item {
+                    val next = notSubmitted(paid, current.currency)
+                    if (next.count == 0) {
+                        Text(stringResource(R.string.report_nothing_to_submit), Modifier.padding(horizontal = 16.dp, vertical = 8.dp))
+                    } else {
+                        ListItem(
+                            supportingContent = {
+                                Column {
+                                    Text(pluralStringResource(R.plurals.count_expenses, next.count, next.count))
+                                    PendingNote(next.pendingCount)
+                                }
+                            },
+                            trailingContent = { OutlinedButton(onClick = onReport) { Text(stringResource(R.string.list_report)) } },
+                        ) { Text(money(next.totalMinor)) }
+                    }
+                }
+            }
+            if (lines.isNotEmpty()) item { Heading(stringResource(R.string.reimbursements_submitted_reports)) }
+            items(lines, key = { it.report.id }) { line ->
+                val id = line.report.id
+                if (line.report.state == ReportState.OPEN) {
+                    OpenReport(current, line, onPaid = { paying = id }, onRejected = { change { reimbursements.reject(id) } })
+                } else {
+                    ClosedReport(current, line, onReopen = { change { reimbursements.reopen(id) } })
+                }
+            }
+        }
+
+        lines.firstOrNull { it.report.id == paying && it.report.state == ReportState.OPEN }?.let { line ->
+            PaidDialog(
+                current,
+                line,
+                onDismiss = { paying = null },
+                onPaid = { date ->
+                    // Gone at once, so that a second tap cannot pay the report again.
+                    paying = null
+                    change { reimbursements.pay(line.report.id, date) }
+                },
+            )
+        }
+    }
+}
+
+@Composable
+private fun Heading(text: String) {
+    Text(
+        text,
+        Modifier.padding(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 4.dp),
+        color = MaterialTheme.colorScheme.primary,
+        style = MaterialTheme.typography.titleSmall,
+    )
+}
+
+/** Says how many expenses a total leaves out, as their rates are pending; nothing when it has them all. */
+@Composable
+private fun PendingNote(count: Int) {
+    if (count > 0) Text(stringResource(R.string.list_without_rate, count), style = MaterialTheme.typography.bodySmall)
+}
+
+/** A report that waits for the account: it is marked as paid or as rejected. */
+@Composable
+private fun OpenReport(account: Account, line: ReportLine, onPaid: () -> Unit, onRejected: () -> Unit) {
+    val locale = AppLocale.current()
+    Card(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp)) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column {
+                Text(formatMoney(line.report.totalMinor, account.currency, locale), style = MaterialTheme.typography.bodyLarge)
+                Text(stringResource(R.string.reimbursements_open, formatDate(line.report.date, locale)), style = MaterialTheme.typography.bodyMedium)
+            }
+            // A payback keeps its total for good, so it needs every rate.
+            val ratePending = line.due.pendingCount > 0
+            if (ratePending) Text(stringResource(R.string.reimbursements_waits_for_rate), style = MaterialTheme.typography.bodySmall)
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                BrandButton(onClick = onPaid, modifier = Modifier.weight(1f), enabled = !ratePending) { Text(stringResource(R.string.reimbursements_mark_paid)) }
+                OutlinedButton(onClick = onRejected, modifier = Modifier.weight(1f)) { Text(stringResource(R.string.reimbursements_mark_rejected)) }
+            }
+        }
+    }
+}
+
+/** A report that was paid or rejected. Its menu takes that back, unless one of its expenses has gone into a later one. */
+@Composable
+private fun ClosedReport(account: Account, line: ReportLine, onReopen: () -> Unit) {
+    val locale = AppLocale.current()
+    val report = line.report
+    val submitted = formatDate(report.date, locale)
+    var menu by remember { mutableStateOf(false) }
+    ListItem(
+        supportingContent = {
+            Column {
+                Text(
+                    when {
+                        report.state == ReportState.REJECTED -> stringResource(R.string.reimbursements_rejected, submitted)
+                        else -> stringResource(R.string.reimbursements_paid, submitted, line.paidOn?.let { formatDate(it, locale) }.orEmpty())
+                    },
+                )
+                if (report.state == ReportState.REJECTED && line.notResubmitted.count > 0) {
+                    Text(stringResource(R.string.reimbursements_not_resubmitted, formatMoney(line.notResubmitted.totalMinor, account.currency, locale)))
+                    PendingNote(line.notResubmitted.pendingCount)
+                }
+            }
+        },
+        trailingContent = if (report.resubmitted) null else {
+            {
+                Box {
+                    OverflowButton(stringResource(R.string.reimbursements_report_options, submitted)) { menu = true }
+                    DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+                        DropdownMenuItem(text = { Text(stringResource(R.string.reimbursements_reopen)) }, onClick = { menu = false; onReopen() })
+                    }
+                }
+            }
+        },
+    ) { Text(formatMoney(report.totalMinor, account.currency, locale)) }
+}
+
+/** Asks when the account paid what it owes of the report of [line]; [onPaid] gets the day. */
+@Composable
+private fun PaidDialog(account: Account, line: ReportLine, onDismiss: () -> Unit, onPaid: (LocalDate) -> Unit) {
+    var date by rememberSaveable { mutableStateOf(LocalDate.now()) }
+    var picking by rememberSaveable { mutableStateOf(false) }
+    val locale = AppLocale.current()
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.reimbursements_paid_title, account.name)) },
+        text = {
+            DialogBody(spacing = 12.dp) {
+                Text(
+                    stringResource(
+                        R.string.reimbursements_paid_body,
+                        formatMoney(line.due.totalMinor, account.currency, locale),
+                        formatDate(line.report.date, locale),
+                    ),
+                )
+                OutlinedButton(onClick = { picking = true }, modifier = Modifier.fillMaxWidth()) {
+                    Text(stringResource(R.string.reimbursements_paid_on, formatDate(date, locale)))
+                }
+            }
+        },
+        confirmButton = { TextButton(onClick = { onPaid(date) }) { Text(stringResource(R.string.reimbursements_mark_paid)) } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) } },
+    )
+    if (picking) DatePickerDialogFor(date, onPick = { date = it; picking = false }, onDismiss = { picking = false })
+}

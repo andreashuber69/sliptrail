@@ -144,6 +144,9 @@
     <string name="form_paid_by">Bezahlt von</string>
     <string name="form_paid_by_account">Konto %1$s</string>
     <string name="form_paid_by_me">Ich</string>
+    <string name="form_submitted_title">Eingereichte Auslage ändern?</string>
+    <string name="form_submitted_body">Sie ist im Bericht, den du am %1$s eingereicht hast und der dann nicht mehr stimmt.</string>
+    <string name="form_submitted_change">Ändern</string>
     <string name="form_merchant">Händler</string>
     <string name="form_category">Kategorie</string>
     <string name="form_category_none">Keine</string>
@@ -315,6 +318,7 @@
     <string name="list_share">Anteil %1$s</string>
     <string name="list_paid_by_account">vom Konto %1$s bezahlt</string>
     <string name="list_paid_by_me">von mir bezahlt</string>
+    <string name="list_owes_you">%1$s schuldet dir %2$s</string>
     <string name="list_cannot_read_image">Dieses Bild kann nicht gelesen werden</string>
     <string name="filter_title">Filter</string>
     <string name="filter_from">Ab %1$s</string>
@@ -473,6 +477,23 @@
     <string name="backup_problem_password_required">Diese Sicherung ist verschlüsselt. Gib ihr Passwort ein.</string>
     <string name="backup_problem_wrong_password">Falsches Passwort, oder die Sicherung ist beschädigt.</string>
     <string name="backup_problem_password_lost">Das Passwort ging verloren. Erstelle die Sicherung erneut.</string>
+
+    <!-- The Reimbursements screen -->
+    <string name="reimbursements_title">Erstattungen: %1$s</string>
+    <string name="reimbursements_owes_you">%1$s schuldet dir</string>
+    <string name="reimbursements_submitted_reports">Eingereichte Berichte</string>
+    <string name="reimbursements_open">Eingereicht am %1$s · offen</string>
+    <string name="reimbursements_paid">Eingereicht am %1$s · bezahlt am %2$s</string>
+    <string name="reimbursements_rejected">Eingereicht am %1$s · abgelehnt</string>
+    <string name="reimbursements_not_resubmitted">Nicht neu eingereicht: %1$s</string>
+    <string name="reimbursements_mark_paid">Bezahlt</string>
+    <string name="reimbursements_mark_rejected">Abgelehnt</string>
+    <string name="reimbursements_waits_for_rate">Als bezahlt lässt er sich erst markieren, wenn alle Wechselkurse bekannt sind.</string>
+    <string name="reimbursements_report_options">Optionen für den Bericht vom %1$s</string>
+    <string name="reimbursements_reopen">Wieder öffnen</string>
+    <string name="reimbursements_paid_title">Hat %1$s dir das Geld erstattet?</string>
+    <string name="reimbursements_paid_body">%1$s für den Bericht vom %2$s.</string>
+    <string name="reimbursements_paid_on">Bezahlt am %1$s</string>
 
     <!-- The report screen -->
     <string name="report_title">Bericht</string>
