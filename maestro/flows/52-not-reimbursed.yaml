@@ -85,6 +85,9 @@ appId: app.sliptrail
 - tapOn:
     text: "Paid"
     below: "Paid on .*"
+# Hiding is offered, and left for later.
+- assertVisible: "Hide reimbursed expenses\\?"
+- tapOn: "Keep them"
 - assertVisible: "Submitted .* · paid .*"
 - tapOn: "Back"
 
