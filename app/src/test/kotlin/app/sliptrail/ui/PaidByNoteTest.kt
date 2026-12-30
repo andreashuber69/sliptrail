@@ -20,9 +20,13 @@ class PaidByNoteTest {
     @Test
     fun namesOnlyWhoDoesNotUsuallyPay() {
         assertNull(note(Tracking.USER_PAYS, USER_ID))
-        assertEquals("paid by Work account", note(Tracking.USER_PAYS, null))
-        assertNull(note(Tracking.ACCOUNT_PAYS, null))
         assertEquals("paid by me", note(Tracking.ACCOUNT_PAYS, USER_ID))
+    }
+
+    @Test
+    fun neverNamesTheAccount() {
+        assertNull(note(Tracking.USER_PAYS, null))
+        assertNull(note(Tracking.ACCOUNT_PAYS, null))
     }
 
     @Test
