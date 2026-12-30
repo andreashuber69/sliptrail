@@ -161,26 +161,28 @@ private fun ReportForm(account: Account, repository: ExpenseRepository, onBack: 
         scope.launch {
             busy = true
             val message = try {
-                when (output) {
+                val (what, size) = when (output) {
                     Output.PDF -> {
                         val (pages, size) = saveFile(context, uri) { PdfReport(context.filesDir, chosenWords.locale, chosenWords.texts).write(report, chosenPaper, chosenMargins, photos, LocalDate.now(), it) }
-                        saved(context, uiPlural(R.plurals.count_pages, pages), size)
+                        uiPlural(R.plurals.count_pages, pages) to size
                     }
                     Output.CSV -> {
                         val (_, size) = saveFile(context, uri) { writeCsv(report, chosenDelimiter, it, chosenWords.texts) }
-                        saved(context, uiPlural(R.plurals.count_expenses, report.rows.size), size)
+                        uiPlural(R.plurals.count_expenses, report.rows.size) to size
                     }
                     Output.ZIP -> {
                         val (contents, size) = saveFile(context, uri) { writeCsvZip(report, chosenDelimiter, context.filesDir, it, chosenWords.texts) }
                         val expenses = uiPlural(R.plurals.count_expenses, report.rows.size)
                         val photoCount = uiPlural(R.plurals.count_photos, contents.photos)
-                        saved(
-                            context,
-                            if (contents.missingPhotos > 0) uiText(R.string.report_saved_zip_missing, expenses, photoCount, contents.missingPhotos) else uiText(R.string.report_saved_zip, expenses, photoCount),
-                            size,
-                        )
+                        val what = if (contents.missingPhotos > 0) {
+                            uiText(R.string.report_saved_zip_missing, expenses, photoCount, contents.missingPhotos)
+                        } else {
+                            uiText(R.string.report_saved_zip, expenses, photoCount)
+                        }
+                        what to size
                     }
                 }
+                saved(context, what, size)
             } catch (e: OutOfMemoryError) {
                 uiText(R.string.report_no_memory)
             } catch (e: Exception) {
