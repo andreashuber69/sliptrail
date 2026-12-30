@@ -26,6 +26,17 @@ internal fun paidByNote(account: Account, paidById: Long?): UiText? = when {
     else -> uiText(R.string.list_paid_by_me)
 }
 
+/**
+ * What the menu of a saved expense offers for [paid] in an account with this [tracking]: true marks it as not reimbursed,
+ * false takes that back, and null is neither, as the account does not owe it.
+ */
+internal fun markOffered(tracking: Tracking, paid: PaidExpense): Boolean? = when {
+    tracking == Tracking.OFF -> null
+    paid.expense.notReimbursed -> false
+    paid.debt?.byAccount == true -> true
+    else -> null
+}
+
 /** What [account] owes the user for those of [paid] that are its own, or null when that is nothing. */
 internal fun owedToUser(account: Account, paid: List<PaidExpense>): Owed? =
     owed(paid.filter { it.expense.accountId == account.id }.map { it.expense.amounts() to it.debt }, account.currency)

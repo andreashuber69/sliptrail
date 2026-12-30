@@ -364,6 +364,20 @@ class ReimbursementRepositoryTest {
     }
 
     @Test
+    fun anExpenseThatTheAccountPaidAfterAllIsNoLongerNotReimbursed() = runTest {
+        val id = add().also { repository.setNotReimbursed(it, true) }
+        suspend fun paidBy(person: Long?) = db.expenses().get(id)!!.run {
+            expenses.updateWithRate(ExpenseEdit(id, accountId, date, time, amountMinor, currency, share, comment, merchant, categoryId, person), null, emptyList())
+        }
+        paidBy(spouse)
+        assertTrue(paid(id).expense.notReimbursed)
+        paidBy(null)
+        assertFalse(paid(id).expense.notReimbursed)
+        paidBy(USER_ID)
+        assertEquals(Debt(null, USER_ID), debt(id))
+    }
+
+    @Test
     fun whoPaidGoesWithAnExpenseBetweenAccountsThatTrackIt() = runTest {
         val family = db.newAccount("Family", "CHF").also { accounts.setTracking(it.id, Tracking.ACCOUNT_PAYS) }
         val own = db.newAccount("Own", "CHF")

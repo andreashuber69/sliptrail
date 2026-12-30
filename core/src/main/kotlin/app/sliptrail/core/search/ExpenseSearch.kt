@@ -6,6 +6,9 @@ import app.sliptrail.core.report.convertedMinor
 import java.io.Serializable
 import java.time.LocalDate
 
+/** Where an expense stands that a person paid, or that the account refused to pay back, as the filter offers it. */
+enum class Reimbursement { NOT_SUBMITTED, SUBMITTED, PAID_BACK, NOT_REIMBURSED }
+
 /**
  * What the expense list is narrowed to; every part that is unset lets all through, so the default shows everything. It
  * is [Serializable] so that the screen can keep it across process death. [category] and [tag] are names, as in the
@@ -22,16 +25,20 @@ data class ExpenseFilter(
     val tag: String? = null,
     /** The receipt's currency, which can differ from the account's. */
     val currency: String? = null,
+    val reimbursement: Reimbursement? = null,
 ) : Serializable {
     /** How many filters are set; the date range counts once, and so does the amount range. The search words are not counted. */
-    val count: Int get() = listOf(from ?: to, minMinor ?: maxMinor, category, tag, currency).count { it != null }
+    val count: Int get() = listOf(from ?: to, minMinor ?: maxMinor, category, tag, currency, reimbursement).count { it != null }
 
     /** The filter without the search words, so that "clear filters" leaves what was typed. */
     fun withoutFilters() = ExpenseFilter(query)
 }
 
-/** An expense to search; the text that the words are matched against is made on the first search and kept. */
-class SearchableExpense(val expense: ReportExpense) {
+/**
+ * An expense to search, with its [reimbursement] state, or none when the account paid it itself; the text that the words
+ * are matched against is made on the first search and kept.
+ */
+class SearchableExpense(val expense: ReportExpense, val reimbursement: Reimbursement? = null) {
     private val text: String by lazy {
         val pages = expense.pages.mapNotNull { it.ocrText }.map(::textOfOcrLines)
         folded((listOf(expense.merchant, expense.comment, expense.category.orEmpty()) + expense.tags + pages).joinToString("\n"))
@@ -56,14 +63,15 @@ fun search(expenses: List<SearchableExpense>, filter: ExpenseFilter, currency: S
     val amounts = ArrayList<Long?>()
     val passed = expenses.filter { searchable ->
         val amount = searchable.expense.convertedMinor(currency)
-        (filter.allows(searchable.expense, amount) && searchable.contains(words)).also { if (it) amounts += amount }
+        (filter.allows(searchable.expense, amount) && (filter.reimbursement == null || searchable.reimbursement == filter.reimbursement) &&
+            searchable.contains(words)).also { if (it) amounts += amount }
     }
     return SearchResult(passed.map { it.expense }, amounts.sumOf { it ?: 0L }, amounts.count { it == null })
 }
 
 private val WHITESPACE = Regex("\\s+")
 
-/** Whether [expense], which counts [amount] in the account's currency, passes the filter without its search words. */
+/** Whether [expense], which counts [amount] in the account's currency, passes the filter without its search words and its state. */
 private fun ExpenseFilter.allows(expense: ReportExpense, amount: Long?): Boolean =
     (from == null || expense.date >= from) && (to == null || expense.date <= to) &&
         ((minMinor == null && maxMinor == null) || (amount != null && amount >= (minMinor ?: amount) && amount <= (maxMinor ?: amount))) &&

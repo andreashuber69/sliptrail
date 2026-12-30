@@ -1,5 +1,6 @@
 package app.sliptrail.ui
 
+import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.rememberScrollState
@@ -22,26 +23,39 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import app.sliptrail.R
 import app.sliptrail.core.search.ExpenseFilter
+import app.sliptrail.core.search.Reimbursement
 import app.sliptrail.data.ExpenseDetails
+import app.sliptrail.data.Tracking
 import java.time.LocalDate
 
-/** What the filters can be set to: the names and currencies that the account's expenses use, and the dates that they span. */
-class FilterChoices(val categories: List<String>, val tags: List<String>, val currencies: List<String>, val oldest: LocalDate, val newest: LocalDate)
+/**
+ * What the filters can be set to: the names and currencies that the account's expenses use, the dates that they span and
+ * where their reimbursements stand.
+ */
+class FilterChoices(
+    val categories: List<String>,
+    val tags: List<String>,
+    val currencies: List<String>,
+    val oldest: LocalDate,
+    val newest: LocalDate,
+    val reimbursements: List<Reimbursement>,
+)
 
-/** The choices that the [list] of an account's expenses offers. */
-internal fun filterChoices(list: List<ExpenseDetails>) = FilterChoices(
+/** The choices that the [list] of an account's expenses offers; no reimbursements unless the account tracks them. */
+internal fun filterChoices(list: List<ExpenseDetails>, tracking: Tracking) = FilterChoices(
     categories = list.mapNotNull { it.category?.name }.distinct().sortedWith(String.CASE_INSENSITIVE_ORDER),
     tags = list.flatMap { details -> details.tags.map { it.name } }.distinct().sortedWith(String.CASE_INSENSITIVE_ORDER),
     currencies = list.map { it.expense.currency }.distinct().sorted(),
     oldest = list.minOfOrNull { it.expense.date } ?: LocalDate.now(),
     newest = list.maxOfOrNull { it.expense.date } ?: LocalDate.now(),
+    reimbursements = if (tracking == Tracking.OFF) emptyList() else list.mapNotNull { it.paid.reimbursement }.distinct().sorted(),
 )
 
 private enum class FilterEdge { FROM, TO }
 
 /**
- * The filters of the expense list: a date range, an amount range in the account's currency, a category, a tag and a
- * receipt currency. Each change is passed to [onChange] at once, so the list behind the dialog follows; a choice that
+ * The filters of the expense list: a date range, an amount range in the account's currency, a category, a tag, a receipt
+ * currency and where the reimbursement stands. Each change is passed to [onChange] at once, so the list behind the dialog follows; a choice that
  * the account's expenses cannot match is not offered. The dialog is as wide as the screen allows (up to 560 dp), so that
  * the texts of a large font have room.
  */
@@ -107,6 +121,15 @@ fun FilterDialog(filter: ExpenseFilter, accountCurrency: String, choices: Filter
                 if (choices.currencies.size > 1) {
                     DropdownField(stringResource(R.string.filter_currency), filter.currency, listOf(null) + choices.currencies, { it ?: stringResource(R.string.filter_all_currencies) }, { onChange(filter.copy(currency = it)) })
                 }
+                if (choices.reimbursements.isNotEmpty()) {
+                    DropdownField(
+                        stringResource(R.string.filter_reimbursement),
+                        filter.reimbursement,
+                        listOf(null) + choices.reimbursements,
+                        { it?.let { state -> stringResource(state.label) } ?: stringResource(R.string.filter_all_expenses) },
+                        { onChange(filter.copy(reimbursement = it)) },
+                    )
+                }
             }
         },
         confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.filter_done)) } },
@@ -133,6 +156,14 @@ fun FilterDialog(filter: ExpenseFilter, accountCurrency: String, choices: Filter
         )
     }
 }
+
+private val Reimbursement.label: Int
+    @StringRes get() = when (this) {
+        Reimbursement.NOT_SUBMITTED -> R.string.report_not_submitted
+        Reimbursement.SUBMITTED -> R.string.filter_submitted
+        Reimbursement.PAID_BACK -> R.string.filter_paid_back
+        Reimbursement.NOT_REIMBURSED -> R.string.filter_not_reimbursed
+    }
 
 @Composable
 private fun AmountField(label: String, value: String, valid: Boolean, modifier: Modifier, onValueChange: (String) -> Unit) {

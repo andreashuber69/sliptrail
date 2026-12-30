@@ -149,6 +149,12 @@
     <string name="form_submitted_title">Change a submitted expense?</string>
     <string name="form_submitted_body">It is in the report that you submitted on %1$s, which will no longer match.</string>
     <string name="form_submitted_change">Change</string>
+    <string name="form_mark_not_reimbursed">Mark as not reimbursed</string>
+    <string name="form_mark_reimbursable">Mark as reimbursable</string>
+    <string name="form_not_reimbursed">%1$s does not reimburse it.</string>
+    <string name="form_reimbursable_title">Mark as reimbursable?</string>
+    <string name="form_reimbursable_body">It leaves the report that you submitted on %1$s and that was paid, so that the next one can have it. That report can then no longer be set back to open.</string>
+    <string name="form_reimbursable_confirm">Mark</string>
     <string name="form_merchant">Merchant</string>
     <string name="form_category">Category</string>
     <string name="form_category_none">None</string>
@@ -320,6 +326,7 @@
     <string name="list_share">share %1$s</string>
     <string name="list_paid_by_account">paid by %1$s account</string>
     <string name="list_paid_by_me">paid by me</string>
+    <string name="list_not_reimbursed">not reimbursed</string>
     <string name="list_owes_you">%1$s owes you %2$s</string>
     <string name="list_cannot_read_image">Cannot read this image</string>
     <string name="filter_title">Filter</string>
@@ -339,6 +346,11 @@
     <string name="filter_all_tags">All tags</string>
     <string name="filter_currency">Receipt currency</string>
     <string name="filter_all_currencies">All currencies</string>
+    <string name="filter_reimbursement">Reimbursement</string>
+    <string name="filter_all_expenses">All expenses</string>
+    <string name="filter_submitted">Submitted</string>
+    <string name="filter_paid_back">Paid back</string>
+    <string name="filter_not_reimbursed">Not reimbursed</string>
     <string name="filter_done">Done</string>
     <string name="filter_clear">Clear filters</string>
 

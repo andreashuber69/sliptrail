@@ -7,6 +7,7 @@ import app.sliptrail.core.payback.Debt
 import app.sliptrail.core.payback.Transfer
 import app.sliptrail.core.payback.debtOf
 import app.sliptrail.core.report.ReportExpense
+import app.sliptrail.core.search.Reimbursement
 
 /** An expense with what decides who has to be paid back for it: its paybacks and the report it was submitted in. */
 data class PaidExpense(
@@ -34,6 +35,15 @@ data class PaidExpense(
 
     /** True when the next report should have it: the account owes it and it is in no open or paid report. */
     val isNotSubmittedYet get() = debt?.byAccount == true && !isSubmitted
+
+    /** What the filter calls it, or null when the account paid it itself, and while it only has to pass the money on. */
+    val reimbursement get() = when {
+        expense.notReimbursed -> Reimbursement.NOT_REIMBURSED
+        isPaidBack -> Reimbursement.PAID_BACK
+        debt?.byAccount != true -> null
+        isSubmitted -> Reimbursement.SUBMITTED
+        else -> Reimbursement.NOT_SUBMITTED
+    }
 }
 
 /** Its amounts as the report and the debts count them, without what neither needs for that. */
