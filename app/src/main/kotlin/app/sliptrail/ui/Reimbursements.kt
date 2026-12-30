@@ -70,12 +70,16 @@ internal fun owedNote(debt: Debt, accountName: String?, names: Map<Long, String>
 }
 
 /** Who owes whom in [debt] of the account [accountName], without the amount, such as "Family owes Mia"; as [owedNote] otherwise. */
-internal fun debtTitle(debt: Debt, accountName: String, names: Map<Long, String>): UiText? {
+internal fun debtTitle(debt: Debt, accountName: String, names: Map<Long, String>): UiText? =
+    whoOwes(debt, accountName, names, R.string.reimbursements_owes_you, R.string.reimbursements_you_owe, R.string.reimbursements_owes)
+
+/** The sentence about [debt] among three, each naming who is not the user: [owesYou], [youOwe] and, between others, [owes]. */
+private fun whoOwes(debt: Debt, accountName: String, names: Map<Long, String>, owesYou: Int, youOwe: Int, owes: Int): UiText? {
     val (from, to) = debt
     val debtor = if (from == null) accountName else names[from]
-    if (to == USER_ID) return debtor?.let { uiText(R.string.reimbursements_owes_you, it) }
+    if (to == USER_ID) return debtor?.let { uiText(owesYou, it) }
     val creditor = names[to] ?: return null
-    return if (from == USER_ID) uiText(R.string.reimbursements_you_owe, creditor) else debtor?.let { uiText(R.string.reimbursements_owes, it, creditor) }
+    return if (from == USER_ID) uiText(youOwe, creditor) else debtor?.let { uiText(owes, it, creditor) }
 }
 
 /**
