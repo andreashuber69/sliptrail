@@ -51,12 +51,14 @@ class DatabaseCopyTest {
 
     @Test
     fun replacingTakesEveryRowAndKeepsTheIds() = runTest {
-        val source = testDatabase().apply { addSampleData("photos/a.jpg") }
+        val source = testDatabase().apply { addSampleData("photos/a.jpg"); addSampleReimbursements() }
+        assertTrue(source.rows().values.none { it.isEmpty() })
         val target = testDatabase().apply { newAccount("Old", "SEK").also { expenses().insert(expense(it)) } }
         assertNotEquals(source.content(), target.content())
 
         target.replaceContentWith(source.snapshot(), driver, ::databaseFile)
 
+        assertEquals(source.rows(), target.rows())
         assertEquals(source.content(), target.content())
         // New rows go on after the restored ones.
         val restoredMax = target.accounts().observeAll().first().maxOf { it.id }
@@ -80,7 +82,7 @@ class DatabaseCopyTest {
         val file = testDatabase().apply { addSampleData(); newAccount("Extra") }.snapshot()
         file.execute("PRAGMA user_version = ${target.schemaVersion() + 1}")
         assertFailsWith<BackupException> { target.replaceContentWith(file, driver, ::databaseFile) }
-        file.execute("PRAGMA user_version = ${target.schemaVersion() - 1}")
+        file.execute("PRAGMA user_version = 3")
         assertFailsWith<BackupException> { target.replaceContentWith(file, driver, ::databaseFile) }
         assertEquals(before, target.content())
     }

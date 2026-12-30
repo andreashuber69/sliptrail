@@ -57,6 +57,19 @@ class AccountRepositoryTest {
     }
 
     @Test
+    fun deletesTheReportsAndPaybacksOfAnAccountWithIt() = runTest {
+        db.addSampleData()
+        db.addSampleReimbursements()
+
+        repository.delete(1)
+
+        val rows = db.rows()
+        assertEquals(listOf("2"), rows.getValue("SubmittedReport").map { it["id"] })
+        assertEquals(emptyList<Any>(), rows.getValue("Payback") + rows.getValue("PaybackExpense"))
+        assertEquals(listOf("1", "2"), rows.getValue("Person").map { it["id"] })
+    }
+
+    @Test
     fun deletesAnAccountWithItsExpensesAndPhotosOnly() = runTest {
         val doomed = db.newAccount("Doomed")
         val kept = db.newAccount("Kept")

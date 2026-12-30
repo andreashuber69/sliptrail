@@ -83,7 +83,7 @@ class OldDatabaseTest {
     }
 
     private fun open(file: File, photos: File = folder.root.resolve("photos")) =
-        Room.databaseBuilder<LedgerDatabase>(file.path).setDriver(driver).withStarterCategories(starters).allowDroppingOldVersions(photos, starters).build()
+        Room.databaseBuilder<LedgerDatabase>(file.path).setDriver(driver).withFirstRows(starters).allowDroppingOldVersions(photos, starters).build()
 
     @Test
     fun aVersion1Or2FileIsEmptiedAndThenTakesSharesAndScanRecords() = runTest {
@@ -98,7 +98,7 @@ class OldDatabaseTest {
             )
             val id = db.expenses().insert(scanned)
             assertEquals(scanned.copy(id = id), db.expenses().get(id))
-            assertEquals(4, db.schemaVersion())
+            assertEquals(5, db.schemaVersion())
             db.close()
         }
     }
@@ -118,7 +118,8 @@ class OldDatabaseTest {
         assertEquals(null, db.exchangeRates().find(LocalDate.of(2026, 12, 1), "EUR", "CHF"))
         assertEquals(emptyList<String>(), photos.list()!!.toList())
         assertEquals(starters.sorted(), db.categories().observeAll().first().map { it.name })
-        assertEquals(4, db.schemaVersion())
+        assertEquals(listOf(mapOf("id" to "$USER_ID", "name" to "")), db.rows().getValue("Person"))
+        assertEquals(5, db.schemaVersion())
         // It works as a new database does.
         val account = db.newAccount()
         db.expenses().insertWithPhotos(expense(account).copy(merchant = "Shop"), pages("photos/b.jpg"))
@@ -141,12 +142,12 @@ class OldDatabaseTest {
         val crash = object : RoomDatabase.Callback() {
             override suspend fun onOpen(connection: SQLiteConnection) = throw IllegalStateException("crash")
         }
-        val crashed = Room.databaseBuilder<LedgerDatabase>(file.path).setDriver(driver).addCallback(crash).withStarterCategories(starters)
+        val crashed = Room.databaseBuilder<LedgerDatabase>(file.path).setDriver(driver).addCallback(crash).withFirstRows(starters)
             .allowDroppingOldVersions(photos, starters).build()
         assertFailsWith<Exception> { crashed.accounts().observeAll().first() }
         crashed.close()
         driver.open(file.path).use { connection ->
-            assertEquals(4L, connection.prepare("PRAGMA user_version").use { it.step(); it.getLong(0) })
+            assertEquals(5L, connection.prepare("PRAGMA user_version").use { it.step(); it.getLong(0) })
             assertEquals(0L, connection.prepare("SELECT COUNT(*) FROM Category").use { it.step(); it.getLong(0) })
         }
         assertEquals(listOf("a.jpg"), photos.list()!!.toList())
@@ -179,7 +180,7 @@ class OldDatabaseTest {
     @Test
     fun aFileOfAnotherVersionWithoutAMigrationStillFails() = runTest {
         // A newer file, as after installing an older build over a newer one.
-        val db = open(oldFile(version = 5))
+        val db = open(oldFile(version = 6))
 
         val failure = runCatching { db.accounts().observeAll().first() }.exceptionOrNull()
         assertTrue("$failure", failure is IllegalStateException || failure?.cause is IllegalStateException)

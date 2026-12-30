@@ -1,6 +1,9 @@
 package app.sliptrail.data
 
 import androidx.room3.Room
+import androidx.room3.executeSQL
+import androidx.room3.useReaderConnection
+import androidx.room3.useWriterConnection
 import androidx.sqlite.driver.bundled.BundledSQLiteDriver
 import app.sliptrail.core.Share
 import app.sliptrail.strings.EnglishResources
@@ -12,9 +15,9 @@ import java.time.LocalTime
 import kotlinx.coroutines.flow.first
 import org.junit.Assert.assertTrue
 
-/** A fresh in-memory database on the JVM, so that the tests need no emulator. It has the starter categories, as in the app. */
+/** A fresh in-memory database on the JVM, so that the tests need no emulator. It has the first rows, as in the app. */
 fun testDatabase(): LedgerDatabase =
-    Room.inMemoryDatabaseBuilder<LedgerDatabase>().setDriver(BundledSQLiteDriver()).withStarterCategories(starterCategoryNames(EnglishResources)).build()
+    Room.inMemoryDatabaseBuilder<LedgerDatabase>().setDriver(BundledSQLiteDriver()).withFirstRows(starterCategoryNames(EnglishResources)).build()
 
 /** Room's builder for the database in [file], as the restore of a backup needs it. */
 fun databaseFile(file: File) = Room.databaseBuilder<LedgerDatabase>(file.path)
@@ -70,6 +73,33 @@ suspend fun LedgerDatabase.content(): List<Any?> {
         accounts.map { expenses().observeByAccount(it.id).first() } +
         listOf(exchangeRates().find(LocalDate.of(2026, 12, 1), "EUR", "CHF"))
 }
+
+/** Every row of every table, as its columns by name. */
+suspend fun LedgerDatabase.rows(): Map<String, List<Map<String, String?>>> = useReaderConnection { connection ->
+    TABLES.associateWith { table ->
+        connection.usePrepared("SELECT * FROM $table ORDER BY 1, 2") { row ->
+            buildList { while (row.step()) add((0 until row.getColumnCount()).associate { row.getColumnName(it) to if (row.isNull(it)) null else row.getText(it) }) }
+        }
+    }
+}
+
+/** Runs the statements [sql] in the database. */
+suspend fun LedgerDatabase.execute(vararg sql: String) = useWriterConnection { connection -> sql.forEach { connection.executeSQL(it) } }
+
+/**
+ * Adds to [addSampleData] a person, two submitted reports, one of them paid, and a payback between people. The first
+ * expense was paid by the person and is in the paid report; it is hidden and its photos are removed.
+ */
+suspend fun LedgerDatabase.addSampleReimbursements() = execute(
+    "UPDATE Account SET tracking = 'USER_PAYS' WHERE id = 1",
+    "INSERT INTO Person (id, name) VALUES (2, 'Someone')",
+    "INSERT INTO SubmittedReport VALUES (1, 1, '2026-12-03', 1250, 'PAID', 0), (2, 2, '2026-12-04', 417, 'REJECTED', 1)",
+    "INSERT INTO Payback VALUES (1, 1, '2026-12-05', NULL, 1, 1250, 1), (2, 1, '2026-12-06', 1, 2, 1250, NULL)",
+    "INSERT INTO PaybackExpense VALUES (1, 1), (2, 1)",
+    "UPDATE Expense SET paidById = 2, reportId = 1, hidden = 1 WHERE id = 1",
+    "UPDATE Expense SET paidById = 1, reportId = 2, notReimbursed = 1 WHERE id = 2",
+    "UPDATE ExpensePhoto SET removed = 1",
+)
 
 /** The account's expenses without what other tables hold for them, newest first. */
 suspend fun ExpenseDao.expensesOf(accountId: Long): List<Expense> = observeByAccount(accountId).first().map { it.expense }

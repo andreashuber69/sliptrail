@@ -249,6 +249,29 @@ class ExpenseRepositoryTest {
     }
 
     @Test
+    fun aCopyStartsWithoutAReportAndAMoveLeavesIt() = runTest {
+        val first = db.newAccount("First")
+        val second = db.newAccount("Second")
+        val id = dao.insertWithPhotos(expense(first), pages("photos/a.jpg"))
+        db.execute(
+            "INSERT INTO SubmittedReport VALUES (1, ${first.id}, '2026-12-03', 1250, 'REJECTED', 0)",
+            "UPDATE Expense SET reportId = 1, notReimbursed = 1, hidden = 1",
+            "UPDATE ExpensePhoto SET removed = 1",
+        )
+
+        // The photo has no file any more, which does not stop the copy.
+        val copy = dao.get(repository.copy(id, second.id)!!)!!
+        assertEquals(listOf(null, false, false), listOf(copy.reportId, copy.notReimbursed, copy.hidden))
+        assertEquals(listOf(true), dao.photos(copy.id).map { it.removed })
+
+        // An edit in the same account keeps the report.
+        repository.updateWithRate(dao.get(id)!!.edit().copy(comment = "tea"), null, emptyList())
+        assertEquals(1L, dao.get(id)!!.reportId)
+        repository.move(id, second.id)
+        assertNull(dao.get(id)!!.reportId)
+    }
+
+    @Test
     fun aMerchantReadAgainIsSpelledAsItsLatestExpenseSpellsIt() = runTest {
         val account = db.newAccount()
         assertNull(repository.storedSpellingOf("Café Beispiel"))
