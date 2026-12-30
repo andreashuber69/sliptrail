@@ -122,17 +122,19 @@ class DatabaseCopyTest {
     fun aDamagedDatabaseThatAndroidReplacesWithAnEmptyOneChangesNothing() = runTest {
         val target = testDatabase().apply { addSampleData() }
         val before = target.content()
-        val file = testDatabase().apply { addSampleData() }.snapshot()
-        // The first look at the file finds the version; the damage shows only when Room opens it.
-        var opened = 0
-        val android = object : SQLiteDriver {
-            override fun open(fileName: String): SQLiteConnection {
-                if (++opened == 2) file.delete()
-                return driver.open(fileName)
+        // Android finds the damage at the first look at the file, or only when Room opens it.
+        for (found in 1..2) {
+            val file = testDatabase().apply { addSampleData() }.snapshot()
+            var opened = 0
+            val android = object : SQLiteDriver {
+                override fun open(fileName: String): SQLiteConnection {
+                    if (++opened == found) file.delete()
+                    return driver.open(fileName)
+                }
             }
+            val problem = runCatching { target.replaceContentWith(file, android, ::databaseFile) }.exceptionOrNull()
+            assertTrue("$problem", problem is BackupException && problem.problem == BackupProblem.NOT_A_BACKUP)
+            assertEquals(before, target.content())
         }
-        val problem = runCatching { target.replaceContentWith(file, android, ::databaseFile) }.exceptionOrNull()
-        assertTrue("$problem", problem is BackupException && problem.problem == BackupProblem.DAMAGED)
-        assertEquals(before, target.content())
     }
 }
