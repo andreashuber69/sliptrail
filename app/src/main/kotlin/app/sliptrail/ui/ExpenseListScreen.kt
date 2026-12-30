@@ -110,6 +110,7 @@ fun ExpenseListScreen(
     val account by produceState<Account?>(null, accountId) { value = accounts.get(accountId) }
     val list by remember(accountId) { expenses.observeByAccount(accountId) }.collectAsState(null)
     val reports by remember(accountId) { reimbursements.reports(accountId) }.collectAsState(emptyList())
+    val paybacks by remember(accountId) { reimbursements.paybacks(accountId) }.collectAsState(emptyList())
     val others by people.others.collectAsState(emptyList())
     val names = remember(others) { others.associate { it.id to it.name } }
     val scope = rememberCoroutineScope()
@@ -235,11 +236,12 @@ fun ExpenseListScreen(
     ) { padding ->
         val current = account
         val shown = list
-        // The way to the Reimbursements screen, once it has something to show. Submitted reports stay when their expenses go.
+        // The way to the Reimbursements screen, once it has something to show. Submitted reports and paybacks stay when their
+        // expenses go, and hiding what is paid back is only there.
         val reimbursementsLine = @Composable {
             if (current != null && shown != null && current.tracking != Tracking.OFF) {
                 val owed = owedIn(current, shown.map { it.paid })
-                if (owed.isNotEmpty() || reports.isNotEmpty()) ReimbursementsLine(current, owed, names, onReimbursements)
+                if (owed.isNotEmpty() || reports.isNotEmpty() || paybacks.isNotEmpty()) ReimbursementsLine(current, owed, names, onReimbursements)
             }
         }
         when {
@@ -284,7 +286,7 @@ fun ExpenseListScreen(
     if (filtering && currency != null) FilterDialog(filter, currency, choices, onChange = { chosen = it }, onDismiss = { filtering = false })
 }
 
-/** What is owed in [account], above its expenses; it opens the Reimbursements screen. With nothing owed, it says so for the user. */
+/** What is owed in [account], above its expenses; it opens the Reimbursements screen. With nothing owed, it says so. */
 @Composable
 private fun ReimbursementsLine(account: Account, owed: List<Owed>, names: Map<Long, String>, onClick: () -> Unit) {
     val locale = AppLocale.current()
@@ -292,7 +294,15 @@ private fun ReimbursementsLine(account: Account, owed: List<Owed>, names: Map<Lo
     Card(onClick, Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)) {
         Row(Modifier.padding(start = 16.dp, top = 12.dp, end = 8.dp, bottom = 12.dp), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
-                if (owed.isEmpty()) OwedLine(stringResource(R.string.list_owes_you, account.name, money(0)), pendingCount = 0)
+                if (owed.isEmpty()) {
+                    // A household owes several people, so it does not name the user alone.
+                    val nothing = if (account.tracking == Tracking.USER_PAYS) {
+                        stringResource(R.string.list_owes_you, account.name, money(0))
+                    } else {
+                        stringResource(R.string.reimbursements_nothing_owed)
+                    }
+                    OwedLine(nothing, pendingCount = 0)
+                }
                 for (debt in owed) {
                     owedNote(debt.debt, account.name, names, money(debt.totalMinor))?.let { OwedLine(it.asString(), debt.pendingCount) }
                 }

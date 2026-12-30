@@ -534,6 +534,8 @@
     <string name="reimbursements_report_options">Options for the report of %1$s</string>
     <string name="reimbursements_reopen">Set back to open</string>
     <string name="reimbursements_paid_title">Has %1$s paid you?</string>
+    <string name="reimbursements_paid_title_other">Has %1$s paid?</string>
+    <string name="reimbursements_paid_to">Paid to</string>
     <string name="reimbursements_paid_body">%1$s for the report of %2$s.</string>
     <string name="reimbursements_paid_on">Paid on %1$s</string>
     <string name="reimbursements_hide">Hide reimbursed expenses</string>
@@ -544,6 +546,29 @@
     </plurals>
     <string name="reimbursements_hide_confirm">Hide and delete photos</string>
     <string name="reimbursements_hide_keep">Keep them</string>
+    <string name="reimbursements_pay_back">Pay back</string>
+    <string name="reimbursements_got_back">Paid back</string>
+    <string name="reimbursements_paybacks">Paybacks</string>
+    <string name="payback_paid_you">%1$s paid you</string>
+    <string name="payback_you_paid">you paid %1$s</string>
+    <string name="payback_paid">%1$s paid %2$s</string>
+    <string name="reimbursements_payback_options">Options for the payback of %1$s</string>
+    <string name="payback_delete_title">Delete this payback?</string>
+    <string name="payback_delete_body">Its expenses are owed again.</string>
+    <string name="payback_delete_hidden">Hidden ones show again, without their photos.</string>
+
+    <!-- The screen that records a payback -->
+    <string name="payback_title">Pay back %1$s</string>
+    <string name="payback_title_to_you">Paid back to you</string>
+    <string name="payback_total">Total</string>
+    <string name="payback_from">Paid from</string>
+    <string name="payback_from_own">My own money</string>
+    <string name="payback_then_owes_you">%1$s then owes you this amount.</string>
+    <string name="payback_then_you_owe">You then owe %1$s this amount.</string>
+    <string name="payback_then_owes">%1$s then owes %2$s this amount.</string>
+    <string name="payback_settles">These expenses are then settled.</string>
+    <string name="payback_from_account_hint">Choose “%1$s account” if you paid %2$s straight from it.</string>
+    <string name="payback_record">Record payback</string>
 
     <!-- The report screen -->
     <string name="report_title">Report</string>

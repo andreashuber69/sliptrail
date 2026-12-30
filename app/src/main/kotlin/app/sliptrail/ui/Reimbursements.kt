@@ -1,9 +1,13 @@
 package app.sliptrail.ui
 
+import androidx.annotation.StringRes
 import app.sliptrail.R
 import app.sliptrail.core.payback.Debt
 import app.sliptrail.core.payback.Owed
+import app.sliptrail.core.payback.Transfer
+import app.sliptrail.core.payback.after
 import app.sliptrail.core.payback.owed
+import app.sliptrail.core.payback.takes
 import app.sliptrail.core.report.ReportPeriod
 import app.sliptrail.core.report.convertedMinor
 import app.sliptrail.data.Account
@@ -70,12 +74,60 @@ internal fun owedNote(debt: Debt, accountName: String?, names: Map<Long, String>
 }
 
 /** Who owes whom in [debt] of the account [accountName], without the amount, such as "Family owes Mia"; as [owedNote] otherwise. */
-internal fun debtTitle(debt: Debt, accountName: String, names: Map<Long, String>): UiText? {
+internal fun debtTitle(debt: Debt, accountName: String, names: Map<Long, String>): UiText? =
+    whoOwes(debt, accountName, names, R.string.reimbursements_owes_you, R.string.reimbursements_you_owe, R.string.reimbursements_owes)
+
+/** The sentence about [debt] among three, each naming who is not the user: [owesYou], [youOwe] and, between others, [owes]. */
+private fun whoOwes(
+    debt: Debt,
+    accountName: String,
+    names: Map<Long, String>,
+    @StringRes owesYou: Int,
+    @StringRes youOwe: Int,
+    @StringRes owes: Int,
+): UiText? {
     val (from, to) = debt
     val debtor = if (from == null) accountName else names[from]
-    if (to == USER_ID) return debtor?.let { uiText(R.string.reimbursements_owes_you, it) }
+    if (to == USER_ID) return debtor?.let { uiText(owesYou, it) }
     val creditor = names[to] ?: return null
-    return if (from == USER_ID) uiText(R.string.reimbursements_you_owe, creditor) else debtor?.let { uiText(R.string.reimbursements_owes, it, creditor) }
+    return if (from == USER_ID) uiText(youOwe, creditor) else debtor?.let { uiText(owes, it, creditor) }
+}
+
+/**
+ * Who can have given the money for [debt], the account being null: the account only pays what it owes itself, a person
+ * only somebody else. [others] are the people besides the user.
+ */
+internal fun payers(debt: Debt, others: List<Long>): List<Long?> = (listOf(null, USER_ID) + others).filter { debt.takes(Transfer(it, debt.to)) }
+
+/** Who a new payback of [debt] starts with: whoever owes it, and for what the account owes somebody else, the user. */
+internal fun usualPayer(debt: Debt): Long? = debt.from ?: USER_ID.takeIf { debt.to != USER_ID }
+
+/**
+ * What [debt] of the account [accountName] leaves owed when [payer] pays it, such as "Family then owes you this amount.";
+ * null until the people are read. [names] are those of the people besides the user.
+ */
+internal fun afterPayback(debt: Debt, payer: Long?, accountName: String, names: Map<Long, String>): UiText? {
+    val left = debt.after(Transfer(payer, debt.to)) ?: return uiText(R.string.payback_settles)
+    return whoOwes(left, accountName, names, R.string.payback_then_owes_you, R.string.payback_then_you_owe, R.string.payback_then_owes)
+}
+
+/** Who gave whom the money of [payback], such as "you paid Mia"; null until the people are read, as in [owedNote]. */
+internal fun paybackNote(payback: Payback, accountName: String, names: Map<Long, String>): UiText? {
+    val from = payback.fromId
+    val to = payback.toId
+    if (from == USER_ID) return names[to]?.let { uiText(R.string.payback_you_paid, it) }
+    val payer = (if (from == null) accountName else names[from]) ?: return null
+    if (to == USER_ID) return uiText(R.string.payback_paid_you, payer)
+    return names[to]?.let { uiText(R.string.payback_paid, payer, it) }
+}
+
+/**
+ * Which of [paybacks] can be deleted: those that are not a report's, which is set back to open instead, and that are the
+ * latest of every one of [expenses] that they cover.
+ */
+internal fun deletable(paybacks: List<Payback>, expenses: List<PaidExpense>): Set<Long> {
+    val followed = expenses.flatMapTo(HashSet()) { expense -> expense.paybacks.map { it.id }.sorted().dropLast(1) }
+    return paybacks.filter { it.reportId == null && it.id !in followed }.mapTo(HashSet()) { it.id }
 }
 
 /**
@@ -142,9 +194,10 @@ internal fun notSubmitted(expenses: List<PaidExpense>, currency: String): Sum = 
 
 /**
  * A submitted report as the Reimbursements screen shows it: when it was marked as paid, what the account would pay with
- * it now ([due]), and what a rejected one still holds that somebody is out of pocket for ([notResubmitted]).
+ * it now ([due]) and whether someone else paid one of those, so that marking it as paid asks who received the money, and
+ * what a rejected one still holds that somebody is out of pocket for ([notResubmitted]).
  */
-internal data class ReportLine(val report: SubmittedReport, val paidOn: LocalDate?, val due: Sum, val notResubmitted: Sum)
+internal data class ReportLine(val report: SubmittedReport, val paidOn: LocalDate?, val due: Sum, val asksRecipient: Boolean, val notResubmitted: Sum)
 
 /** [reports] with what [paybacks] and [expenses] of their account say about them, in the same order. */
 internal fun reportLines(reports: List<SubmittedReport>, paybacks: List<Payback>, expenses: List<PaidExpense>, currency: String): List<ReportLine> {
@@ -152,10 +205,12 @@ internal fun reportLines(reports: List<SubmittedReport>, paybacks: List<Payback>
     val held = expenses.groupBy { it.expense.reportId }
     return reports.map { report ->
         val own = held[report.id].orEmpty()
+        val due = own.filter { it.debt?.byAccount == true }
         ReportLine(
             report,
             paidOn[report.id],
-            due = sumOf(own.filter { it.debt?.byAccount == true }, currency),
+            due = sumOf(due, currency),
+            asksRecipient = due.any { it.expense.paidById != USER_ID },
             // What the account paid itself was never anybody's to claim again.
             notResubmitted = sumOf(own.filter { it.expense.paidById != null && !it.isPaidBack }, currency),
         )

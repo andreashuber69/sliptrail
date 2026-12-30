@@ -22,14 +22,15 @@ data class Debt(val from: Long?, val to: Long) {
  */
 fun debtOf(paidBy: Long?, paybacks: List<Transfer>): Debt? {
     var debt = Debt(null, paidBy ?: return null)
-    for (payback in paybacks) {
-        debt = when (payback) {
-            Transfer(debt.from, debt.to) -> return null
-            // The account paid someone else, who has to pass it on.
-            else -> if (payback.from == null) Debt(payback.to, debt.to) else Debt(debt.from, payback.from)
-        }
-    }
+    for (payback in paybacks) debt = debt.after(payback) ?: return null
     return debt
+}
+
+/** What is left of this debt after [payback]; null when it is settled. */
+fun Debt.after(payback: Transfer): Debt? = when (payback) {
+    Transfer(from, to) -> null
+    // The account paid someone else, who has to pass it on.
+    else -> if (payback.from == null) Debt(payback.to, to) else Debt(from, payback.from)
 }
 
 /**

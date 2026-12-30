@@ -3,6 +3,7 @@ package app.sliptrail.ui
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -29,6 +30,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -40,6 +42,8 @@ import app.sliptrail.core.payback.Owed
 import app.sliptrail.data.Account
 import app.sliptrail.data.AccountRepository
 import app.sliptrail.data.ExpenseRepository
+import app.sliptrail.data.Payback
+import app.sliptrail.data.Person
 import app.sliptrail.data.PersonRepository
 import app.sliptrail.data.ReimbursementRepository
 import app.sliptrail.data.ReportState
@@ -51,9 +55,10 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 /**
- * What is still owed in an account, what is not submitted yet, with [onReport] to make the report of it, and the
- * submitted reports, which are marked as paid or rejected, or set back to open. What is paid back can be hidden, which is
- * offered when a report is marked as paid.
+ * What is still owed in an account, which [onPayBack] records a payback of, what is not submitted yet, with [onReport] to
+ * make the report of it, and the submitted reports, which are marked as paid or rejected, or set back to open. Below
+ * them are the paybacks, the latest of which can be deleted. What is paid back can be hidden, which is offered when a
+ * report is marked as paid.
  */
 @Composable
 fun ReimbursementsScreen(
@@ -64,6 +69,7 @@ fun ReimbursementsScreen(
     accountId: Long,
     onBack: () -> Unit,
     onReport: () -> Unit,
+    onPayBack: (Debt) -> Unit,
 ) {
     val account by produceState<Account?>(null, accountId) { value = accounts.get(accountId) }
     val details by remember(accountId) { expenses.observeByAccount(accountId) }.collectAsState(null)
@@ -78,8 +84,10 @@ fun ReimbursementsScreen(
     // True while the user is asked about hiding what is paid back: of the report [hidingReport], or all of it when null.
     var hiding by rememberSaveable { mutableStateOf(false) }
     var hidingReport by rememberSaveable { mutableStateOf<Long?>(null) }
-    // True from a tap until the reports have changed, so that a second tap cannot make a change that no longer fits.
-    var changing by remember(reports) { mutableStateOf(false) }
+    // The payback that the user is asked about before it is deleted.
+    var deleting by rememberSaveable { mutableStateOf<Long?>(null) }
+    // True from a tap until the reports or the paybacks have changed, so that a second tap cannot make a change that no longer fits.
+    var changing by remember(reports, paybacks) { mutableStateOf(false) }
     fun change(block: suspend () -> Unit) {
         if (changing) return
         changing = true
@@ -103,6 +111,9 @@ fun ReimbursementsScreen(
         val toUser = owed.firstOrNull { it.debt == Debt(null, USER_ID) }
         val listed = if (usual) owed.filter { it !== toUser } else owed
         val canHide = hideable(paid, current.currency).ids.isNotEmpty()
+        // Those of a report show with it.
+        val own = paybacks.orEmpty().filter { it.reportId == null }
+        val canDelete = deletable(own, paid)
         val locale = AppLocale.current()
         val money = { minor: Long -> formatMoney(minor, current.currency, locale) }
         LazyColumn(Modifier.padding(padding), contentPadding = PaddingValues(bottom = 16.dp)) {
@@ -122,7 +133,7 @@ fun ReimbursementsScreen(
             if (!usual || listed.isNotEmpty()) {
                 item { Heading(stringResource(R.string.reimbursements_still_owed)) }
                 if (listed.isEmpty()) item { Text(stringResource(R.string.reimbursements_nothing_owed), Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) }
-                items(listed, key = { "debt ${it.debt.from} ${it.debt.to}" }) { DebtCard(current, it, names) }
+                items(listed, key = { "debt ${it.debt.from} ${it.debt.to}" }) { DebtCard(current, it, names) { onPayBack(it.debt) } }
             }
             if (usual) {
                 item { Heading(stringResource(R.string.report_not_submitted)) }
@@ -159,18 +170,35 @@ fun ReimbursementsScreen(
                     ClosedReport(current, line, onReopen = { change { reimbursements.reopen(id) } })
                 }
             }
+            if (own.isNotEmpty()) item { Heading(stringResource(R.string.reimbursements_paybacks)) }
+            items(own, key = { "payback ${it.id}" }) { payback ->
+                PaybackRow(current, payback, names, onDelete = { deleting = payback.id }.takeIf { payback.id in canDelete })
+            }
+        }
+
+        own.firstOrNull { it.id == deleting && it.id in canDelete }?.let { payback ->
+            DeletePaybackDialog(
+                hidden = paid.any { expense -> expense.expense.hidden && expense.paybacks.any { it.id == payback.id } },
+                onDismiss = { deleting = null },
+                onDelete = {
+                    // Gone at once, so that a second tap cannot delete it again.
+                    deleting = null
+                    change { reimbursements.deletePayback(payback.id) }
+                },
+            )
         }
 
         lines.firstOrNull { it.report.id == paying && it.report.state == ReportState.OPEN }?.let { line ->
             PaidDialog(
                 current,
                 line,
+                others,
                 onDismiss = { paying = null },
-                onPaid = { date ->
+                onPaid = { date, to ->
                     // Gone at once, so that a second tap cannot pay the report again.
                     paying = null
                     change {
-                        reimbursements.pay(line.report.id, date)
+                        reimbursements.pay(line.report.id, date, to)
                         hidingReport = line.report.id
                         hiding = true
                     }
@@ -241,16 +269,23 @@ private fun PendingNote(count: Int) {
     if (count > 0) Text(stringResource(R.string.list_without_rate, count), style = MaterialTheme.typography.bodySmall)
 }
 
-/** One debt of the account: who owes whom, the amount and how many expenses it is for. */
+/** One debt of the account: who owes whom, the amount and how many expenses it is for, and the way to record a payback. */
 @Composable
-private fun DebtCard(account: Account, owed: Owed, names: Map<Long, String>) {
+private fun DebtCard(account: Account, owed: Owed, names: Map<Long, String>, onPayBack: () -> Unit) {
     val title = debtTitle(owed.debt, account.name, names) ?: return
     Card(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp)) {
-        Column(Modifier.padding(16.dp)) {
-            Text(title.asString(), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
-            Text(formatMoney(owed.totalMinor, account.currency, AppLocale.current()), style = MaterialTheme.typography.headlineSmall)
-            Text(pluralStringResource(R.plurals.count_expenses, owed.expenses.size, owed.expenses.size), style = MaterialTheme.typography.bodyMedium)
-            PendingNote(owed.pendingCount)
+        // The button goes below the amount where a large font leaves no room beside it.
+        FlowRow(Modifier.fillMaxWidth().padding(16.dp), horizontalArrangement = Arrangement.SpaceBetween, itemVerticalAlignment = Alignment.CenterVertically) {
+            Column {
+                Text(title.asString(), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
+                Text(formatMoney(owed.totalMinor, account.currency, AppLocale.current()), style = MaterialTheme.typography.headlineSmall)
+                Text(pluralStringResource(R.plurals.count_expenses, owed.expenses.size, owed.expenses.size), style = MaterialTheme.typography.bodyMedium)
+                PendingNote(owed.pendingCount)
+            }
+            // What the user is owed, they got back; the rest they see paid.
+            BrandButton(onClick = onPayBack) {
+                Text(stringResource(if (owed.debt.to == USER_ID) R.string.reimbursements_got_back else R.string.reimbursements_pay_back))
+            }
         }
     }
 }
@@ -311,15 +346,60 @@ private fun ClosedReport(account: Account, line: ReportLine, onReopen: () -> Uni
     ) { Text(formatMoney(report.totalMinor, account.currency, locale)) }
 }
 
-/** Asks when the account paid what it owes of the report of [line]; [onPaid] gets the day. */
+/** Money that someone got outside a report: how much, when and who gave it. [onDelete] is null while a later one follows it. */
 @Composable
-private fun PaidDialog(account: Account, line: ReportLine, onDismiss: () -> Unit, onPaid: (LocalDate) -> Unit) {
+private fun PaybackRow(account: Account, payback: Payback, names: Map<Long, String>, onDelete: (() -> Unit)?) {
+    val locale = AppLocale.current()
+    val date = formatDate(payback.date, locale)
+    val note = paybackNote(payback, account.name, names)?.asString()
+    var menu by remember { mutableStateOf(false) }
+    ListItem(
+        supportingContent = { Text(listOfNotNull(date, note).joinToString(" · ")) },
+        trailingContent = onDelete?.let {
+            {
+                Box {
+                    OverflowButton(stringResource(R.string.reimbursements_payback_options, date)) { menu = true }
+                    DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+                        DropdownMenuItem(text = { Text(stringResource(R.string.action_delete)) }, onClick = { menu = false; onDelete() })
+                    }
+                }
+            }
+        },
+    ) { Text(formatMoney(payback.totalMinor, account.currency, locale)) }
+}
+
+/** Asks before a payback is deleted, which makes its expenses owed again; [hidden] ones then show again. */
+@Composable
+private fun DeletePaybackDialog(hidden: Boolean, onDismiss: () -> Unit, onDelete: () -> Unit) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.payback_delete_title)) },
+        text = {
+            DialogBody(spacing = 12.dp) {
+                Text(stringResource(R.string.payback_delete_body))
+                if (hidden) Text(stringResource(R.string.payback_delete_hidden))
+            }
+        },
+        confirmButton = { TextButton(onClick = onDelete) { Text(stringResource(R.string.action_delete)) } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) } },
+    )
+}
+
+/**
+ * Asks when the account paid what it owes of the report of [line], and who got the money if someone else paid one of its
+ * expenses, the user or one of the [others]; [onPaid] gets the day and that person.
+ */
+@Composable
+private fun PaidDialog(account: Account, line: ReportLine, others: List<Person>, onDismiss: () -> Unit, onPaid: (LocalDate, Long) -> Unit) {
     var date by rememberSaveable { mutableStateOf(LocalDate.now()) }
+    var to by rememberSaveable { mutableStateOf(USER_ID) }
     var picking by rememberSaveable { mutableStateOf(false) }
     val locale = AppLocale.current()
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.reimbursements_paid_title, account.name)) },
+        title = {
+            Text(stringResource(if (line.asksRecipient) R.string.reimbursements_paid_title_other else R.string.reimbursements_paid_title, account.name))
+        },
         text = {
             DialogBody(spacing = 12.dp) {
                 Text(
@@ -329,12 +409,21 @@ private fun PaidDialog(account: Account, line: ReportLine, onDismiss: () -> Unit
                         formatDate(line.report.date, locale),
                     ),
                 )
+                if (line.asksRecipient) {
+                    DropdownField(
+                        label = stringResource(R.string.reimbursements_paid_to),
+                        value = to,
+                        options = listOf(USER_ID) + others.map { it.id },
+                        text = { id -> if (id == USER_ID) stringResource(R.string.form_paid_by_me) else others.firstOrNull { it.id == id }?.name.orEmpty() },
+                        onSelect = { to = it },
+                    )
+                }
                 OutlinedButton(onClick = { picking = true }, modifier = Modifier.fillMaxWidth()) {
                     Text(stringResource(R.string.reimbursements_paid_on, formatDate(date, locale)))
                 }
             }
         },
-        confirmButton = { TextButton(onClick = { onPaid(date) }) { Text(stringResource(R.string.reimbursements_mark_paid)) } },
+        confirmButton = { TextButton(onClick = { onPaid(date, to) }) { Text(stringResource(R.string.reimbursements_mark_paid)) } },
         dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) } },
     )
     if (picking) DatePickerDialogFor(date, onPick = { date = it; picking = false }, onDismiss = { picking = false })

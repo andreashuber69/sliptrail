@@ -28,6 +28,7 @@
     <string name="reason_kr_norwegian">«kr» mit norwegischen Wörtern</string>
     <string name="reason_kr_danish">«kr» mit dänischen Wörtern</string>
     <string name="reason_kr_icelandic">«kr» mit isländischen Wörtern</string>
+    <string name="payback_from_account_hint">Wähle «Konto %1$s», wenn du %2$s direkt davon bezahlt hast.</string>
     <string name="form_rate_invalid">Eine positive Zahl wie 1.0710</string>
     <string name="misread_hint">Kopiere ihn in ein neues Issue «Misread receipt». Namen und lange Zahlen sind unkenntlich gemacht; prüfe, dass dich sonst nichts identifiziert.</string>
 

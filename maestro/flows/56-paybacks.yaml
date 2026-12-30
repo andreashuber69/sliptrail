@@ -1,0 +1,183 @@
+# Recording paybacks. In a household, a child pays, a parent gives the child the money in cash and then takes it from the
+# family account, until it is settled: the latest payback can be deleted, also once the expense is hidden. In the account of
+# an employee, an expense that a spouse paid is settled in both orders: the spouse first, or the report first.
+appId: app.sliptrail
+---
+- runFlow: ../subflows/start.yaml
+- runFlow:
+    file: ../subflows/new-account.yaml
+    env:
+      NAME: Family
+- tapOn: "Options for Family"
+- tapOn: "Track reimbursements…"
+- tapOn: "On, the account usually pays"
+- tapOn: "Save"
+- tapOn: "Family"
+- tapOn: "Add expense"
+- tapOn: "Enter by hand"
+- tapOn: "Paid by"
+- tapOn: "Add person…"
+- tapOn: "Name"
+- inputText: "Mia"
+- tapOn: "Save"
+- tapOn: "Merchant"
+- inputText: "Village Shop"
+- hideKeyboard
+- tapOn: "Amount"
+- inputText: "40.00"
+- hideKeyboard
+- tapOn: "Save"
+
+# The parent gives the child the money, so the family owes the parent.
+- tapOn: "Family owes Mia 40.00 EUR"
+- assertVisible: "Family owes Mia"
+- tapOn: "Pay back"
+- assertVisible: "Pay back Mia"
+- assertVisible: "Village Shop"
+- assertVisible: "Total"
+- assertVisible: "My own money"
+- assertVisible: "Family then owes you this amount\\."
+- assertVisible: ".*if you paid Mia straight from it\\."
+# Without an expense there is nothing to record.
+- tapOn: "Village Shop"
+- assertVisible: "0.00 EUR"
+- tapOn: "Record payback"
+- assertVisible: "Pay back Mia"
+- tapOn: "Village Shop"
+- tapOn: "Record payback"
+- assertVisible: "Reimbursements: Family"
+- assertVisible: "Family owes you"
+- assertVisible: "Paybacks"
+- assertVisible: ".* · you paid Mia"
+
+# The parent takes it from the family account: settled.
+- tapOn: "Paid back"
+- assertVisible: "Paid back to you"
+- assertVisible: "Family account"
+- assertVisible: "These expenses are then settled\\."
+- tapOn: "Record payback"
+- assertVisible: "Nothing is owed\\."
+- assertVisible: ".* · Family paid you"
+
+# Only the latest payback of the expense can be deleted.
+- tapOn: "Options for the payback of .*"
+- tapOn: "Delete"
+- assertVisible: "Delete this payback\\?"
+- assertVisible: "Its expenses are owed again\\."
+- tapOn: "Delete"
+- assertVisible: "Family owes you"
+- assertNotVisible: ".* · Family paid you"
+- tapOn: "Paid back"
+- tapOn: "Record payback"
+- assertVisible: "Nothing is owed\\."
+
+# With everything settled, the list still leads to the screen, where the expense can be hidden.
+- tapOn: "Back"
+- tapOn: "Nothing is owed\\."
+- tapOn: "Hide reimbursed expenses"
+- tapOn: "Hide and delete photos"
+- assertNotVisible: "Hide reimbursed expenses.*"
+- tapOn: "Back"
+- assertNotVisible: "Village Shop"
+# Deleting the payback of a hidden expense shows it again.
+- tapOn: "Nothing is owed\\."
+- tapOn: "Options for the payback of .*"
+- tapOn: "Delete"
+- assertVisible: "Hidden ones show again, without their photos\\."
+- tapOn: "Delete"
+- assertVisible: "Family owes you"
+- tapOn: "Back"
+- assertVisible: "Village Shop"
+- tapOn: "Back"
+
+# An employee, whose spouse paid. First order: the employee pays the spouse, so the employer owes the employee.
+- runFlow:
+    file: ../subflows/new-account.yaml
+    env:
+      NAME: Work
+- tapOn: "Options for Work"
+- tapOn: "Track reimbursements…"
+- tapOn: "On, I usually pay"
+- tapOn: "Save"
+- tapOn: "Work"
+- tapOn: "Add expense"
+- tapOn: "Enter by hand"
+- tapOn: "Paid by"
+- tapOn: "Mia"
+- tapOn: "Merchant"
+- inputText: "Corner Cafe"
+- hideKeyboard
+- tapOn: "Amount"
+- inputText: "10.00"
+- hideKeyboard
+- tapOn: "Save"
+- tapOn: "Work owes Mia 10.00 EUR"
+- tapOn: "Pay back"
+- assertVisible: "My own money"
+- assertVisible: "Work then owes you this amount\\."
+# The employer's account cannot be used to pay from a household's cash box.
+- assertNotVisible: ".*straight from it.*"
+- tapOn: "Record payback"
+- assertVisible: "Reimbursements: Work"
+- assertVisible: "Work owes you"
+- tapOn: "Back"
+- tapOn: "Report"
+- scrollUntilVisible:
+    element: "Create CSV"
+- tapOn: "Create CSV"
+- runFlow: ../subflows/save-in-downloads.yaml
+- extendedWaitUntil:
+    visible: "Report saved"
+    timeout: 60000
+- tapOn: "Yes, submitted"
+- tapOn: "Back"
+# Someone else paid one of its expenses, so the report asks who received the money.
+- tapOn: "Work owes you 10.00 EUR"
+- tapOn: "Paid"
+- assertVisible: "Has Work paid\\?"
+- assertVisible: "Paid to"
+- assertVisible: "Me"
+- tapOn:
+    text: "Paid"
+    below: "Paid on .*"
+- assertVisible: "Hide reimbursed expenses\\?"
+- tapOn: "Keep them"
+- assertVisible: "Submitted .* · paid .*"
+- assertVisible: "0.00 EUR"
+- tapOn: "Back"
+
+# Second order: the employer pays the employee first, who then owes the spouse.
+- tapOn: "Add expense"
+- tapOn: "Enter by hand"
+- tapOn: "Paid by"
+- tapOn: "Mia"
+- tapOn: "Merchant"
+- inputText: "Paper Shop"
+- hideKeyboard
+- tapOn: "Amount"
+- inputText: "20.00"
+- hideKeyboard
+- tapOn: "Save"
+- tapOn: "Report"
+- scrollUntilVisible:
+    element: "Create CSV"
+- tapOn: "Create CSV"
+- runFlow: ../subflows/save-in-downloads.yaml
+- extendedWaitUntil:
+    visible: "Report saved"
+    timeout: 60000
+- tapOn: "Yes, submitted"
+- tapOn: "Back"
+- tapOn: "Work owes Mia 20.00 EUR"
+- tapOn: "Paid"
+- tapOn:
+    text: "Paid"
+    below: "Paid on .*"
+- assertVisible: "You owe Mia"
+- assertVisible: "20.00 EUR"
+- tapOn: "Pay back"
+- assertVisible: "These expenses are then settled\\."
+- tapOn: "Record payback"
+- assertNotVisible: "You owe Mia"
+- scrollUntilVisible:
+    element: ".* · you paid Mia"
