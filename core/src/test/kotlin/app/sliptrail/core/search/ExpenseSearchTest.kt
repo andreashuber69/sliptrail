@@ -185,6 +185,23 @@ class ExpenseSearchTest {
     }
 
     @Test
+    fun filtersByWhoIsOwed() {
+        val expenses = listOf(
+            SearchableExpense(lunch, Reimbursement.NOT_SUBMITTED, owedTo = 1),
+            SearchableExpense(taxi, Reimbursement.SUBMITTED, owedTo = 2),
+            // One person owes another, so the account's side has no state.
+            SearchableExpense(hotel, owedTo = 2),
+            SearchableExpense(shared),
+        )
+        fun found(filter: ExpenseFilter) = search(expenses, filter, "EUR").expenses.map { it.id }
+        assertEquals(listOf(2L, 3L), found(ExpenseFilter(owedTo = 2)))
+        assertEquals(listOf(1L), found(ExpenseFilter(owedTo = 1)))
+        assertEquals(emptyList(), found(ExpenseFilter(owedTo = 3)))
+        assertEquals(1, ExpenseFilter(owedTo = 2).count)
+        assertEquals(ExpenseFilter(), ExpenseFilter(owedTo = 2).withoutFilters())
+    }
+
+    @Test
     fun leavesHiddenExpensesOutUnlessTheFilterAsksForThem() {
         val removed = expense(5, "2026-12-02", 500, pages = listOf(PhotoPage("e.jpg", ocr, removed = true)))
         val expenses = listOf(SearchableExpense(lunch, Reimbursement.PAID_BACK), SearchableExpense(taxi), SearchableExpense(removed, Reimbursement.HIDDEN))
@@ -248,7 +265,7 @@ class ExpenseSearchTest {
 
     @Test
     fun survivesBeingSavedAndRestored() {
-        val filter = ExpenseFilter("ärzte", LocalDate.of(2026, 11, 1), null, 100, 5000, "Meals", "Work", "CHF", Reimbursement.SUBMITTED)
+        val filter = ExpenseFilter("ärzte", LocalDate.of(2026, 11, 1), null, 100, 5000, "Meals", "Work", "CHF", Reimbursement.SUBMITTED, owedTo = 2)
         val bytes = ByteArrayOutputStream().also { ObjectOutputStream(it).use { out -> out.writeObject(filter) } }.toByteArray()
         assertEquals(filter, ObjectInputStream(ByteArrayInputStream(bytes)).readObject())
     }

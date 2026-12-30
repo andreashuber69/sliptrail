@@ -132,17 +132,21 @@ fun ExpenseListScreen(
     var chosen by rememberSaveable { mutableStateOf(ExpenseFilter()) }
     var filtering by rememberSaveable { mutableStateOf(false) }
     val tracking = account?.tracking ?: Tracking.OFF
-    // With tracking off, nothing is hidden and no expense has a state.
+    // With tracking off, nothing is hidden, no expense has a state and nobody is owed.
     val searchable = remember(list, tracking) {
-        list.orEmpty().map { SearchableExpense(it.toReportExpense(), it.paid.reimbursement.takeIf { tracking != Tracking.OFF }) }
+        list.orEmpty().map { details ->
+            val paid = details.paid.takeIf { tracking != Tracking.OFF }
+            SearchableExpense(details.toReportExpense(), paid?.reimbursement, paid?.debt?.to)
+        }
     }
-    val choices = remember(list, tracking) { filterChoices(list.orEmpty(), tracking) }
-    // A category, tag, currency or reimbursement that no expense has any more is no filter, so that what is shown matches what the dialog shows.
+    val choices = remember(list, tracking, names) { filterChoices(list.orEmpty(), tracking, names) }
+    // A category, tag, currency, reimbursement or person that no expense has any more is no filter, so that what is shown matches what the dialog shows.
     val filter = chosen.copy(
         category = chosen.category?.takeIf { it in choices.categories },
         tag = chosen.tag?.takeIf { it in choices.tags },
         currency = chosen.currency?.takeIf { it in choices.currencies },
         reimbursement = chosen.reimbursement?.takeIf { it in choices.reimbursements },
+        owedTo = chosen.owedTo?.takeIf { it in choices.owedTo },
     )
     val currency = account?.currency
     val result = remember(searchable, filter, currency) { currency?.let { search(searchable, filter, it) } }
@@ -283,7 +287,7 @@ fun ExpenseListScreen(
         }
     }
 
-    if (filtering && currency != null) FilterDialog(filter, currency, choices, onChange = { chosen = it }, onDismiss = { filtering = false })
+    if (filtering && currency != null) FilterDialog(filter, currency, choices, names, onChange = { chosen = it }, onDismiss = { filtering = false })
 }
 
 /** What is owed in [account], above its expenses; it opens the Reimbursements screen. With nothing owed, it says so. */

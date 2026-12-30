@@ -26,6 +26,7 @@ import app.sliptrail.core.search.ExpenseFilter
 import app.sliptrail.core.search.Reimbursement
 import app.sliptrail.data.ExpenseDetails
 import app.sliptrail.data.Tracking
+import app.sliptrail.text.asString
 import java.time.LocalDate
 
 /**
@@ -39,28 +40,41 @@ class FilterChoices(
     val oldest: LocalDate,
     val newest: LocalDate,
     val reimbursements: List<Reimbursement>,
+    /** The people who are out of pocket for one of the expenses, by id. */
+    val owedTo: List<Long>,
 )
 
-/** The choices that the [list] of an account's expenses offers; no reimbursements unless the account tracks them. */
-internal fun filterChoices(list: List<ExpenseDetails>, tracking: Tracking) = FilterChoices(
+/**
+ * The choices that the [list] of an account's expenses offers; nothing about reimbursements unless the account tracks them.
+ * Who is owed is ordered by the [names] of the people besides the user.
+ */
+internal fun filterChoices(list: List<ExpenseDetails>, tracking: Tracking, names: Map<Long, String>) = FilterChoices(
     categories = list.mapNotNull { it.category?.name }.distinct().sortedWith(String.CASE_INSENSITIVE_ORDER),
     tags = list.flatMap { details -> details.tags.map { it.name } }.distinct().sortedWith(String.CASE_INSENSITIVE_ORDER),
     currencies = list.map { it.expense.currency }.distinct().sorted(),
     oldest = list.minOfOrNull { it.expense.date } ?: LocalDate.now(),
     newest = list.maxOfOrNull { it.expense.date } ?: LocalDate.now(),
     reimbursements = if (tracking == Tracking.OFF) emptyList() else list.mapNotNull { it.paid.reimbursement }.distinct().sorted(),
+    owedTo = if (tracking == Tracking.OFF) emptyList() else owedPeople(list.map { it.paid }, names),
 )
 
 private enum class FilterEdge { FROM, TO }
 
 /**
  * The filters of the expense list: a date range, an amount range in the account's currency, a category, a tag, a receipt
- * currency and where the reimbursement stands. Each change is passed to [onChange] at once, so the list behind the dialog follows; a choice that
+ * currency, and where the reimbursement stands or who is owed, named by [names]. Each change is passed to [onChange] at once, so the list behind the dialog follows; a choice that
  * the account's expenses cannot match is not offered. The dialog is as wide as the screen allows (up to 560 dp), so that
  * the texts of a large font have room.
  */
 @Composable
-fun FilterDialog(filter: ExpenseFilter, accountCurrency: String, choices: FilterChoices, onChange: (ExpenseFilter) -> Unit, onDismiss: () -> Unit) {
+fun FilterDialog(
+    filter: ExpenseFilter,
+    accountCurrency: String,
+    choices: FilterChoices,
+    names: Map<Long, String>,
+    onChange: (ExpenseFilter) -> Unit,
+    onDismiss: () -> Unit,
+) {
     var picking by rememberSaveable { mutableStateOf<FilterEdge?>(null) }
     val locale = AppLocale.current()
     // The typed texts: a text that is no amount is no limit, and says so.
@@ -121,13 +135,22 @@ fun FilterDialog(filter: ExpenseFilter, accountCurrency: String, choices: Filter
                 if (choices.currencies.size > 1) {
                     DropdownField(stringResource(R.string.filter_currency), filter.currency, listOf(null) + choices.currencies, { it ?: stringResource(R.string.filter_all_currencies) }, { onChange(filter.copy(currency = it)) })
                 }
-                if (choices.reimbursements.isNotEmpty()) {
+                if (choices.reimbursements.isNotEmpty() || choices.owedTo.isNotEmpty()) {
+                    // One field for both: where an expense stands, or who is owed for it; neither is "All expenses".
+                    val options: List<Pair<Reimbursement?, Long?>> =
+                        listOf(null to null) + choices.reimbursements.map { it to null } + choices.owedTo.map { null to it }
                     DropdownField(
                         stringResource(R.string.filter_reimbursement),
-                        filter.reimbursement,
-                        listOf(null) + choices.reimbursements,
-                        { it?.let { state -> stringResource(state.label) } ?: stringResource(R.string.filter_all_expenses) },
-                        { onChange(filter.copy(reimbursement = it)) },
+                        filter.reimbursement to filter.owedTo,
+                        options,
+                        { (state, person) ->
+                            when {
+                                state != null -> stringResource(state.label)
+                                person != null -> owedToText(person, names).asString()
+                                else -> stringResource(R.string.filter_all_expenses)
+                            }
+                        },
+                        { (state, person) -> onChange(filter.copy(reimbursement = state, owedTo = person)) },
                     )
                 }
             }
