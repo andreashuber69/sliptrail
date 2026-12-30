@@ -503,6 +503,17 @@
     <string name="report_saved_size">%1$s gespeichert, %2$s</string>
     <string name="report_saved_zip">%1$s und %2$s</string>
     <string name="report_saved_zip_missing">%1$s und %2$s (%3$d fehlen)</string>
+    <string name="report_not_submitted">Noch nicht eingereicht</string>
+    <string name="report_owed_to_me">Mir geschuldet</string>
+    <string name="report_nothing_to_submit">Nichts mehr einzureichen.</string>
+    <string name="report_saved_title">Bericht gespeichert</string>
+    <string name="report_file_size">%1$s, %2$s</string>
+    <plurals name="report_submit_question">
+        <item quantity="one">Reichst du diesen Bericht ein? SlipTrail merkt sich dann seine Auslage (%2$s), bis %3$s dir das Geld erstattet hat.</item>
+        <item quantity="other">Reichst du diesen Bericht ein? SlipTrail merkt sich dann seine %1$d Auslagen (%2$s), bis %3$s dir das Geld erstattet hat.</item>
+    </plurals>
+    <string name="report_submit_yes">Ja, eingereicht</string>
+    <string name="report_submit_no">Nein</string>
     <string name="report_no_memory">Nicht genug Speicher für die Fotos: Versuche einen kürzeren Zeitraum oder keine Fotos</string>
     <string name="report_failed">%1$s konnte nicht erstellt werden: %2$s</string>
 

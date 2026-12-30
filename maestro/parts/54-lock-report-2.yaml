@@ -1,0 +1,15 @@
+# Part 2 of flow 54: the report is saved; the app is locked, and the question about it comes after the PIN.
+appId: app.sliptrail
+---
+- tapOn: "SAVE"
+- assertVisible: "Unlock SlipTrail"
+- waitForAnimationToEnd
+- assertNotVisible: "Report saved"
+- inputText: "1234"
+- pressKey: Enter
+- assertVisible: "Report saved"
+- assertVisible: "Are you submitting this report\\?.*"
+- tapOn: "Yes, submitted"
+- scrollUntilVisible:
+    element: "Nothing left to submit."
+    direction: UP

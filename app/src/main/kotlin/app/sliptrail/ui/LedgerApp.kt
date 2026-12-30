@@ -157,7 +157,7 @@ fun LedgerApp(app: LedgerApplication) {
                 onBack = back,
             )
             is Route.Review -> ReviewScreen(app.accounts, app.expenses, app.categories, app.tags, app.scanner, route.accountId, route.pages, onBack = back)
-            is Route.Report -> ReportScreen(app.accounts, app.expenses, route.accountId, onBack = back)
+            is Route.Report -> ReportScreen(app.accounts, app.expenses, app.reimbursements, route.accountId, onBack = back)
             is Route.Settings -> SettingsScreen(
                 app.multiShot,
                 app.screenshots,

@@ -762,7 +762,7 @@ Stage 1: the database
 Stage 2: the employee part
 
 - [x] 14.5 The setting, "Paid by" and what the account owes
-- [ ] 14.6 Submitting a report
+- [x] 14.6 Submitting a report
 - [ ] 14.7 The Reimbursements screen
 - [ ] 14.8 Not reimbursed, and the filter
 - [ ] 14.9 Hide reimbursed expenses
