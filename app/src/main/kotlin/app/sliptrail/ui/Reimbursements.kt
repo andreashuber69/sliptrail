@@ -10,6 +10,7 @@ import app.sliptrail.data.Account
 import app.sliptrail.data.ExpenseDetails
 import app.sliptrail.data.PaidExpense
 import app.sliptrail.data.Payback
+import app.sliptrail.data.ReportState
 import app.sliptrail.data.SubmittedReport
 import app.sliptrail.data.Tracking
 import app.sliptrail.data.USER_ID
@@ -95,6 +96,11 @@ internal fun hideable(expenses: List<PaidExpense>, currency: String, reportId: L
     val found = expenses.filter { it.isPaidBack && !it.expense.hidden && (reportId == null || it.expense.reportId == reportId) }
     return Hideable(found.map { it.expense.id }, sumOf(found, currency))
 }
+
+/** True once the report [reportId] is paid and nothing of it can be hidden, so there is nothing to ask about, now or later. */
+internal fun nothingToHide(expenses: List<PaidExpense>, currency: String, reportId: Long?): Boolean =
+    hideable(expenses, currency, reportId).ids.isEmpty() &&
+        expenses.any { it.expense.reportId == reportId && it.report?.state == ReportState.PAID }
 
 /** Those of [expenses] that the next report should have. */
 internal fun notSubmitted(expenses: List<PaidExpense>, currency: String): Sum = sumOf(expenses.filter { it.isNotSubmittedYet }, currency)

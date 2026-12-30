@@ -11,6 +11,8 @@ import app.sliptrail.data.USER_ID
 import java.math.BigDecimal
 import java.time.LocalDate
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /** What can be hidden, and where hidden expenses show. */
@@ -59,6 +61,20 @@ class HiddenExpensesTest {
         assertEquals(listOf(3L), hideable(all.map { it.paid }, "CHF", reportId = 7).ids)
         assertEquals(listOf(4L, 5L), hideable(all.map { it.paid }, "CHF", reportId = 8).ids)
         assertEquals(emptyList<Long>(), hideable(all.map { it.paid }, "CHF", reportId = 9).ids)
+    }
+
+    @Test
+    fun aPaidReportWithNothingToHideIsNotAskedAbout() {
+        val refused = expense(7, report = 9).let { it.copy(expense = it.expense.copy(notReimbursed = true)) }
+        val open = expense(8, report = 10).let { it.copy(report = it.report?.copy(state = ReportState.OPEN)) }
+        val paid = (all + refused + open).map { it.paid }
+        assertTrue(nothingToHide(paid, "CHF", reportId = 9))
+        assertFalse(nothingToHide(paid, "CHF", reportId = 7))
+        // Not paid yet, or not there yet: the answer comes once the expenses say that it is paid.
+        assertFalse(nothingToHide(paid, "CHF", reportId = 10))
+        assertFalse(nothingToHide(paid, "CHF", reportId = 11))
+        // The button on the screen asks about everything, not about a report.
+        assertFalse(nothingToHide(paid, "CHF", reportId = null))
     }
 
     @Test

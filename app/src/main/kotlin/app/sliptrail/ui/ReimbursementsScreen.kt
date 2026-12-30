@@ -20,6 +20,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -161,6 +162,8 @@ fun ReimbursementsScreen(
         // Shows once the flows have the expenses as paid back, and goes once they are hidden. After "Paid" it opens on its
         // own, so while the app is locked it waits for the unlock.
         val toHide = hideable(paid, current.currency, hidingReport)
+        // A paid report of which nothing can be hidden, as all of it was refused, must not be asked about later.
+        if (hiding && nothingToHide(paid, current.currency, hidingReport)) SideEffect { hiding = false }
         if (hiding && toHide.ids.isNotEmpty() && !appLocked) {
             HideDialog(
                 current,
