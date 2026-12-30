@@ -773,6 +773,6 @@ Stage 3: the family part
 
 - [x] 14.11 People
 - [x] 14.12 Paybacks
-- [ ] 14.13 The report of what is owed to a person
+- [x] 14.13 The report of what is owed to a person
 - [ ] 14.14 README, NOTES.md, TESTING.md
 - [ ] G14
