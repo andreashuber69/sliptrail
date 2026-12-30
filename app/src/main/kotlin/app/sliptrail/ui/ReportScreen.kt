@@ -42,6 +42,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import app.sliptrail.R
 import app.sliptrail.core.formatMoney
+import app.sliptrail.core.report.Creditor
 import app.sliptrail.core.report.CsvDelimiter
 import app.sliptrail.core.report.ExpenseReport
 import app.sliptrail.core.report.Margins
@@ -55,6 +56,7 @@ import app.sliptrail.data.AccountRepository
 import app.sliptrail.data.ExpenseRepository
 import app.sliptrail.data.PersonRepository
 import app.sliptrail.data.ReimbursementRepository
+import app.sliptrail.data.USER_ID
 import app.sliptrail.data.toReportExpense
 import app.sliptrail.report.PdfReport
 import app.sliptrail.text.UiText
@@ -198,8 +200,11 @@ private fun ReportForm(
         PeriodKind.YEAR -> shownYear?.let { ReportPeriod.Year(it) }
         PeriodKind.CUSTOM -> if (end.isBefore(start)) null else ReportPeriod.Custom(start, end)
     }
-    val report = remember(account, list, held, period, shownTag) {
-        if (list == null || period == null) null else buildReport(account.name, account.currency, period, held.map { it.toReportExpense() }, shownTag)
+    val owedTo = choice.owedTo?.let { id -> if (id == USER_ID) Creditor(null) else names[id]?.let(::Creditor) }
+    // A report of what is owed waits for the person's name, which its heading has.
+    val named = choice.owedTo == null || owedTo != null
+    val report = remember(account, list, held, period, shownTag, owedTo, named) {
+        if (list == null || period == null || !named) null else buildReport(account.name, account.currency, period, held.map { it.toReportExpense() }, shownTag, owedTo)
     }
 
     fun export(uri: Uri, report: ExpenseReport, output: Output) {

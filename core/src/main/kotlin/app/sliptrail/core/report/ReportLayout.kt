@@ -179,7 +179,8 @@ fun layoutReport(
     pager.text(texts.title, grid.left, pager.y + 16f, TextStyle.Title)
     pager.y += 36f
     val header = listOfNotNull(
-        texts.account(report.accountName, currency), texts.period(report.period.label(locale)), report.tag?.let(texts::tag), texts.created(created),
+        texts.account(report.accountName, currency), report.owedTo?.let { texts.owedTo(it.name) }, texts.period(report.period.label(locale)),
+        report.tag?.let(texts::tag), texts.created(created),
     )
     for (line in header) {
         pager.text(pager.fit(line, grid.right - grid.left, TextStyle.Body), grid.left, pager.y + 9f, TextStyle.Body)

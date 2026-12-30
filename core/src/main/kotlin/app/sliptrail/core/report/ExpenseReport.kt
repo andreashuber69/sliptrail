@@ -99,9 +99,13 @@ class ReportRow(val number: Int, val expense: ReportExpense, val convertedMinor:
 /** What the expenses of one [category] add up to; [category] is null for those that have none. */
 class CategoryTotal(val category: String?, val totalMinor: Long)
 
+/** Whom a report of what is owed is owed to: the person [name], or the one who reports when that is null. */
+data class Creditor(val name: String?)
+
 /**
  * The expenses of one account in [period], oldest first; with a [tag], only those that have it. The total adds up the
- * shares of what has a rate; an expense whose rate is pending is listed, and left out of the total.
+ * shares of what has a rate; an expense whose rate is pending is listed, and left out of the total. [owedTo] is set for a
+ * report of what is owed.
  */
 class ExpenseReport(
     val accountName: String,
@@ -109,6 +113,7 @@ class ExpenseReport(
     val period: ReportPeriod,
     val rows: List<ReportRow>,
     val tag: String? = null,
+    val owedTo: Creditor? = null,
 ) {
     val totalMinor: Long = rows.sumOf { it.convertedMinor ?: 0L }
     val pendingCount: Int = rows.count { it.convertedMinor == null }
@@ -136,10 +141,11 @@ fun buildReport(
     period: ReportPeriod,
     expenses: List<ReportExpense>,
     tag: String? = null,
+    owedTo: Creditor? = null,
 ): ExpenseReport {
     val inPeriod = expenses
         .filter { it.date in period && (tag == null || it.tags.any { name -> name.equals(tag, ignoreCase = true) }) }
         .sortedWith(compareBy({ it.date }, { it.time }, { it.id }))
     val rows = inPeriod.mapIndexed { index, expense -> ReportRow(index + 1, expense, expense.convertedMinor(currency)) }
-    return ExpenseReport(accountName, currency, period, rows, tag)
+    return ExpenseReport(accountName, currency, period, rows, tag, owedTo)
 }
