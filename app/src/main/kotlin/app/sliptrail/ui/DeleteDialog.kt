@@ -1,6 +1,5 @@
 package app.sliptrail.ui
 
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -26,7 +25,7 @@ internal fun DeleteDialog(
 ) {
     val count by produceState<Int?>(null, id) { value = expenseCount(id) }
     val (title, body) = prompt(count ?: 0)
-    AlertDialog(
+    WideAlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(title.asString()) },
         text = body?.let { { DialogBody { Text(it.asString()) } } },

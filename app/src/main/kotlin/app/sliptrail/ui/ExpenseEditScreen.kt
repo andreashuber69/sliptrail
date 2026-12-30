@@ -23,7 +23,6 @@ import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -594,7 +593,7 @@ internal fun ExpenseForm(
         TimePickerDialogFor(time, onPick = { time = it; edited += Part.TIME; pickingTime = false }, onDismiss = { pickingTime = false })
     }
     if (choosingReport) {
-        AlertDialog(
+        WideAlertDialog(
             onDismissRequest = { choosingReport = false },
             title = { Text(stringResource(R.string.form_report_misread)) },
             text = {
@@ -632,7 +631,7 @@ internal fun ExpenseForm(
     }
     val kind = transferring
     if (kind != null && original != null) {
-        AlertDialog(
+        WideAlertDialog(
             onDismissRequest = { transferring = null },
             title = { Text(stringResource(kind.title)) },
             text = {
@@ -649,7 +648,7 @@ internal fun ExpenseForm(
         )
     }
     duplicate?.let { earlier ->
-        AlertDialog(
+        WideAlertDialog(
             onDismissRequest = { duplicate = null },
             title = { Text(stringResource(R.string.form_duplicate_title)) },
             text = {
@@ -665,7 +664,7 @@ internal fun ExpenseForm(
         )
     }
     if (confirmingDiscard) {
-        AlertDialog(
+        WideAlertDialog(
             onDismissRequest = { confirmingDiscard = false },
             title = {
                 Text(
