@@ -238,8 +238,8 @@ fun ExpenseListScreen(
         // The way to the Reimbursements screen, once it has something to show. Submitted reports stay when their expenses go.
         val reimbursementsLine = @Composable {
             if (current != null && shown != null && current.tracking != Tracking.OFF) {
-                val owed = owedToUser(current, shown.map { it.paid })
-                if (owed != null || reports.isNotEmpty()) ReimbursementsLine(current, owed, onReimbursements)
+                val owed = owedIn(current, shown.map { it.paid })
+                if (owed.isNotEmpty() || reports.isNotEmpty()) ReimbursementsLine(current, owed, names, onReimbursements)
             }
         }
         when {
@@ -284,23 +284,29 @@ fun ExpenseListScreen(
     if (filtering && currency != null) FilterDialog(filter, currency, choices, onChange = { chosen = it }, onDismiss = { filtering = false })
 }
 
-/** What [account] owes the user, above its expenses; it opens the Reimbursements screen. */
+/** What is owed in [account], above its expenses; it opens the Reimbursements screen. With nothing owed, it says so for the user. */
 @Composable
-private fun ReimbursementsLine(account: Account, owed: Owed?, onClick: () -> Unit) {
+private fun ReimbursementsLine(account: Account, owed: List<Owed>, names: Map<Long, String>, onClick: () -> Unit) {
     val locale = AppLocale.current()
+    val money = { minor: Long -> formatMoney(minor, account.currency, locale) }
     Card(onClick, Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)) {
         Row(Modifier.padding(start = 16.dp, top = 12.dp, end = 8.dp, bottom = 12.dp), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
-                Text(
-                    stringResource(R.string.list_owes_you, account.name, formatMoney(owed?.totalMinor ?: 0, account.currency, locale)),
-                    color = MaterialTheme.colorScheme.primary,
-                    style = MaterialTheme.typography.labelLarge,
-                )
-                if (owed != null && owed.pendingCount > 0) Text(stringResource(R.string.list_without_rate, owed.pendingCount), style = MaterialTheme.typography.bodySmall)
+                if (owed.isEmpty()) OwedLine(stringResource(R.string.list_owes_you, account.name, money(0)), pendingCount = 0)
+                for (debt in owed) {
+                    owedNote(debt.debt, account.name, names, money(debt.totalMinor))?.let { OwedLine(it.asString(), debt.pendingCount) }
+                }
             }
             Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
         }
     }
+}
+
+/** A line of [ReimbursementsLine], with how many expenses its amount leaves out, as their rates are pending. */
+@Composable
+private fun OwedLine(text: String, pendingCount: Int) {
+    Text(text, color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelLarge)
+    if (pendingCount > 0) Text(stringResource(R.string.list_without_rate, pendingCount), style = MaterialTheme.typography.bodySmall)
 }
 
 /** The search field, with the button of the filters: it shows how many are set. */

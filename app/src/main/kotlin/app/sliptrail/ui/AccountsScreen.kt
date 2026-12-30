@@ -38,6 +38,7 @@ import app.sliptrail.core.targetCurrencies
 import app.sliptrail.data.Account
 import app.sliptrail.data.AccountRepository
 import app.sliptrail.data.PaidExpense
+import app.sliptrail.data.PersonRepository
 import app.sliptrail.text.UiText
 import app.sliptrail.text.asString
 import app.sliptrail.text.uiPlural
@@ -52,6 +53,7 @@ fun AccountsScreen(
     reminder: BackupReminder,
     hasExpenses: Flow<Boolean>,
     paid: Flow<List<PaidExpense>>,
+    people: PersonRepository,
     onOpen: (Long) -> Unit,
     onSettings: () -> Unit,
     onBackup: () -> Unit,
@@ -61,6 +63,8 @@ fun AccountsScreen(
     val interval by reminder.interval.collectAsState()
     val anyExpense by hasExpenses.collectAsState(false)
     val paidExpenses by paid.collectAsState(emptyList())
+    val others by people.others.collectAsState(emptyList())
+    val names = remember(others) { others.associate { it.id to it.name } }
     // Worked out as the screen opens, which is when the user comes back from a backup.
     val now = remember { Instant.now() }
     val due = backupDue(now, lastBackup, interval, anyExpense)
@@ -97,7 +101,8 @@ fun AccountsScreen(
             items(list, key = { it.id }) { account ->
                 AccountRow(
                     account,
-                    owedToUser(account, paidExpenses),
+                    owedIn(account, paidExpenses),
+                    names,
                     onOpen = { onOpen(account.id) },
                     onRename = { renaming = account.id },
                     onTrack = { tracking = account.id },
@@ -136,20 +141,18 @@ internal fun deleteAccountPrompt(name: String, expenses: Int): Pair<UiText, UiTe
     }
 
 @Composable
-private fun AccountRow(account: Account, owed: Owed?, onOpen: () -> Unit, onRename: () -> Unit, onTrack: () -> Unit, onDelete: () -> Unit) {
+private fun AccountRow(account: Account, owed: List<Owed>, names: Map<Long, String>, onOpen: () -> Unit, onRename: () -> Unit, onTrack: () -> Unit, onDelete: () -> Unit) {
     val locale = AppLocale.current()
     ListItem(
         onClick = onOpen,
         supportingContent = {
             Column {
                 Text(account.currency)
-                if (owed != null) {
-                    Text(
-                        stringResource(R.string.accounts_owes_you, formatMoney(owed.totalMinor, account.currency, locale)),
-                        color = MaterialTheme.colorScheme.primary,
-                        style = MaterialTheme.typography.labelLarge,
-                    )
-                    if (owed.pendingCount > 0) Text(stringResource(R.string.list_without_rate, owed.pendingCount))
+                for (debt in owed) {
+                    owedNote(debt.debt, null, names, formatMoney(debt.totalMinor, account.currency, locale))?.let {
+                        Text(it.asString(), color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelLarge)
+                        if (debt.pendingCount > 0) Text(stringResource(R.string.list_without_rate, debt.pendingCount))
+                    }
                 }
             }
         },

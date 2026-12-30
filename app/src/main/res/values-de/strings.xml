@@ -46,6 +46,7 @@
     <string name="accounts_name_taken">Ein anderes Konto hat diesen Namen</string>
     <string name="accounts_backup_hint">Tippe, um eine Sicherung zu erstellen oder die Erinnerung dort zu ändern</string>
     <string name="accounts_owes_you">Schuldet dir %1$s</string>
+    <string name="accounts_owes">Schuldet %1$s %2$s</string>
     <plurals name="accounts_delete_title">
         <item quantity="one">%2$s mit %1$d Auslage löschen?</item>
         <item quantity="other">%2$s mit %1$d Auslagen löschen?</item>
@@ -335,6 +336,8 @@
     <string name="list_paid_by">von %1$s bezahlt</string>
     <string name="list_not_reimbursed">wird nicht erstattet</string>
     <string name="list_owes_you">%1$s schuldet dir %2$s</string>
+    <string name="debt_you_owe">Du schuldest %1$s %2$s</string>
+    <string name="debt_owes">%1$s schuldet %2$s %3$s</string>
     <string name="list_cannot_read_image">Dieses Bild kann nicht gelesen werden</string>
     <string name="filter_title">Filter</string>
     <string name="filter_from">Ab %1$s</string>
@@ -507,6 +510,10 @@
     <!-- The Reimbursements screen -->
     <string name="reimbursements_title">Erstattungen: %1$s</string>
     <string name="reimbursements_owes_you">%1$s schuldet dir</string>
+    <string name="reimbursements_you_owe">Du schuldest %1$s</string>
+    <string name="reimbursements_owes">%1$s schuldet %2$s</string>
+    <string name="reimbursements_still_owed">Noch offen</string>
+    <string name="reimbursements_nothing_owed">Nichts ist offen.</string>
     <string name="reimbursements_submitted_reports">Eingereichte Berichte</string>
     <string name="reimbursements_open">Eingereicht am %1$s · offen</string>
     <string name="reimbursements_paid">Eingereicht am %1$s · bezahlt am %2$s</string>

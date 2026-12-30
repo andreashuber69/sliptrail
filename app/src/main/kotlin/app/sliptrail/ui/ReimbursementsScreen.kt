@@ -35,18 +35,23 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import app.sliptrail.R
 import app.sliptrail.core.formatMoney
+import app.sliptrail.core.payback.Debt
+import app.sliptrail.core.payback.Owed
 import app.sliptrail.data.Account
 import app.sliptrail.data.AccountRepository
 import app.sliptrail.data.ExpenseRepository
+import app.sliptrail.data.PersonRepository
 import app.sliptrail.data.ReimbursementRepository
 import app.sliptrail.data.ReportState
 import app.sliptrail.data.Tracking
+import app.sliptrail.data.USER_ID
+import app.sliptrail.text.asString
 import java.time.LocalDate
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 /**
- * What an account still owes the user, what is not submitted yet, with [onReport] to make the report of it, and the
+ * What is still owed in an account, what is not submitted yet, with [onReport] to make the report of it, and the
  * submitted reports, which are marked as paid or rejected, or set back to open. What is paid back can be hidden, which is
  * offered when a report is marked as paid.
  */
@@ -54,6 +59,7 @@ import kotlinx.coroutines.launch
 fun ReimbursementsScreen(
     accounts: AccountRepository,
     expenses: ExpenseRepository,
+    people: PersonRepository,
     reimbursements: ReimbursementRepository,
     accountId: Long,
     onBack: () -> Unit,
@@ -63,6 +69,8 @@ fun ReimbursementsScreen(
     val details by remember(accountId) { expenses.observeByAccount(accountId) }.collectAsState(null)
     val reports by remember(accountId) { reimbursements.reports(accountId) }.collectAsState(null)
     val paybacks by remember(accountId) { reimbursements.paybacks(accountId) }.collectAsState(null)
+    val others by people.others.collectAsState(emptyList())
+    val names = remember(others) { others.associate { it.id to it.name } }
     val scope = rememberCoroutineScope()
     val appLocked = LocalAppLocked.current
     // The report that the user is asked about as they mark it as paid.
@@ -89,23 +97,34 @@ fun ReimbursementsScreen(
         val current = account ?: return@Scaffold
         val paid = details?.map { it.paid } ?: return@Scaffold
         val lines = reportLines(reports ?: return@Scaffold, paybacks ?: return@Scaffold, paid, current.currency)
-        val owed = owedToUser(current, paid)
+        val owed = owedIn(current, paid)
+        // Where the user usually pays, what the account owes them stands at the top, and only other debts are listed below.
+        val usual = current.tracking == Tracking.USER_PAYS
+        val toUser = owed.firstOrNull { it.debt == Debt(null, USER_ID) }
+        val listed = if (usual) owed.filter { it !== toUser } else owed
         val canHide = hideable(paid, current.currency).ids.isNotEmpty()
         val locale = AppLocale.current()
         val money = { minor: Long -> formatMoney(minor, current.currency, locale) }
         LazyColumn(Modifier.padding(padding), contentPadding = PaddingValues(bottom = 16.dp)) {
-            item {
-                Column(Modifier.padding(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 4.dp)) {
-                    Text(
-                        stringResource(R.string.reimbursements_owes_you, current.name),
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        style = MaterialTheme.typography.bodyMedium,
-                    )
-                    Text(money(owed?.totalMinor ?: 0), style = MaterialTheme.typography.headlineLarge)
-                    PendingNote(owed?.pendingCount ?: 0)
+            if (usual) {
+                item {
+                    Column(Modifier.padding(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 4.dp)) {
+                        Text(
+                            stringResource(R.string.reimbursements_owes_you, current.name),
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            style = MaterialTheme.typography.bodyMedium,
+                        )
+                        Text(money(toUser?.totalMinor ?: 0), style = MaterialTheme.typography.headlineLarge)
+                        PendingNote(toUser?.pendingCount ?: 0)
+                    }
                 }
             }
-            if (current.tracking == Tracking.USER_PAYS) {
+            if (!usual || listed.isNotEmpty()) {
+                item { Heading(stringResource(R.string.reimbursements_still_owed)) }
+                if (listed.isEmpty()) item { Text(stringResource(R.string.reimbursements_nothing_owed), Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) }
+                items(listed, key = { "debt ${it.debt.from} ${it.debt.to}" }) { DebtCard(current, it, names) }
+            }
+            if (usual) {
                 item { Heading(stringResource(R.string.report_not_submitted)) }
                 item {
                     val next = notSubmitted(paid, current.currency)
@@ -220,6 +239,20 @@ private fun Heading(text: String) {
 @Composable
 private fun PendingNote(count: Int) {
     if (count > 0) Text(stringResource(R.string.list_without_rate, count), style = MaterialTheme.typography.bodySmall)
+}
+
+/** One debt of the account: who owes whom, the amount and how many expenses it is for. */
+@Composable
+private fun DebtCard(account: Account, owed: Owed, names: Map<Long, String>) {
+    val title = debtTitle(owed.debt, account.name, names) ?: return
+    Card(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp)) {
+        Column(Modifier.padding(16.dp)) {
+            Text(title.asString(), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
+            Text(formatMoney(owed.totalMinor, account.currency, AppLocale.current()), style = MaterialTheme.typography.headlineSmall)
+            Text(pluralStringResource(R.plurals.count_expenses, owed.expenses.size, owed.expenses.size), style = MaterialTheme.typography.bodyMedium)
+            PendingNote(owed.pendingCount)
+        }
+    }
 }
 
 /** A report that waits for the account: it is marked as paid or as rejected. */

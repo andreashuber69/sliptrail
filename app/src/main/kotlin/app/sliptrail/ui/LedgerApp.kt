@@ -106,6 +106,7 @@ fun LedgerApp(app: LedgerApplication) {
                 app.backupReminder,
                 app.expenses.anyExpense,
                 app.reimbursements.paid,
+                app.people,
                 onOpen = { open(Route.Expenses(it)) },
                 onSettings = { open(Route.Settings) },
                 onBackup = { open(Route.Backup) },
@@ -169,6 +170,7 @@ fun LedgerApp(app: LedgerApplication) {
             is Route.Reimbursements -> ReimbursementsScreen(
                 app.accounts,
                 app.expenses,
+                app.people,
                 app.reimbursements,
                 route.accountId,
                 onBack = back,
