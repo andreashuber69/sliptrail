@@ -234,6 +234,7 @@ internal fun ExpenseForm(
     var pickingDate by rememberSaveable { mutableStateOf(false) }
     var pickingTime by rememberSaveable { mutableStateOf(false) }
     var confirmingDelete by rememberSaveable { mutableStateOf(false) }
+    var confirmingChange by rememberSaveable { mutableStateOf(false) }
     var confirmingDiscard by rememberSaveable { mutableStateOf(false) }
     var menu by remember { mutableStateOf(false) }
     var transferring by rememberSaveable { mutableStateOf<Transfer?>(null) }
@@ -284,6 +285,10 @@ internal fun ExpenseForm(
     // Leaving asks first when something would be lost: a new expense with something entered, a scan, a saved expense with edits.
     val askBeforeLeaving = if (original == null) hasEntries else unsaved
     LaunchedEffect(unsaved) { onUnsaved(unsaved) }
+    // A report that the user has handed in no longer matches once an expense of it is changed or deleted, which is said before.
+    val submittedOn = saved?.report?.date?.takeIf { account.tracking != Tracking.OFF && saved.paid.isSubmitted }
+    // The new account would not owe what is submitted or paid back, whether or not the account still tracks it.
+    val staysInAccount = saved != null && (saved.paid.isSubmitted || saved.paybacks.isNotEmpty())
 
     fun save(anyway: Boolean = false) = scope.launch {
         busy = true
@@ -347,7 +352,9 @@ internal fun ExpenseForm(
                 actions = {
                     // A saved expense is saved again only when it has changes, and Copy and Move wait until it has none.
                     val saveable = (original == null || unsaved) && minor != null && share != null && !rateInvalid && !busy
-                    BarTextButton(enabled = saveable, onClick = { save() }) { Text(stringResource(R.string.action_save)) }
+                    BarTextButton(enabled = saveable, onClick = { if (submittedOn != null) confirmingChange = true else save() }) {
+                        Text(stringResource(R.string.action_save))
+                    }
                     if (original != null) {
                         Box {
                             OverflowButton(stringResource(R.string.form_more_options)) { menu = true }
@@ -356,7 +363,7 @@ internal fun ExpenseForm(
                                     for (kind in Transfer.entries) {
                                         DropdownMenuItem(
                                             text = { Text(stringResource(kind.menu)) },
-                                            enabled = !unsaved && !busy,
+                                            enabled = !unsaved && !busy && !(kind == Transfer.MOVE && staysInAccount),
                                             onClick = { menu = false; transferring = kind },
                                         )
                                     }
@@ -630,11 +637,25 @@ internal fun ExpenseForm(
             dismissButton = { TextButton(onClick = { confirmingDiscard = false }) { Text(stringResource(R.string.form_keep)) } },
         )
     }
+    if (confirmingChange && submittedOn != null) {
+        AlertDialog(
+            onDismissRequest = { confirmingChange = false },
+            title = { Text(stringResource(R.string.form_submitted_title)) },
+            text = { DialogBody { Text(stringResource(R.string.form_submitted_body, formatDate(submittedOn, locale))) } },
+            confirmButton = { TextButton(onClick = { confirmingChange = false; save() }) { Text(stringResource(R.string.form_submitted_change)) } },
+            dismissButton = { TextButton(onClick = { confirmingChange = false }) { Text(stringResource(R.string.action_cancel)) } },
+        )
+    }
     if (confirmingDelete && original != null) {
         AlertDialog(
             onDismissRequest = { confirmingDelete = false },
             title = { Text(stringResource(R.string.form_delete_title)) },
-            text = { DialogBody { Text(photosDeletedNote(pages.size).asString()) } },
+            text = {
+                DialogBody(spacing = 12.dp) {
+                    Text(photosDeletedNote(pages.size).asString())
+                    submittedOn?.let { Text(stringResource(R.string.form_submitted_body, formatDate(it, locale))) }
+                }
+            },
             confirmButton = {
                 TextButton(onClick = { confirmingDelete = false; scope.launch { repository.delete(original.id); onBack() } }) {
                     Text(stringResource(R.string.action_delete))

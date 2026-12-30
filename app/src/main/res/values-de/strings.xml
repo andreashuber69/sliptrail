@@ -144,6 +144,9 @@
     <string name="form_paid_by">Bezahlt von</string>
     <string name="form_paid_by_account">Konto %1$s</string>
     <string name="form_paid_by_me">Ich</string>
+    <string name="form_submitted_title">Eingereichte Auslage ändern?</string>
+    <string name="form_submitted_body">Sie ist im Bericht, den du am %1$s eingereicht hast und der dann nicht mehr stimmt.</string>
+    <string name="form_submitted_change">Ändern</string>
     <string name="form_merchant">Händler</string>
     <string name="form_category">Kategorie</string>
     <string name="form_category_none">Keine</string>

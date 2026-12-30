@@ -146,6 +146,9 @@
     <string name="form_paid_by">Paid by</string>
     <string name="form_paid_by_account">%1$s account</string>
     <string name="form_paid_by_me">Me</string>
+    <string name="form_submitted_title">Change a submitted expense?</string>
+    <string name="form_submitted_body">It is in the report that you submitted on %1$s, which will no longer match.</string>
+    <string name="form_submitted_change">Change</string>
     <string name="form_merchant">Merchant</string>
     <string name="form_category">Category</string>
     <string name="form_category_none">None</string>
