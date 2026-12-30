@@ -115,7 +115,7 @@ appId: app.sliptrail
 - tapOn: "Backup and restore"
 - tapOn: "Create backup"
 - runFlow: ../subflows/save-in-downloads.yaml
-- assertVisible: "Backup saved: 3 expenses, 0 photos.*"
+- assertVisible: "Backup saved: 3 expenses, 0 photos(?!, \\d+ missing).*"
 - tapOn: "Restore from backup"
 - tapOn: "Choose backup"
 - runFlow: ../subflows/open-downloads.yaml
