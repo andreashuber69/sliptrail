@@ -42,6 +42,8 @@
     <string name="accounts_track_off_hint">%1$s stays as it is today</string>
     <string name="accounts_track_user_pays">On, I usually pay</string>
     <string name="accounts_track_user_pays_hint">For expenses that an employer pays back</string>
+    <string name="accounts_track_account_pays">On, the account usually pays</string>
+    <string name="accounts_track_account_pays_hint">For a household or a club, where only some people pay with their own money</string>
     <string name="accounts_empty">No accounts yet. Add one for each wallet or card: its expenses are converted to its currency.</string>
     <string name="accounts_name_taken">Another account has this name</string>
     <string name="accounts_backup_hint">Tap to make one, or change the reminder there</string>

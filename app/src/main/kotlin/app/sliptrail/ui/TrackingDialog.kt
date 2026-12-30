@@ -42,6 +42,9 @@ internal fun TrackingDialog(account: Account, onDismiss: () -> Unit, save: (Trac
                     Choice(tracking == Tracking.USER_PAYS, stringResource(R.string.accounts_track_user_pays), stringResource(R.string.accounts_track_user_pays_hint)) {
                         tracking = Tracking.USER_PAYS
                     }
+                    Choice(tracking == Tracking.ACCOUNT_PAYS, stringResource(R.string.accounts_track_account_pays), stringResource(R.string.accounts_track_account_pays_hint)) {
+                        tracking = Tracking.ACCOUNT_PAYS
+                    }
                 }
             }
         },
