@@ -503,6 +503,9 @@
     <string name="report_saved_size">%1$s gespeichert, %2$s</string>
     <string name="report_saved_zip">%1$s und %2$s</string>
     <string name="report_saved_zip_missing">%1$s und %2$s (%3$d fehlen)</string>
+    <string name="report_not_submitted">Noch nicht eingereicht</string>
+    <string name="report_owed_to_me">Mir geschuldet</string>
+    <string name="report_nothing_to_submit">Nichts mehr einzureichen.</string>
     <string name="report_no_memory">Nicht genug Speicher für die Fotos: Versuche einen kürzeren Zeitraum oder keine Fotos</string>
     <string name="report_failed">%1$s konnte nicht erstellt werden: %2$s</string>
 

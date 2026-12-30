@@ -62,7 +62,14 @@ import java.time.YearMonth
 import java.util.Locale
 import kotlinx.coroutines.launch
 
-private enum class PeriodKind(@StringRes val label: Int) { MONTH(R.string.report_month), YEAR(R.string.report_year), CUSTOM(R.string.report_custom) }
+/** What a report covers: days that the user picks, or what is not paid back yet, whatever its date. */
+internal enum class PeriodKind(@StringRes val label: Int) {
+    NOT_SUBMITTED(R.string.report_not_submitted),
+    MONTH(R.string.report_month),
+    YEAR(R.string.report_year),
+    CUSTOM(R.string.report_custom),
+    OWED_TO_ME(R.string.report_owed_to_me),
+}
 
 private enum class Edge { FROM, TO }
 
@@ -95,7 +102,10 @@ private fun SharedPreferences.margin(key: String): Float? = if (contains(key)) g
 
 private fun SharedPreferences.Editor.putMargin(key: String, margin: Float?) = if (margin == null) remove(key) else putFloat(key, margin)
 
-/** Makes a PDF or a CSV of one account's expenses in a month, a year or a period of your own, and saves it through the file picker. */
+/**
+ * Makes a PDF or a CSV of one account's expenses in a month, a year or a period of your own, and saves it through the file picker.
+ * An account that tracks reimbursements also offers what is not paid back yet.
+ */
 @Composable
 fun ReportScreen(accounts: AccountRepository, expenses: ExpenseRepository, accountId: Long, onBack: () -> Unit) {
     val accountList by accounts.accounts.collectAsState(null)
@@ -110,7 +120,7 @@ private fun ReportForm(account: Account, repository: ExpenseRepository, onBack: 
     val snackbar = remember { SnackbarHostState() }
     val resources = LocalResources.current
     val expenses by remember(account.id) { repository.observeByAccount(account.id) }.collectAsState(null)
-    var kind by rememberSaveable { mutableStateOf(PeriodKind.MONTH) }
+    var pickedKind by rememberSaveable { mutableStateOf<PeriodKind?>(null) }
     var month by rememberSaveable { mutableStateOf<YearMonth?>(null) }
     var year by rememberSaveable { mutableStateOf<Int?>(null) }
     var from by rememberSaveable { mutableStateOf<LocalDate?>(null) }
@@ -143,13 +153,17 @@ private fun ReportForm(account: Account, repository: ExpenseRepository, onBack: 
     val shownYear = year?.takeIf { it in years } ?: years.firstOrNull()
     val tags = remember(list) { newestFirst.flatMap { details -> details.tags.map { it.name } }.distinct().sortedWith(String.CASE_INSENSITIVE_ORDER) }
     val shownTag = tag?.takeIf { it in tags }
+    val kinds = remember(account, list) { periodKinds(account, newestFirst) }
+    val kind = pickedKind?.takeIf { it in kinds } ?: kinds.first()
+    val held = remember(list, kind) { expensesFor(kind, list.orEmpty()) }
     val period = when (kind) {
+        PeriodKind.NOT_SUBMITTED, PeriodKind.OWED_TO_ME -> daysOf(held)
         PeriodKind.MONTH -> shownMonth?.let { ReportPeriod.Month(it) }
         PeriodKind.YEAR -> shownYear?.let { ReportPeriod.Year(it) }
         PeriodKind.CUSTOM -> if (end.isBefore(start)) null else ReportPeriod.Custom(start, end)
     }
-    val report = remember(account, list, period, shownTag) {
-        if (list == null || period == null) null else buildReport(account.name, account.currency, period, list.map { it.toReportExpense() }, shownTag)
+    val report = remember(account, list, held, period, shownTag) {
+        if (list == null || period == null) null else buildReport(account.name, account.currency, period, held.map { it.toReportExpense() }, shownTag)
     }
 
     fun export(uri: Uri, report: ExpenseReport, output: Output) {
@@ -227,8 +241,10 @@ private fun ReportForm(account: Account, repository: ExpenseRepository, onBack: 
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             AccountLabel(account)
-            DropdownField(stringResource(R.string.report_period), kind, PeriodKind.entries, { stringResource(it.label) }, { kind = it })
+            DropdownField(stringResource(R.string.report_period), kind, kinds, { stringResource(it.label) }, { pickedKind = it })
             when (kind) {
+                PeriodKind.NOT_SUBMITTED -> if (list != null && held.isEmpty()) Text(stringResource(R.string.report_nothing_to_submit))
+                PeriodKind.OWED_TO_ME -> Unit
                 PeriodKind.MONTH ->
                     if (shownMonth == null) {
                         Text(stringResource(R.string.report_no_expenses))

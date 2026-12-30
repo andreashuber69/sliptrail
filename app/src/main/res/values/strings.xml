@@ -505,6 +505,9 @@
     <string name="report_saved_size">Saved %1$s, %2$s</string>
     <string name="report_saved_zip">%1$s and %2$s</string>
     <string name="report_saved_zip_missing">%1$s and %2$s (%3$d missing)</string>
+    <string name="report_not_submitted">Not submitted yet</string>
+    <string name="report_owed_to_me">Owed to me</string>
+    <string name="report_nothing_to_submit">Nothing left to submit.</string>
     <string name="report_no_memory">Not enough memory for the photos: try a shorter period, or none</string>
     <string name="report_failed">Cannot create the %1$s: %2$s</string>
 
