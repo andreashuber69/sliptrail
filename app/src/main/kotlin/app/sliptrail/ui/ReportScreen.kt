@@ -114,6 +114,7 @@ private fun SharedPreferences.Editor.putMargin(key: String, margin: Float?) = if
 /**
  * Makes a PDF or a CSV of one account's expenses in a month, a year or a period of your own, and saves it through the file picker.
  * An account that tracks reimbursements also offers what is not paid back yet, and asks whether a saved report is submitted.
+ * Its hidden expenses are in a report only if the user includes them.
  */
 @Composable
 fun ReportScreen(
@@ -143,6 +144,7 @@ private fun ReportForm(account: Account, repository: ExpenseRepository, reimburs
     var to by rememberSaveable { mutableStateOf<LocalDate?>(null) }
     var picking by rememberSaveable { mutableStateOf<Edge?>(null) }
     var tag by rememberSaveable { mutableStateOf<String?>(null) }
+    var includeHidden by rememberSaveable { mutableStateOf(false) }
     val preferences = remember { context.getSharedPreferences(PREFERENCES, Context.MODE_PRIVATE) }
     var paper by rememberSaveable { mutableStateOf(preferences.paper(locale)) }
     // Null while the paper's usual margin applies, so that it follows a change of paper; only another margin is kept.
@@ -160,19 +162,22 @@ private fun ReportForm(account: Account, repository: ExpenseRepository, reimburs
     var submission by rememberSaveable { mutableStateOf<Submission?>(null) }
 
     val list = expenses
-    val newestFirst = list.orEmpty()
-    val months = remember(list) { newestFirst.map { YearMonth.from(it.expense.date) }.distinct() }
+    val shown = remember(account, list) { shownExpenses(account, list.orEmpty()) }
+    val hasHidden = shown.size < list.orEmpty().size
+    // What a report picks from.
+    val newestFirst = if (includeHidden) list.orEmpty() else shown
+    val months = remember(newestFirst) { newestFirst.map { YearMonth.from(it.expense.date) }.distinct() }
     val years = remember(months) { months.map { it.year }.distinct() }
     val newest = newestFirst.firstOrNull()?.expense?.date ?: LocalDate.now()
     val start = from ?: newest.withDayOfMonth(1)
     val end = to ?: newest
     val shownMonth = month?.takeIf { it in months } ?: months.firstOrNull()
     val shownYear = year?.takeIf { it in years } ?: years.firstOrNull()
-    val tags = remember(list) { newestFirst.flatMap { details -> details.tags.map { it.name } }.distinct().sortedWith(String.CASE_INSENSITIVE_ORDER) }
+    val tags = remember(newestFirst) { newestFirst.flatMap { details -> details.tags.map { it.name } }.distinct().sortedWith(String.CASE_INSENSITIVE_ORDER) }
     val shownTag = tag?.takeIf { it in tags }
-    val kinds = remember(account, list) { periodKinds(account, newestFirst) }
+    val kinds = remember(account, newestFirst) { periodKinds(account, newestFirst) }
     val kind = pickedKind?.takeIf { it in kinds } ?: kinds.first()
-    val held = remember(list, kind) { expensesFor(kind, list.orEmpty()) }
+    val held = remember(newestFirst, kind) { expensesFor(kind, newestFirst) }
     val period = when (kind) {
         PeriodKind.NOT_SUBMITTED, PeriodKind.OWED_TO_ME -> daysOf(held)
         PeriodKind.MONTH -> shownMonth?.let { ReportPeriod.Month(it) }
@@ -268,18 +273,20 @@ private fun ReportForm(account: Account, repository: ExpenseRepository, reimburs
         ) {
             AccountLabel(account)
             DropdownField(stringResource(R.string.report_period), kind, kinds, { stringResource(it.label) }, { pickedKind = it })
+            // Why there is no month or year to pick.
+            val nothing = if (hasHidden) R.string.report_all_hidden else R.string.report_no_expenses
             when (kind) {
                 PeriodKind.NOT_SUBMITTED -> if (list != null && held.isEmpty()) Text(stringResource(R.string.report_nothing_to_submit))
                 PeriodKind.OWED_TO_ME -> Unit
                 PeriodKind.MONTH ->
                     if (shownMonth == null) {
-                        Text(stringResource(R.string.report_no_expenses))
+                        Text(stringResource(nothing))
                     } else {
                         DropdownField(stringResource(R.string.report_month), shownMonth, months, { formatMonth(it, locale) }, { month = it })
                     }
                 PeriodKind.YEAR ->
                     if (shownYear == null) {
-                        Text(stringResource(R.string.report_no_expenses))
+                        Text(stringResource(nothing))
                     } else {
                         DropdownField(stringResource(R.string.report_year), shownYear, years, { it.toString() }, { year = it })
                     }
@@ -291,6 +298,10 @@ private fun ReportForm(account: Account, repository: ExpenseRepository, reimburs
                     )
                     if (period == null) Text(stringResource(R.string.report_end_before_start), color = MaterialTheme.colorScheme.error)
                 }
+            }
+            // The other periods hold what is still owed, which is never hidden.
+            if (hasHidden && (kind == PeriodKind.MONTH || kind == PeriodKind.YEAR || kind == PeriodKind.CUSTOM)) {
+                CheckRow(includeHidden, stringResource(R.string.report_include_hidden)) { includeHidden = it }
             }
             if (tags.isNotEmpty()) DropdownField(stringResource(R.string.report_tag), shownTag, listOf(null) + tags, { it ?: stringResource(R.string.report_all_expenses) }, { tag = it })
             DropdownField(stringResource(R.string.report_language), reportLanguage, listOf(null) + Language.entries, { it?.let { stringResource(it.label) } ?: stringResource(R.string.report_language_app) }, {
@@ -308,13 +319,7 @@ private fun ReportForm(account: Account, repository: ExpenseRepository, reimburs
                 { MarginField(stringResource(R.string.report_margin_sides), paper, margins.horizontal, it) { margin -> horizontal = keep(HORIZONTAL, margin) } },
                 { MarginField(stringResource(R.string.report_margin_top_bottom), paper, margins.vertical, it) { margin -> vertical = keep(VERTICAL, margin) } },
             )
-            Row(
-                Modifier.fillMaxWidth().toggleable(withPhotos, role = Role.Checkbox, onValueChange = { withPhotos = it }),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                Checkbox(withPhotos, onCheckedChange = null)
-                Text(stringResource(R.string.report_with_photos))
-            }
+            CheckRow(withPhotos, stringResource(R.string.report_with_photos)) { withPhotos = it }
             DropdownField(stringResource(R.string.report_csv_separator), delimiter, CsvDelimiter.entries, { stringResource(it.labelRes()) }, {
                 delimiter = it
                 preferences.edit().putString(DELIMITER, it.name).apply()
@@ -351,6 +356,15 @@ private fun ReportForm(account: Account, repository: ExpenseRepository, reimburs
             },
             onDismiss = { picking = null },
         )
+    }
+}
+
+/** A checkbox with its label, which toggles it as well. */
+@Composable
+private fun CheckRow(checked: Boolean, label: String, onChange: (Boolean) -> Unit) {
+    Row(Modifier.fillMaxWidth().toggleable(checked, role = Role.Checkbox, onValueChange = onChange), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Checkbox(checked, onCheckedChange = null)
+        Text(label)
     }
 }
 

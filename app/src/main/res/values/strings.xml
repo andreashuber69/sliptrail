@@ -547,6 +547,8 @@
     <string name="report_not_submitted">Not submitted yet</string>
     <string name="report_owed_to_me">Owed to me</string>
     <string name="report_nothing_to_submit">Nothing left to submit.</string>
+    <string name="report_all_hidden">All expenses are hidden.</string>
+    <string name="report_include_hidden">Include hidden expenses</string>
     <string name="report_saved_title">Report saved</string>
     <string name="report_file_size">%1$s, %2$s</string>
     <plurals name="report_submit_question">
