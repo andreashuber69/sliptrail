@@ -105,6 +105,8 @@ class ReimbursementRepositoryTest {
         assertEquals(listOf(mine, byCard), db.reimbursements().expensesOfReport(id).map { it.expense.id })
         submit(declined)
         assertEquals(1250L, repository.paybacks(work.id).first().single().totalMinor)
+        // Set back to open, the old report would have been submitted with an expense that is in the new one too.
+        refused { repository.reopen(id) }
     }
 
     @Test

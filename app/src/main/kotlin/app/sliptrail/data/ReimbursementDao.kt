@@ -94,7 +94,7 @@ abstract class ReimbursementDao {
     open suspend fun reopen(reportId: Long) {
         val report = checkNotNull(report(reportId)) { "No report $reportId" }
         check(report.state != ReportState.OPEN) { "The report is open" }
-        check(!report.resubmitted) { "An expense of the report has gone into a later one" }
+        check(!report.resubmitted) { "An expense of the report has gone into a later one, or is free to" }
         paybackOfReport(reportId)?.let { removePayback(it) }
         setState(reportId, ReportState.OPEN)
     }
@@ -129,12 +129,16 @@ abstract class ReimbursementDao {
 
     /**
      * Marks the expense as refused by the account, which has not paid it, or takes that back. It then leaves a report that
-     * is paid, so that the next one can have it.
+     * is paid, so that the next one can have it, and that report stays paid.
      */
     @Transaction
     open suspend fun setNotReimbursed(id: Long, notReimbursed: Boolean) {
-        check(!notReimbursed || expenses(listOf(id)).singleOrNull()?.debt?.byAccount == true) { "The account does not owe the expense" }
-        if (!notReimbursed) leavePaidReport(id)
+        val before = expenses(listOf(id)).singleOrNull()
+        check(!notReimbursed || before?.debt?.byAccount == true) { "The account does not owe the expense" }
+        if (!notReimbursed && before?.expense?.notReimbursed == true && before.report?.state == ReportState.PAID) {
+            setResubmitted(before.report.id)
+            leaveReport(id)
+        }
         updateNotReimbursed(id, notReimbursed)
     }
 
@@ -205,8 +209,8 @@ abstract class ReimbursementDao {
     @Query("DELETE FROM Payback WHERE id = :id")
     protected abstract suspend fun delete(id: Long)
 
-    @Query("UPDATE Expense SET reportId = NULL WHERE id = :id AND notReimbursed AND reportId IN (SELECT id FROM SubmittedReport WHERE state = 'PAID')")
-    protected abstract suspend fun leavePaidReport(id: Long)
+    @Query("UPDATE Expense SET reportId = NULL WHERE id = :id")
+    protected abstract suspend fun leaveReport(id: Long)
 
     @Query("UPDATE Expense SET notReimbursed = :notReimbursed WHERE id = :id")
     protected abstract suspend fun updateNotReimbursed(id: Long, notReimbursed: Boolean)
