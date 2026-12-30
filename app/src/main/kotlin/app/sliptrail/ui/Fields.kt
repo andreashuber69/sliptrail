@@ -88,7 +88,7 @@ fun FieldPair(
 
 /**
  * An [AlertDialog] as wide as the screen allows, up to 560 dp with a margin of 16 dp, instead of the platform's narrower dialog
- * width: for a dialog whose fields or lines of text need the room, as they do at a large font.
+ * width, which wraps the text into a narrow column at a large font. Every dialog of the app is one.
  */
 @Composable
 fun WideAlertDialog(
