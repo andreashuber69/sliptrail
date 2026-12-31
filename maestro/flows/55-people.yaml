@@ -15,8 +15,8 @@ appId: app.sliptrail
 - tapOn: "Back"
 - tapOn: "Options for Family"
 - tapOn: "Track reimbursements…"
-- assertVisible: "For a household or a club.*"
-- tapOn: "On, the account usually pays"
+- assertVisible: "For household or club expenses.*"
+- tapOn: "On, I manage the money"
 - tapOn: "Save"
 - assertNotVisible: "Owes.*"
 

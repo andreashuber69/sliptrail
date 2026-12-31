@@ -11,7 +11,7 @@ appId: app.sliptrail
 - tapOn: "Options for Work"
 - tapOn: "Track reimbursements…"
 - assertVisible: "Shows who is still owed money for the expenses of Work."
-- tapOn: "On, I usually pay"
+- tapOn: "On, someone else pays me back"
 - tapOn: "Save"
 - assertNotVisible: "Owes you.*"
 # The user usually pays, so the form says "Me" and the row says nothing about it.
@@ -74,6 +74,6 @@ appId: app.sliptrail
 # What was kept shows again.
 - tapOn: "Options for Work"
 - tapOn: "Track reimbursements…"
-- tapOn: "On, I usually pay"
+- tapOn: "On, someone else pays me back"
 - tapOn: "Save"
 - assertVisible: "Owes you 18.50 EUR"
