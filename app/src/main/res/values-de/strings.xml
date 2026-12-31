@@ -38,10 +38,10 @@
     <string name="accounts_track_body">Zeigt, wer für die Auslagen von %1$s noch Geld zurückbekommt.</string>
     <string name="accounts_track_off">Aus</string>
     <string name="accounts_track_off_hint">%1$s bleibt, wie es heute ist</string>
-    <string name="accounts_track_user_pays">Ein, meist zahle ich</string>
-    <string name="accounts_track_user_pays_hint">Für Auslagen, die ein Arbeitgeber erstattet</string>
-    <string name="accounts_track_account_pays">Ein, meist zahlt das Konto</string>
-    <string name="accounts_track_account_pays_hint">Für einen Haushalt oder Verein, in dem nur manche mit eigenem Geld bezahlen</string>
+    <string name="accounts_track_user_pays">Ein, jemand anderes zahlt es mir zurück</string>
+    <string name="accounts_track_user_pays_hint">Für berufliche Auslagen, die du in Berichten einreichst. „Bezahlt von“ ist auf dich voreingestellt.</string>
+    <string name="accounts_track_account_pays">Ein, ich verwalte das Geld</string>
+    <string name="accounts_track_account_pays_hint">Für Auslagen eines Haushalts oder Vereins. „Bezahlt von“ ist auf das Konto voreingestellt.</string>
     <string name="accounts_empty">Noch keine Konten. Lege für jeden Geldbeutel und jede Karte eins an: Die Auslagen werden in die Währung des Kontos umgerechnet.</string>
     <string name="accounts_name_taken">Ein anderes Konto hat diesen Namen</string>
     <string name="accounts_backup_hint">Tippe, um eine Sicherung zu erstellen oder die Erinnerung dort zu ändern</string>

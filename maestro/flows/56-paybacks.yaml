@@ -10,7 +10,7 @@ appId: app.sliptrail
       NAME: Family
 - tapOn: "Options for Family"
 - tapOn: "Track reimbursements…"
-- tapOn: "On, the account usually pays"
+- tapOn: "On, I manage the money"
 - tapOn: "Save"
 - tapOn: "Family"
 - tapOn: "Add expense"
@@ -97,7 +97,7 @@ appId: app.sliptrail
       NAME: Work
 - tapOn: "Options for Work"
 - tapOn: "Track reimbursements…"
-- tapOn: "On, I usually pay"
+- tapOn: "On, someone else pays me back"
 - tapOn: "Save"
 - tapOn: "Work"
 - tapOn: "Add expense"

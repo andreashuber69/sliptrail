@@ -40,10 +40,10 @@
     <string name="accounts_track_body">Shows who is still owed money for the expenses of %1$s.</string>
     <string name="accounts_track_off">Off</string>
     <string name="accounts_track_off_hint">%1$s stays as it is today</string>
-    <string name="accounts_track_user_pays">On, I usually pay</string>
-    <string name="accounts_track_user_pays_hint">For expenses that an employer pays back</string>
-    <string name="accounts_track_account_pays">On, the account usually pays</string>
-    <string name="accounts_track_account_pays_hint">For a household or a club, where only some people pay with their own money</string>
+    <string name="accounts_track_user_pays">On, someone else pays me back</string>
+    <string name="accounts_track_user_pays_hint">For work expenses that you submit in reports. \"Paid by\" is preset to you.</string>
+    <string name="accounts_track_account_pays">On, I manage the money</string>
+    <string name="accounts_track_account_pays_hint">For household or club expenses. \"Paid by\" is preset to the account.</string>
     <string name="accounts_empty">No accounts yet. Add one for each wallet or card: its expenses are converted to its currency.</string>
     <string name="accounts_name_taken">Another account has this name</string>
     <string name="accounts_backup_hint">Tap to make one, or change the reminder there</string>

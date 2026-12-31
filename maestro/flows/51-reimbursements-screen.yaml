@@ -14,7 +14,7 @@ appId: app.sliptrail
       NAME: Work
 - tapOn: "Options for Work"
 - tapOn: "Track reimbursements…"
-- tapOn: "On, I usually pay"
+- tapOn: "On, someone else pays me back"
 - tapOn: "Save"
 - tapOn: "Work"
 - runFlow:

@@ -10,7 +10,7 @@ appId: app.sliptrail
       NAME: Household
 - tapOn: "Options for Household"
 - tapOn: "Track reimbursements…"
-- tapOn: "On, the account usually pays"
+- tapOn: "On, I manage the money"
 - tapOn: "Save"
 - tapOn: "Household"
 
