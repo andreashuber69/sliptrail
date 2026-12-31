@@ -441,7 +441,7 @@ Stage 1: the database. No screen changes.
 
 G14a: the owner tests a build of 14.4 with a copy of real data. Stage 2 does not wait for it; what the test finds is fixed first, before the next package.
 
-Stage 2: the employee part. An account is Off or "On, I usually pay", and an expense was paid by the account or by the user. Each package brings its texts in English, German and Swiss German and a flow of its own.
+Stage 2: the employee part. An account is Off or "On, someone else pays me back", and an expense was paid by the account or by the user. Each package brings its texts in English, German and Swiss German and a flow of its own.
 
 | ID | Work package | Model, effort | Done when |
 | --- | --- | --- | --- |
@@ -458,7 +458,7 @@ Stage 3: the family part, again with texts and flows in each package.
 
 | ID | Work package | Model, effort | Done when |
 | --- | --- | --- | --- |
-| 14.11 | People: add one from "Paid by", the list in Settings once there is one, and the third value of the setting, "On, the account usually pays". The accounts and the list name who is owed what | Sonnet | The flow adds a person on the form and renames them in Settings; one who paid something cannot be deleted |
+| 14.11 | People: add one from "Paid by", the list in Settings once there is one, and the third value of the setting, "On, I manage the money". The accounts and the list name who is owed what | Sonnet | The flow adds a person on the form and renames them in Settings; one who paid something cannot be deleted |
 | 14.12 | The screen to record a payback: which expenses, from whom, to whom and when; the paybacks on the Reimbursements screen, the latest of which can be deleted. A report that is marked as paid asks who received the money if someone else paid one of its expenses. A household account that has settled everything with paybacks has no line that opens the Reimbursements screen, since it shows only while something is owed to the user or a report was submitted, so it cannot reach "Hide reimbursed expenses": this package gives it a way there (review of 14.9) | Sonnet | The flow plays the example of the child to "Settled" and both orders of an expense that a spouse paid |
 | 14.13 | The report "Owed to" and the name of a person, as PDF and CSV; the filter's field "Reimbursement" offers what is owed to a person (left from 14.11) | Sonnet | The flow reads its total, and the period is gone once nothing is owed |
 | 14.14 | README, NOTES.md and TESTING.md for stage 3 | Sonnet | They state nothing that the phase made false |
