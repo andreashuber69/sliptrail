@@ -150,7 +150,7 @@ private fun AccountRow(account: Account, owed: List<Owed>, names: Map<Long, Stri
                 Text(account.currency)
                 for (debt in owed) {
                     owedNote(debt.debt, null, names, formatMoney(debt.totalMinor, account.currency, locale))?.let {
-                        Text(it.asString(), color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelLarge.copy(textAlign = TextAlign.Start))
+                        Text(it.asString(), color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelLarge.balanced().copy(textAlign = TextAlign.Start))
                         if (debt.pendingCount > 0) Text(stringResource(R.string.list_without_rate, debt.pendingCount))
                     }
                 }

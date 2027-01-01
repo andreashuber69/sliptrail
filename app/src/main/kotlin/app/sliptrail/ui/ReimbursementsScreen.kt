@@ -12,6 +12,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Card
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.ListItem
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
@@ -325,7 +326,7 @@ private fun ClosedReport(account: Account, line: ReportLine, onReopen: () -> Uni
                     },
                 )
                 if (report.state == ReportState.REJECTED && line.notResubmitted.count > 0) {
-                    Text(stringResource(R.string.reimbursements_not_resubmitted, formatMoney(line.notResubmitted.totalMinor, account.currency, locale)))
+                    Text(stringResource(R.string.reimbursements_not_resubmitted, formatMoney(line.notResubmitted.totalMinor, account.currency, locale)), style = LocalTextStyle.current.balanced())
                     PendingNote(line.notResubmitted.pendingCount)
                 }
             }

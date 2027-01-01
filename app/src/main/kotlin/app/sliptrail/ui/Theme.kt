@@ -18,6 +18,8 @@ import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.style.LineBreak
 import androidx.compose.ui.text.style.TextAlign
 
 /** The icon's green (also `ic_launcher_background`), the same in light and dark. */
@@ -134,3 +136,6 @@ fun BrandFilterChip(selected: Boolean, onClick: () -> Unit, label: @Composable (
         border = FilterChipDefaults.filterChipBorder(enabled = true, selected = selected, selectedBorderColor = MaterialTheme.colorScheme.primary),
     )
 }
+
+/** For a sentence with an amount in it: lines of about the same length tend to keep the amount with its currency. */
+fun TextStyle.balanced() = copy(lineBreak = LineBreak.Heading)
