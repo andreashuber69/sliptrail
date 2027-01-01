@@ -757,7 +757,7 @@ Stage 1: the database
 - [x] 14.2 A restore can migrate an older backup
 - [x] 14.3 Schema 5
 - [x] 14.4 The rules, without a screen
-- [ ] G14a: a test with a copy of real data
+- [x] G14a: a test with a copy of real data (on the owner's phone with build 1.5.0.47 from `8fb1d59`, which already held stages 2 and 3): the CSV and the PDF of a year are the same before and after the update from 1.4.2. The owner did not report the second restore of the old backup, into the new build; a backup made with the new build was restored at G14
 
 Stage 2: the employee part
 
@@ -767,7 +767,7 @@ Stage 2: the employee part
 - [x] 14.8 Not reimbursed, and the filter
 - [x] 14.9 Hide reimbursed expenses
 - [x] 14.10 README, NOTES.md, TESTING.md
-- [ ] G14b: the employee part, and whether it is released
+- [x] G14b: the employee part, and whether it is released (build 1.5.0.47): it passes, and the owner let the release wait for stage 3, so the whole phase is v1.5.0
 
 Stage 3: the family part
 
@@ -775,4 +775,4 @@ Stage 3: the family part
 - [x] 14.12 Paybacks
 - [x] 14.13 The report of what is owed to a person
 - [x] 14.14 README, NOTES.md, TESTING.md
-- [ ] G14
+- [x] G14 passed (2027-01-01, build 1.5.0.49 from `cadba26`, published as v1.5.0): the household part (on build 1.5.0.47), the flows on the release pair, the live rate flow, O1, the smoke list, a backup and its restore pass on the owner's phone. Build 1.5.0.49 was a fresh install there; the update from 1.4.2 to it ran in the release run. The owner left for after 1.5.0 the texts that break badly at the largest font in German (#341) and two changes to the layout of the PDF: "Total" and "By category" start at the left edge, and the remarks stand below both (#343). Coverage of CI: 96.5 % of lines, 84.0 % of branches

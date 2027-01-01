@@ -121,7 +121,7 @@ Merge with **Create a merge commit**, the only method that `main` allows. A merg
 
 The ruleset of `main` requires the branch to be up to date with it. If GitHub says that it is not, `main` has moved on since step 1: rebase the branch (never merge `main` into it) and build a new draft, since the rebase gave its commits new hashes and the draft was built from commits that will not be in `main`: step 2 again with the new SHA, then the steps from 3 on for what changed.
 
-- **A phase**: merge the PR `phase-N` into `main`, after the gate's result is on it. No PR into `phase-N` may be open (AGENTS.md).
+- **A phase**: merge the PR `phase-N` into `main`, after the gate's result is on it. Every package of the phase is merged by then (AGENTS.md). A PR that is stacked on the phase PR and not part of the release may stay open: merge the phase PR from its own page, and GitHub rebases the other one onto `main` (#339, 2027-01-01).
 - **One PR**: merge it, after the result is on it.
 - **A stack of PRs**: the draft was built from the head of the topmost PR that belongs to the release. GitHub merges a stack as a group that starts at the lowest PR that is not merged yet, in one operation, with one merge commit per PR: choose that topmost PR and merge it, and everything below it goes in with it. Do not merge the bottom PR alone first: GitHub then rebases the PRs above it, and the built commit is lost. The PRs above the group, which are not part of the release, are rebased by GitHub afterwards.
 
