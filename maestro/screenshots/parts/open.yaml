@@ -2,6 +2,5 @@
 appId: app.sliptrail
 ---
 - runScript: ../../../build/screenshots/strings.js
-- launchApp:
-    clearState: true
+- launchApp
 - assertVisible: "${output.s.accounts_title}"

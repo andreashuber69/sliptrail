@@ -3,6 +3,8 @@
 # SHOTS_FONT_SCALE), dark mode, no network, so that the exchange rates that are to be pending stay so, and the backup to restore.
 # The runner puts the settings back after the walk.
 set -e
+# The app as new. It is cleared here and not at the launch, since clearing its data takes its language away as well.
+adb shell pm clear app.sliptrail > /dev/null
 put_setting system font_scale "$SHOTS_FONT_SCALE"
 app_locale "$SHOTS_LOCALE"
 night on
