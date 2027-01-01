@@ -50,6 +50,7 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import app.sliptrail.R
@@ -319,7 +320,7 @@ private fun ReimbursementsLine(account: Account, owed: List<Owed>, names: Map<Lo
 /** A line of [ReimbursementsLine], with how many expenses its amount leaves out, as their rates are pending. */
 @Composable
 private fun OwedLine(text: String, pendingCount: Int) {
-    Text(text, color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelLarge)
+    Text(text, color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelLarge.copy(textAlign = TextAlign.Start))
     if (pendingCount > 0) Text(stringResource(R.string.list_without_rate, pendingCount), style = MaterialTheme.typography.bodySmall)
 }
 

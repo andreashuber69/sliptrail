@@ -53,6 +53,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import app.sliptrail.R
 import app.sliptrail.core.Share
@@ -600,7 +601,7 @@ internal fun ExpenseForm(
                     Text(stringResource(R.string.form_report_which_page))
                     for (index in readPages) {
                         TextButton(onClick = { choosingReport = false; reporting = index }, Modifier.fillMaxWidth()) {
-                            Text(stringResource(R.string.field_page_of, index + 1, pages.size), Modifier.fillMaxWidth())
+                            Text(stringResource(R.string.field_page_of, index + 1, pages.size), Modifier.fillMaxWidth(), textAlign = TextAlign.Start)
                         }
                     }
                 }
@@ -637,7 +638,7 @@ internal fun ExpenseForm(
                 DialogBody {
                     for (target in others) {
                         TextButton(onClick = { transferring = null; transfer(kind, original.id, target) }, Modifier.fillMaxWidth()) {
-                            Text(stringResource(R.string.field_account_name_currency, target.name, target.currency), Modifier.fillMaxWidth())
+                            Text(stringResource(R.string.field_account_name_currency, target.name, target.currency), Modifier.fillMaxWidth(), textAlign = TextAlign.Start)
                         }
                     }
                 }

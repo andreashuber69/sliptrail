@@ -26,6 +26,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import app.sliptrail.R
 import app.sliptrail.backup.BackupReminder
@@ -149,7 +150,7 @@ private fun AccountRow(account: Account, owed: List<Owed>, names: Map<Long, Stri
                 Text(account.currency)
                 for (debt in owed) {
                     owedNote(debt.debt, null, names, formatMoney(debt.totalMinor, account.currency, locale))?.let {
-                        Text(it.asString(), color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelLarge)
+                        Text(it.asString(), color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelLarge.copy(textAlign = TextAlign.Start))
                         if (debt.pendingCount > 0) Text(stringResource(R.string.list_without_rate, debt.pendingCount))
                     }
                 }

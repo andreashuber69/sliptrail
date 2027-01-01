@@ -12,11 +12,13 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.style.TextAlign
 
 /** The icon's green (also `ic_launcher_background`), the same in light and dark. */
 val BrandGreen = Color(0xFF14573D)
@@ -56,10 +58,18 @@ internal val DarkColors = darkColorScheme(
     surfaceContainerHighest = Color(0xFF313633),
 )
 
-/** The icon's green and amber, light or dark as the system selects. */
+/**
+ * The icon's green and amber, light or dark as the system selects. `labelLarge`, the style of every button's label, is
+ * centered, as a large font wraps a label that has no room for one line.
+ */
 @Composable
 fun LedgerTheme(content: @Composable () -> Unit) {
-    MaterialTheme(colorScheme = if (isSystemInDarkTheme()) DarkColors else LightColors, content = content)
+    val type = Typography()
+    MaterialTheme(
+        colorScheme = if (isSystemInDarkTheme()) DarkColors else LightColors,
+        typography = type.copy(labelLarge = type.labelLarge.copy(textAlign = TextAlign.Center)),
+        content = content,
+    )
 }
 
 /** The top bar in the primary container, the icon's green with white title and icons in light and dark. */
