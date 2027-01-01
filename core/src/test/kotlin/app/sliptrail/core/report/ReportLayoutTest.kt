@@ -801,7 +801,7 @@ class ReportLayoutTest {
         )
         val texts = pages.texts()
         val total = texts.first { it.text == "Total (3 expenses)" }
-        val block = texts.dropWhile { it.text != "By category" }.dropLast(2)
+        val block = texts.dropWhile { it.text != "By category" }.takeWhile { it.style != TextStyle.Small }
         assertEquals(listOf("By category", "Lodging", "20.00 EUR", "Meals", "13.37 EUR", "No category", "5.00 EUR"), block.map { it.text })
         assertTrue(block.all { it.baseline > total.baseline })
         assertTrue(block.first { it.text == "By category" }.style == TextStyle.Bold)
@@ -814,6 +814,25 @@ class ReportLayoutTest {
         val left = texts.first { it.text == "#" }.x
         for (label in listOf("Total (2 expenses)", "By category", "Meals", "No category")) {
             assertEquals(left, texts.first { it.text == label }.x, label)
+        }
+    }
+
+    @Test
+    fun putsTheNotesBelowTheTotalAndTheCategoryTotals() {
+        val texts = layout(listOf(expense(1, "2026-11-02", 1250, "CHF", "1.0696", category = "Meals"))).texts()
+        val note = texts.first { it.text.startsWith("Other rates") }
+        assertTrue(note.baseline > texts.first { it.text == "Meals" }.baseline)
+        assertTrue(texts.indexOf(note) > texts.indexOfFirst { it.text == "Meals" })
+    }
+
+    @Test
+    fun keepsTheTotalTheCategoryTotalsAndTheNotesOnOnePage() {
+        for (rows in 1..80) {
+            val last = expense(200, "2026-11-30", 1250, "CHF", "1.0696", category = "Meals")
+            val pages = layout(many(rows) + last).map { page -> page.draws.filterIsInstance<DrawText>().map { it.text } }
+            val summary = pages.single { page -> page.any { it.startsWith("Total (") } }
+            for (expected in listOf("By category", "Meals", "No category")) assertTrue(expected in summary, "$rows rows: $expected")
+            assertTrue(summary.any { it.startsWith("Other rates") }, "$rows rows: the note")
         }
     }
 

@@ -234,17 +234,14 @@ fun layoutReport(
         if (report.rows.any { it.expense.rateTyped && it.expense.currency != currency }) add(texts.typedRateNote)
         if (report.rows.any { !it.expense.rateTyped && it.expense.rate != null && it.expense.currency != currency }) add(texts.ecbRateNote)
     }.flatMap { pager.wrap(it, grid.right - grid.left, TextStyle.Small, MAX_NOTE_LINES) }
-    pager.ensure(40f + notes.size * (LINE - 1f))
+    // The total, the category totals and the notes stay on one page, unless there are more categories than a page holds.
+    val categoryHeight = if (report.byCategory.isEmpty()) 0f else (report.byCategory.size + 1) * LINE + 14f
+    pager.ensure(40f + categoryHeight + notes.size * (LINE - 1f))
     pager.y += 4f
     pager.rule(pager.y, heavy = true)
     pager.text(texts.total(counted), grid.left, pager.y + 14f, TextStyle.Bold)
     pager.text(formatMoney(report.totalMinor, currency, locale), grid.right, pager.y + 14f, TextStyle.Bold, rightAligned = true)
     pager.y += LINE + 14f
-    for (line in notes) {
-        pager.text(line, grid.left, pager.y + 8f, TextStyle.Small)
-        pager.y += LINE - 1f
-    }
-
     if (report.byCategory.isNotEmpty()) {
         pager.ensure(2 * LINE + 6f)
         pager.y += 6f
@@ -256,6 +253,13 @@ fun layoutReport(
             pager.text(formatMoney(total.totalMinor, currency, locale), grid.right, pager.y + 9f, TextStyle.Body, rightAligned = true)
             pager.y += LINE
         }
+        pager.y += 6f
+    }
+
+    for (line in notes) {
+        pager.ensure(LINE - 1f)
+        pager.text(line, grid.left, pager.y + 8f, TextStyle.Small)
+        pager.y += LINE - 1f
     }
 
     if (photoSize != null) {
