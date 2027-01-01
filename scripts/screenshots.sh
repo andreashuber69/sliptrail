@@ -1,23 +1,27 @@
 #!/usr/bin/env bash
 # Takes pictures of every screen, dialog and menu, to look through before a release: runs the walks of maestro/screenshots on an
-# emulator, with made-up data (maestro/screenshots/data.py), in one language, with the normal and the largest font.
+# emulator, with made-up data (maestro/screenshots/data.py), in one language, with the normal and the largest font. It also makes
+# the report files that test O1 of docs/TESTING.md looks at (maestro/screenshots/reports.yaml).
 #
-# Usage: scripts/screenshots.sh [--language de|de-CH|en] [--font normal|large|both] [--apks DIR] [walk.yaml...]
+# Usage: scripts/screenshots.sh [--language de|de-CH|en] [--font normal|large|both] [--apks DIR] [--no-reports] [walk.yaml...]
 #   --language  of the app and the reports. Default de.
 #   --font      normal (scale 1.0), large (2.0, the largest that Android offers) or both. Default both.
 #   --apks      the release APKs, as scripts/maestro-device.sh takes them; without it, they are built.
+#   --no-reports leaves the report files out.
 # The emulator gets the screen of the owner's phone (1008 x 2244 at density 360) for the time of the run. A phone is refused,
 # since the walks clear the app's data. The pictures go to build/screenshots/<language>/<font>/, with failed.txt naming the
-# walks that did not get to their end; scripts/screenshot-page.py makes a page of them. Exit status: the number of failed walks.
+# walks that did not get to their end, and the report files to build/screenshots/<language>/reports/; scripts/screenshot-page.py
+# makes a page of the pictures. Exit status: the number of failed walks.
 set -uo pipefail
 
 root=$(cd "$(dirname "$0")/.." && pwd)
-language=de font=both apks="" walks=()
+language=de font=both apks="" reports=1 walks=()
 while [ $# -gt 0 ]; do
   case $1 in
     --language) language=$2; shift 2 ;;
     --font) font=$2; shift 2 ;;
     --apks) apks=$2; shift 2 ;;
+    --no-reports) reports=0; shift ;;
     -h|--help) sed -n '2,/^set /p' "$0" | sed '$d' | cut -c3-; exit 0 ;;
     -*) echo "Unknown option $1 (see --help)"; exit 2 ;;
     *) walks+=("$1"); shift ;;
@@ -78,4 +82,21 @@ for scale_name in "${fonts[@]}"; do
   sed -nE 's/^(FAILED|NOT RUN) +([^ ]+).*/\2/p' "$out/$language-$scale_name.log" > "$dir/failed.txt"
   echo "$(find "$dir" -name '*.png' | wc -l) pictures in $dir"
 done
+
+# The report files, whatever the font: the reports do not depend on it. What the walk left in Downloads is pulled; the second
+# file of a name is the report in the other language.
+if [ "$reports" = 1 ]; then
+  SHOTS_LOCALE=$locale SHOTS_FONT_SCALE=1.0 "$root/scripts/maestro-device.sh" --build release ${apks:+--apks "$apks"} --no-install \
+    "$root/maestro/screenshots/reports.yaml"
+  failed=$((failed + $?))
+  dir=$out/$language/reports
+  rm -rf "$dir"
+  mkdir -p "$dir"
+  other=English
+  [ "$language" = en ] && other=German
+  adb shell 'cd /sdcard/Download && ls -1 Demo-*' 2> /dev/null | tr -d '\r' | while read -r name; do
+    adb pull "/sdcard/Download/$name" "$dir/${name/ (1)/-$other}" < /dev/null > /dev/null
+  done
+  echo "$(find "$dir" -type f | wc -l) report files in $dir"
+fi
 exit $((failed > 125 ? 125 : failed))
