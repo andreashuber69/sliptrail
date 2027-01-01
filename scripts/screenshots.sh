@@ -57,6 +57,8 @@ trap restore_screen EXIT
 adb shell wm size 1008x2244
 adb shell wm density 360
 adb shell cmd overlay enable-exclusive --category com.android.internal.systemui.navbar.gestural > /dev/null
+# The system UI starts over for the new screen and would forget the demo's status bar.
+sleep 10
 adb shell settings put global sysui_demo_allowed 1
 demo enter
 demo clock -e hhmm 0900
