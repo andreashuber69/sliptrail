@@ -1,0 +1,118 @@
+# A saved expense: its form, its menu and the dialogs that it opens, the photo viewer, the misread report, and what an edit of a
+# submitted, refused, paid back or hidden expense shows.
+appId: app.sliptrail
+---
+- runFlow: parts/open.yaml
+- runFlow: parts/restore.yaml
+- tapOn: "Familie"
+- tapOn: "Hotel Muster"
+- runFlow:
+    file: parts/long.yaml
+    env:
+      NAME: 05-01-expense
+- tapOn: "${output.s.action_back}"
+- tapOn: "Hotel Muster"
+- tapOn: "${output.s.form_more_options}"
+- takeScreenshot: 05-02-menu
+- tapOn: "${output.s.form_copy_menu}"
+- takeScreenshot: 05-03-copy
+- tapOn: "${output.s.action_cancel}"
+- tapOn: "${output.s.form_more_options}"
+- tapOn: "${output.s.form_move_menu}"
+- takeScreenshot: 05-04-move
+- tapOn: "${output.s.action_cancel}"
+- tapOn: "${output.s.form_more_options}"
+- tapOn: "${output.s.action_delete}"
+- takeScreenshot: 05-05-delete
+- tapOn: "${output.s.action_cancel}"
+- tapOn: "${output.s.field_page_of.replace('{1}', '1').replace('{2}', '2')}"
+- takeScreenshot: 05-06-photo-viewer
+- tapOn: "${output.s.action_close}"
+- scrollUntilVisible:
+    element: "${output.s.form_report_misread}"
+    centerElement: true
+- tapOn: "${output.s.form_report_misread}"
+- takeScreenshot: 05-07-which-page
+- tapOn:
+    text: "${output.s.field_page_of.replace('{1}', '1').replace('{2}', '2')}"
+    below: "${output.s.form_report_which_page}"
+- runFlow:
+    file: parts/long.yaml
+    env:
+      NAME: 05-08-misread-report
+- tapOn: "${output.s.action_close}"
+- tapOn: "${output.s.action_back}"
+- tapOn: "Hotel Muster"
+- tapOn: "${output.s.form_more_options}"
+- tapOn: "${output.s.form_mark_not_reimbursed}"
+- takeScreenshot: 05-09-marked-not-reimbursed
+- tapOn: "${output.s.form_more_options}"
+- takeScreenshot: 05-10-menu-marked
+- back
+- scrollUntilVisible:
+    element: "${output.s.form_comment}"
+    centerElement: true
+- tapOn: "${output.s.form_comment}"
+- inputText: "x"
+- hideKeyboard
+- swipe:
+    start: 90%, 30%
+    end: 10%, 30%
+- takeScreenshot: 05-11-swipe-blocked
+- tapOn: "${output.s.action_back}"
+- takeScreenshot: 05-12-discard-changes
+- tapOn: "${output.s.form_discard}"
+- scrollUntilVisible:
+    element: "Tankstelle Ost"
+    centerElement: true
+- tapOn: "Tankstelle Ost"
+- takeScreenshot: 05-13-paid-back
+- runFlow: parts/again.yaml
+- scrollUntilVisible:
+    element: "Spesen Büro"
+    centerElement: true
+- tapOn: "Spesen Büro"
+- scrollUntilVisible:
+    element: "Büromarkt Weiss"
+    centerElement: true
+- tapOn: "Büromarkt Weiss"
+- scrollUntilVisible:
+    element: "${output.s.form_comment}"
+    centerElement: true
+- tapOn: "${output.s.form_comment}"
+- inputText: "x"
+- hideKeyboard
+- tapOn: "${output.s.action_save}"
+- takeScreenshot: 05-14-change-submitted
+- tapOn: "${output.s.action_cancel}"
+- tapOn: "${output.s.action_back}"
+- tapOn: "${output.s.form_discard}"
+- scrollUntilVisible:
+    element: "Büromarkt Weiss"
+    centerElement: true
+- tapOn: "Büromarkt Weiss"
+- tapOn: "${output.s.form_more_options}"
+- tapOn: "${output.s.action_delete}"
+- takeScreenshot: 05-15-delete-submitted
+- tapOn: "${output.s.action_cancel}"
+- tapOn: "${output.s.action_back}"
+- scrollUntilVisible:
+    element: "Markt Süd"
+    centerElement: true
+- tapOn: "Markt Süd"
+- tapOn: "${output.s.form_more_options}"
+- takeScreenshot: 05-16-menu-paid-report
+- tapOn: "${output.s.form_mark_reimbursable}"
+- takeScreenshot: 05-17-mark-reimbursable
+- tapOn: "${output.s.action_cancel}"
+- runFlow: parts/again.yaml
+- tapOn: "Familie"
+- tapOn: "${output.s.list_filter}"
+- scrollUntilVisible:
+    element: "${output.s.filter_all_expenses}"
+    centerElement: true
+- tapOn: "${output.s.filter_all_expenses}"
+- tapOn: "${output.s.filter_hidden}"
+- tapOn: "${output.s.filter_done}"
+- tapOn: "Apotheke Mitte"
+- takeScreenshot: 05-18-hidden-expense

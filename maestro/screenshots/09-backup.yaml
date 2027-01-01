@@ -1,0 +1,94 @@
+# The backup screen with and without a password, its menu and dialogs, and what it says after saving and after a wrong password.
+appId: app.sliptrail
+---
+- runFlow: parts/open.yaml
+- runFlow: parts/restore.yaml
+- tapOn: "${output.s.accounts_settings}"
+- scrollUntilVisible:
+    element: "${output.s.settings_backup}"
+    centerElement: true
+- tapOn: "${output.s.settings_backup}"
+- takeScreenshot: 09-01-backup
+- tapOn: "${output.s.backup_remind}"
+- takeScreenshot: 09-02-reminder-list
+- back
+- tapOn: "${output.s.backup_protect}"
+- runFlow:
+    file: parts/long.yaml
+    env:
+      NAME: 09-03-backup-protected
+- scrollUntilVisible:
+    element: "${output.s.backup_password}"
+    direction: UP
+    centerElement: true
+- tapOn: "${output.s.backup_password}"
+- inputText: "abc"
+- hideKeyboard
+- takeScreenshot: 09-04-password-weak
+- scrollUntilVisible:
+    element: "${output.s.backup_password_repeat}"
+    centerElement: true
+- tapOn: "${output.s.backup_password_repeat}"
+- inputText: "abd"
+- hideKeyboard
+- takeScreenshot: 09-05-passwords-differ
+- scrollUntilVisible:
+    element: "${output.s.backup_restore}"
+    centerElement: true
+- tapOn: "${output.s.backup_restore}"
+- takeScreenshot: 09-06-restore-question
+- tapOn: "${output.s.action_cancel}"
+# Switching the password off clears what was typed, which the screen would otherwise still hold when it is opened again.
+- scrollUntilVisible:
+    element: "${output.s.backup_protect}"
+    direction: UP
+    centerElement: true
+- tapOn: "${output.s.backup_protect}"
+- tapOn: "${output.s.action_back}"
+- scrollUntilVisible:
+    element: "${output.s.settings_backup}"
+    centerElement: true
+- tapOn: "${output.s.settings_backup}"
+- tapOn: "${output.s.backup_protect}"
+- scrollUntilVisible:
+    element: "${output.s.backup_password}"
+    centerElement: true
+- tapOn: "${output.s.backup_password}"
+- inputText: "correct horse battery"
+- hideKeyboard
+- scrollUntilVisible:
+    element: "${output.s.backup_password_repeat}"
+    centerElement: true
+- tapOn: "${output.s.backup_password_repeat}"
+- inputText: "correct horse battery"
+- hideKeyboard
+- scrollUntilVisible:
+    element: "${output.s.backup_create_encrypted}"
+    centerElement: true
+- tapOn: "${output.s.backup_create_encrypted}"
+- runFlow: ../subflows/save-in-downloads.yaml
+- extendedWaitUntil:
+    visible: "${output.s.backup_saved_encrypted.replace('{1}', '.*')}"
+    timeout: 90000
+- takeScreenshot: 09-07-backup-saved
+- scrollUntilVisible:
+    element: "${output.s.backup_restore}"
+    centerElement: true
+- tapOn: "${output.s.backup_restore}"
+- tapOn: "${output.s.backup_choose}"
+- runFlow: ../subflows/open-downloads.yaml
+- tapOn: "sliptrail-.*"
+- extendedWaitUntil:
+    visible: "${output.s.backup_unlock_body}"
+    timeout: 60000
+- takeScreenshot: 09-08-password-question
+# The dialog is titled as its field is labeled, so the field is the second of the two.
+- tapOn:
+    text: "${output.s.backup_password}"
+    index: 1
+- inputText: "wrong"
+- tapOn: "${output.s.backup_restore_confirm}"
+- extendedWaitUntil:
+    visible: "${output.s.backup_wrong_password}"
+    timeout: 60000
+- takeScreenshot: 09-09-wrong-password

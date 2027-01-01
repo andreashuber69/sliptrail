@@ -1,0 +1,53 @@
+# The app as it is installed: no account, then one empty account, Settings before anyone else can be owed, and the self-test.
+appId: app.sliptrail
+---
+- runFlow: parts/open.yaml
+- takeScreenshot: 01-01-accounts-none
+- tapOn: "${output.s.accounts_new}"
+- takeScreenshot: 01-02-new-account
+- tapOn: "${output.s.field_name}"
+- inputText: "Bargeld"
+- hideKeyboard
+- tapOn: "${output.s.field_currency}"
+- takeScreenshot: 01-03-currency-list
+- inputText: "zzz"
+- takeScreenshot: 01-04-currency-none
+- runFlow: parts/again.yaml
+- tapOn: "${output.s.accounts_new}"
+- tapOn: "${output.s.field_name}"
+- inputText: "Bargeld"
+- tapOn: "${output.s.action_save}"
+- takeScreenshot: 01-05-accounts-one
+- tapOn: "Bargeld"
+- takeScreenshot: 01-06-list-empty
+- tapOn: "${output.s.list_add}"
+- takeScreenshot: 01-07-add-menu
+- back
+- tapOn: "${output.s.list_report}"
+- takeScreenshot: 01-08-report-empty
+- runFlow: parts/again.yaml
+- tapOn: "${output.s.accounts_settings}"
+- runFlow:
+    file: parts/long.yaml
+    env:
+      NAME: 01-09-settings-new
+- runFlow: parts/again.yaml
+- tapOn: "${output.s.accounts_settings}"
+- scrollUntilVisible:
+    element: "${output.s.settings_tags}"
+    centerElement: true
+- tapOn: "${output.s.settings_tags}"
+- takeScreenshot: 01-10-tags-none
+- tapOn: "${output.s.action_back}"
+- scrollUntilVisible:
+    element: "${output.s.settings_self_test}"
+    centerElement: true
+- tapOn: "${output.s.settings_self_test}"
+- extendedWaitUntil:
+    visible: "${output.s.selftest_passed.replace('{1}', '.*').replace('{2}', '.*')}"
+    timeout: 120000
+- waitForAnimationToEnd
+- runFlow:
+    file: parts/long.yaml
+    env:
+      NAME: 01-11-self-test

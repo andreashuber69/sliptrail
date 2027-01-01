@@ -1,0 +1,18 @@
+# A share of the receipt with two dates (10-scan.post.sh): the account is picked, and the review offers the other date.
+appId: app.sliptrail
+---
+- runScript: ../../../build/screenshots/strings.js
+- extendedWaitUntil:
+    visible: "${output.s.shared_title.replace('{1}', '.*')}"
+    timeout: 60000
+- takeScreenshot: 10-20-shared-with-accounts
+- tapOn: "Familie"
+- extendedWaitUntil:
+    visible: "${output.s.form_merchant}"
+    timeout: 120000
+- runFlow:
+    file: long.yaml
+    env:
+      NAME: 10-21-review-two-dates
+- tapOn: "${output.s.action_back}"
+- tapOn: "${output.s.form_discard}"

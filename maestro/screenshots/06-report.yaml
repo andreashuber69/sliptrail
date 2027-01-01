@@ -1,0 +1,113 @@
+# The report screen: its periods and menus, the date picker, the end before the start, the saved note, and the employer's question.
+appId: app.sliptrail
+---
+- runFlow: parts/open.yaml
+- runFlow: parts/restore.yaml
+- tapOn: "Familie"
+- tapOn: "${output.s.list_report}"
+- runFlow:
+    file: parts/long.yaml
+    env:
+      NAME: 06-01-report
+- runFlow: parts/again.yaml
+- tapOn: "Familie"
+- tapOn: "${output.s.list_report}"
+- tapOn: "${output.s.report_month}"
+- takeScreenshot: 06-02-period-list
+- tapOn: "${output.s.report_custom}"
+- takeScreenshot: 06-03-custom
+- scrollUntilVisible:
+    element: "${output.s.report_from.replace('{1}', '.*')}"
+    centerElement: true
+- tapOn: "${output.s.report_from.replace('{1}', '.*')}"
+- takeScreenshot: 06-04-date-picker
+# The 30th of the month that is shown, which lies after the end of the period.
+- tapOn: ".*\\D30(, |\\. .*)\\d{4}"
+- tapOn: "${output.s.action_ok}"
+- takeScreenshot: 06-05-end-before-start
+- tapOn: "${output.s.report_custom}"
+- tapOn: "${output.s.report_month}"
+- tapOn: ".* 2026"
+- takeScreenshot: 06-06-month-list
+- back
+- tapOn: "${output.s.report_month}"
+- tapOn: "${output.s.report_year}"
+- tapOn: "2026"
+- takeScreenshot: 06-07-year-list
+- back
+- scrollUntilVisible:
+    element: "${output.s.report_all_expenses}"
+    centerElement: true
+- tapOn: "${output.s.report_all_expenses}"
+- takeScreenshot: 06-08-tag-list
+- back
+- scrollUntilVisible:
+    element: "${output.s.report_language_app}"
+    centerElement: true
+- tapOn: "${output.s.report_language_app}"
+- takeScreenshot: 06-09-report-language-list
+- back
+- scrollUntilVisible:
+    element: "A4|Letter"
+    centerElement: true
+- tapOn: "A4|Letter"
+- takeScreenshot: 06-10-paper-list
+- back
+- scrollUntilVisible:
+    element: "${output.s.report_margin_sides}"
+    centerElement: true
+- tapOn: "${output.s.report_margin_sides}"
+- takeScreenshot: 06-11-margin-list
+- back
+- scrollUntilVisible:
+    element: "${output.s.report_csv_separator}"
+    centerElement: true
+- tapOn: "${output.s.report_csv_separator}"
+- takeScreenshot: 06-12-csv-separator-list
+- back
+- runFlow: parts/again.yaml
+- tapOn: "Familie"
+- tapOn: "${output.s.list_report}"
+- scrollUntilVisible:
+    element: "${output.s.report_include_hidden}"
+    centerElement: true
+- tapOn: "${output.s.report_include_hidden}"
+- takeScreenshot: 06-13-include-hidden
+- scrollUntilVisible:
+    element: "${output.s.report_create_pdf}"
+    centerElement: true
+- tapOn: "${output.s.report_create_pdf}"
+- runFlow: ../subflows/save-in-downloads.yaml
+- extendedWaitUntil:
+    visible: "${output.s.report_saved.replace('{1}', '.*')}.*"
+    timeout: 90000
+- takeScreenshot: 06-14-saved
+- runFlow: parts/again.yaml
+- tapOn: "Familie"
+- tapOn: "${output.s.list_report}"
+- tapOn: "${output.s.report_month}"
+- tapOn: "${output.s.report_owed_to_me}"
+- runFlow:
+    file: parts/long.yaml
+    env:
+      NAME: 06-15-report-owed
+- runFlow: parts/again.yaml
+- scrollUntilVisible:
+    element: "Spesen Büro"
+    centerElement: true
+- tapOn: "Spesen Büro"
+- tapOn: "${output.s.list_report}"
+- runFlow:
+    file: parts/long.yaml
+    env:
+      NAME: 06-16-report-employer
+- scrollUntilVisible:
+    element: "${output.s.report_create_pdf}"
+    centerElement: true
+- tapOn: "${output.s.report_create_pdf}"
+- runFlow: ../subflows/save-in-downloads.yaml
+- extendedWaitUntil:
+    visible: "${output.s.report_saved_title}"
+    timeout: 90000
+- takeScreenshot: 06-17-submit-question
+- tapOn: "${output.s.report_submit_no}"

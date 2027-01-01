@@ -1,0 +1,9 @@
+# From an account's list: imports the PDF ${FILE}, which the walk's .pre.sh put in Downloads.
+appId: app.sliptrail
+---
+- tapOn: "${output.s.list_add}"
+- tapOn: "${output.s.list_choose_pdf}"
+- runFlow:
+    file: ../../subflows/pick-file.yaml
+    env:
+      FILE: ${FILE}

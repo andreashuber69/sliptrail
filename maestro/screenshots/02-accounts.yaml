@@ -1,0 +1,44 @@
+# The accounts screen with everything it shows, an account's menu and the dialogs that it opens.
+appId: app.sliptrail
+---
+- runFlow: parts/open.yaml
+- runFlow: parts/restore.yaml
+- runFlow:
+    file: parts/long.yaml
+    env:
+      NAME: 02-01-accounts
+- runFlow: parts/again.yaml
+- tapOn: "${output.s.field_options_for.replace('{1}', 'Familie')}"
+- takeScreenshot: 02-02-account-menu
+- tapOn: "${output.s.action_rename}"
+- takeScreenshot: 02-03-rename
+- tapOn: "Familie"
+- eraseText: 30
+- inputText: "Neu"
+- tapOn: "${output.s.action_save}"
+- takeScreenshot: 02-04-rename-name-taken
+- tapOn: "${output.s.action_cancel}"
+- tapOn: "${output.s.field_options_for.replace('{1}', 'Familie')}"
+- tapOn: "${output.s.accounts_track_menu}"
+- runFlow:
+    file: parts/long.yaml
+    env:
+      NAME: 02-05-tracking
+- tapOn: "${output.s.action_cancel}"
+- tapOn: "${output.s.field_options_for.replace('{1}', 'Familie')}"
+- tapOn: "${output.s.action_delete}"
+- takeScreenshot: 02-06-delete-with-expenses
+- tapOn: "${output.s.action_cancel}"
+- scrollUntilVisible:
+    element: "${output.s.field_options_for.replace('{1}', 'Neu')}"
+    centerElement: true
+- tapOn: "${output.s.field_options_for.replace('{1}', 'Neu')}"
+- tapOn: "${output.s.action_delete}"
+- takeScreenshot: 02-07-delete-empty
+- tapOn: "${output.s.action_cancel}"
+- tapOn: "${output.s.accounts_new}"
+- tapOn: "${output.s.field_name}"
+- inputText: "Neu"
+- tapOn: "${output.s.action_save}"
+- takeScreenshot: 02-08-new-account-name-taken
+- tapOn: "${output.s.action_cancel}"

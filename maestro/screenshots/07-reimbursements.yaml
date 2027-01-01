@@ -1,0 +1,107 @@
+# The Reimbursements screen of a household and of an employer, its menus and dialogs, and the payback screen.
+appId: app.sliptrail
+---
+- runFlow: parts/open.yaml
+- runFlow: parts/restore.yaml
+- tapOn: "Familie"
+- tapOn: "${output.s.list_owes_you.replace('{1}', 'Familie').replace('{2}', '.*')}"
+- runFlow:
+    file: parts/long.yaml
+    env:
+      NAME: 07-01-household
+- tapOn: "${output.s.action_back}"
+- tapOn: "${output.s.list_owes_you.replace('{1}', 'Familie').replace('{2}', '.*')}"
+# The payback of 30 November is that of a hidden expense, which the question before deleting it says.
+- scrollUntilVisible:
+    element: "${output.s.reimbursements_payback_options.replace('{1}', '(Nov 30, 2026|30.11.2026)')}"
+    centerElement: true
+- tapOn: "${output.s.reimbursements_payback_options.replace('{1}', '(Nov 30, 2026|30.11.2026)')}"
+- takeScreenshot: 07-02-payback-menu
+- tapOn: "${output.s.action_delete}"
+- takeScreenshot: 07-03-delete-payback
+- tapOn: "${output.s.action_cancel}"
+- scrollUntilVisible:
+    element: "${output.s.reimbursements_hide}"
+    direction: UP
+    centerElement: true
+- tapOn: "${output.s.reimbursements_hide}"
+- takeScreenshot: 07-04-hide
+- tapOn: "${output.s.reimbursements_hide_keep}"
+- scrollUntilVisible:
+    element: "${output.s.reimbursements_pay_back}"
+    direction: UP
+    centerElement: true
+- tapOn: "${output.s.reimbursements_pay_back}"
+- runFlow:
+    file: parts/long.yaml
+    env:
+      NAME: 07-05-pay-back
+- tapOn: "${output.s.action_back}"
+- tapOn: "${output.s.reimbursements_pay_back}"
+- scrollUntilVisible:
+    element: "${output.s.payback_from_own}"
+    centerElement: true
+- tapOn: "${output.s.payback_from_own}"
+- takeScreenshot: 07-06-paid-from-list
+- back
+# The date button, not one of the expenses' dates above "Paid from".
+- scrollUntilVisible:
+    element: "${output.s.payback_record}"
+- tapOn:
+    text: "[A-Z][a-z]{2} \\d{1,2}, \\d{4}|\\d{2}\\.\\d{2}\\.\\d{4}"
+    below: "${output.s.payback_from}"
+- takeScreenshot: 07-07-payback-date-picker
+- tapOn: "${output.s.action_cancel}"
+- tapOn: "${output.s.action_back}"
+- tapOn: "${output.s.reimbursements_got_back}"
+- takeScreenshot: 07-08-got-back
+- runFlow: parts/again.yaml
+- scrollUntilVisible:
+    element: "Spesen Büro"
+    centerElement: true
+- tapOn: "Spesen Büro"
+- tapOn: "${output.s.list_owes_you.replace('{1}', 'Spesen Büro').replace('{2}', '.*')}"
+- runFlow:
+    file: parts/long.yaml
+    env:
+      NAME: 07-09-employer
+- tapOn: "${output.s.action_back}"
+- tapOn: "${output.s.list_owes_you.replace('{1}', 'Spesen Büro').replace('{2}', '.*')}"
+- scrollUntilVisible:
+    element: "${output.s.reimbursements_mark_paid}"
+    centerElement: true
+- tapOn: "${output.s.reimbursements_mark_paid}"
+- takeScreenshot: 07-10-mark-paid
+- tapOn: "${output.s.form_paid_by_me}"
+- takeScreenshot: 07-11-paid-to-list
+- back
+- tapOn: "${output.s.reimbursements_paid_on.replace('{1}', '.*')}"
+- takeScreenshot: 07-12-paid-on-date-picker
+- tapOn: "${output.s.action_cancel}"
+- tapOn: "${output.s.action_cancel}"
+- scrollUntilVisible:
+    element: "${output.s.reimbursements_report_options.replace('{1}', '.*')}"
+    centerElement: true
+- tapOn: "${output.s.reimbursements_report_options.replace('{1}', '.*')}"
+- takeScreenshot: 07-13-report-menu
+- back
+- scrollUntilVisible:
+    element: "${output.s.reimbursements_mark_paid}"
+    direction: UP
+    centerElement: true
+- tapOn: "${output.s.reimbursements_mark_paid}"
+- tapOn: "${output.s.reimbursements_mark_paid}"
+- extendedWaitUntil:
+    visible: "${output.s.reimbursements_hide_title}"
+    timeout: 30000
+- takeScreenshot: 07-14-hide-after-paid
+- tapOn: "${output.s.reimbursements_hide_keep}"
+- takeScreenshot: 07-15-after-paid
+- scrollUntilVisible:
+    element: "${output.s.reimbursements_mark_rejected}"
+    centerElement: true
+- tapOn: "${output.s.reimbursements_mark_rejected}"
+- runFlow:
+    file: parts/long.yaml
+    env:
+      NAME: 07-16-after-rejected
