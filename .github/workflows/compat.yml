@@ -31,7 +31,7 @@ permissions:
   contents: read
 
 env:
-  SHARDS: 8
+  SHARDS: 9
 
 jobs:
   # A PR's new head commit with the content that passed before (a rebase) runs nothing: scripts/tree-passed.sh.
