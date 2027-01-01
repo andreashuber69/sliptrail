@@ -1,0 +1,141 @@
+# The files that test O1 of docs/TESTING.md looks at, made from the demo account of report-data.zip in the run's language: a month with
+# photos, a year, a month with one tag on Letter with other margins, days of one's own, the month once more in the other language, and
+# the CSV with comma and with semicolon. screenshots.sh pulls them from Downloads. Only screenshots.sh runs it (it is no screen walk).
+appId: app.sliptrail
+---
+- runFlow: parts/open.yaml
+- runFlow:
+    file: parts/restore-file.yaml
+    env:
+      FILE: report-data.zip
+      ACCOUNT: Demo
+- tapOn: "Demo"
+- tapOn: "${output.s.list_report}"
+- runFlow: ../subflows/a4-paper.yaml
+- runFlow: parts/create-report.yaml
+# The same month once more in the other language, German for an English app and English else, before the margins are changed. It
+# gets the same name, so Downloads numbers it.
+- evalScript: "${output.other = output.s.report_create_pdf == 'Create PDF' ? 'Deutsch' : 'English'}"
+- scrollUntilVisible:
+    element: "${output.s.report_language_app}"
+    direction: UP
+    centerElement: true
+- tapOn: "${output.s.report_language_app}"
+- tapOn: "${output.other}"
+- runFlow: parts/create-report.yaml
+- scrollUntilVisible:
+    element: "${output.other}"
+    direction: UP
+    centerElement: true
+- tapOn: "${output.other}"
+- tapOn: "${output.s.report_language_app}"
+- scrollUntilVisible:
+    element: "${output.s.report_period}"
+    direction: UP
+    centerElement: true
+- tapOn: "${output.s.report_period}"
+- tapOn: "${output.s.report_year}"
+- runFlow: parts/create-report.yaml
+# One month, one tag, Letter paper and other margins.
+- scrollUntilVisible:
+    element: "${output.s.report_period}"
+    direction: UP
+    centerElement: true
+- tapOn: "${output.s.report_period}"
+- tapOn: "${output.s.report_month}"
+- tapOn: "November 2026"
+- tapOn: "O[ck]tober 2026"
+- scrollUntilVisible:
+    element: "${output.s.report_all_expenses}"
+    centerElement: true
+- tapOn: "${output.s.report_all_expenses}"
+- tapOn: "Business"
+- scrollUntilVisible:
+    element: "A4"
+    centerElement: true
+- tapOn: "A4"
+- tapOn: "Letter"
+- scrollUntilVisible:
+    element: "${output.s.report_margin_sides}"
+    centerElement: true
+- tapOn: "${output.s.report_margin_sides}"
+- tapOn: "0[.,]5 in"
+- scrollUntilVisible:
+    element: "${output.s.report_margin_top_bottom}"
+    centerElement: true
+- tapOn: "${output.s.report_margin_top_bottom}"
+- tapOn: "0[.,]75 in"
+- runFlow: parts/create-report.yaml
+# Days of one's own on A4, with other margins again.
+- scrollUntilVisible:
+    element: "${output.s.report_period}"
+    direction: UP
+    centerElement: true
+- tapOn: "${output.s.report_period}"
+- tapOn: "${output.s.report_custom}"
+- scrollUntilVisible:
+    element: "Business"
+    centerElement: true
+- tapOn: "Business"
+- tapOn: "${output.s.report_all_expenses}"
+- scrollUntilVisible:
+    element: "${output.s.report_from.replace('{1}', '.*')}"
+    direction: UP
+    centerElement: true
+- tapOn: "${output.s.report_from.replace('{1}', '.*')}"
+- tapOn: ".*\\D5(, |\\. .*)2026"
+- tapOn: "${output.s.action_ok}"
+- tapOn: "${output.s.report_to.replace('{1}', '.*')}"
+- tapOn: ".*\\D20(, |\\. .*)2026"
+- tapOn: "${output.s.action_ok}"
+- scrollUntilVisible:
+    element: "Letter"
+    centerElement: true
+- tapOn: "Letter"
+- tapOn: "A4"
+- scrollUntilVisible:
+    element: "${output.s.report_margin_sides}"
+    centerElement: true
+- tapOn: "${output.s.report_margin_sides}"
+- tapOn: "15 mm"
+- scrollUntilVisible:
+    element: "${output.s.report_margin_top_bottom}"
+    centerElement: true
+- tapOn: "${output.s.report_margin_top_bottom}"
+- tapOn: "30 mm"
+- runFlow: parts/create-report.yaml
+# The CSV of November with a comma, and of October with a semicolon, both without the photos.
+- scrollUntilVisible:
+    element: "${output.s.report_period}"
+    direction: UP
+    centerElement: true
+- tapOn: "${output.s.report_period}"
+- tapOn: "${output.s.report_month}"
+- tapOn: "O[ck]tober 2026"
+- tapOn: "November 2026"
+- scrollUntilVisible:
+    element: "${output.s.report_with_photos}"
+    centerElement: true
+- tapOn: "${output.s.report_with_photos}"
+- scrollUntilVisible:
+    element: "${output.s.report_csv_separator}"
+    centerElement: true
+- runFlow:
+    when:
+      visible: "${output.s.report_csv_semicolon}"
+    commands:
+      - tapOn: "${output.s.report_csv_semicolon}"
+      - tapOn: "${output.s.report_csv_comma}"
+- runFlow: parts/create-csv.yaml
+- scrollUntilVisible:
+    element: "${output.s.report_period}"
+    direction: UP
+    centerElement: true
+- tapOn: "November 2026"
+- tapOn: "O[ck]tober 2026"
+- scrollUntilVisible:
+    element: "${output.s.report_csv_separator}"
+    centerElement: true
+- tapOn: "${output.s.report_csv_comma}"
+- tapOn: "${output.s.report_csv_semicolon}"
+- runFlow: parts/create-csv.yaml
