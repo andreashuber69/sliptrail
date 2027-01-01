@@ -2,8 +2,6 @@ package app.sliptrail.ui
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -19,9 +17,9 @@ internal fun RowMenu(name: String, onRename: () -> Unit, onDelete: () -> Unit, o
     Box {
         OverflowButton(stringResource(R.string.field_options_for, name)) { menu = true }
         DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
-            DropdownMenuItem(text = { Text(stringResource(R.string.action_rename)) }, onClick = { menu = false; onRename() })
-            if (onTrack != null) DropdownMenuItem(text = { Text(stringResource(R.string.accounts_track_menu)) }, onClick = { menu = false; onTrack() })
-            DropdownMenuItem(text = { Text(stringResource(R.string.action_delete)) }, onClick = { menu = false; onDelete() })
+            MenuItem(stringResource(R.string.action_rename), onClick = { menu = false; onRename() })
+            if (onTrack != null) MenuItem(stringResource(R.string.accounts_track_menu), onClick = { menu = false; onTrack() })
+            MenuItem(stringResource(R.string.action_delete), onClick = { menu = false; onDelete() })
         }
     }
 }

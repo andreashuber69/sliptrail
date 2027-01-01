@@ -14,7 +14,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExposedDropdownMenu
 import androidx.compose.material3.ExposedDropdownMenuAnchorType
 import androidx.compose.material3.ExposedDropdownMenuBox
@@ -136,7 +135,7 @@ fun <T> DropdownField(
         )
         ExposedDropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
             for (option in options) {
-                DropdownMenuItem(text = { Text(text(option)) }, onClick = { onSelect(option); expanded = false })
+                MenuItem(text(option), onClick = { onSelect(option); expanded = false })
             }
         }
     }
@@ -169,10 +168,10 @@ fun CurrencyField(value: String, onSelect: (String) -> Unit, modifier: Modifier 
             modifier = Modifier.exposedDropdownSize(matchAnchorWidth = false),
         ) {
             val matches = currenciesMatching(query, locale)
-            if (matches.isEmpty()) DropdownMenuItem(text = { Text(stringResource(R.string.field_currency_none)) }, onClick = {}, enabled = false)
+            if (matches.isEmpty()) MenuItem(stringResource(R.string.field_currency_none), onClick = {}, enabled = false)
             for (code in matches) {
-                DropdownMenuItem(
-                    text = { Text("$code  ${Currency.getInstance(code).getDisplayName(locale)}") },
+                MenuItem(
+                    "$code  ${Currency.getInstance(code).getDisplayName(locale)}",
                     onClick = { onSelect(code); expanded = false; query = "" },
                 )
             }

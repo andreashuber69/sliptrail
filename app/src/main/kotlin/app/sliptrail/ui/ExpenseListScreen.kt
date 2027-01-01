@@ -19,7 +19,6 @@ import androidx.compose.material.icons.filled.Clear
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.Card
 import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -228,11 +227,11 @@ fun ExpenseListScreen(
             Box {
                 ExtendedFloatingActionButton(onClick = { if (!importing) adding = true }) { Text(stringResource(R.string.list_add)) }
                 DropdownMenu(expanded = adding, onDismissRequest = { adding = false }) {
-                    DropdownMenuItem(text = { Text(stringResource(R.string.list_scan)) }, onClick = { adding = false; capture.withCamera { multiPage = false; scanning = true } })
-                    DropdownMenuItem(text = { Text(stringResource(R.string.list_camera_app)) }, onClick = { adding = false; capture.takePhoto() })
-                    DropdownMenuItem(text = { Text(stringResource(R.string.list_choose_photo)) }, onClick = { adding = false; capture.pickPhotos() })
-                    DropdownMenuItem(text = { Text(stringResource(R.string.list_choose_pdf)) }, onClick = { adding = false; capture.pickPdf() })
-                    DropdownMenuItem(text = { Text(stringResource(R.string.list_enter_by_hand)) }, onClick = { adding = false; onAdd() })
+                    MenuItem(stringResource(R.string.list_scan), onClick = { adding = false; capture.withCamera { multiPage = false; scanning = true } })
+                    MenuItem(stringResource(R.string.list_camera_app), onClick = { adding = false; capture.takePhoto() })
+                    MenuItem(stringResource(R.string.list_choose_photo), onClick = { adding = false; capture.pickPhotos() })
+                    MenuItem(stringResource(R.string.list_choose_pdf), onClick = { adding = false; capture.pickPdf() })
+                    MenuItem(stringResource(R.string.list_enter_by_hand), onClick = { adding = false; onAdd() })
                 }
             }
         },

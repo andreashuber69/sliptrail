@@ -25,7 +25,6 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -397,16 +396,16 @@ internal fun ExpenseForm(
                             DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
                                 if (others.isNotEmpty()) {
                                     for (kind in Transfer.entries) {
-                                        DropdownMenuItem(
-                                            text = { Text(stringResource(kind.menu)) },
+                                        MenuItem(
+                                            stringResource(kind.menu),
                                             enabled = !unsaved && !busy && !(kind == Transfer.MOVE && staysInAccount),
                                             onClick = { menu = false; transferring = kind },
                                         )
                                     }
                                 }
                                 offeredMark?.let { notReimbursed ->
-                                    DropdownMenuItem(
-                                        text = { Text(stringResource(if (notReimbursed) R.string.form_mark_not_reimbursed else R.string.form_mark_reimbursable)) },
+                                    MenuItem(
+                                        stringResource(if (notReimbursed) R.string.form_mark_not_reimbursed else R.string.form_mark_reimbursable),
                                         enabled = !unsaved && !busy && !marking,
                                         onClick = {
                                             menu = false
@@ -415,7 +414,7 @@ internal fun ExpenseForm(
                                         },
                                     )
                                 }
-                                DropdownMenuItem(text = { Text(stringResource(R.string.action_delete)) }, enabled = !busy, onClick = { menu = false; confirmingDelete = true })
+                                MenuItem(stringResource(R.string.action_delete), enabled = !busy, onClick = { menu = false; confirmingDelete = true })
                             }
                         }
                     }
