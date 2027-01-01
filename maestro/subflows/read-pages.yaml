@@ -1,5 +1,6 @@
 # After a photo, a PDF or a share has been taken: waits for the OCR helper to read the pages, goes on from the Pages screen if one
-# shows, and waits for the review form.
+# shows, and waits for the review form. One page goes straight to the form, which has no "Read": the first wait takes either, or
+# it would run to its timeout.
 appId: app.sliptrail
 ---
 - extendedWaitUntil:
