@@ -62,9 +62,10 @@ appId: app.sliptrail
 - tapOn: "${output.s.action_back}"
 - takeScreenshot: 05-12-discard-changes
 - tapOn: "${output.s.form_discard}"
-- scrollUntilVisible:
-    element: "Tankstelle Ost"
-    centerElement: true
+- runFlow:
+    file: parts/find.yaml
+    env:
+      NAME: Tankstelle Ost
 - tapOn: "Tankstelle Ost"
 - takeScreenshot: 05-13-paid-back
 - runFlow: parts/again.yaml
@@ -72,9 +73,10 @@ appId: app.sliptrail
     element: "Spesen Büro"
     centerElement: true
 - tapOn: "Spesen Büro"
-- scrollUntilVisible:
-    element: "Büromarkt Weiss"
-    centerElement: true
+- runFlow:
+    file: parts/find.yaml
+    env:
+      NAME: Büromarkt Weiss
 - tapOn: "Büromarkt Weiss"
 - scrollUntilVisible:
     element: "${output.s.form_comment}"
@@ -87,18 +89,20 @@ appId: app.sliptrail
 - tapOn: "${output.s.action_cancel}"
 - tapOn: "${output.s.action_back}"
 - tapOn: "${output.s.form_discard}"
-- scrollUntilVisible:
-    element: "Büromarkt Weiss"
-    centerElement: true
+- runFlow:
+    file: parts/find.yaml
+    env:
+      NAME: Büromarkt Weiss
 - tapOn: "Büromarkt Weiss"
 - tapOn: "${output.s.form_more_options}"
 - tapOn: "${output.s.action_delete}"
 - takeScreenshot: 05-15-delete-submitted
 - tapOn: "${output.s.action_cancel}"
 - tapOn: "${output.s.action_back}"
-- scrollUntilVisible:
-    element: "Markt Süd"
-    centerElement: true
+- runFlow:
+    file: parts/find.yaml
+    env:
+      NAME: Markt Süd
 - tapOn: "Markt Süd"
 - tapOn: "${output.s.form_more_options}"
 - takeScreenshot: 05-16-menu-paid-report
