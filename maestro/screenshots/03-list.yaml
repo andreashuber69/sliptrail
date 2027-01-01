@@ -1,0 +1,105 @@
+# The expense list: its summary and what is owed, the add menu, the search, and the filter dialog with its fields and menus.
+appId: app.sliptrail
+---
+- runFlow: parts/open.yaml
+- runFlow: parts/restore.yaml
+- tapOn: "Familie"
+- runFlow:
+    file: parts/long.yaml
+    env:
+      NAME: 03-01-list-household
+- runFlow: parts/again.yaml
+- tapOn: "Familie"
+- tapOn: "${output.s.list_add}"
+- takeScreenshot: 03-02-add-menu
+- back
+- tapOn: "${output.s.list_search}"
+- inputText: "Muster"
+- hideKeyboard
+- takeScreenshot: 03-03-search
+- tapOn: "${output.s.list_search_clear}"
+- tapOn: "${output.s.list_search}"
+- inputText: "qqq"
+- hideKeyboard
+- takeScreenshot: 03-04-search-no-match
+- tapOn: "${output.s.list_clear_filters}"
+- tapOn: "${output.s.list_filter}"
+- runFlow:
+    file: parts/long.yaml
+    env:
+      NAME: 03-05-filter
+- tapOn: "${output.s.filter_done}"
+- tapOn: "${output.s.list_filter}"
+- tapOn: "${output.s.filter_from_any}"
+- takeScreenshot: 03-06-filter-date-picker
+- tapOn: "${output.s.action_cancel}"
+- scrollUntilVisible:
+    element: "${output.s.filter_amount_from}"
+    centerElement: true
+- tapOn: "${output.s.filter_amount_from}"
+- inputText: "50"
+- hideKeyboard
+- scrollUntilVisible:
+    element: "${output.s.filter_amount_to}"
+    centerElement: true
+- tapOn: "${output.s.filter_amount_to}"
+- inputText: "10"
+- hideKeyboard
+- takeScreenshot: 03-07-filter-amounts-inverted
+- tapOn: "${output.s.filter_clear}"
+- scrollUntilVisible:
+    element: "${output.s.filter_all_categories}"
+    centerElement: true
+- tapOn: "${output.s.filter_all_categories}"
+- takeScreenshot: 03-08-filter-categories
+- back
+- scrollUntilVisible:
+    element: "${output.s.filter_all_tags}"
+    centerElement: true
+- tapOn: "${output.s.filter_all_tags}"
+- takeScreenshot: 03-09-filter-tags
+- back
+- scrollUntilVisible:
+    element: "${output.s.filter_all_currencies}"
+    centerElement: true
+- tapOn: "${output.s.filter_all_currencies}"
+- takeScreenshot: 03-10-filter-currencies
+- back
+- scrollUntilVisible:
+    element: "${output.s.filter_all_expenses}"
+    centerElement: true
+- tapOn: "${output.s.filter_all_expenses}"
+- takeScreenshot: 03-11-filter-reimbursement
+- back
+- scrollUntilVisible:
+    element: "${output.s.filter_all_categories}"
+    direction: UP
+    centerElement: true
+- tapOn: "${output.s.filter_all_categories}"
+- tapOn: "Essen"
+- tapOn: "${output.s.filter_done}"
+- takeScreenshot: 03-12-filtered
+- tapOn: "${output.s.list_filter_count.replace('{1}', '1')}"
+- tapOn: "${output.s.filter_clear}"
+- scrollUntilVisible:
+    element: "${output.s.filter_all_expenses}"
+    centerElement: true
+- tapOn: "${output.s.filter_all_expenses}"
+- tapOn: "${output.s.filter_hidden}"
+- tapOn: "${output.s.filter_done}"
+- takeScreenshot: 03-13-filter-hidden
+- runFlow: parts/again.yaml
+- scrollUntilVisible:
+    element: "Erledigt"
+    centerElement: true
+- tapOn: "Erledigt"
+- takeScreenshot: 03-14-list-all-hidden
+- runFlow: parts/again.yaml
+- scrollUntilVisible:
+    element: "Spesen Büro"
+    centerElement: true
+- tapOn: "Spesen Büro"
+- runFlow:
+    file: parts/long.yaml
+    env:
+      NAME: 03-15-list-employer

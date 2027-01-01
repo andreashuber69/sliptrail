@@ -1,0 +1,28 @@
+# From the accounts screen of a new app: restores the backup ${FILE} from the folder SlipTrailTest of Downloads, which holds the
+# account ${ACCOUNT}, and comes back.
+appId: app.sliptrail
+---
+- tapOn: "${output.s.accounts_settings}"
+- scrollUntilVisible:
+    element: "${output.s.settings_backup}"
+    centerElement: true
+- tapOn: "${output.s.settings_backup}"
+- scrollUntilVisible:
+    element: "${output.s.backup_restore}"
+    centerElement: true
+- tapOn: "${output.s.backup_restore}"
+- tapOn: "${output.s.backup_choose}"
+- runFlow: ../../subflows/open-downloads.yaml
+- tapOn:
+    id: "android:id/title"
+    text: "SlipTrailTest"
+# The folder may hold more files than the picker shows at once: the walk of the scan puts its PDFs beside the backup.
+- scrollUntilVisible:
+    element: "${FILE}"
+- tapOn: "${FILE}"
+- extendedWaitUntil:
+    visible: "${output.s.backup_restored.replace('{1}', '.*')}"
+    timeout: 60000
+- tapOn: "${output.s.action_back}"
+- tapOn: "${output.s.action_back}"
+- assertVisible: "${ACCOUNT}"

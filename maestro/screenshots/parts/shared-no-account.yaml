@@ -1,0 +1,8 @@
+# What the share target says while there is no account (01-first-run.post.sh).
+appId: app.sliptrail
+---
+- runScript: ../../../build/screenshots/strings.js
+- extendedWaitUntil:
+    visible: "${output.s.shared_no_account}"
+    timeout: 60000
+- takeScreenshot: 01-13-shared-without-account

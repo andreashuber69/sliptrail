@@ -1,0 +1,86 @@
+# Settings and its menus and dialogs, and the screens of the categories, the tags and the people with theirs.
+appId: app.sliptrail
+---
+- runFlow: parts/open.yaml
+- runFlow: parts/restore.yaml
+- tapOn: "${output.s.accounts_settings}"
+- runFlow:
+    file: parts/long.yaml
+    env:
+      NAME: 08-01-settings
+- runFlow: parts/again.yaml
+- tapOn: "${output.s.accounts_settings}"
+- tapOn: "${output.s.settings_language}"
+- takeScreenshot: 08-02-language-list
+- back
+- scrollUntilVisible:
+    element: "${output.s.settings_photos_per_scan}"
+    centerElement: true
+- tapOn: "${output.s.settings_photos_per_scan}"
+- takeScreenshot: 08-03-photos-per-scan-list
+- back
+- scrollUntilVisible:
+    element: "${output.s.settings_remove_helper}"
+    centerElement: true
+- tapOn: "${output.s.settings_remove_helper}"
+- takeScreenshot: 08-04-remove-helper
+- tapOn: "${output.s.action_cancel}"
+- runFlow: parts/again.yaml
+- tapOn: "${output.s.accounts_settings}"
+- scrollUntilVisible:
+    element: "${output.s.settings_categories}"
+    centerElement: true
+- tapOn: "${output.s.settings_categories}"
+- takeScreenshot: 08-05-categories
+- tapOn: "${output.s.field_options_for.replace('{1}', 'Essen')}"
+- takeScreenshot: 08-06-category-menu
+- tapOn: "${output.s.action_rename}"
+- takeScreenshot: 08-07-rename-category
+- tapOn: "${output.s.action_cancel}"
+- tapOn: "${output.s.field_options_for.replace('{1}', 'Essen')}"
+- tapOn: "${output.s.action_delete}"
+- takeScreenshot: 08-08-delete-category
+- tapOn: "${output.s.action_cancel}"
+- tapOn: "${output.s.categories_new}"
+- tapOn: "${output.s.field_name}"
+- inputText: "Essen"
+- tapOn: "${output.s.action_save}"
+- takeScreenshot: 08-09-new-category-name-taken
+- tapOn: "${output.s.action_cancel}"
+- tapOn: "${output.s.action_back}"
+- scrollUntilVisible:
+    element: "${output.s.settings_tags}"
+    centerElement: true
+- tapOn: "${output.s.settings_tags}"
+- takeScreenshot: 08-10-tags
+- tapOn: "${output.s.field_options_for.replace('{1}', 'Reise')}"
+- tapOn: "${output.s.action_rename}"
+- takeScreenshot: 08-11-rename-tag
+- tapOn: "${output.s.action_cancel}"
+- tapOn: "${output.s.field_options_for.replace('{1}', 'Reise')}"
+- tapOn: "${output.s.action_delete}"
+- takeScreenshot: 08-12-delete-tag
+- tapOn: "${output.s.action_cancel}"
+- tapOn: "${output.s.tags_new}"
+- takeScreenshot: 08-13-new-tag
+- tapOn: "${output.s.action_cancel}"
+- tapOn: "${output.s.action_back}"
+- scrollUntilVisible:
+    element: "${output.s.settings_people}"
+    centerElement: true
+- tapOn: "${output.s.settings_people}"
+- takeScreenshot: 08-14-people
+- tapOn: "${output.s.field_options_for.replace('{1}', 'Anna-Katharina')}"
+- tapOn: "${output.s.action_delete}"
+- takeScreenshot: 08-15-person-cannot-be-deleted
+- tapOn: "${output.s.action_ok}"
+- tapOn: "${output.s.field_options_for.replace('{1}', 'Clara')}"
+- tapOn: "${output.s.action_delete}"
+- takeScreenshot: 08-16-delete-person
+- tapOn: "${output.s.action_cancel}"
+- tapOn: "${output.s.field_options_for.replace('{1}', 'Clara')}"
+- tapOn: "${output.s.action_rename}"
+- takeScreenshot: 08-17-rename-person
+- tapOn: "${output.s.action_cancel}"
+- tapOn: "${output.s.people_new}"
+- takeScreenshot: 08-18-new-person

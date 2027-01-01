@@ -97,7 +97,7 @@ The runner fetches the release pair of the draft, installs it in place of what t
 Two more checks with the same build, which stays installed:
 
 - **The live rate lookup**, the one flow that asks the service. The phone must be online. `scripts/maestro-device.sh --release $TAG --no-install maestro/rates/live-rate.yaml`. **If it fails** and the post script could not ask the service (api.frankfurter.dev), the service is down, which is not the release's: try again later.
-- **O1, how the reports look**, only when the report code changed ([Reports](#reports-o)). Each flow deletes the files of the one before, and the run above leaves only those of its last flow, so run flows 17, 18, 19 and 43 again, one by one, and look at what each saved (O1 says what to look for): `scripts/maestro-device.sh --release $TAG --no-install maestro/flows/17-report-pdf.yaml`, then 18, 19 and 43 the same way.
+- **O1, how the reports look**, only when the report code changed ([Reports](#reports-o)). The release run makes its files: download `sliptrail-reports-de` from the run's page, where it is kept for one day, and look at them on any computer (O1 says what to look for; the reports are German, and the November one is also there in English). If the artifact is missing, make them on the phone: each flow deletes the files of the one before, and the run above leaves only those of its last flow, so run flows 17, 18, 19 and 43 again, one by one, and look at what each saved: `scripts/maestro-device.sh --release $TAG --no-install maestro/flows/17-report-pdf.yaml`, then 18, 19 and 43 the same way.
 
 ### Step 6: Do the manual tests on the release pair
 
@@ -191,7 +191,7 @@ Flows 17 to 19, 23, 33, 43, 44 and 46 make the reports of the demo account (33 a
 
 | ID | Steps | Expected |
 | --- | --- | --- |
-| O1 | On the release pair, after the flows of step 5 (the run leaves only the files of its last flow): run flow 17 on its own (`scripts/maestro-device.sh --release $TAG --no-install maestro/flows/17-report-pdf.yaml`) and open `Download/Demo-2026-11.pdf` in a PDF viewer; run flow 18 on its own and open its three PDFs; run flow 19 on its own and open `Demo-2026-11.csv` (comma) and `Demo-2026-10.csv` (semicolon) in your spreadsheet; run flow 43 on its own and open its German `Demo-2026-11.pdf` (each flow clears the files of the one before) | The November PDF reads well: nothing overlaps or is cut off, the table's header repeats on page 2, the photos are sharp and in pairs, the bill with fine print is larger on a page of its own, the comment stands under its photo. The Letter and A4 PDFs lay out on their paper, the margins show, the header names the tag. In the spreadsheet umlauts read right, the merchant `=1+1` shows as text, not 2, the share is a decimal and the amounts add up. The German report fits its page and reads naturally |
+| O1 | Open the files of the release run's `sliptrail-reports-de` (step 5 of Part 1). Without them, on the release pair, after the flows of step 5 (the run leaves only the files of its last flow): run flow 17 on its own (`scripts/maestro-device.sh --release $TAG --no-install maestro/flows/17-report-pdf.yaml`) and open `Download/Demo-2026-11.pdf` in a PDF viewer; run flow 18 on its own and open its three PDFs; run flow 19 on its own and open `Demo-2026-11.csv` (comma) and `Demo-2026-10.csv` (semicolon) in your spreadsheet; run flow 43 on its own and open its German `Demo-2026-11.pdf` (each flow clears the files of the one before) | The November PDF reads well: nothing overlaps or is cut off, the table's header repeats on page 2, the photos are sharp and in pairs, the bill with fine print is larger on a page of its own, the comment stands under its photo. The Letter and A4 PDFs lay out on their paper, the margins show, the header names the tag. In the spreadsheet umlauts read right, the merchant `=1+1` shows as text, not 2, the share is a decimal and the amounts add up. The German report fits its page and reads naturally |
 
 #### Backup (B)
 
@@ -219,6 +219,8 @@ A2 to A6 were tests by hand until automated ones took them over (flows 11, 28, 3
 The German is written by Claude and read at G11 by the owner, who corrects it in `app/src/main/res/values-de/strings.xml` and `GermanReportTexts.kt`. The terms are in NOTES.md, "Languages (phase 11)". Flows 9, 33, 43, 44, 45 and 46 check on every PR that the words and formats are there, that the report reads back and that a language change keeps an open form; whether the German reads well and fits is for a person, since a clumsy translation or a text cut off at the largest font fails no test.
 
 **L1 is the one look at the screens that are new or changed** since the last release, in German, at the largest font and in dark mode (`git diff --stat <last release tag> -- app/src/main/kotlin/app/sliptrail/ui app/src/main/res` names the files, and the screens that they show are the ones to open); skip it when no screen changed. L2 to L7 were tests by hand until automated tests took them over (flows 33 and 43 to 46, and `StringsTest` for the Swiss texts), and the German report of L3 is part of O1, so the numbering skips them.
+
+The release run makes pictures of every screen, dialog and menu with made-up data, normal and largest font side by side, in dark mode and German (`sliptrail-screens-de.html` among the run's artifacts, kept for one day, [WORKFLOWS.md](WORKFLOWS.md); run `screenshots.yml` by hand for another language or once they are gone). Look through them first, and do L1 on the phone only for what they cannot show: the camera and its picture, Android's own pickers and prompts, and how the phone's own screen draws a page.
 
 | ID | Steps | Expected |
 | --- | --- | --- |
@@ -325,6 +327,7 @@ scripts/maestro-device.sh maestro/flows/03-expense-by-hand.yaml
 scripts/maestro-device.sh --build release --release v1.3.0                                   # the APKs of a release, a draft too (needs gh)
 scripts/maestro-device.sh --apks <folder with the APKs of a release>                         # the same from a folder
 scripts/maestro-device.sh --shard 2/9                          # the second of 9 shares of the flows: what one of CI's emulators runs
+scripts/screenshots.sh --language de --font both               # pictures of every screen, on an emulator (a phone is refused)
 ```
 
 Without `--apks`, `--release` and `--no-install` the APKs are those of the checkout, and the runner first has Gradle bring them up to date: Gradle builds what changed since the last build, or nothing, for the ABI of the device (arm64-v8a of a phone, x86_64 of an emulator). A failed build leaves the device as it was. A release build is signed with `KEYSTORE_FILE` and the variables that go with it (README.md) when they are set, and otherwise with a throwaway key that the runner makes in `build/` (`scripts/test-key.sh`), since Android installs no unsigned APK.

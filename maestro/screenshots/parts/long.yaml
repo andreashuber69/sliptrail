@@ -1,0 +1,14 @@
+# A screen or a dialog that may be longer than the phone: pictures NAME_1 to NAME_5, swiped up in between. The page that
+# screenshot-page.py makes leaves out a picture that is the same as the one before it.
+appId: app.sliptrail
+---
+- evalScript: ${output.n = 0}
+- repeat:
+    times: 5
+    commands:
+      - evalScript: ${output.n++}
+      - takeScreenshot: ${NAME}_${output.n}
+      - swipe:
+          start: 50%, 70%
+          end: 50%, 35%
+          duration: 900

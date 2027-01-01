@@ -1,0 +1,8 @@
+# From the accounts screen of a new app: restores the made-up ledger that prepare.sh put in Downloads (data.py) and comes back.
+appId: app.sliptrail
+---
+- runFlow:
+    file: restore-file.yaml
+    env:
+      FILE: screenshots.zip
+      ACCOUNT: Familie

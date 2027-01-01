@@ -1,0 +1,105 @@
+# The form of a new expense: its menus, pickers and dialogs, what it says about wrong input, and the two warnings on the way out.
+appId: app.sliptrail
+---
+- runFlow: parts/open.yaml
+- runFlow: parts/restore.yaml
+- tapOn: "Familie"
+- tapOn: "${output.s.list_add}"
+- tapOn: "${output.s.list_enter_by_hand}"
+- runFlow:
+    file: parts/long.yaml
+    env:
+      NAME: 04-01-new-expense
+- tapOn: "${output.s.action_back}"
+- tapOn: "${output.s.list_add}"
+- tapOn: "${output.s.list_enter_by_hand}"
+- tapOn: "${output.s.form_paid_by_account.replace('{1}', 'Familie')}"
+- takeScreenshot: 04-02-paid-by-list
+- tapOn: "${output.s.form_paid_by_add}"
+- takeScreenshot: 04-03-new-person
+- tapOn: "${output.s.action_cancel}"
+- scrollUntilVisible:
+    element: "${output.s.form_category_none}"
+    centerElement: true
+- tapOn: "${output.s.form_category_none}"
+- takeScreenshot: 04-04-category-list
+- tapOn: "${output.s.form_category_add}"
+- takeScreenshot: 04-05-new-category
+- tapOn: "${output.s.action_cancel}"
+- scrollUntilVisible:
+    element: "${output.s.form_tag_add}"
+    centerElement: true
+- tapOn: "${output.s.form_tag_add}"
+- takeScreenshot: 04-06-new-tag
+- tapOn: "${output.s.action_cancel}"
+- scrollUntilVisible:
+    element: "${output.s.field_time_none}"
+    centerElement: true
+- tapOn: "${output.s.field_time_none}"
+- takeScreenshot: 04-07-time-picker
+- tapOn: "${output.s.action_cancel}"
+# The date button shows today, as "Jan 5, 2027" or "05.01.2027".
+- tapOn: "[A-Z][a-z]{2} \\d{1,2}, \\d{4}|\\d{2}\\.\\d{2}\\.\\d{4}"
+- takeScreenshot: 04-08-date-picker
+- tapOn: "${output.s.action_cancel}"
+- scrollUntilVisible:
+    element: "${output.s.field_currency}"
+    centerElement: true
+- tapOn: "${output.s.field_currency}"
+- takeScreenshot: 04-09-currency-list
+- inputText: "zzz"
+- takeScreenshot: 04-10-currency-none
+- eraseText: 3
+- inputText: "EUR"
+- tapOn: "EUR .*"
+- scrollUntilVisible:
+    element: "${output.s.form_rate.replace('{1}', 'CHF').replace('{2}', 'EUR')}"
+    centerElement: true
+- takeScreenshot: 04-11-rate
+- tapOn: "${output.s.form_rate.replace('{1}', 'CHF').replace('{2}', 'EUR')}"
+- inputText: "x"
+- hideKeyboard
+- takeScreenshot: 04-12-rate-invalid
+- scrollUntilVisible:
+    element: "${output.s.form_share_custom}"
+    direction: UP
+    centerElement: true
+- tapOn: "${output.s.form_share_custom}"
+- scrollUntilVisible:
+    element: "${output.s.form_share_fraction}"
+    centerElement: true
+- tapOn: "${output.s.form_share_fraction}"
+- eraseText: 10
+- inputText: "7/5"
+- hideKeyboard
+- takeScreenshot: 04-13-share-invalid
+- scrollUntilVisible:
+    element: "${output.s.form_amount}"
+    direction: UP
+    centerElement: true
+- tapOn: "${output.s.form_amount}"
+- inputText: "0"
+- hideKeyboard
+- takeScreenshot: 04-14-amount-invalid
+- tapOn: "${output.s.action_back}"
+- takeScreenshot: 04-15-discard-new
+- tapOn: "${output.s.form_discard}"
+- runFlow: parts/again.yaml
+- scrollUntilVisible:
+    element: "Ferienwohnung Graubünden"
+    centerElement: true
+- tapOn: "Ferienwohnung Graubünden"
+- tapOn: "${output.s.list_add}"
+- tapOn: "${output.s.list_enter_by_hand}"
+- tapOn: "${output.s.form_merchant}"
+- inputText: "Kiosk Beispiel"
+- hideKeyboard
+- scrollUntilVisible:
+    element: "${output.s.form_amount}"
+    centerElement: true
+- tapOn: "${output.s.form_amount}"
+- inputText: "9.90"
+- hideKeyboard
+- tapOn: "${output.s.action_save}"
+- takeScreenshot: 04-16-duplicate
+- tapOn: "${output.s.action_cancel}"

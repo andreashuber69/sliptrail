@@ -1,0 +1,16 @@
+# The in-app camera's shutter, until the screen says how many PAGES there are (as maestro/subflows/take-photo.yaml, in any language).
+appId: app.sliptrail
+---
+- repeat:
+    times: 6
+    while:
+      notVisible: ${PAGES}
+    commands:
+      - tapOn:
+          text: "${output.s.camera_take}"
+          optional: true
+      - extendedWaitUntil:
+          visible: ${PAGES}
+          timeout: 10000
+          optional: true
+- assertVisible: ${PAGES}

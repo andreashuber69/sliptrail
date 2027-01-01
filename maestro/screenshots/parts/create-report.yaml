@@ -1,0 +1,15 @@
+# On the report screen: saves the PDF under the proposed name in Downloads and waits until it says so.
+appId: app.sliptrail
+---
+# The message of the file before is gone, or the wait below would see it and end while this file is still being written.
+- extendedWaitUntil:
+    notVisible: "${output.s.report_saved.replace('{1}', '.*')}.*"
+    timeout: 20000
+- scrollUntilVisible:
+    element: "${output.s.report_create_pdf}"
+    centerElement: true
+- tapOn: "${output.s.report_create_pdf}"
+- runFlow: ../../subflows/save-in-downloads.yaml
+- extendedWaitUntil:
+    visible: "${output.s.report_saved.replace('{1}', '.*')}.*"
+    timeout: 90000

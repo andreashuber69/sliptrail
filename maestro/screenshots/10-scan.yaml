@@ -1,0 +1,84 @@
+# What a scan shows: the Pages screen, its viewer and questions, the review, the report of a misread page, and what a PDF that does
+# not fit or cannot be opened says. The share of a receipt with two dates follows (10-scan.post.sh).
+appId: app.sliptrail
+---
+- runFlow: parts/open.yaml
+- runFlow: parts/restore.yaml
+- tapOn: "Familie"
+- runFlow:
+    file: parts/add-from-pdf.yaml
+    env:
+      FILE: hotel-scanned.pdf
+- extendedWaitUntil:
+    visible: "${output.s.pages_title}"
+    timeout: 120000
+- extendedWaitUntil:
+    notVisible: "${output.s.pages_reading}"
+    timeout: 120000
+- takeScreenshot: 10-01-pages
+- tapOn:
+    text: "${output.s.pages_page.replace('{1}', '1')}"
+    leftOf: "${output.s.pages_read}"
+- takeScreenshot: 10-02-page-viewer
+- tapOn: "${output.s.action_close}"
+- back
+- takeScreenshot: 10-03-discard-pages
+- tapOn: "${output.s.pages_keep}"
+- tapOn: "${output.s.pages_done}"
+- extendedWaitUntil:
+    visible: "${output.s.form_merchant}"
+    timeout: 120000
+- runFlow:
+    file: parts/long.yaml
+    env:
+      NAME: 10-04-review-two-pages
+- tapOn: "${output.s.action_back}"
+- takeScreenshot: 10-05-discard-scan
+- tapOn: "${output.s.form_discard}"
+- runFlow:
+    file: parts/add-from-pdf.yaml
+    env:
+      FILE: cafe-12-pages.pdf
+- extendedWaitUntil:
+    visible: "${output.p.note_pages_cut.other.replace('{1}', '2')}"
+    timeout: 120000
+- takeScreenshot: 10-06-pages-did-not-fit
+- extendedWaitUntil:
+    notVisible: "${output.s.pages_reading}"
+    timeout: 180000
+- runFlow:
+    file: parts/long.yaml
+    env:
+      NAME: 10-07-ten-pages
+- back
+- tapOn: "${output.s.pages_discard}"
+- runFlow:
+    file: parts/add-from-pdf.yaml
+    env:
+      FILE: cafe-locked.pdf
+- extendedWaitUntil:
+    visible: "${output.s.import_pdf_password}"
+    timeout: 60000
+- takeScreenshot: 10-08-pdf-password
+- extendedWaitUntil:
+    notVisible: "${output.s.import_pdf_password}"
+    timeout: 20000
+- runFlow:
+    file: parts/add-from-pdf.yaml
+    env:
+      FILE: cafe-scanned.pdf
+- extendedWaitUntil:
+    visible: "${output.s.form_merchant}"
+    timeout: 120000
+- runFlow:
+    file: parts/long.yaml
+    env:
+      NAME: 10-09-review-scanned
+- scrollUntilVisible:
+    element: "${output.s.form_report_misread}"
+    centerElement: true
+- tapOn: "${output.s.form_report_misread}"
+- takeScreenshot: 10-10-misread-review
+- tapOn: "${output.s.action_close}"
+- tapOn: "${output.s.action_back}"
+- tapOn: "${output.s.form_discard}"

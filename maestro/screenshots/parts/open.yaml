@@ -1,0 +1,6 @@
+# The app as new, with the texts of the run's language (scripts/maestro-strings.py) in output.s.
+appId: app.sliptrail
+---
+- runScript: ../../../build/screenshots/strings.js
+- launchApp
+- assertVisible: "${output.s.accounts_title}"

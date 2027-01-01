@@ -1,0 +1,38 @@
+# The app lock: switched on in Settings, and the lock screen of a restart. Android's own prompts are not pictured.
+appId: app.sliptrail
+---
+- runFlow: parts/open.yaml
+- tapOn: "${output.s.accounts_settings}"
+- scrollUntilVisible:
+    element: "${output.s.settings_lock}"
+    centerElement: true
+- tapOn: "${output.s.settings_lock}"
+- extendedWaitUntil:
+    visible: "${output.s.settings_lock_switch_on}"
+    timeout: 30000
+- inputText: "1234"
+- pressKey: Enter
+- assertVisible:
+    checked: true
+- takeScreenshot: 12-01-lock-on
+- launchApp:
+    stopApp: true
+- extendedWaitUntil:
+    visible: "${output.s.lock_prompt}|${output.s.lock_title}"
+    timeout: 30000
+# The first Back closes the keyboard of the prompt's PIN field, the next one cancels the prompt.
+- runFlow:
+    when:
+      visible: "${output.s.lock_prompt}"
+    commands:
+      - pressKey: Back
+- waitForAnimationToEnd
+- runFlow:
+    when:
+      visible: "${output.s.lock_prompt}"
+    commands:
+      - pressKey: Back
+- extendedWaitUntil:
+    visible: "${output.s.lock_title}"
+    timeout: 30000
+- takeScreenshot: 12-02-locked

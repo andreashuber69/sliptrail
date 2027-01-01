@@ -1,0 +1,6 @@
+# The app again on the accounts screen, with its data, and every screen scrolled to its top.
+appId: app.sliptrail
+---
+- launchApp:
+    stopApp: true
+- assertVisible: "${output.s.accounts_title}"

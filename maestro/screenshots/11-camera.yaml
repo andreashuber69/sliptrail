@@ -1,0 +1,45 @@
+# The in-app camera and what follows its first photo, and what the app says when the camera is refused. The picture in the camera is
+# the emulator's scene.
+appId: app.sliptrail
+---
+- runFlow: parts/open.yaml
+- runFlow: parts/restore.yaml
+- launchApp:
+    stopApp: true
+    permissions:
+      android.permission.CAMERA: allow
+- tapOn: "Familie"
+- tapOn: "${output.s.list_add}"
+- tapOn: "${output.s.list_scan}"
+- extendedWaitUntil:
+    visible: "${output.s.camera_take}"
+    timeout: 60000
+# The camera takes a moment to show its picture, and nothing on the screen says when it does.
+- extendedWaitUntil:
+    visible: "nothing to wait for"
+    timeout: 8000
+    optional: true
+- takeScreenshot: 11-01-camera
+- tapOn: "${output.s.camera_multi_page}"
+- takeScreenshot: 11-02-camera-multi-page
+- runFlow:
+    file: parts/take-photo.yaml
+    env:
+      PAGES: "${output.s.pages_count.replace('{1}', '1').replace('{2}', '10')}"
+- takeScreenshot: 11-03-pages-one
+- back
+- takeScreenshot: 11-04-discard-one-page
+- tapOn: "${output.s.pages_discard}"
+- launchApp:
+    stopApp: true
+    permissions:
+      android.permission.CAMERA: deny
+- tapOn: "Familie"
+- tapOn: "${output.s.list_add}"
+- tapOn: "${output.s.list_camera_app}"
+- tapOn: "Don.t allow"
+- takeScreenshot: 11-05-camera-refused
+- tapOn: "${output.s.list_add}"
+- tapOn: "${output.s.list_scan}"
+- tapOn: "Don.t allow"
+- takeScreenshot: 11-06-camera-refused-for-good
