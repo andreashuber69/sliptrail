@@ -12,10 +12,14 @@ appId: app.sliptrail
     centerElement: true
 - tapOn: "${output.s.backup_restore}"
 - tapOn: "${output.s.backup_choose}"
-- runFlow:
-    file: ../../subflows/pick-file.yaml
-    env:
-      FILE: ${FILE}
+- runFlow: ../../subflows/open-downloads.yaml
+- tapOn:
+    id: "android:id/title"
+    text: "SlipTrailTest"
+# The folder may hold more files than the picker shows at once: the walk of the scan puts its PDFs beside the backup.
+- scrollUntilVisible:
+    element: "${FILE}"
+- tapOn: "${FILE}"
 - extendedWaitUntil:
     visible: "${output.s.backup_restored.replace('{1}', '.*')}"
     timeout: 60000
