@@ -14,7 +14,11 @@ appId: app.sliptrail
 - extendedWaitUntil:
     visible: "${output.s.camera_take}"
     timeout: 60000
-- waitForAnimationToEnd
+# The camera takes a moment to show its picture, and nothing on the screen says when it does.
+- extendedWaitUntil:
+    visible: "nothing to wait for"
+    timeout: 8000
+    optional: true
 - takeScreenshot: 11-01-camera
 - tapOn: "${output.s.camera_multi_page}"
 - takeScreenshot: 11-02-camera-multi-page
