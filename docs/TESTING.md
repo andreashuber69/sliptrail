@@ -97,7 +97,7 @@ The runner fetches the release pair of the draft, installs it in place of what t
 Two more checks with the same build, which stays installed:
 
 - **The live rate lookup**, the one flow that asks the service. The phone must be online. `scripts/maestro-device.sh --release $TAG --no-install maestro/rates/live-rate.yaml`. **If it fails** and the post script could not ask the service (api.frankfurter.dev), the service is down, which is not the release's: try again later.
-- **O1, how the reports look**, only when the report code changed ([Reports](#reports-o)). The release run makes its files: download `sliptrail-reports-de` from the run's page and look at them on any computer (O1 says what to look for; the reports are German, and the November one is also there in English). If the artifact is missing, make them on the phone: each flow deletes the files of the one before, and the run above leaves only those of its last flow, so run flows 17, 18, 19 and 43 again, one by one, and look at what each saved: `scripts/maestro-device.sh --release $TAG --no-install maestro/flows/17-report-pdf.yaml`, then 18, 19 and 43 the same way.
+- **O1, how the reports look**, only when the report code changed ([Reports](#reports-o)). The release run makes its files: download `sliptrail-reports-de` from the run's page, where it is kept for one day, and look at them on any computer (O1 says what to look for; the reports are German, and the November one is also there in English). If the artifact is missing, make them on the phone: each flow deletes the files of the one before, and the run above leaves only those of its last flow, so run flows 17, 18, 19 and 43 again, one by one, and look at what each saved: `scripts/maestro-device.sh --release $TAG --no-install maestro/flows/17-report-pdf.yaml`, then 18, 19 and 43 the same way.
 
 ### Step 6: Do the manual tests on the release pair
 
@@ -220,7 +220,7 @@ The German is written by Claude and read at G11 by the owner, who corrects it in
 
 **L1 is the one look at the screens that are new or changed** since the last release, in German, at the largest font and in dark mode (`git diff --stat <last release tag> -- app/src/main/kotlin/app/sliptrail/ui app/src/main/res` names the files, and the screens that they show are the ones to open); skip it when no screen changed. L2 to L7 were tests by hand until automated tests took them over (flows 33 and 43 to 46, and `StringsTest` for the Swiss texts), and the German report of L3 is part of O1, so the numbering skips them.
 
-The release run makes pictures of every screen, dialog and menu with made-up data, normal and largest font side by side, in dark mode and German (`sliptrail-screens-de.html` among the run's artifacts, [WORKFLOWS.md](WORKFLOWS.md); run `screenshots.yml` by hand for another language). Look through them first, and do L1 on the phone only for what they cannot show: the camera and its picture, Android's own pickers and prompts, and how the phone's own screen draws a page.
+The release run makes pictures of every screen, dialog and menu with made-up data, normal and largest font side by side, in dark mode and German (`sliptrail-screens-de.html` among the run's artifacts, kept for one day, [WORKFLOWS.md](WORKFLOWS.md); run `screenshots.yml` by hand for another language or once they are gone). Look through them first, and do L1 on the phone only for what they cannot show: the camera and its picture, Android's own pickers and prompts, and how the phone's own screen draws a page.
 
 | ID | Steps | Expected |
 | --- | --- | --- |

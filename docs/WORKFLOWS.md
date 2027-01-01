@@ -59,8 +59,8 @@ A new push to a PR cancels the running `maestro.yml`, `upgrade.yml`, `rates.yml`
 | `flows-<build>-<shard>`, `flows-api<33 or 36>-<shard>` | `maestro.yml`, `compat.yml` | `build/maestro`: JUnit files and Maestro's own output | 14 days |
 | `update`, `rates` | `upgrade.yml`, `rates.yml` | The same, of that run | 14 days |
 | `coverage` | `maestro.yml` | The counters of the flows and of the unit tests, and the JaCoCo report | 14 days |
-| `sliptrail-screens-<language>.html`, `sliptrail-reports-<language>` | `screenshots.yml` | The pictures of the screens, and the report files of O1 | 30 days |
-| `screenshots-debug-<language>-<font>` | `screenshots.yml`, when a walk fails | `build/maestro` of that emulator | 7 days |
+| `sliptrail-screens-<language>.html`, `sliptrail-reports-<language>` | `screenshots.yml` | The pictures of the screens, and the report files of O1 | 1 day |
+| `screenshots-debug-<language>-<font>` | `screenshots.yml`, when a walk fails | `build/maestro` of that emulator | 1 day |
 | `passed-<workflow>-<key>` | `maestro.yml`, `compat.yml`, `upgrade.yml`, of a PR only | A one-line file: the name is what counts (see above) | 14 days |
 | `unit-test-counters` | `test.yml` | The two `.exec` files of the unit tests of `:core` and `:app` | 14 days |
 | `apks-<build>`, `apks`, `counters-<shard>`, the debug APKs | all of them | Hand-overs between jobs | 1 day |
