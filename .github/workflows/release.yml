@@ -50,6 +50,15 @@ jobs:
       old: ${{ needs.previous.outputs.tag }}
       new: ${{ inputs.commit }}
 
+  # Pictures of every screen, to look through before the draft is published (screenshots.yml). The release does not wait for them,
+  # and a failure of theirs does not fail this run.
+  screenshots:
+    if: github.event_name == 'workflow_dispatch'
+    uses: ./.github/workflows/screenshots.yml
+    with:
+      ref: ${{ inputs.commit }}
+      optional: true
+
   release:
     needs: [previous, compat, upgrade]
     # A release run by hand goes on only if both passed: a job that timed out counts as canceled, not failed, and one that
