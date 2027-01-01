@@ -46,10 +46,8 @@ mkdir -p "$out"
 python3 "$root/maestro/screenshots/data.py" "$out/screenshots.zip" || exit 2
 python3 "$root/scripts/maestro-strings.py" "$language" "$out/strings.js" || exit 2
 
-# The owner's phone: 448 x 997 dp, gesture navigation, and a status bar that does not change from picture to picture.
-demo() { adb shell am broadcast -a com.android.systemui.demo -e command "$@" > /dev/null; }
+# The owner's phone: 448 x 997 dp and gesture navigation.
 restore_screen() {
-  demo exit
   adb shell wm size reset
   adb shell wm density reset
 }
@@ -57,14 +55,6 @@ trap restore_screen EXIT
 adb shell wm size 1008x2244
 adb shell wm density 360
 adb shell cmd overlay enable-exclusive --category com.android.internal.systemui.navbar.gestural > /dev/null
-# The system UI starts over for the new screen and would forget the demo's status bar.
-sleep 10
-adb shell settings put global sysui_demo_allowed 1
-demo enter
-demo clock -e hhmm 0900
-demo battery -e level 100 -e plugged false
-demo notifications -e visible false
-demo network -e wifi show -e level 4 -e airplane hide -e mobile hide
 
 failed=0 installed=()
 for scale_name in "${fonts[@]}"; do
