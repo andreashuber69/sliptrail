@@ -344,10 +344,10 @@ private fun ReportForm(
             })
             if (report != null) Text(summary(report, withPhotos).asString(), style = MaterialTheme.typography.bodyMedium)
             val ready = report != null && report.rows.isNotEmpty() && !busy
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                BrandButton(onClick = { pick(Output.PDF) }, enabled = ready, modifier = Modifier.weight(1f)) { Text(stringResource(R.string.report_create_pdf)) }
-                OutlinedButton(onClick = { pick(if (withPhotos) Output.ZIP else Output.CSV) }, enabled = ready, modifier = Modifier.weight(1f)) { Text(stringResource(R.string.report_create_csv)) }
-            }
+            ButtonPair(
+                { BrandButton(onClick = { pick(Output.PDF) }, enabled = ready, modifier = it) { Text(stringResource(R.string.report_create_pdf)) } },
+                { OutlinedButton(onClick = { pick(if (withPhotos) Output.ZIP else Output.CSV) }, enabled = ready, modifier = it) { Text(stringResource(R.string.report_create_csv)) } },
+            )
         }
     }
 

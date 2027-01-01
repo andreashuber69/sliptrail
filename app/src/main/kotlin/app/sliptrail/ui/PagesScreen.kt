@@ -158,16 +158,18 @@ fun PagesScreen(
                 }
             }
             Text(stringResource(R.string.pages_count, pages.size, MAX_PAGES), Modifier.padding(horizontal = 16.dp), style = MaterialTheme.typography.bodySmall)
-            Row(Modifier.fillMaxWidth().padding(16.dp), Arrangement.spacedBy(8.dp)) {
-                val addPhoto: () -> Unit = {
-                    when (source) {
-                        PageSource.CAMERA_APP -> capture.takePhoto()
-                        PageSource.PICKER -> capture.pickPhotos()
-                        PageSource.IN_APP -> capture.withCamera { scanning = true }
-                    }
+            val addPhoto: () -> Unit = {
+                when (source) {
+                    PageSource.CAMERA_APP -> capture.takePhoto()
+                    PageSource.PICKER -> capture.pickPhotos()
+                    PageSource.IN_APP -> capture.withCamera { scanning = true }
                 }
-                OutlinedButton(onClick = addPhoto, Modifier.weight(1f), enabled = pages.room > 0 && !importing) { Text(stringResource(R.string.pages_add_photo)) }
-                BrandButton(onClick = { onDone(pages.ids) }, Modifier.weight(1f), enabled = pages.size > 0 && !importing) { Text(stringResource(R.string.pages_done)) }
+            }
+            Box(Modifier.padding(16.dp)) {
+                ButtonPair(
+                    { OutlinedButton(onClick = addPhoto, it, enabled = pages.room > 0 && !importing) { Text(stringResource(R.string.pages_add_photo)) } },
+                    { BrandButton(onClick = { onDone(pages.ids) }, it, enabled = pages.size > 0 && !importing) { Text(stringResource(R.string.pages_done)) } },
+                )
             }
         }
     }

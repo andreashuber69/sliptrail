@@ -5,7 +5,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
@@ -301,10 +300,10 @@ private fun OpenReport(account: Account, line: ReportLine, onPaid: () -> Unit, o
             // A payback keeps its total for good, so it needs every rate.
             val ratePending = line.due.pendingCount > 0
             if (ratePending) Text(stringResource(R.string.reimbursements_waits_for_rate), style = MaterialTheme.typography.bodySmall)
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                BrandButton(onClick = onPaid, modifier = Modifier.weight(1f), enabled = !ratePending) { Text(stringResource(R.string.reimbursements_mark_paid)) }
-                OutlinedButton(onClick = onRejected, modifier = Modifier.weight(1f)) { Text(stringResource(R.string.reimbursements_mark_rejected)) }
-            }
+            ButtonPair(
+                { BrandButton(onClick = onPaid, modifier = it, enabled = !ratePending) { Text(stringResource(R.string.reimbursements_mark_paid)) } },
+                { OutlinedButton(onClick = onRejected, modifier = it) { Text(stringResource(R.string.reimbursements_mark_rejected)) } },
+            )
         }
     }
 }

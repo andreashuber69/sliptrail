@@ -33,10 +33,13 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.DialogProperties
 import app.sliptrail.R
@@ -81,6 +84,27 @@ fun FieldPair(
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             first(Modifier.weight(1f))
             second(if (secondWidth == null) Modifier.weight(1f) else Modifier.width(secondWidth))
+        }
+    }
+}
+
+/**
+ * Two buttons side by side, each half as wide. Where a label has no room on one line in its half, as at a large font, they
+ * stack instead, each as wide as the row. Each button gets the modifier that places it.
+ */
+@Composable
+fun ButtonPair(first: @Composable (Modifier) -> Unit, second: @Composable (Modifier) -> Unit) {
+    Layout(content = { first(Modifier); second(Modifier) }) { buttons, constraints ->
+        val gap = 8.dp.roundToPx()
+        val half = (constraints.maxWidth - gap) / 2
+        val stacked = buttons.any { it.maxIntrinsicWidth(constraints.maxHeight) > half }
+        val placed = buttons.map { it.measure(Constraints.fixedWidth(if (stacked) constraints.maxWidth else half)) }
+        layout(constraints.maxWidth, if (stacked) placed.sumOf { it.height } + gap else placed.maxOf { it.height }) {
+            var at = IntOffset.Zero
+            for (button in placed) {
+                button.placeRelative(at)
+                at += if (stacked) IntOffset(0, button.height + gap) else IntOffset(button.width + gap, 0)
+            }
         }
     }
 }
