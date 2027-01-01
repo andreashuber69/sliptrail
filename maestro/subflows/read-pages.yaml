@@ -3,7 +3,7 @@
 appId: app.sliptrail
 ---
 - extendedWaitUntil:
-    visible: "Read"
+    visible: "Read|Merchant"
     timeout: 120000
     optional: true
 - tapOn:
