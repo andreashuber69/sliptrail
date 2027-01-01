@@ -69,7 +69,7 @@ fun SelfTestScreen(onBack: () -> Unit) {
     }
     LaunchedEffect(Unit) { runAll() }
 
-    Scaffold(topBar = { LedgerTopAppBar(title = { Text(stringResource(R.string.selftest_title)) }, navigationIcon = { BackButton(onBack) }) }) { padding ->
+    Scaffold(topBar = { LedgerTopAppBar(title = stringResource(R.string.selftest_title), navigationIcon = { BackButton(onBack) }) }) { padding ->
         Column(
             Modifier.padding(padding).padding(16.dp).verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -77,7 +77,7 @@ fun SelfTestScreen(onBack: () -> Unit) {
             Text(stringResource(R.string.selftest_title), style = MaterialTheme.typography.headlineSmall)
             val passed = CHECKS.count { outcomes[it]?.passed == true }
             Text(if (running) stringResource(R.string.selftest_running) else stringResource(R.string.selftest_passed, passed, CHECKS.size))
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 BrandButton(onClick = { scope.launch { runAll() } }, enabled = !running) { Text(stringResource(R.string.selftest_run_again)) }
                 BrandButton(
                     onClick = { pickPhoto.launch(PickVisualMediaRequest(PickVisualMedia.ImageOnly)) },

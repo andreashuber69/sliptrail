@@ -5,6 +5,7 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -19,7 +20,6 @@ import androidx.compose.material.icons.filled.Clear
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.Card
 import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -50,6 +50,7 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import app.sliptrail.R
@@ -217,7 +218,7 @@ fun ExpenseListScreen(
         topBar = {
             Column {
                 LedgerTopAppBar(
-                    title = { Text(account?.let { stringResource(R.string.field_account_name_currency, it.name, it.currency) }.orEmpty()) },
+                    title = account?.let { stringResource(R.string.field_account_name_currency, it.name, it.currency) }.orEmpty(),
                     navigationIcon = { BackButton(onBack) },
                     actions = { BarTextButton(onClick = onReport) { Text(stringResource(R.string.list_report)) } },
                 )
@@ -228,11 +229,11 @@ fun ExpenseListScreen(
             Box {
                 ExtendedFloatingActionButton(onClick = { if (!importing) adding = true }) { Text(stringResource(R.string.list_add)) }
                 DropdownMenu(expanded = adding, onDismissRequest = { adding = false }) {
-                    DropdownMenuItem(text = { Text(stringResource(R.string.list_scan)) }, onClick = { adding = false; capture.withCamera { multiPage = false; scanning = true } })
-                    DropdownMenuItem(text = { Text(stringResource(R.string.list_camera_app)) }, onClick = { adding = false; capture.takePhoto() })
-                    DropdownMenuItem(text = { Text(stringResource(R.string.list_choose_photo)) }, onClick = { adding = false; capture.pickPhotos() })
-                    DropdownMenuItem(text = { Text(stringResource(R.string.list_choose_pdf)) }, onClick = { adding = false; capture.pickPdf() })
-                    DropdownMenuItem(text = { Text(stringResource(R.string.list_enter_by_hand)) }, onClick = { adding = false; onAdd() })
+                    MenuItem(stringResource(R.string.list_scan), onClick = { adding = false; capture.withCamera { multiPage = false; scanning = true } })
+                    MenuItem(stringResource(R.string.list_camera_app), onClick = { adding = false; capture.takePhoto() })
+                    MenuItem(stringResource(R.string.list_choose_photo), onClick = { adding = false; capture.pickPhotos() })
+                    MenuItem(stringResource(R.string.list_choose_pdf), onClick = { adding = false; capture.pickPdf() })
+                    MenuItem(stringResource(R.string.list_enter_by_hand), onClick = { adding = false; onAdd() })
                 }
             }
         },
@@ -319,7 +320,7 @@ private fun ReimbursementsLine(account: Account, owed: List<Owed>, names: Map<Lo
 /** A line of [ReimbursementsLine], with how many expenses its amount leaves out, as their rates are pending. */
 @Composable
 private fun OwedLine(text: String, pendingCount: Int) {
-    Text(text, color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelLarge)
+    Text(text, color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelLarge.balanced().copy(textAlign = TextAlign.Start))
     if (pendingCount > 0) Text(stringResource(R.string.list_without_rate, pendingCount), style = MaterialTheme.typography.bodySmall)
 }
 
@@ -353,10 +354,12 @@ private fun Summary(result: SearchResult, all: Int, accountCurrency: String) {
     val count = result.expenses.size
     val locale = AppLocale.current()
     Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+        // The total goes below the count where a large font leaves no room beside it.
+        FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
             // The form of the noun follows the number of all the expenses, which the count of those shown is "of".
             Text(
                 if (count == all) pluralStringResource(R.plurals.count_expenses, all, all) else pluralStringResource(R.plurals.list_count_of, all, all, count),
+                Modifier.padding(end = 16.dp),
                 style = MaterialTheme.typography.titleSmall,
             )
             if (count > 0) Text(stringResource(R.string.list_total, formatMoney(result.totalMinor, accountCurrency, locale)), style = MaterialTheme.typography.titleSmall)

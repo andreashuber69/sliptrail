@@ -4,6 +4,7 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -134,7 +135,7 @@ fun PagesScreen(
     Scaffold(
         topBar = {
             Column {
-                LedgerTopAppBar(title = { Text(stringResource(R.string.pages_title)) }, navigationIcon = { BackButton(leave) })
+                LedgerTopAppBar(title = stringResource(R.string.pages_title), navigationIcon = { BackButton(leave) })
                 if (importing) LinearProgressIndicator(Modifier.fillMaxWidth())
             }
         },
@@ -158,16 +159,18 @@ fun PagesScreen(
                 }
             }
             Text(stringResource(R.string.pages_count, pages.size, MAX_PAGES), Modifier.padding(horizontal = 16.dp), style = MaterialTheme.typography.bodySmall)
-            Row(Modifier.fillMaxWidth().padding(16.dp), Arrangement.spacedBy(8.dp)) {
-                val addPhoto: () -> Unit = {
-                    when (source) {
-                        PageSource.CAMERA_APP -> capture.takePhoto()
-                        PageSource.PICKER -> capture.pickPhotos()
-                        PageSource.IN_APP -> capture.withCamera { scanning = true }
-                    }
+            val addPhoto: () -> Unit = {
+                when (source) {
+                    PageSource.CAMERA_APP -> capture.takePhoto()
+                    PageSource.PICKER -> capture.pickPhotos()
+                    PageSource.IN_APP -> capture.withCamera { scanning = true }
                 }
-                OutlinedButton(onClick = addPhoto, Modifier.weight(1f), enabled = pages.room > 0 && !importing) { Text(stringResource(R.string.pages_add_photo)) }
-                BrandButton(onClick = { onDone(pages.ids) }, Modifier.weight(1f), enabled = pages.size > 0 && !importing) { Text(stringResource(R.string.pages_done)) }
+            }
+            Box(Modifier.padding(16.dp)) {
+                ButtonPair(
+                    { OutlinedButton(onClick = addPhoto, it, enabled = pages.room > 0 && !importing) { Text(stringResource(R.string.pages_add_photo)) } },
+                    { BrandButton(onClick = { onDone(pages.ids) }, it, enabled = pages.size > 0 && !importing) { Text(stringResource(R.string.pages_done)) } },
+                )
             }
         }
     }
@@ -222,7 +225,8 @@ private fun PageRow(
         Column {
             Text(stringResource(R.string.pages_page, index + 1), style = MaterialTheme.typography.titleSmall)
             Text(stringResource(status ?: R.string.pages_reading), style = MaterialTheme.typography.bodySmall)
-            Row {
+            // A large font leaves no room for the three side by side.
+            FlowRow {
                 TextButton(onClick = onUp, enabled = index > 0) { Text(stringResource(R.string.pages_up)) }
                 TextButton(onClick = onDown, enabled = index < count - 1) { Text(stringResource(R.string.pages_down)) }
                 TextButton(onClick = onRemove) { Text(stringResource(R.string.action_remove)) }

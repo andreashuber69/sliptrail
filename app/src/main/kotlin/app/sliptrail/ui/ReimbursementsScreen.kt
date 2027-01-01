@@ -5,15 +5,14 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Card
 import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ListItem
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
@@ -96,7 +95,7 @@ fun ReimbursementsScreen(
     Scaffold(
         topBar = {
             LedgerTopAppBar(
-                title = { account?.let { Text(stringResource(R.string.reimbursements_title, it.name)) } },
+                title = account?.let { stringResource(R.string.reimbursements_title, it.name) }.orEmpty(),
                 navigationIcon = { BackButton(onBack) },
             )
         },
@@ -274,7 +273,7 @@ private fun DebtCard(account: Account, owed: Owed, names: Map<Long, String>, onP
     val title = debtTitle(owed.debt, account.name, names) ?: return
     Card(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp)) {
         // The button goes below the amount where a large font leaves no room beside it.
-        FlowRow(Modifier.fillMaxWidth().padding(16.dp), horizontalArrangement = Arrangement.SpaceBetween, itemVerticalAlignment = Alignment.CenterVertically) {
+        FlowRow(Modifier.fillMaxWidth().padding(16.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalArrangement = Arrangement.spacedBy(8.dp), itemVerticalAlignment = Alignment.CenterVertically) {
             Column {
                 Text(title.asString(), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
                 Text(formatMoney(owed.totalMinor, account.currency, AppLocale.current()), style = MaterialTheme.typography.headlineSmall)
@@ -302,10 +301,10 @@ private fun OpenReport(account: Account, line: ReportLine, onPaid: () -> Unit, o
             // A payback keeps its total for good, so it needs every rate.
             val ratePending = line.due.pendingCount > 0
             if (ratePending) Text(stringResource(R.string.reimbursements_waits_for_rate), style = MaterialTheme.typography.bodySmall)
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                BrandButton(onClick = onPaid, modifier = Modifier.weight(1f), enabled = !ratePending) { Text(stringResource(R.string.reimbursements_mark_paid)) }
-                OutlinedButton(onClick = onRejected, modifier = Modifier.weight(1f)) { Text(stringResource(R.string.reimbursements_mark_rejected)) }
-            }
+            ButtonPair(
+                { BrandButton(onClick = onPaid, modifier = it, enabled = !ratePending) { Text(stringResource(R.string.reimbursements_mark_paid)) } },
+                { OutlinedButton(onClick = onRejected, modifier = it) { Text(stringResource(R.string.reimbursements_mark_rejected)) } },
+            )
         }
     }
 }
@@ -327,7 +326,7 @@ private fun ClosedReport(account: Account, line: ReportLine, onReopen: () -> Uni
                     },
                 )
                 if (report.state == ReportState.REJECTED && line.notResubmitted.count > 0) {
-                    Text(stringResource(R.string.reimbursements_not_resubmitted, formatMoney(line.notResubmitted.totalMinor, account.currency, locale)))
+                    Text(stringResource(R.string.reimbursements_not_resubmitted, formatMoney(line.notResubmitted.totalMinor, account.currency, locale)), style = LocalTextStyle.current.balanced())
                     PendingNote(line.notResubmitted.pendingCount)
                 }
             }
@@ -337,7 +336,7 @@ private fun ClosedReport(account: Account, line: ReportLine, onReopen: () -> Uni
                 Box {
                     OverflowButton(stringResource(R.string.reimbursements_report_options, submitted)) { menu = true }
                     DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
-                        DropdownMenuItem(text = { Text(stringResource(R.string.reimbursements_reopen)) }, onClick = { menu = false; onReopen() })
+                        MenuItem(stringResource(R.string.reimbursements_reopen), onClick = { menu = false; onReopen() })
                     }
                 }
             }
@@ -359,7 +358,7 @@ private fun PaybackRow(account: Account, payback: Payback, names: Map<Long, Stri
                 Box {
                     OverflowButton(stringResource(R.string.reimbursements_payback_options, date)) { menu = true }
                     DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
-                        DropdownMenuItem(text = { Text(stringResource(R.string.action_delete)) }, onClick = { menu = false; onDelete() })
+                        MenuItem(stringResource(R.string.action_delete), onClick = { menu = false; onDelete() })
                     }
                 }
             }
