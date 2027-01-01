@@ -140,8 +140,8 @@ private val TIME = DateTimeFormatter.ofPattern("HH:mm")
 
 /**
  * Lays [report] out on pages of [paper] inside [margins]: a table with a repeated header row, the total, the totals by
- * category if there are any, and, if [photoSize] is given, two receipt photos to a page after it, in the report's order,
- * every page of a receipt with its number and page. A photo whose text would be too small to read at that size
+ * category if there are any and the notes below them. If [photoSize] is given, two receipt photos to a page follow, in the report's
+ * order, every page of a receipt with its number and page. A photo whose text would be too small to read at that size
  * gets a page of its own, if the page makes it larger. The expense's comment goes below its photo, which is scaled
  * down if there is no room left for it; the table then shows one line of it. [photoSize] returns a photo's size, or
  * null if it can't be read. Its words come from [texts], its numbers and dates from [locale].
@@ -234,28 +234,32 @@ fun layoutReport(
         if (report.rows.any { it.expense.rateTyped && it.expense.currency != currency }) add(texts.typedRateNote)
         if (report.rows.any { !it.expense.rateTyped && it.expense.rate != null && it.expense.currency != currency }) add(texts.ecbRateNote)
     }.flatMap { pager.wrap(it, grid.right - grid.left, TextStyle.Small, MAX_NOTE_LINES) }
-    pager.ensure(40f + notes.size * (LINE - 1f))
+    // The total, the category totals and the notes stay on one page, unless there are more categories than a page holds.
+    val categoryHeight = if (report.byCategory.isEmpty()) 0f else (report.byCategory.size + 1) * LINE + 14f
+    pager.ensure(40f + categoryHeight + notes.size * (LINE - 1f))
     pager.y += 4f
     pager.rule(pager.y, heavy = true)
-    pager.text(texts.total(counted), grid.dateX, pager.y + 14f, TextStyle.Bold)
+    pager.text(texts.total(counted), grid.left, pager.y + 14f, TextStyle.Bold)
     pager.text(formatMoney(report.totalMinor, currency, locale), grid.right, pager.y + 14f, TextStyle.Bold, rightAligned = true)
     pager.y += LINE + 14f
-    for (line in notes) {
-        pager.text(line, grid.left, pager.y + 8f, TextStyle.Small)
-        pager.y += LINE - 1f
-    }
-
     if (report.byCategory.isNotEmpty()) {
         pager.ensure(2 * LINE + 6f)
         pager.y += 6f
-        pager.text(texts.byCategory, grid.dateX, pager.y + 10f, TextStyle.Bold)
+        pager.text(texts.byCategory, grid.left, pager.y + 10f, TextStyle.Bold)
         pager.y += LINE + 2f
         for (total in report.byCategory) {
             pager.ensure(LINE)
-            pager.text(pager.fit(total.category ?: texts.noCategory, grid.right - grid.dateX - 90f, TextStyle.Body), grid.dateX, pager.y + 9f, TextStyle.Body)
+            pager.text(pager.fit(total.category ?: texts.noCategory, grid.right - grid.left - 90f, TextStyle.Body), grid.left, pager.y + 9f, TextStyle.Body)
             pager.text(formatMoney(total.totalMinor, currency, locale), grid.right, pager.y + 9f, TextStyle.Body, rightAligned = true)
             pager.y += LINE
         }
+        pager.y += 6f
+    }
+
+    for (line in notes) {
+        pager.ensure(LINE - 1f)
+        pager.text(line, grid.left, pager.y + 8f, TextStyle.Small)
+        pager.y += LINE - 1f
     }
 
     if (photoSize != null) {
