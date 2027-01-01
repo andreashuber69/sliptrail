@@ -1,0 +1,168 @@
+name: screenshots
+
+# Pictures of every screen, dialog and menu with made-up data, in the languages and font sizes asked for (scripts/screenshots.sh),
+# as one page per language to look through: the artifact sliptrail-screens-<language>.html. Run it by hand before a release; a
+# release run makes them too, and a PR that changes how they are made tries that. docs/WORKFLOWS.md has the details.
+on:
+  workflow_dispatch:
+    inputs:
+      language:
+        description: Language of the app
+        type: choice
+        options: [de, de-CH, en, de and en]
+        default: de
+      font:
+        description: Font size
+        type: choice
+        options: [both, normal, large]
+        default: both
+  workflow_call:
+    inputs:
+      ref:
+        description: The commit to build and picture
+        type: string
+        required: true
+      language:
+        type: string
+        default: de
+      font:
+        type: string
+        default: both
+      optional:
+        description: A failure does not fail the run that calls this
+        type: boolean
+        default: false
+  pull_request:
+    paths:
+      - .github/workflows/screenshots.yml
+      - maestro/screenshots/**
+      - scripts/screenshots.sh
+      - scripts/screenshot-page.py
+      - scripts/maestro-strings.py
+
+concurrency:
+  group: screenshots-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    outputs:
+      languages: ${{ steps.plan.outputs.languages }}
+      fonts: ${{ steps.plan.outputs.fonts }}
+    steps:
+      - id: plan
+        env:
+          LANGUAGE: ${{ inputs.language || 'de' }}
+          FONT: ${{ inputs.font || 'both' }}
+        run: |
+          case $LANGUAGE in
+            de|de-CH|en) languages="[\"$LANGUAGE\"]" ;;
+            "de and en") languages='["de","en"]' ;;
+            *) echo "Unknown language: $LANGUAGE"; exit 1 ;;
+          esac
+          case $FONT in
+            normal|large) fonts="[\"$FONT\"]" ;;
+            both) fonts='["normal","large"]' ;;
+            *) echo "Unknown font: $FONT"; exit 1 ;;
+          esac
+          echo "languages=$languages" >> "$GITHUB_OUTPUT"
+          echo "fonts=$fonts" >> "$GITHUB_OUTPUT"
+
+  build:
+    name: build (screenshots)
+    needs: plan
+    runs-on: ubuntu-latest
+    continue-on-error: ${{ inputs.optional || false }}
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.ref || github.sha }}
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: gradle
+      - run: scripts/setup-android-sdk.sh
+      - run: scripts/build-test-apks.sh release "$RUNNER_TEMP/apks"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: screenshots-apks
+          path: ${{ runner.temp }}/apks
+          retention-days: 1
+
+  take:
+    name: take (${{ matrix.language }}, ${{ matrix.font }})
+    needs: [plan, build]
+    runs-on: ubuntu-latest
+    continue-on-error: ${{ inputs.optional || false }}
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        language: ${{ fromJSON(needs.plan.outputs.languages) }}
+        font: ${{ fromJSON(needs.plan.outputs.fonts) }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.ref || github.sha }}
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: actions/download-artifact@v8
+        with:
+          name: screenshots-apks
+          path: apks
+      - name: Take the pictures on an emulator
+        uses: ./.github/actions/maestro-emulator
+        with:
+          # The Android of a recent phone, as the walks are looked at.
+          api-level: "36"
+          script: scripts/screenshots.sh --language ${{ matrix.language }} --font ${{ matrix.font }} --apks apks
+      - uses: actions/upload-artifact@v7
+        if: "!cancelled()"
+        with:
+          name: screenshots-raw-${{ matrix.language }}-${{ matrix.font }}
+          path: build/screenshots/${{ matrix.language }}
+          retention-days: 1
+      # What Maestro saw when a walk failed.
+      - uses: actions/upload-artifact@v7
+        if: failure()
+        with:
+          name: screenshots-debug-${{ matrix.language }}-${{ matrix.font }}
+          path: build/maestro
+          retention-days: 7
+
+  page:
+    name: page (${{ matrix.language }})
+    needs: [plan, take]
+    if: "!cancelled() && needs.plan.result == 'success'"
+    runs-on: ubuntu-latest
+    continue-on-error: ${{ inputs.optional || false }}
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        language: ${{ fromJSON(needs.plan.outputs.languages) }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.ref || github.sha }}
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq python3-pil
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: screenshots-raw-${{ matrix.language }}-*
+          path: shots/${{ matrix.language }}
+          merge-multiple: true
+      - run: python3 scripts/screenshot-page.py shots/${{ matrix.language }} sliptrail-screens-${{ matrix.language }}.html
+      # One file, not zipped, so that the browser shows it from the run's page.
+      - uses: actions/upload-artifact@v7
+        with:
+          path: sliptrail-screens-${{ matrix.language }}.html
+          archive: false
+          retention-days: 30
