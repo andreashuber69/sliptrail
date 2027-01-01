@@ -140,8 +140,8 @@ private val TIME = DateTimeFormatter.ofPattern("HH:mm")
 
 /**
  * Lays [report] out on pages of [paper] inside [margins]: a table with a repeated header row, the total, the totals by
- * category if there are any, and, if [photoSize] is given, two receipt photos to a page after it, in the report's order,
- * every page of a receipt with its number and page. A photo whose text would be too small to read at that size
+ * category if there are any and the notes below them. If [photoSize] is given, two receipt photos to a page follow, in the report's
+ * order, every page of a receipt with its number and page. A photo whose text would be too small to read at that size
  * gets a page of its own, if the page makes it larger. The expense's comment goes below its photo, which is scaled
  * down if there is no room left for it; the table then shows one line of it. [photoSize] returns a photo's size, or
  * null if it can't be read. Its words come from [texts], its numbers and dates from [locale].
