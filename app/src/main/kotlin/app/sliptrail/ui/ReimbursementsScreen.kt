@@ -272,7 +272,7 @@ private fun DebtCard(account: Account, owed: Owed, names: Map<Long, String>, onP
     val title = debtTitle(owed.debt, account.name, names) ?: return
     Card(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp)) {
         // The button goes below the amount where a large font leaves no room beside it.
-        FlowRow(Modifier.fillMaxWidth().padding(16.dp), horizontalArrangement = Arrangement.SpaceBetween, itemVerticalAlignment = Alignment.CenterVertically) {
+        FlowRow(Modifier.fillMaxWidth().padding(16.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalArrangement = Arrangement.spacedBy(8.dp), itemVerticalAlignment = Alignment.CenterVertically) {
             Column {
                 Text(title.asString(), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
                 Text(formatMoney(owed.totalMinor, account.currency, AppLocale.current()), style = MaterialTheme.typography.headlineSmall)

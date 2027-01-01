@@ -77,7 +77,7 @@ fun SelfTestScreen(onBack: () -> Unit) {
             Text(stringResource(R.string.selftest_title), style = MaterialTheme.typography.headlineSmall)
             val passed = CHECKS.count { outcomes[it]?.passed == true }
             Text(if (running) stringResource(R.string.selftest_running) else stringResource(R.string.selftest_passed, passed, CHECKS.size))
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 BrandButton(onClick = { scope.launch { runAll() } }, enabled = !running) { Text(stringResource(R.string.selftest_run_again)) }
                 BrandButton(
                     onClick = { pickPhoto.launch(PickVisualMediaRequest(PickVisualMedia.ImageOnly)) },

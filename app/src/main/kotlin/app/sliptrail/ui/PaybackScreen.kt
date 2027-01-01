@@ -2,6 +2,7 @@ package app.sliptrail.ui
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -176,14 +177,17 @@ private fun CheckRow(expense: ReportExpense, currency: String, checked: Boolean,
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Checkbox(checked, onCheckedChange = null, enabled = amount != null)
-        Column(Modifier.weight(1f)) {
-            Text(expense.merchant.ifBlank { formatMoney(expense.amountMinor, expense.currency, locale) })
-            Text(formatDate(expense.date, locale), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
-        }
-        if (amount == null) {
-            Text(stringResource(R.string.list_rate_pending), fontStyle = FontStyle.Italic)
-        } else {
-            Text(formatMoney(amount, currency, locale))
+        // The amount goes below the expense where a large font leaves no room beside it.
+        FlowRow(Modifier.weight(1f), horizontalArrangement = Arrangement.SpaceBetween, itemVerticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.padding(end = 16.dp)) {
+                Text(expense.merchant.ifBlank { formatMoney(expense.amountMinor, expense.currency, locale) })
+                Text(formatDate(expense.date, locale), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
+            }
+            if (amount == null) {
+                Text(stringResource(R.string.list_rate_pending), fontStyle = FontStyle.Italic)
+            } else {
+                Text(formatMoney(amount, currency, locale))
+            }
         }
     }
 }

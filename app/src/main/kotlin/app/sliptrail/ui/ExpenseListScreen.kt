@@ -5,6 +5,7 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -352,10 +353,12 @@ private fun Summary(result: SearchResult, all: Int, accountCurrency: String) {
     val count = result.expenses.size
     val locale = AppLocale.current()
     Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+        // The total goes below the count where a large font leaves no room beside it.
+        FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
             // The form of the noun follows the number of all the expenses, which the count of those shown is "of".
             Text(
                 if (count == all) pluralStringResource(R.plurals.count_expenses, all, all) else pluralStringResource(R.plurals.list_count_of, all, all, count),
+                Modifier.padding(end = 16.dp),
                 style = MaterialTheme.typography.titleSmall,
             )
             if (count > 0) Text(stringResource(R.string.list_total, formatMoney(result.totalMinor, accountCurrency, locale)), style = MaterialTheme.typography.titleSmall)
