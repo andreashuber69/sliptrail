@@ -20,8 +20,9 @@ permissions:
   contents: read
 
 env:
-  # The emulators per build; GitHub's free plan runs 20 jobs at a time, and two builds make 2 * SHARDS.
-  SHARDS: 8
+  # The emulators per build; two builds here and two Android versions in compat.yml make 4 * SHARDS for a PR into main, and
+  # GitHub runs 40 of the account's jobs at a time.
+  SHARDS: 9
 
 jobs:
   # A PR's new head commit with the content that passed before (a rebase) and a push of such content (the merge of the PR)
