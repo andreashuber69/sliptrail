@@ -25,6 +25,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.style.Hyphens
 import androidx.compose.ui.text.style.LineBreak
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -77,7 +78,10 @@ fun LedgerTheme(content: @Composable () -> Unit) {
     val type = Typography()
     MaterialTheme(
         colorScheme = if (isSystemInDarkTheme()) DarkColors else LightColors,
-        typography = type.copy(labelLarge = type.labelLarge.copy(textAlign = TextAlign.Center)),
+        typography = type.copy(
+            labelLarge = type.labelLarge.copy(textAlign = TextAlign.Center),
+            headlineSmall = type.headlineSmall.copy(hyphens = Hyphens.Auto),
+        ),
         content = content,
     )
 }
