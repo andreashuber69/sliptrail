@@ -1,13 +1,14 @@
 name: screenshots
 
 # Pictures of every screen, dialog and menu with made-up data, in the languages and font sizes asked for (scripts/screenshots.sh),
-# as one page per language to look through: the artifact sliptrail-screens-<language>.html. Run it by hand before a release; a
-# release run makes them too, and a PR that changes how they are made tries that. docs/WORKFLOWS.md has the details.
+# as one page per language to look through (the artifact sliptrail-screens-<language>.html), and the report files that test O1 of
+# docs/TESTING.md looks at (sliptrail-reports-<language>). Run it by hand before a release; a release run makes them too, and a
+# PR that changes how they are made tries that. docs/WORKFLOWS.md has the details.
 on:
   workflow_dispatch:
     inputs:
       language:
-        description: Language of the app
+        description: Language of the app and the reports
         type: choice
         options: [de, de-CH, en, de and en]
         default: de
@@ -123,13 +124,22 @@ jobs:
         with:
           # The Android of a recent phone, as the walks are looked at.
           api-level: "36"
-          script: scripts/screenshots.sh --language ${{ matrix.language }} --font ${{ matrix.font }} --apks apks
+          # The report files do not depend on the font, so only the first font's job of a language makes them.
+          script: |
+            scripts/screenshots.sh --language ${{ matrix.language }} --font ${{ matrix.font }} --apks apks ${{ matrix.font != fromJSON(needs.plan.outputs.fonts)[0] && '--no-reports' || '' }}
       - uses: actions/upload-artifact@v7
         if: "!cancelled()"
         with:
           name: screenshots-raw-${{ matrix.language }}-${{ matrix.font }}
           path: build/screenshots/${{ matrix.language }}
           retention-days: 1
+      # The files that test O1 of docs/TESTING.md looks at.
+      - uses: actions/upload-artifact@v7
+        if: "!cancelled() && matrix.font == fromJSON(needs.plan.outputs.fonts)[0]"
+        with:
+          name: sliptrail-reports-${{ matrix.language }}
+          path: build/screenshots/${{ matrix.language }}/reports
+          retention-days: 30
       # What Maestro saw when a walk failed.
       - uses: actions/upload-artifact@v7
         if: failure()
