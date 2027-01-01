@@ -809,6 +809,15 @@ class ReportLayoutTest {
     }
 
     @Test
+    fun startsTheTotalAndTheCategoryTotalsAtTheLeftEdge() {
+        val texts = layout(listOf(expense(1, "2026-11-02", 1250, category = "Meals"), expense(2, "2026-11-03", 500))).texts()
+        val left = texts.first { it.text == "#" }.x
+        for (label in listOf("Total (2 expenses)", "By category", "Meals", "No category")) {
+            assertEquals(left, texts.first { it.text == label }.x, label)
+        }
+    }
+
+    @Test
     fun theCategoryBlockSplitsAcrossPagesWithoutLeavingThePageOrItsHeadingAlone() {
         val categories = (1..80).map { expense(it.toLong(), "2026-11-02", 100, category = "Category %02d".format(it)) }
         val pages = layout(categories + expense(200, "2026-11-03", 100), paper = PaperSize.Letter)

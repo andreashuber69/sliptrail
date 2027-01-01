@@ -237,7 +237,7 @@ fun layoutReport(
     pager.ensure(40f + notes.size * (LINE - 1f))
     pager.y += 4f
     pager.rule(pager.y, heavy = true)
-    pager.text(texts.total(counted), grid.dateX, pager.y + 14f, TextStyle.Bold)
+    pager.text(texts.total(counted), grid.left, pager.y + 14f, TextStyle.Bold)
     pager.text(formatMoney(report.totalMinor, currency, locale), grid.right, pager.y + 14f, TextStyle.Bold, rightAligned = true)
     pager.y += LINE + 14f
     for (line in notes) {
@@ -248,11 +248,11 @@ fun layoutReport(
     if (report.byCategory.isNotEmpty()) {
         pager.ensure(2 * LINE + 6f)
         pager.y += 6f
-        pager.text(texts.byCategory, grid.dateX, pager.y + 10f, TextStyle.Bold)
+        pager.text(texts.byCategory, grid.left, pager.y + 10f, TextStyle.Bold)
         pager.y += LINE + 2f
         for (total in report.byCategory) {
             pager.ensure(LINE)
-            pager.text(pager.fit(total.category ?: texts.noCategory, grid.right - grid.dateX - 90f, TextStyle.Body), grid.dateX, pager.y + 9f, TextStyle.Body)
+            pager.text(pager.fit(total.category ?: texts.noCategory, grid.right - grid.left - 90f, TextStyle.Body), grid.left, pager.y + 9f, TextStyle.Body)
             pager.text(formatMoney(total.totalMinor, currency, locale), grid.right, pager.y + 9f, TextStyle.Body, rightAligned = true)
             pager.y += LINE
         }
