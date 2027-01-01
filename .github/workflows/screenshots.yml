@@ -139,14 +139,14 @@ jobs:
         with:
           name: sliptrail-reports-${{ matrix.language }}
           path: build/screenshots/${{ matrix.language }}/reports
-          retention-days: 30
+          retention-days: 1
       # What Maestro saw when a walk failed.
       - uses: actions/upload-artifact@v7
         if: failure()
         with:
           name: screenshots-debug-${{ matrix.language }}-${{ matrix.font }}
           path: build/maestro
-          retention-days: 7
+          retention-days: 1
 
   page:
     name: page (${{ matrix.language }})
@@ -175,4 +175,4 @@ jobs:
         with:
           path: sliptrail-screens-${{ matrix.language }}.html
           archive: false
-          retention-days: 30
+          retention-days: 1
