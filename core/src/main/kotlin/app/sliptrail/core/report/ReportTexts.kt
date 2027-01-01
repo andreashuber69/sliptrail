@@ -21,6 +21,9 @@ interface ReportTexts {
 
     fun account(name: String, currency: String): String
 
+    /** The line that says a report holds what is owed to [name], or to the one who reports when that is null. */
+    fun owedTo(name: String?): String
+
     /** The line that names the [period], as [ReportPeriod.label] writes it. */
     fun period(period: String): String
 
@@ -70,6 +73,8 @@ object EnglishReportTexts : ReportTexts {
     override fun inCurrency(currency: String) = "In $currency"
 
     override fun account(name: String, currency: String) = "Account: $name ($currency)"
+
+    override fun owedTo(name: String?) = "Owed to ${name ?: "me"}"
 
     override fun period(period: String) = "Period: $period"
 

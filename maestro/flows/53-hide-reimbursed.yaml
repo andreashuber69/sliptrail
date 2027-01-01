@@ -1,0 +1,130 @@
+# Hiding reimbursed expenses: offered when a report is marked as paid, and later from the Reimbursements screen, with a
+# confirmation that names the photos. The hidden expenses leave the list and new reports, a choice on the report screen
+# includes them, the filter shows them, and a backup with them restores without a missing photo.
+appId: app.sliptrail
+---
+- runFlow: ../subflows/start.yaml
+- runFlow:
+    file: ../subflows/new-account.yaml
+    env:
+      NAME: Work
+- tapOn: "Options for Work"
+- tapOn: "Track reimbursements…"
+- tapOn: "On, someone else pays me back"
+- tapOn: "Save"
+- tapOn: "Work"
+# An expense with a photo, from 2026-11-05, and one without, from today.
+- tapOn: "Add expense"
+- tapOn: "Choose a photo"
+- tapOn: ".*Photo taken on.*"
+- tapOn: "Done|Add \\(\\d+\\)"
+- runFlow: ../subflows/read-pages.yaml
+- assertVisible: "Review receipt"
+- tapOn: "Save"
+- assertVisible: "1 expense"
+- runFlow:
+    file: ../subflows/add-by-hand.yaml
+    env:
+      MERCHANT: Paper Shop
+      AMOUNT: "6.00"
+- tapOn: "Report"
+- scrollUntilVisible:
+    element: "Create CSV"
+- tapOn: "Create CSV"
+- runFlow: ../subflows/save-in-downloads.yaml
+- extendedWaitUntil:
+    visible: "Report saved"
+    timeout: 60000
+- tapOn: "Yes, submitted"
+- tapOn: "Back"
+# A third one, which stays owed.
+- runFlow:
+    file: ../subflows/add-by-hand.yaml
+    env:
+      MERCHANT: Corner Cafe
+      AMOUNT: "12.50"
+
+# Paid: hiding is offered, and "Keep them" changes nothing.
+- tapOn: "Work owes you 28.30 EUR"
+- tapOn: "Paid"
+- tapOn:
+    text: "Paid"
+    below: "Paid on .*"
+- assertVisible: "Hide reimbursed expenses\\?"
+- assertVisible: "2 expenses \\(15.80 EUR\\) will be hidden and their photos deleted\\. The photos can't be restored\\."
+- tapOn: "Keep them"
+# Later from the screen itself.
+- tapOn: "Hide reimbursed expenses"
+- assertVisible: "2 expenses \\(15.80 EUR\\) will be hidden.*"
+- tapOn: "Hide and delete photos"
+- assertNotVisible: "Hide reimbursed expenses.*"
+- tapOn: "Back"
+
+# They left the list and its total.
+- assertVisible: "1 expense"
+- assertVisible: "Total 12.50 EUR"
+- assertVisible: "Corner Cafe"
+- assertNotVisible: "Paper Shop"
+- assertNotVisible: ".*FLUSSBLICK.*"
+
+# A report of a month leaves them out unless they are included. The photo is gone.
+- tapOn: "Report"
+- tapOn: "Period"
+- tapOn: "Month"
+- scrollUntilVisible:
+    element: "Create PDF"
+- assertVisible: "1 expense, 0 photos.*"
+- scrollUntilVisible:
+    element: "Include hidden expenses"
+    direction: UP
+- tapOn: "Include hidden expenses"
+- scrollUntilVisible:
+    element: "Create PDF"
+- assertVisible: "2 expenses, 0 photos.*"
+- scrollUntilVisible:
+    element: "Include hidden expenses"
+    direction: UP
+- tapOn: "(January|February|March|April|May|June|July|August|September|October|November|December) \\d{4}"
+- tapOn: "November 2026"
+- scrollUntilVisible:
+    element: "Create PDF"
+- assertVisible: "1 expense, 0 photos.*"
+- tapOn: "Back"
+
+# The filter shows them, and the form says what became of the photo.
+- tapOn: "Filter"
+- tapOn: "All expenses"
+- tapOn: "Hidden"
+- tapOn: "Done"
+- assertVisible: "2 expenses"
+- assertVisible: "Paper Shop"
+- assertNotVisible: "Corner Cafe"
+- tapOn: ".*FLUSSBLICK.*"
+- assertVisible: "The photo was deleted\\."
+- tapOn: "Back"
+- tapOn: "Filter · 1"
+- tapOn: "Clear filters"
+- tapOn: "Done"
+- tapOn: "Back"
+
+# A backup counts no photo as missing, and neither does its restore.
+- tapOn: "Settings"
+- scrollUntilVisible:
+    element: "Backup and restore"
+    centerElement: true
+- tapOn: "Backup and restore"
+- tapOn: "Create backup"
+- runFlow: ../subflows/save-in-downloads.yaml
+- assertVisible: "Backup saved: 3 expenses, 0 photos(?!, \\d+ missing).*"
+- tapOn: "Restore from backup"
+- tapOn: "Choose backup"
+- runFlow: ../subflows/open-downloads.yaml
+- tapOn: "sliptrail-.*"
+- extendedWaitUntil:
+    visible: "Restored 3 expenses, 0 photos"
+    timeout: 60000
+- tapOn: "Back"
+- tapOn: "Back"
+- tapOn: "Work"
+- assertVisible: "1 expense"
+- assertVisible: "Corner Cafe"

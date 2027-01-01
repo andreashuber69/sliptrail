@@ -23,7 +23,6 @@ import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -39,6 +38,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
@@ -51,6 +51,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.ClipEntry
 import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
@@ -69,8 +70,12 @@ import app.sliptrail.data.ExpenseDetails
 import app.sliptrail.data.ExpenseEdit
 import app.sliptrail.data.ExpenseRepository
 import app.sliptrail.data.NewPage
+import app.sliptrail.data.PersonRepository
+import app.sliptrail.data.ReimbursementRepository
+import app.sliptrail.data.ReportState
 import app.sliptrail.data.ScanRecord
 import app.sliptrail.data.TagRepository
+import app.sliptrail.data.Tracking
 import app.sliptrail.scan.Draft
 import app.sliptrail.scan.Part
 import app.sliptrail.scan.photosDeletedNote
@@ -96,8 +101,8 @@ private class Loaded(val expenses: List<ExpenseDetails>)
 
 /**
  * Shows the expense [expenseId] for editing, or an empty form for a new one when it is null. A saved expense is one
- * page of the account's expenses, in the order of the list, and the user swipes to the others. [onCopied] is told what
- * to say about a copy that was just made, and leaves the screen.
+ * page of the account's expenses, in the order of the list, and the user swipes to the others: from a hidden one to the
+ * other hidden ones. [onCopied] is told what to say about a copy that was just made, and leaves the screen.
  */
 @Composable
 fun ExpenseEditScreen(
@@ -105,23 +110,31 @@ fun ExpenseEditScreen(
     expenses: ExpenseRepository,
     categories: CategoryRepository,
     tags: TagRepository,
+    people: PersonRepository,
+    reimbursements: ReimbursementRepository,
     accountId: Long,
     expenseId: Long?,
     onBack: () -> Unit,
     onCopied: (UiText) -> Unit,
 ) {
     val accountList by accounts.accounts.collectAsState(null)
-    // Read once, so that the pages do not shift under the user while an expense is edited.
-    val loaded by produceState<Loaded?>(null, accountId, expenseId) {
+    // Read once, so that the pages do not shift under the user while an expense is edited, and again after the menu has
+    // changed one.
+    var reads by remember { mutableIntStateOf(0) }
+    val loaded by produceState<Loaded?>(null, accountId, expenseId, reads) {
         value = Loaded(if (expenseId == null) emptyList() else expenses.observeByAccount(accountId).first())
     }
     val list = accountList
     val siblings = loaded?.expenses
     when {
         list == null || siblings == null -> Unit
-        expenseId == null -> ExpenseForm(list, null, accountId, expenses, categories, tags, onBack)
+        expenseId == null -> ExpenseForm(list, null, accountId, expenses, categories, tags, people, onBack)
         siblings.none { it.expense.id == expenseId } -> LaunchedEffect(Unit) { onBack() }
-        else -> ExpensePager(list, siblings, siblings.indexOfFirst { it.expense.id == expenseId }, accountId, expenses, categories, tags, onBack, onCopied)
+        else -> {
+            val open = siblings.first { it.expense.id == expenseId }
+            val swiped = swipedThrough(list.first { it.id == accountId }, siblings, open)
+            ExpensePager(list, swiped, swiped.indexOf(open), accountId, expenses, categories, tags, people, reimbursements, onBack, onCopied, onChanged = { reads++ })
+        }
     }
 }
 
@@ -135,8 +148,11 @@ private fun ExpensePager(
     repository: ExpenseRepository,
     categories: CategoryRepository,
     tags: TagRepository,
+    people: PersonRepository,
+    reimbursements: ReimbursementRepository,
     onBack: () -> Unit,
     onCopied: (UiText) -> Unit,
+    onChanged: () -> Unit,
 ) {
     val pager = rememberPagerState(start) { siblings.size }
     // Swiping on is blocked while this page has edits that are not saved, so that they are not left behind.
@@ -156,8 +172,14 @@ private fun ExpensePager(
         }
         HorizontalPager(pager, blocked, userScrollEnabled = !unsaved, key = { siblings[it].expense.id }) { page ->
             ExpenseForm(
-                accounts, siblings[page], accountId, repository, categories, tags, onBack,
+                accounts, siblings[page], accountId, repository, categories, tags, people, onBack,
                 place = page + 1 to siblings.size, onUnsaved = { unsaved = it }, onCopied = onCopied,
+                onMark = { notReimbursed ->
+                    scope.launch {
+                        reimbursements.setNotReimbursed(siblings[page].expense.id, notReimbursed)
+                        onChanged()
+                    }
+                },
             )
         }
         SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter).safeDrawingPadding())
@@ -175,7 +197,8 @@ class Review(val pages: List<NewPage>, val draft: Draft, val scan: ScanRecord?, 
  * The form for a new expense, an edit of the expense of [saved], or a new expense read from a photo for [review], all in
  * the account [accountId]. [place] is the number of the saved expense among the expenses that can be swiped through,
  * and their count; [onUnsaved] hears whether the form has changes that are not saved. [onCopied] is told what to say
- * about the copy of the saved expense that was made in another account, and leaves the form.
+ * about the copy of the saved expense that was made in another account, and leaves the form. [onMark] marks the saved
+ * expense as not reimbursed, or takes that back, after which [saved] is read again.
  */
 @Composable
 internal fun ExpenseForm(
@@ -185,16 +208,19 @@ internal fun ExpenseForm(
     repository: ExpenseRepository,
     categories: CategoryRepository,
     tags: TagRepository,
+    people: PersonRepository,
     onBack: () -> Unit,
     review: Review? = null,
     place: Pair<Int, Int>? = null,
     onUnsaved: (Boolean) -> Unit = {},
     onCopied: (UiText) -> Unit = {},
+    onMark: (Boolean) -> Unit = {},
 ) {
     val original = saved?.expense
     val scope = rememberCoroutineScope()
     val locale = AppLocale.current()
     val draft = review?.draft
+    val account = accounts.first { it.id == accountId }
     var date by rememberSaveable { mutableStateOf(original?.date ?: draft?.date ?: LocalDate.now()) }
     var time by rememberSaveable { mutableStateOf(original?.time ?: draft?.time) }
     var amount by rememberSaveable {
@@ -204,12 +230,14 @@ internal fun ExpenseForm(
         )
     }
     var currency by rememberSaveable {
-        mutableStateOf(original?.currency ?: draft?.currency ?: accounts.first { it.id == accountId }.currency)
+        mutableStateOf(original?.currency ?: draft?.currency ?: account.currency)
     }
     // The share is kept as the text of the fraction, which saves and restores without a custom saver.
     var shareText by rememberSaveable { mutableStateOf((original?.share ?: Share.ALL).toString()) }
     var customShare by rememberSaveable { mutableStateOf(original?.share?.let { it !in listOf(Share.ALL) + Share.PRESETS } == true) }
     var comment by rememberSaveable { mutableStateOf(original?.comment.orEmpty()) }
+    // Who paid, null for the account: a new expense starts with whoever usually does, which is the account while tracking is off.
+    var paidById by rememberSaveable { mutableStateOf(if (original != null) original.paidById else account.tracking.usualPayer) }
     var merchant by rememberSaveable { mutableStateOf(original?.merchant ?: draft?.merchant.orEmpty()) }
     var categoryId by rememberSaveable { mutableStateOf(original?.categoryId) }
     // True once the user chose a category, or the form is for a saved expense: the merchant's default then leaves it alone.
@@ -218,6 +246,7 @@ internal fun ExpenseForm(
     var addingCategory by rememberSaveable { mutableStateOf(false) }
     var tagIds by rememberSaveable { mutableStateOf(saved?.tags?.mapTo(LinkedHashSet()) { it.id }.orEmpty()) }
     var addingTag by rememberSaveable { mutableStateOf(false) }
+    var addingPerson by rememberSaveable { mutableStateOf(false) }
     var rateField by rememberSaveable { mutableStateOf(typedRateFor(original, currency)) }
     // A part the user has edited no longer needs the draft's check.
     var edited by rememberSaveable { mutableStateOf(emptySet<Part>()) }
@@ -229,6 +258,10 @@ internal fun ExpenseForm(
     var pickingDate by rememberSaveable { mutableStateOf(false) }
     var pickingTime by rememberSaveable { mutableStateOf(false) }
     var confirmingDelete by rememberSaveable { mutableStateOf(false) }
+    var confirmingChange by rememberSaveable { mutableStateOf(false) }
+    var confirmingUnmark by rememberSaveable { mutableStateOf(false) }
+    // True from a tap on the mark until the expense is read again, so that a second tap cannot make a change that no longer fits.
+    var marking by remember(saved) { mutableStateOf(false) }
     var confirmingDiscard by rememberSaveable { mutableStateOf(false) }
     var menu by remember { mutableStateOf(false) }
     var transferring by rememberSaveable { mutableStateOf<Transfer?>(null) }
@@ -241,6 +274,7 @@ internal fun ExpenseForm(
 
     val categoryList by categories.categories.collectAsState(emptyList())
     val tagList by tags.tags.collectAsState(null)
+    val otherPeople by people.others.collectAsState(emptyList())
     // A tag that was deleted while the form is open is no longer one of the expense's.
     val chosenTags = existingTagIds(tagIds, tagList)
     val savedTagIds = existingTagIds(saved?.tags?.mapTo(LinkedHashSet()) { it.id }.orEmpty(), tagList)
@@ -253,7 +287,6 @@ internal fun ExpenseForm(
         }
     }
 
-    val account = accounts.first { it.id == accountId }
     val others = accounts.filter { it.id != accountId }
     val title = when {
         review != null -> stringResource(R.string.review_title)
@@ -266,6 +299,9 @@ internal fun ExpenseForm(
     val clipboard = LocalClipboard.current
     // The pages of the receipt, which a saved expense cannot add to.
     val pages = review?.pages ?: saved?.photos?.map { NewPage(File(context.filesDir, it.path), it.ocrText) }.orEmpty()
+    // The photos to show: a hidden expense keeps its pages and their text, but its photos were deleted.
+    val photos = pages.filterIndexed { index, _ -> saved?.photos?.get(index)?.removed != true }.map { it.photo }
+    val removedPhotos = pages.size - photos.size
     val readPages = pages.indices.filter { pages[it].ocrText != null }
     val minor = parseMinor(amount, currency)
     val amountInvalid = amount.isNotBlank() && minor == null
@@ -273,20 +309,29 @@ internal fun ExpenseForm(
     val converts = currency != account.currency
     val typedRate = if (converts) parseRate(rateField) else null
     val rateInvalid = converts && rateField.isNotBlank() && typedRate == null
-    val unsaved = original != null && hasChanges(original, date, time, amount, currency, share, comment, rateField, merchant, categoryId, chosenTags, savedTagIds)
+    val unsaved = original != null && hasChanges(original, date, time, amount, currency, share, comment, rateField, merchant, categoryId, paidById, chosenTags, savedTagIds)
     // A form for a new expense has something to lose once anything differs from the empty form; a scan always has its photo.
     val hasEntries = review != null || amount.isNotBlank() || merchant.isNotBlank() || categoryPicked || chosenTags.isNotEmpty() || comment.isNotBlank() || time != null || date != LocalDate.now() ||
-        currency != account.currency || shareText != Share.ALL.toString() || rateField.isNotBlank()
+        currency != account.currency || shareText != Share.ALL.toString() || rateField.isNotBlank() || paidById != account.tracking.usualPayer
     // Leaving asks first when something would be lost: a new expense with something entered, a scan, a saved expense with edits.
     val askBeforeLeaving = if (original == null) hasEntries else unsaved
     LaunchedEffect(unsaved) { onUnsaved(unsaved) }
+    // A report that the user has handed in no longer matches once an expense of it is changed or deleted, which is said before.
+    val submittedOn = saved?.report?.date?.takeIf { account.tracking != Tracking.OFF && saved.paid.isSubmitted }
+    // The new account would not owe what is submitted or paid back, whether or not the account still tracks it.
+    val staysInAccount = saved != null && (saved.paid.isSubmitted || saved.paybacks.isNotEmpty())
+    val offeredMark = saved?.let { markOffered(account.tracking, it.paid) }
+    fun mark(notReimbursed: Boolean) {
+        marking = true
+        onMark(notReimbursed)
+    }
 
     fun save(anyway: Boolean = false) = scope.launch {
         busy = true
         val text = comment.trim()
         val name = merchant.trim()
         try {
-            val edit = original?.let { ExpenseEdit(it.id, account.id, date, time, minor!!, currency, share!!, text, name, categoryId) }
+            val edit = original?.let { ExpenseEdit(it.id, account.id, date, time, minor!!, currency, share!!, text, name, categoryId, paidById) }
             val repeated = when {
                 anyway -> null
                 edit != null -> repository.duplicateAfter(edit)
@@ -302,7 +347,7 @@ internal fun ExpenseForm(
             } else {
                 val expense = Expense(
                     accountId = account.id, date = date, time = time, amountMinor = minor!!, currency = currency, share = share!!,
-                    rate = typedRate, rateManual = typedRate != null, comment = text, scan = review?.scan, merchant = name,
+                    rate = typedRate, rateManual = typedRate != null, comment = text, scan = review?.scan, merchant = name, paidById = paidById,
                     // Looked up again, in case the user saves before the settled merchant's default was found.
                     categoryId = categoryAfterLookup(categoryPicked, categoryId, repository.latestCategoryOf(name)),
                 )
@@ -343,7 +388,9 @@ internal fun ExpenseForm(
                 actions = {
                     // A saved expense is saved again only when it has changes, and Copy and Move wait until it has none.
                     val saveable = (original == null || unsaved) && minor != null && share != null && !rateInvalid && !busy
-                    BarTextButton(enabled = saveable, onClick = { save() }) { Text(stringResource(R.string.action_save)) }
+                    BarTextButton(enabled = saveable, onClick = { if (submittedOn != null) confirmingChange = true else save() }) {
+                        Text(stringResource(R.string.action_save))
+                    }
                     if (original != null) {
                         Box {
                             OverflowButton(stringResource(R.string.form_more_options)) { menu = true }
@@ -352,10 +399,21 @@ internal fun ExpenseForm(
                                     for (kind in Transfer.entries) {
                                         DropdownMenuItem(
                                             text = { Text(stringResource(kind.menu)) },
-                                            enabled = !unsaved && !busy,
+                                            enabled = !unsaved && !busy && !(kind == Transfer.MOVE && staysInAccount),
                                             onClick = { menu = false; transferring = kind },
                                         )
                                     }
+                                }
+                                offeredMark?.let { notReimbursed ->
+                                    DropdownMenuItem(
+                                        text = { Text(stringResource(if (notReimbursed) R.string.form_mark_not_reimbursed else R.string.form_mark_reimbursable)) },
+                                        enabled = !unsaved && !busy && !marking,
+                                        onClick = {
+                                            menu = false
+                                            // It then leaves a report that is paid, which cannot be set back to open after that.
+                                            if (!notReimbursed && saved?.report?.state == ReportState.PAID) confirmingUnmark = true else mark(notReimbursed)
+                                        },
+                                    )
                                 }
                                 DropdownMenuItem(text = { Text(stringResource(R.string.action_delete)) }, enabled = !busy, onClick = { menu = false; confirmingDelete = true })
                             }
@@ -370,16 +428,31 @@ internal fun ExpenseForm(
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             review?.problem?.let { Check(it.asString()) }
-            when (pages.size) {
+            when (photos.size) {
                 0 -> Unit
-                1 -> Photo(pages.single().photo, onClick = { viewing = 0 })
+                1 -> Photo(photos.single(), onClick = { viewing = 0 })
                 else -> Row(Modifier.horizontalScroll(rememberScrollState()), Arrangement.spacedBy(8.dp)) {
-                    pages.forEachIndexed { index, page ->
-                        Thumbnail(page.photo, stringResource(R.string.field_page_of, index + 1, pages.size), onClick = { viewing = index }, Modifier.height(160.dp).widthIn(max = 120.dp))
+                    photos.forEachIndexed { index, photo ->
+                        Thumbnail(photo, stringResource(R.string.field_page_of, index + 1, photos.size), onClick = { viewing = index }, Modifier.height(160.dp).widthIn(max = 120.dp))
                     }
                 }
             }
+            if (removedPhotos > 0) Note(pluralStringResource(R.plurals.form_photos_removed, removedPhotos, removedPhotos))
             AccountLabel(account)
+            if (account.tracking != Tracking.OFF) {
+                PaidByField(
+                    account,
+                    otherPeople,
+                    paidById,
+                    onSelect = { paidById = it },
+                    onAdd = { addingPerson = true },
+                    modifier = Modifier.fillMaxWidth(),
+                    // A payback would no longer add up if somebody else had paid the expense.
+                    enabled = saved?.paybacks.isNullOrEmpty(),
+                )
+                // Gone as soon as the account is picked as the payer, which forgets it when saved.
+                if (original?.notReimbursed == true && paidById != null) Note(stringResource(R.string.form_not_reimbursed, account.name))
+            }
             OutlinedTextField(
                 value = merchant,
                 onValueChange = { merchant = it; typedMerchant = true; edited += Part.MERCHANT },
@@ -498,7 +571,7 @@ internal fun ExpenseForm(
 
     // The system Back does what the arrow does.
     BackHandler(enabled = askBeforeLeaving) { confirmingDiscard = true }
-    viewing?.let { start -> if (pages.isNotEmpty()) PhotoViewer(pages.map { it.photo }, start, onClose = { viewing = null }) }
+    viewing?.let { start -> if (photos.isNotEmpty()) PhotoViewer(photos, start, onClose = { viewing = null }) }
     if (addingCategory) {
         LabelDialog(stringResource(R.string.categories_new), stringResource(R.string.categories_name_taken), null, onDismiss = { addingCategory = false }) { name ->
             categories.create(name)?.also { categoryId = it; categoryPicked = true } != null
@@ -508,6 +581,11 @@ internal fun ExpenseForm(
         // A name that is taken picks the tag that has it.
         LabelDialog(stringResource(R.string.tags_new), stringResource(R.string.tags_name_taken), null, onDismiss = { addingTag = false }) { name -> tags.idOf(name).let { tagIds = chosenTags + it }; true }
     }
+    if (addingPerson) {
+        LabelDialog(stringResource(R.string.people_new), stringResource(R.string.people_name_taken), null, onDismiss = { addingPerson = false }) { name ->
+            people.create(name)?.also { paidById = it } != null
+        }
+    }
     if (pickingDate) {
         DatePickerDialogFor(date, onPick = { date = it; edited += Part.DATE; pickingDate = false }, onDismiss = { pickingDate = false })
     }
@@ -515,7 +593,7 @@ internal fun ExpenseForm(
         TimePickerDialogFor(time, onPick = { time = it; edited += Part.TIME; pickingTime = false }, onDismiss = { pickingTime = false })
     }
     if (choosingReport) {
-        AlertDialog(
+        WideAlertDialog(
             onDismissRequest = { choosingReport = false },
             title = { Text(stringResource(R.string.form_report_misread)) },
             text = {
@@ -553,7 +631,7 @@ internal fun ExpenseForm(
     }
     val kind = transferring
     if (kind != null && original != null) {
-        AlertDialog(
+        WideAlertDialog(
             onDismissRequest = { transferring = null },
             title = { Text(stringResource(kind.title)) },
             text = {
@@ -570,7 +648,7 @@ internal fun ExpenseForm(
         )
     }
     duplicate?.let { earlier ->
-        AlertDialog(
+        WideAlertDialog(
             onDismissRequest = { duplicate = null },
             title = { Text(stringResource(R.string.form_duplicate_title)) },
             text = {
@@ -586,7 +664,7 @@ internal fun ExpenseForm(
         )
     }
     if (confirmingDiscard) {
-        AlertDialog(
+        WideAlertDialog(
             onDismissRequest = { confirmingDiscard = false },
             title = {
                 Text(
@@ -614,11 +692,35 @@ internal fun ExpenseForm(
             dismissButton = { TextButton(onClick = { confirmingDiscard = false }) { Text(stringResource(R.string.form_keep)) } },
         )
     }
+    if (confirmingChange && submittedOn != null) {
+        WideAlertDialog(
+            onDismissRequest = { confirmingChange = false },
+            title = { Text(stringResource(R.string.form_submitted_title)) },
+            text = { DialogBody { Text(stringResource(R.string.form_submitted_body, formatDate(submittedOn, locale))) } },
+            confirmButton = { TextButton(onClick = { confirmingChange = false; save() }) { Text(stringResource(R.string.form_submitted_change)) } },
+            dismissButton = { TextButton(onClick = { confirmingChange = false }) { Text(stringResource(R.string.action_cancel)) } },
+        )
+    }
+    val paidReport = saved?.report
+    if (confirmingUnmark && paidReport != null) {
+        WideAlertDialog(
+            onDismissRequest = { confirmingUnmark = false },
+            title = { Text(stringResource(R.string.form_reimbursable_title)) },
+            text = { DialogBody { Text(stringResource(R.string.form_reimbursable_body, formatDate(paidReport.date, locale))) } },
+            confirmButton = { TextButton(onClick = { confirmingUnmark = false; mark(false) }) { Text(stringResource(R.string.form_reimbursable_confirm)) } },
+            dismissButton = { TextButton(onClick = { confirmingUnmark = false }) { Text(stringResource(R.string.action_cancel)) } },
+        )
+    }
     if (confirmingDelete && original != null) {
-        AlertDialog(
+        WideAlertDialog(
             onDismissRequest = { confirmingDelete = false },
             title = { Text(stringResource(R.string.form_delete_title)) },
-            text = { DialogBody { Text(photosDeletedNote(pages.size).asString()) } },
+            text = {
+                DialogBody(spacing = 12.dp) {
+                    Text(photosDeletedNote(photos.size).asString())
+                    submittedOn?.let { Text(stringResource(R.string.form_submitted_body, formatDate(it, locale))) }
+                }
+            },
             confirmButton = {
                 TextButton(onClick = { confirmingDelete = false; scope.launch { repository.delete(original.id); onBack() } }) {
                     Text(stringResource(R.string.action_delete))
@@ -654,6 +756,7 @@ internal fun hasChanges(
     rateField: String,
     merchant: String,
     categoryId: Long?,
+    paidById: Long?,
     tagIds: Set<Long>,
     savedTagIds: Set<Long>,
 ): Boolean {
@@ -663,7 +766,7 @@ internal fun hasChanges(
     val rateChanged = if (rateField.isBlank()) savedRate != null else typedRate == null || savedRate == null || typedRate.compareTo(savedRate) != 0
     return date != expense.date || time != expense.time || currency != expense.currency ||
         parseMinor(amount, currency) != expense.amountMinor || share != expense.share || comment.trim() != expense.comment || rateChanged ||
-        merchant.trim() != expense.merchant || categoryId != expense.categoryId || tagIds != savedTagIds
+        merchant.trim() != expense.merchant || categoryId != expense.categoryId || paidById != expense.paidById || tagIds != savedTagIds
 }
 
 /**

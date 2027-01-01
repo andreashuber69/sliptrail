@@ -17,9 +17,10 @@ class StarterCategoriesTest {
     @Test
     fun aNewDatabaseGetsTheNamesItIsGivenWhateverTheyHold() = runTest {
         val names = listOf("Repas", "L'hôtel", "\"Transports\"; DROP TABLE Category; --")
-        val db = Room.inMemoryDatabaseBuilder<LedgerDatabase>().setDriver(BundledSQLiteDriver()).withStarterCategories(names).build()
+        val db = Room.inMemoryDatabaseBuilder<LedgerDatabase>().setDriver(BundledSQLiteDriver()).withFirstRows(names).build()
 
         assertEquals(names.sortedWith(String.CASE_INSENSITIVE_ORDER), db.categories().observeAll().first().map { it.name })
+        assertEquals(listOf(mapOf("id" to "$USER_ID", "name" to "")), db.rows().getValue("Person"))
         db.close()
     }
 }

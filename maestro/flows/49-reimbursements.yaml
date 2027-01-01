@@ -1,0 +1,79 @@
+# Reimbursements of an employee: switched on from the account's menu, an expense that the user paid is owed to them, and one that the
+# account paid is not. Neither is named in the list. Switched off, the screens are those of before, and what was kept shows again
+# when switched back on.
+appId: app.sliptrail
+---
+- runFlow: ../subflows/start.yaml
+- runFlow:
+    file: ../subflows/new-account.yaml
+    env:
+      NAME: Work
+- tapOn: "Options for Work"
+- tapOn: "Track reimbursements…"
+- assertVisible: "Shows who is still owed money for the expenses of Work."
+- tapOn: "On, someone else pays me back"
+- tapOn: "Save"
+- assertNotVisible: "Owes you.*"
+# The user usually pays, so the form says "Me" and the row says nothing about it.
+- tapOn: "Work"
+- tapOn: "Add expense"
+- tapOn: "Enter by hand"
+- assertVisible: "Paid by"
+- assertVisible: "Me"
+- tapOn: "Merchant"
+- inputText: "Corner Cafe"
+- hideKeyboard
+- tapOn: "Amount"
+- inputText: "12.50"
+- hideKeyboard
+- tapOn: "Save"
+- assertVisible: "Corner Cafe"
+- assertNotVisible: ".*paid by.*"
+# One that the account paid is not named either, and nothing is owed for it.
+- tapOn: "Add expense"
+- tapOn: "Enter by hand"
+- tapOn: "Paid by"
+- tapOn: "Work account"
+- tapOn: "Merchant"
+- inputText: "Paper Shop"
+- hideKeyboard
+- tapOn: "Amount"
+- inputText: "6.00"
+- hideKeyboard
+- tapOn: "Save"
+- assertVisible: "Paper Shop"
+- assertNotVisible: ".*paid by.*"
+- tapOn: "Back"
+- assertVisible: "Owes you 12.50 EUR"
+# Changing who paid a saved expense changes what is owed.
+- tapOn: "Work"
+- tapOn: "Paper Shop"
+- tapOn: "Paid by"
+- tapOn: "Me"
+- tapOn: "Save"
+- assertNotVisible: ".*paid by.*"
+- tapOn: "Back"
+- assertVisible: "Owes you 18.50 EUR"
+# Switched off: no line on the account, no field on the form and nothing in the rows.
+- tapOn: "Options for Work"
+- tapOn: "Track reimbursements…"
+- assertVisible: "Work stays as it is today"
+- tapOn: "Off"
+- tapOn: "Save"
+- assertNotVisible: "Owes you.*"
+- tapOn: "Work"
+- assertNotVisible: ".*paid by.*"
+- tapOn: "Add expense"
+- tapOn: "Enter by hand"
+- assertNotVisible: "Paid by"
+- tapOn: "Back"
+- tapOn: "Corner Cafe"
+- assertNotVisible: "Paid by"
+- tapOn: "Back"
+- tapOn: "Back"
+# What was kept shows again.
+- tapOn: "Options for Work"
+- tapOn: "Track reimbursements…"
+- tapOn: "On, someone else pays me back"
+- tapOn: "Save"
+- assertVisible: "Owes you 18.50 EUR"

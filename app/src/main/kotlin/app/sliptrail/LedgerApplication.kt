@@ -11,10 +11,13 @@ import app.sliptrail.data.AccountRepository
 import app.sliptrail.data.CategoryRepository
 import app.sliptrail.data.ExpenseRepository
 import app.sliptrail.data.LedgerDatabase
+import app.sliptrail.data.PersonRepository
+import app.sliptrail.data.ReimbursementRepository
 import app.sliptrail.data.TagRepository
 import app.sliptrail.data.allowDroppingOldVersions
 import app.sliptrail.data.starterCategoryNames
-import app.sliptrail.data.withStarterCategories
+import app.sliptrail.data.withFirstRows
+import app.sliptrail.data.withMigrations
 import app.sliptrail.rates.RateFetcher
 import app.sliptrail.privacy.AppLock
 import app.sliptrail.privacy.ScreenshotBlock
@@ -29,7 +32,8 @@ class LedgerApplication : Application() {
         val starters = starterCategoryNames(resources)
         Room.databaseBuilder<LedgerDatabase>(this, getDatabasePath("ledger.db").path)
             .setDriver(AndroidSQLiteDriver())
-            .withStarterCategories(starters)
+            .withFirstRows(starters)
+            .withMigrations()
             .allowDroppingOldVersions(filesDir.resolve("photos"), starters)
             .build()
     }
@@ -37,7 +41,9 @@ class LedgerApplication : Application() {
     val accounts by lazy { AccountRepository(database.accounts(), filesDir) }
     val categories by lazy { CategoryRepository(database.categories()) }
     val tags by lazy { TagRepository(database.tags()) }
+    val people by lazy { PersonRepository(database.people()) }
     val expenses by lazy { ExpenseRepository(database.expenses(), filesDir) }
+    val reimbursements by lazy { ReimbursementRepository(database.reimbursements(), filesDir) }
     val exchangeRates by lazy { database.exchangeRates() }
     val rates by lazy { RateFetcher(expenses, exchangeRates, FrankfurterClient()) }
     val multiShot by lazy { MultiShot(this) }
@@ -48,6 +54,8 @@ class LedgerApplication : Application() {
     val screenshots by lazy { ScreenshotBlock(this) }
     val lock by lazy { AppLock(this) }
     val backup by lazy {
-        LedgerBackup(database, filesDir, cacheDir, packageManager.getPackageInfo(packageName, 0).versionName.orEmpty(), AndroidSQLiteDriver())
+        LedgerBackup(database, filesDir, cacheDir, packageManager.getPackageInfo(packageName, 0).versionName.orEmpty(), AndroidSQLiteDriver()) {
+            Room.databaseBuilder<LedgerDatabase>(this, it.path)
+        }
     }
 }

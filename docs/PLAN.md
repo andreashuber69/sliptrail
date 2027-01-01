@@ -4,7 +4,7 @@ Dec 4, 2026 · @Andreas
 
 ## Summary
 
-The project in Claude Code built the app in phases 0 to 5: its coordinator (Opus 5.5) started threads that wrote the code, mostly on Sonnet 5.5, and the owner tested on the phone at each gate. Version 1.0.0 was published on 2026-12-13. This plan is the record of that build; since 1.0, work goes as small PRs straight into `main`, without rows here (see [`NOTES.md`](NOTES.md), "After 1.0"). The exceptions are the larger batches, phases 6 to 12 below.
+The project in Claude Code built the app in phases 0 to 5: its coordinator (Opus 5.5) started threads that wrote the code, mostly on Sonnet 5.5, and the owner tested on the phone at each gate. Version 1.0.0 was published on 2026-12-13. This plan is the record of that build; since 1.0, work goes as small PRs straight into `main`, without rows here (see [`NOTES.md`](NOTES.md), "After 1.0"). The exceptions are the larger batches, phases 6 to 14 below.
 
 The app:
 
@@ -47,6 +47,9 @@ The owner tested on the phone at each gate, and the coordinator stopped there un
 | G11, end of Phase 11 (release candidate) | The two APKs of the draft release over the build before; every screen with the app in German, once at the largest font, next to the English; a report in German from the English app and one in English from the German app, as PDF and CSV, with and without photos, on A4 and on Letter; Deutsch (Schweiz) with its ss and its numbers (L7); then `scripts/maestro-device.sh` on the phone with the coverage build, and the coverage pulled and read | 45–60 min |
 | G12, end of Phase 12 (cleanup) | The two APKs of the draft release over the build before; save an encrypted backup over an existing one and turn the phone while the save dialog is open (the old file is still whole), turn the phone while a backup and a restore run, type a rate and then change the receipt's currency, rename and delete a category and a tag; then the flows on the release pair ([step 8 of the release](TESTING.md#step-8-run-the-flows-on-the-release-pair)) | 30–45 min |
 | G13, end of Phase 13 (more cleanup) | The two APKs of the draft release over the build before; the flows on the release pair, the release smoke list and, of the phase's changes, only what no flow or test covers | 30 min |
+| G14a, end of stage 1 of Phase 14 (the database) | On a phone that is not in daily use, because an update cannot be undone and v1.4.2 cannot read what the new build saved: install v1.4.2, restore a backup of your real data and save a CSV and a PDF of a year. Install the two APKs of the draft over it, save the same CSV and PDF and compare: the CSVs are the same file. Restore the same backup once more, now into the new build, then make a backup with the new build and restore that one. The draft is not published | 30 min |
+| G14b, end of stage 2 of Phase 14 (the employee part; release candidate if you want a release) | The two APKs of a new draft over the build before; the flows on the release pair and the release smoke list; submit a report of a work account, mark it as paid, set it back to open, mark it as paid again and hide its expenses; look at an account that does not track reimbursements, which looks as before; then say whether this is released | 45 min |
+| G14, end of Phase 14 (release candidate) | The two APKs of the draft release over the build before; the flows on the release pair and the release smoke list; the household case of #321 with a second person, and the report of what is owed to them | 45 min |
 
 On GrapheneOS the Network permission stays on for the main app, which needs it for exchange rates. The OCR helper can't use the network either way.
 
@@ -119,9 +122,9 @@ G0 changed the plan's shape: ML Kit would not run in an isolated process, so pac
 
 - Gate results arrive as PR comments and issues; each phase's coordinator reads them before anything else.
 
-## After 1.0: phases 6 to 13
+## After 1.0: phases 6 to 14
 
-On 2026-12-16 the owner compared SlipTrail with other receipt apps (the report "SlipTrail: features to take from competing receipt apps", a document in the project's claude.ai workspace, ranked for private use) and planned two batches of work. Phase 6 holds every feature that changes the database schema, so that the schema changes only once; phase 7 holds the other must-haves, which build on the new fields, and (2026-12-18) the should-haves. Both follow the coordinator rules below, with `phase-6` and `phase-7` branches and a status list at the end of this file. The report's other ideas wait. On 2026-12-18, after v1.2.0, the owner asked for phase 8: a complete test protocol (below). On 2026-12-19, once phase 8 was merged, the owner asked for phase 9: more of its manual tests as flows. On 2026-12-21, after G9, the owner pulled the coverage of all flows and manual tests and asked for phase 10: flows for the lines that a flow can still reach and, in the same phase, the open issues, bugs first. On 2026-12-23, once phase 10 was merged, the owner asked for phase 11: the app and its reports in German next to English, the first language of #76. On 2026-12-26, after v1.4.0, the owner had `main` reviewed for bugs and for code and docs that say something twice or wrong, and asked for phase 12, a cleanup of what the two reviews found. On 2026-12-27, when phase 12 was tested, the owner asked for phase 13: more cleanup, above all that no manual test remains for code that an automated one can reach just as well.
+On 2026-12-16 the owner compared SlipTrail with other receipt apps (the report "SlipTrail: features to take from competing receipt apps", a document in the project's claude.ai workspace, ranked for private use) and planned two batches of work. Phase 6 holds every feature that changes the database schema, so that the schema changes only once; phase 7 holds the other must-haves, which build on the new fields, and (2026-12-18) the should-haves. Both follow the coordinator rules below, with `phase-6` and `phase-7` branches and a status list at the end of this file. The report's other ideas wait. On 2026-12-18, after v1.2.0, the owner asked for phase 8: a complete test protocol (below). On 2026-12-19, once phase 8 was merged, the owner asked for phase 9: more of its manual tests as flows. On 2026-12-21, after G9, the owner pulled the coverage of all flows and manual tests and asked for phase 10: flows for the lines that a flow can still reach and, in the same phase, the open issues, bugs first. On 2026-12-23, once phase 10 was merged, the owner asked for phase 11: the app and its reports in German next to English, the first language of #76. On 2026-12-26, after v1.4.0, the owner had `main` reviewed for bugs and for code and docs that say something twice or wrong, and asked for phase 12, a cleanup of what the two reviews found. On 2026-12-27, when phase 12 was tested, the owner asked for phase 13: more cleanup, above all that no manual test remains for code that an automated one can reach just as well. On 2026-12-29, after v1.4.2, the owner asked whether SlipTrail could also keep track of who has to be paid back, by an employer or within a household, and asked for phase 14, which adds it (#321).
 
 ### Phase 6: merchant, categories, tags and several photos
 
@@ -393,6 +396,75 @@ Starts from `main` after phase 12 was merged (2026-12-27). Testing phase 12 foun
 
 Order: 13.1 to 13.10, each PR stacked on the one before, then 13.12 while 13.11 waited for the owner, then 13.11 and 13.13. G13 follows 13.13.
 
+### Phase 14: who gets paid back, and which reports are submitted (planned 2026-12-29)
+
+Starts from `main` after v1.4.2 (2026-12-29). The design is #321, which the owner agreed step by step; it is not repeated here. Every package reads the issue first, and the drawings of the screens that the owner has seen ("SlipTrail reimbursement screens" in the project's claude.ai workspace). A package that has to differ from either stops and asks.
+
+| Decision (owner, 2026-12-29) | Choice |
+| --- | --- |
+| Scope | Only the reimbursements of #321, without what the issue leaves out of the first version. #319 is not part of the phase, and neither is its database field |
+| Order | The database first, with a review of its own and a test with a copy of the owner's data. Then the employee part, then the family part, with a possible release between the two |
+| Off unless asked for | With "Track reimbursements" off, the entry in the account's menu is the only new thing. The flows of today pass unchanged after every package, which shows it |
+| Branches | `main` <- `phase-14` <- `wp/14-<id>-<slug>`, one stack of PRs, each merged into `phase-14` once CI is green and the review it needs is done (AGENTS.md); the owner merges `phase-14` into `main` |
+| Release | 1.4.3 is skipped, so the fixes that `main` holds since v1.4.2 ship with this phase. If the owner releases after stage 2, that is v1.5.0 and stage 3 becomes v1.6.0; if not, the whole phase becomes v1.5.0 |
+| Unchanged | Permissions, dependencies, network use, the OCR service, the parser, the backup format (3) and the columns of the PDF and the CSV. A package that finds it must change one stops and asks |
+
+#321 leaves six small questions open, which this plan answers (the owner asked for no approval of it, 2026-12-29):
+
+| Question | Answer |
+| --- | --- |
+| Can a person be deleted? | Only while no expense and no payback names them; otherwise they can be renamed. Deleting them would turn what they paid into something that the account paid |
+| Who paid an expense that is copied or moved to another account? | The same person if both accounts track reimbursements. Otherwise the usual payer of the account it goes to, and the account itself where tracking is off |
+| What becomes of "not reimbursed" when the expense moves to another account? | It goes, because the other account has not refused it |
+| What if the account pays after all what it refused in a report that is paid? | Taking "not reimbursed" off takes the expense out of that report, so the next report has it, and that report can no longer be set back to open |
+| Can "Paid by" be changed later? | Yes, until the expense is in a payback, which would no longer add up |
+| What if the payback of a hidden expense is taken back? | The expense shows in the list again, without its photos, because someone is out of pocket for it again |
+
+Schema 5 (package 14.3) holds what both parts need, so that a release after stage 2 needs no second migration. Every existing row gets the value that means "nothing to pay back", so nothing changes until an account tracks reimbursements.
+
+- `Person`: a name, unique ignoring case as for categories. The user is the first row, made by the migration and with every new database, and shown as "Me" in the app's language.
+- `SubmittedReport`: account, date, total as submitted, state (open, paid or rejected), and whether one of its expenses has gone into a later report, after which it cannot be set back to open.
+- `Payback`: account, date, who paid (null for the account), who received it, total, and the submitted report it belongs to, if any. `PaybackExpense` links it to its expenses.
+- `Account`: the setting with its three values. `Expense`: who paid (null for the account), its submitted report, "not reimbursed" and "hidden". `ExpensePhoto`: whether the photo was removed on purpose.
+- Who is out of pocket, who owes them and what is not submitted yet are not stored. They follow from who paid, the paybacks and the state of the report.
+
+14.3 may still correct this list. After 14.4 the schema is fixed: a package that finds it must change it stops, and until the first release with schema 5 the correction is a package of its own, done and reviewed by Opus.
+
+Stage 1: the database. No screen changes.
+
+| ID | Work package | Model, effort | Done when |
+| --- | --- | --- | --- |
+| 14.1 | This plan | Opus | It is merged into `phase-14` |
+| 14.2 | A restore opens the database in the backup with Room, which can migrate it, before it copies the rows, and refuses an older backup only if there is no migration for it. The schema stays at 4. It comes before 14.3, because ten flows restore a backup of schema 4 and would fail with the new schema otherwise | Opus (schema); Opus reviews | Unit tests: a backup of schema 4 restores as before; one of schema 3 and one of a newer schema are refused with the texts of today and change nothing. The flows pass |
+| 14.3 | Schema 5 with `Migration(4, 5)`, `5.json` and the new tables in `TABLES`. A copy of an expense starts without a report, a payback and the two marks; an expense moved to another account leaves a rejected report. A removed photo does not count as missing in a backup or a restore (the PDF and the CSV follow in 14.9, before a photo can be removed) | Opus (schema); Opus reviews | A test migrates a database made from `4.json`, with rows in every table, and Room accepts it; a backup of schema 4 restores, in a unit test and in the flows, whose demo backup stays at schema 4; `upgrade.yml` passes |
+| 14.4 | The rules on top of the tables, without a screen: in `:core` who is out of pocket and who owes them, in the repositories what submitting a report, marking it as paid or rejected, setting it back to open, recording and deleting a payback, "not reimbursed" and hiding do. It comes before the test with real data, so that a missing column shows while the schema can still change | Opus; Opus reviews | Unit tests of every rule in #321, among them both orders of "When someone else paid for the employer" and the example of the child. The app looks and works as before |
+
+G14a: the owner tests a build of 14.4 with a copy of real data. Stage 2 does not wait for it; what the test finds is fixed first, before the next package.
+
+Stage 2: the employee part. An account is Off or "On, someone else pays me back", and an expense was paid by the account or by the user. Each package brings its texts in English, German and Swiss German and a flow of its own.
+
+| ID | Work package | Model, effort | Done when |
+| --- | --- | --- | --- |
+| 14.5 | "Track reimbursements" in the account's menu; "Paid by" on the form and the review screen, filled in from the setting; "paid by" in the rows of the list; "Owes you" under the account | Sonnet | The flow switches it on, adds an expense, reads what is owed, switches it off and finds the screens of today |
+| 14.6 | The report screen: the periods "Not submitted yet" and "Owed to me", and the question whether a saved report is being submitted, which does not come up with a pending rate | Sonnet | Unit tests of what each period holds; the flow submits a report, and a second one no longer has its expenses |
+| 14.7 | The Reimbursements screen, opened from the line above the expense list: what is owed, and the submitted reports with paid, rejected and set back to open. A warning before an expense of an open or paid report is changed or deleted; such an expense cannot be moved | Sonnet | The flow takes a report through all three states and back; a rejected report shows what was not resubmitted |
+| 14.8 | "Mark as not reimbursed" in the menu of an expense, and the field "Reimbursement" in the filter | Sonnet | The flow marks an expense, which is no longer owed and not in the next report, and finds it with the filter |
+| 14.9 | "Hide reimbursed expenses", with the confirmation that names the photos: the photos are deleted, the expenses leave the list and new reports, the filter shows them, and a choice on the report screen includes them. A page without its photo in the viewer, the PDF, the CSV and the backup | Sonnet; Opus reviews, because it deletes photos | Unit tests: only fully settled expenses are hidden, and no other photo file goes. The flow hides, finds one again, and backs up and restores without a missing photo |
+| 14.10 | README, NOTES.md and TESTING.md for what stages 1 and 2 changed | Sonnet | They state nothing that the phase made false |
+
+G14b: the owner tests it and decides on the release. With a release, `phase-14` is merged into `main` and moves on to its new tip before stage 3 starts.
+
+Stage 3: the family part, again with texts and flows in each package.
+
+| ID | Work package | Model, effort | Done when |
+| --- | --- | --- | --- |
+| 14.11 | People: add one from "Paid by", the list in Settings once there is one, and the third value of the setting, "On, I manage the money". The accounts and the list name who is owed what | Sonnet | The flow adds a person on the form and renames them in Settings; one who paid something cannot be deleted |
+| 14.12 | The screen to record a payback: which expenses, from whom, to whom and when; the paybacks on the Reimbursements screen, the latest of which can be deleted. A report that is marked as paid asks who received the money if someone else paid one of its expenses. A household account that has settled everything with paybacks has no line that opens the Reimbursements screen, since it shows only while something is owed to the user or a report was submitted, so it cannot reach "Hide reimbursed expenses": this package gives it a way there (review of 14.9) | Sonnet | The flow plays the example of the child to "Settled" and both orders of an expense that a spouse paid |
+| 14.13 | The report "Owed to" and the name of a person, as PDF and CSV; the filter's field "Reimbursement" offers what is owed to a person (left from 14.11) | Sonnet | The flow reads its total, and the period is gone once nothing is owed |
+| 14.14 | README, NOTES.md and TESTING.md for stage 3 | Sonnet | They state nothing that the phase made false |
+
+Order: 14.1 to 14.14, each PR stacked on the one before. G14a holds nothing up; stage 3 waits for G14b, because a release moves the branch. G14 follows 14.14: the phase PR into `main` carries the gate's test steps as a comment and closes #321, while an earlier phase PR for the release after stage 2 names it as `Refs #321`.
+
 ## Coordinator operating rules
 
 The coordinator ran one phase at a time in the project conversation and stopped at that phase's gate. These rules apply again to phases 6 and 7 and to any other phase the owner starts for a larger batch of work; otherwise work goes as small PRs straight into `main` without them (see [`NOTES.md`](NOTES.md), "After 1.0"). Its loop:
@@ -446,7 +518,7 @@ Run Phase <N> of docs/PLAN.md following its coordinator rules. I explicitly ask 
 
 ## Status
 
-The status of phases 0 to 5 as of v1.0.0, then phases 6 to 12. The coordinator checks off items when their work is merged or their gate has passed; apart from those phases, no rows are added since 1.0 (see [`NOTES.md`](NOTES.md), "After 1.0").
+The status of phases 0 to 5 as of v1.0.0, then phases 6 to 14. The coordinator checks off items when their work is merged or their gate has passed; apart from those phases, no rows are added since 1.0 (see [`NOTES.md`](NOTES.md), "After 1.0").
 
 ### Phase 0 (started 2026-12-08)
 
@@ -676,3 +748,31 @@ Stage 2: German and the choice of language
 - [x] 13.12 An IBAN is no total
 - [x] 13.13 What the phone runs of the flows found
 - [x] G13 passed (2026-12-29, build 1.4.2.44 from `a61ed8b`, published as v1.4.2): the flows on the release pair (on a phone with Android 15, without a display density override, with the flows of #310), the live rate flow, O1, the smoke list and the two checks of the phase pass on the owner's phones; at the largest font in German the form's date button broke its year and "Bis zu beliebigem Datum" took two lines, both fixed after 1.4.2 (#313). Coverage of CI: 95.8 % of lines, 83.7 % of branches
+
+### Phase 14: who gets paid back, and which reports are submitted (started 2026-12-29)
+
+Stage 1: the database
+
+- [x] 14.1 The plan of the phase
+- [x] 14.2 A restore can migrate an older backup
+- [x] 14.3 Schema 5
+- [x] 14.4 The rules, without a screen
+- [ ] G14a: a test with a copy of real data
+
+Stage 2: the employee part
+
+- [x] 14.5 The setting, "Paid by" and what the account owes
+- [x] 14.6 Submitting a report
+- [x] 14.7 The Reimbursements screen
+- [x] 14.8 Not reimbursed, and the filter
+- [x] 14.9 Hide reimbursed expenses
+- [x] 14.10 README, NOTES.md, TESTING.md
+- [ ] G14b: the employee part, and whether it is released
+
+Stage 3: the family part
+
+- [x] 14.11 People
+- [x] 14.12 Paybacks
+- [x] 14.13 The report of what is owed to a person
+- [x] 14.14 README, NOTES.md, TESTING.md
+- [ ] G14

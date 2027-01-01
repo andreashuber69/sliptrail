@@ -10,9 +10,13 @@ import app.sliptrail.core.backup.WrongPasswordException
 import app.sliptrail.core.backup.encryptBackup
 import app.sliptrail.core.backup.writeBackup
 import app.sliptrail.data.LedgerDatabase
+import app.sliptrail.data.Tracking
 import app.sliptrail.data.addSampleData
+import app.sliptrail.data.addSampleReimbursements
 import app.sliptrail.data.assertFailsWith
 import app.sliptrail.data.content
+import app.sliptrail.data.databaseFile
+import app.sliptrail.data.rows
 import app.sliptrail.data.schemaVersion
 import app.sliptrail.data.testDatabase
 import java.io.ByteArrayInputStream
@@ -38,7 +42,7 @@ class LedgerBackupTest {
         val db: LedgerDatabase = testDatabase()
         val files: File = folder.newFolder(name, "files")
         val cache: File = folder.newFolder(name, "cache")
-        val backup = LedgerBackup(db, files, cache, "0.2.1", BundledSQLiteDriver())
+        val backup = LedgerBackup(db, files, cache, "0.2.1", BundledSQLiteDriver(), ::databaseFile)
 
         fun photo(path: String, content: String) = files.resolve(path).apply { parentFile.mkdirs() }.writeText(content)
 
@@ -106,6 +110,33 @@ class LedgerBackupTest {
         assertEquals(paths, fresh.db.expenses().photoPaths())
         assertEquals(listOf("p1.jpg", "p2.jpg", "p3.jpg"), fresh.photoFiles())
         paths.forEach { assertEquals("file of $it", fresh.files.resolve(it).readText()) }
+    }
+
+    @Test
+    fun aBackupOfSchema4Restores() = runTest {
+        // The demo account of the flows, made by an app of schema 4.
+        val target = Phone("target").apply { db.addSampleData("photos/old.jpg"); photo("photos/old.jpg", "old") }
+
+        val summary = target.restore(File("../maestro/data/report-data.zip").readBytes())
+
+        assertEquals(99, summary.expenses)
+        assertEquals(0, summary.missingPhotos)
+        assertEquals(target.photoFiles().size, summary.photos)
+        assertFalse("old.jpg" in target.photoFiles())
+        val account = target.db.accounts().observeAll().first().single()
+        assertEquals(Tracking.OFF, account.tracking)
+        assertTrue(target.db.expenses().observeByAccount(account.id).first().all { it.expense.paidById == null })
+    }
+
+    @Test
+    fun aPhotoThatWasRemovedOnPurposeIsNotMissing() = runTest {
+        val source = Phone("source").apply { db.addSampleData("photos/a.jpg"); db.addSampleReimbursements() }
+        val bytes = ByteArrayOutputStream()
+        assertEquals(BackupSummary(expenses = 4, photos = 0, missingPhotos = 0), source.backup.create(bytes))
+
+        val target = Phone("target")
+        assertEquals(BackupSummary(expenses = 4, photos = 0, missingPhotos = 0), target.restore(bytes.toByteArray()))
+        assertEquals(source.db.rows(), target.db.rows())
     }
 
     @Test

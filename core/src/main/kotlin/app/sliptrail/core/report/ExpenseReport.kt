@@ -50,13 +50,14 @@ operator fun ReportPeriod.contains(date: LocalDate) = date >= from && date <= to
 
 /**
  * A page of a receipt: its photo, whose [path] is relative to the app's files directory, and what was read from it, as
- * `OcrLine.format` writes it, or null if nothing was.
+ * `OcrLine.format` writes it, or null if nothing was. [removed] is true once the photo was deleted on purpose: what was
+ * read from it stays, and it is not a photo that is missing.
  */
-class PhotoPage(val path: String, val ocrText: String? = null)
+class PhotoPage(val path: String, val ocrText: String? = null, val removed: Boolean = false)
 
 /**
  * An expense as the report needs it. [rate] is the account's currency per unit of [currency], and null while it is
- * pending or when [currency] is the account's; [pages] are the photos of the receipt in order, none for an expense that
+ * pending or when [currency] is the account's; [pages] are the pages of the receipt in order, none for an expense that
  * was typed in. [amountMinor] is the whole receipt; only its [share] counts in the report. [merchant] and [category] (a name) are empty or null when
  * unset; [tags] are names.
  */
@@ -74,7 +75,10 @@ class ReportExpense(
     val merchant: String = "",
     val category: String? = null,
     val tags: List<String> = emptyList(),
-)
+) {
+    /** The pages whose photo a report shows: all but those whose photo was removed on purpose. */
+    val pagesWithPhoto: List<PhotoPage> get() = pages.filterNot { it.removed }
+}
 
 /**
  * The expense's share in minor units of the account's [currency], as the report counts it, or null while the rate is
@@ -95,9 +99,13 @@ class ReportRow(val number: Int, val expense: ReportExpense, val convertedMinor:
 /** What the expenses of one [category] add up to; [category] is null for those that have none. */
 class CategoryTotal(val category: String?, val totalMinor: Long)
 
+/** Whom a report of what is owed is owed to: the person [name], or the one who reports when that is null. */
+data class Creditor(val name: String?)
+
 /**
  * The expenses of one account in [period], oldest first; with a [tag], only those that have it. The total adds up the
- * shares of what has a rate; an expense whose rate is pending is listed, and left out of the total.
+ * shares of what has a rate; an expense whose rate is pending is listed, and left out of the total. [owedTo] is set for a
+ * report of what is owed.
  */
 class ExpenseReport(
     val accountName: String,
@@ -105,6 +113,7 @@ class ExpenseReport(
     val period: ReportPeriod,
     val rows: List<ReportRow>,
     val tag: String? = null,
+    val owedTo: Creditor? = null,
 ) {
     val totalMinor: Long = rows.sumOf { it.convertedMinor ?: 0L }
     val pendingCount: Int = rows.count { it.convertedMinor == null }
@@ -132,10 +141,11 @@ fun buildReport(
     period: ReportPeriod,
     expenses: List<ReportExpense>,
     tag: String? = null,
+    owedTo: Creditor? = null,
 ): ExpenseReport {
     val inPeriod = expenses
         .filter { it.date in period && (tag == null || it.tags.any { name -> name.equals(tag, ignoreCase = true) }) }
         .sortedWith(compareBy({ it.date }, { it.time }, { it.id }))
     val rows = inPeriod.mapIndexed { index, expense -> ReportRow(index + 1, expense, expense.convertedMinor(currency)) }
-    return ExpenseReport(accountName, currency, period, rows, tag)
+    return ExpenseReport(accountName, currency, period, rows, tag, owedTo)
 }

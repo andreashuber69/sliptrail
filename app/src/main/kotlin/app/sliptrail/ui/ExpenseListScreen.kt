@@ -14,8 +14,10 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Clear
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.material3.Card
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExtendedFloatingActionButton
@@ -53,7 +55,9 @@ import androidx.compose.ui.unit.dp
 import app.sliptrail.R
 import app.sliptrail.core.convertMinor
 import app.sliptrail.core.formatMoney
+import app.sliptrail.core.payback.Owed
 import app.sliptrail.core.search.ExpenseFilter
+import app.sliptrail.core.search.Reimbursement
 import app.sliptrail.core.search.SearchResult
 import app.sliptrail.core.search.SearchableExpense
 import app.sliptrail.core.search.search
@@ -62,6 +66,9 @@ import app.sliptrail.data.AccountRepository
 import app.sliptrail.data.ExpenseDetails
 import app.sliptrail.data.ExpenseRepository
 import app.sliptrail.data.MAX_PAGES
+import app.sliptrail.data.PersonRepository
+import app.sliptrail.data.ReimbursementRepository
+import app.sliptrail.data.Tracking
 import app.sliptrail.data.toReportExpense
 import app.sliptrail.scan.PageSource
 import app.sliptrail.scan.ReceiptScanner
@@ -86,6 +93,8 @@ import kotlinx.coroutines.launch
 fun ExpenseListScreen(
     accounts: AccountRepository,
     expenses: ExpenseRepository,
+    people: PersonRepository,
+    reimbursements: ReimbursementRepository,
     scanner: ReceiptScanner,
     accountId: Long,
     onBack: () -> Unit,
@@ -94,11 +103,16 @@ fun ExpenseListScreen(
     onReview: (List<String>) -> Unit,
     onPages: (List<String>, PageSource, Int, Int) -> Unit,
     onReport: () -> Unit,
+    onReimbursements: () -> Unit,
     notice: UiText? = null,
     onNoticeShown: () -> Unit = {},
 ) {
     val account by produceState<Account?>(null, accountId) { value = accounts.get(accountId) }
     val list by remember(accountId) { expenses.observeByAccount(accountId) }.collectAsState(null)
+    val reports by remember(accountId) { reimbursements.reports(accountId) }.collectAsState(emptyList())
+    val paybacks by remember(accountId) { reimbursements.paybacks(accountId) }.collectAsState(emptyList())
+    val others by people.others.collectAsState(emptyList())
+    val names = remember(others) { others.associate { it.id to it.name } }
     val scope = rememberCoroutineScope()
     val locale = AppLocale.current()
     val snackbar = remember { SnackbarHostState() }
@@ -117,13 +131,22 @@ fun ExpenseListScreen(
     // The search and the filters are kept as long as the account's list is open, also while an expense is.
     var chosen by rememberSaveable { mutableStateOf(ExpenseFilter()) }
     var filtering by rememberSaveable { mutableStateOf(false) }
-    val searchable = remember(list) { list.orEmpty().map { SearchableExpense(it.toReportExpense()) } }
-    val choices = remember(list) { filterChoices(list.orEmpty()) }
-    // A category, tag or currency that no expense has any more is no filter, so that what is shown matches what the dialog shows.
+    val tracking = account?.tracking ?: Tracking.OFF
+    // With tracking off, nothing is hidden, no expense has a state and nobody is owed.
+    val searchable = remember(list, tracking) {
+        list.orEmpty().map { details ->
+            val paid = details.paid.takeIf { tracking != Tracking.OFF }
+            SearchableExpense(details.toReportExpense(), paid?.reimbursement, paid?.debt?.to)
+        }
+    }
+    val choices = remember(list, tracking, names) { filterChoices(list.orEmpty(), tracking, names) }
+    // A category, tag, currency, reimbursement or person that no expense has any more is no filter, so that what is shown matches what the dialog shows.
     val filter = chosen.copy(
         category = chosen.category?.takeIf { it in choices.categories },
         tag = chosen.tag?.takeIf { it in choices.tags },
         currency = chosen.currency?.takeIf { it in choices.currencies },
+        reimbursement = chosen.reimbursement?.takeIf { it in choices.reimbursements },
+        owedTo = chosen.owedTo?.takeIf { it in choices.owedTo },
     )
     val currency = account?.currency
     val result = remember(searchable, filter, currency) { currency?.let { search(searchable, filter, it) } }
@@ -217,16 +240,34 @@ fun ExpenseListScreen(
     ) { padding ->
         val current = account
         val shown = list
+        // The way to the Reimbursements screen, once it has something to show. Submitted reports and paybacks stay when their
+        // expenses go, and hiding what is paid back is only there.
+        val reimbursementsLine = @Composable {
+            if (current != null && shown != null && current.tracking != Tracking.OFF) {
+                val owed = owedIn(current, shown.map { it.paid })
+                if (owed.isNotEmpty() || reports.isNotEmpty() || paybacks.isNotEmpty()) ReimbursementsLine(current, owed, names, onReimbursements)
+            }
+        }
         when {
             current == null || shown == null || result == null -> Unit
-            shown.isEmpty() -> Text(stringResource(R.string.list_empty), Modifier.padding(padding).padding(16.dp))
+            shown.isEmpty() -> Column(Modifier.padding(padding)) {
+                reimbursementsLine()
+                Text(stringResource(R.string.list_empty), Modifier.padding(16.dp))
+            }
             else -> Column(Modifier.padding(padding)) {
                 SearchAndFilter(filter, { chosen = it }, onFilter = { filtering = true })
-                Summary(result, shown.size, current.currency)
+                // What the filters narrow: the hidden expenses if they ask for those, else all the others.
+                val all = searchable.count { (it.reimbursement == Reimbursement.HIDDEN) == (filter.reimbursement == Reimbursement.HIDDEN) }
+                Summary(result, all, current.currency)
+                reimbursementsLine()
                 val rows = remember(result, byId) { result.expenses.map { byId.getValue(it.id) } }
                 if (rows.isEmpty()) {
-                    Text(stringResource(R.string.list_no_match), Modifier.padding(horizontal = 16.dp, vertical = 8.dp))
-                    TextButton(onClick = { chosen = ExpenseFilter() }, modifier = Modifier.padding(horizontal = 8.dp)) { Text(stringResource(R.string.list_clear_filters)) }
+                    // Without a search or a filter, nothing shows only while every expense is hidden.
+                    val narrowed = filter != ExpenseFilter()
+                    Text(stringResource(if (narrowed) R.string.list_no_match else R.string.list_all_hidden), Modifier.padding(horizontal = 16.dp, vertical = 8.dp))
+                    if (narrowed) {
+                        TextButton(onClick = { chosen = ExpenseFilter() }, modifier = Modifier.padding(horizontal = 8.dp)) { Text(stringResource(R.string.list_clear_filters)) }
+                    }
                 } else {
                     LazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(bottom = 88.dp)) {
                         for ((month, group) in rows.groupBy { YearMonth.from(it.expense.date) }) {
@@ -238,7 +279,7 @@ fun ExpenseListScreen(
                                     style = MaterialTheme.typography.titleSmall,
                                 )
                             }
-                            items(group, key = { it.expense.id }) { ExpenseRow(it, current.currency) { onOpen(it.expense.id) } }
+                            items(group, key = { it.expense.id }) { ExpenseRow(it, current, names) { onOpen(it.expense.id) } }
                         }
                     }
                 }
@@ -246,7 +287,40 @@ fun ExpenseListScreen(
         }
     }
 
-    if (filtering && currency != null) FilterDialog(filter, currency, choices, onChange = { chosen = it }, onDismiss = { filtering = false })
+    if (filtering && currency != null) FilterDialog(filter, currency, choices, names, onChange = { chosen = it }, onDismiss = { filtering = false })
+}
+
+/** What is owed in [account], above its expenses; it opens the Reimbursements screen. With nothing owed, it says so. */
+@Composable
+private fun ReimbursementsLine(account: Account, owed: List<Owed>, names: Map<Long, String>, onClick: () -> Unit) {
+    val locale = AppLocale.current()
+    val money = { minor: Long -> formatMoney(minor, account.currency, locale) }
+    Card(onClick, Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)) {
+        Row(Modifier.padding(start = 16.dp, top = 12.dp, end = 8.dp, bottom = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                if (owed.isEmpty()) {
+                    // A household owes several people, so it does not name the user alone.
+                    val nothing = if (account.tracking == Tracking.USER_PAYS) {
+                        stringResource(R.string.list_owes_you, account.name, money(0))
+                    } else {
+                        stringResource(R.string.reimbursements_nothing_owed)
+                    }
+                    OwedLine(nothing, pendingCount = 0)
+                }
+                for (debt in owed) {
+                    owedNote(debt.debt, account.name, names, money(debt.totalMinor))?.let { OwedLine(it.asString(), debt.pendingCount) }
+                }
+            }
+            Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+        }
+    }
+}
+
+/** A line of [ReimbursementsLine], with how many expenses its amount leaves out, as their rates are pending. */
+@Composable
+private fun OwedLine(text: String, pendingCount: Int) {
+    Text(text, color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelLarge)
+    if (pendingCount > 0) Text(stringResource(R.string.list_without_rate, pendingCount), style = MaterialTheme.typography.bodySmall)
 }
 
 /** The search field, with the button of the filters: it shows how many are set. */
@@ -292,8 +366,9 @@ private fun Summary(result: SearchResult, all: Int, accountCurrency: String) {
 }
 
 @Composable
-private fun ExpenseRow(details: ExpenseDetails, accountCurrency: String, onClick: () -> Unit) {
+private fun ExpenseRow(details: ExpenseDetails, account: Account, names: Map<Long, String>, onClick: () -> Unit) {
     val expense = details.expense
+    val accountCurrency = account.currency
     // What counts in the account's currency: the share of the receipt, which the headline amount shows whole.
     val counted = when {
         expense.currency == accountCurrency -> if (expense.share.isAll) null else expense.share.of(expense.amountMinor)
@@ -307,6 +382,8 @@ private fun ExpenseRow(details: ExpenseDetails, accountCurrency: String, onClick
         formatDate(expense.date, locale) + expense.time?.let { " ${formatTime(it, locale)}" }.orEmpty(),
         expense.share.takeIf { !it.isAll }?.let { stringResource(R.string.list_share, it.toString()) },
         details.category?.name,
+        paidByNote(account, expense.paidById, names)?.asString(),
+        stringResource(R.string.list_not_reimbursed).takeIf { account.tracking != Tracking.OFF && expense.notReimbursed },
     )
     ListItem(
         onClick = onClick,

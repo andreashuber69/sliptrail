@@ -99,8 +99,11 @@ class ExpenseRepository(private val dao: ExpenseDao, private val filesDir: File)
         dao.updateWithRate(edit.copy(currency = requireCurrency(edit.currency)), typedRate, tagIds)
     }
 
-    /** Moves the expense to the account [accountId]. Its photos and tags stay with it. */
-    suspend fun move(id: Long, accountId: Long) = dao.move(id, accountId)
+    /**
+     * Moves the expense to the account [accountId]. Its photos and tags stay with it. Returns false, and moves nothing, when
+     * it is in an open or paid report or has a payback.
+     */
+    suspend fun move(id: Long, accountId: Long): Boolean = dao.move(id, accountId)
 
     /**
      * Adds a copy of the expense with its tags to the account [accountId] and returns its id, or null when the expense
@@ -111,11 +114,13 @@ class ExpenseRepository(private val dao: ExpenseDao, private val filesDir: File)
     suspend fun copy(id: Long, accountId: Long): Long? = withContext(Dispatchers.IO + NonCancellable) {
         val copies = mutableListOf<String>()
         try {
-            for (photo in dao.photos(id)) {
+            val paths = dao.photos(id).map { photo ->
+                // A removed photo has no file to copy.
+                if (photo.removed) return@map photo.path
                 val file = filesDir.fileInside(photo.path) ?: throw IOException("The photo is not in the app's files")
-                copies += copyPhoto(file)
+                copyPhoto(file).also { copies += it }
             }
-            dao.copy(id, accountId, copies).also { if (it == null) copies.forEach { path -> filesDir.resolve(path).delete() } }
+            dao.copy(id, accountId, paths).also { if (it == null) copies.forEach { path -> filesDir.resolve(path).delete() } }
         } catch (e: Throwable) {
             copies.forEach { filesDir.resolve(it).delete() }
             throw e

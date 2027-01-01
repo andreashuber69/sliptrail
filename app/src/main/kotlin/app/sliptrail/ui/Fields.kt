@@ -88,15 +88,15 @@ fun FieldPair(
 
 /**
  * An [AlertDialog] as wide as the screen allows, up to 560 dp with a margin of 16 dp, instead of the platform's narrower dialog
- * width: for a dialog whose fields or lines of text need the room, as they do at a large font.
+ * width, which wraps the text into a narrow column at a large font. Every dialog of the app is one.
  */
 @Composable
 fun WideAlertDialog(
     onDismissRequest: () -> Unit,
     confirmButton: @Composable () -> Unit,
-    dismissButton: @Composable () -> Unit,
     title: @Composable () -> Unit,
-    text: @Composable () -> Unit,
+    text: (@Composable () -> Unit)? = null,
+    dismissButton: (@Composable () -> Unit)? = null,
 ) = AlertDialog(
     onDismissRequest = onDismissRequest,
     confirmButton = confirmButton,
@@ -132,7 +132,7 @@ fun <T> DropdownField(
             enabled = enabled,
             label = { Text(label) },
             trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded) },
-            modifier = Modifier.menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable).fillMaxWidth(),
+            modifier = Modifier.menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable, enabled).fillMaxWidth(),
         )
         ExposedDropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
             for (option in options) {

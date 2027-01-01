@@ -252,6 +252,22 @@ class ExpenseCsvTest {
     }
 
     @Test
+    fun leavesOutAPageWhosePhotoWasRemovedWithoutCountingItAsMissing() {
+        photo("photos/a.jpg", "first photo")
+        val report = report(
+            // The file of a removed photo is gone; one that is still there stays out as well.
+            expense(1, "2026-11-01", 500, pages = listOf(PhotoPage("photos/gone.jpg", removed = true), PhotoPage("photos/a.jpg", removed = true))),
+            expense(2, "2026-11-02", 300, photo = "photos/a.jpg"),
+        )
+        val out = ByteArrayOutputStream()
+        val contents = writeCsvZip(report, CsvDelimiter.COMMA, filesDir, out)
+        assertEquals(CsvZipContents(photos = 1, missingPhotos = 0), contents)
+        val entries = unzip(out.toByteArray())
+        assertEquals(listOf("expenses.csv", "photos/2-1.jpg"), entries.keys.toList())
+        assertEquals(listOf("", "photos/2-1.jpg"), parse(text(entries.getValue("expenses.csv"))).drop(1).map { it.last() })
+    }
+
+    @Test
     fun hasNoPhotosColumnWithoutPhotos() {
         val table = parse(text(csv(report(expense(1, "2026-11-01", 500, photo = "photos/a.jpg")))))
         assertEquals(12, table[0].size)

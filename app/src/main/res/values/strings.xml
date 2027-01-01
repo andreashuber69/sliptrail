@@ -35,9 +35,20 @@
     <string name="accounts_settings">Settings</string>
     <string name="accounts_new">New account</string>
     <string name="accounts_rename">Rename account</string>
+    <string name="accounts_track_menu">Track reimbursements…</string>
+    <string name="accounts_track_title">Track reimbursements</string>
+    <string name="accounts_track_body">Shows who is still owed money for the expenses of %1$s.</string>
+    <string name="accounts_track_off">Off</string>
+    <string name="accounts_track_off_hint">%1$s stays as it is today</string>
+    <string name="accounts_track_user_pays">On, someone else pays me back</string>
+    <string name="accounts_track_user_pays_hint">For work expenses that you submit in reports. \"Paid by\" is preset to you.</string>
+    <string name="accounts_track_account_pays">On, I manage the money</string>
+    <string name="accounts_track_account_pays_hint">For household or club expenses. \"Paid by\" is preset to the account.</string>
     <string name="accounts_empty">No accounts yet. Add one for each wallet or card: its expenses are converted to its currency.</string>
     <string name="accounts_name_taken">Another account has this name</string>
     <string name="accounts_backup_hint">Tap to make one, or change the reminder there</string>
+    <string name="accounts_owes_you">Owes you %1$s</string>
+    <string name="accounts_owes">Owes %1$s %2$s</string>
     <plurals name="accounts_delete_title">
         <item quantity="one">Delete %2$s and its %1$d expense?</item>
         <item quantity="other">Delete %2$s and its %1$d expenses?</item>
@@ -88,6 +99,8 @@
     <string name="settings_categories_hint">Add, rename or delete the categories of your expenses</string>
     <string name="settings_tags">Tags</string>
     <string name="settings_tags_hint">Add, rename or delete the tags of your expenses</string>
+    <string name="settings_people">People</string>
+    <string name="settings_people_hint">Add, rename or delete the people who pay with their own money</string>
     <string name="settings_screenshots">Block screenshots</string>
     <string name="settings_screenshots_hint">Hides the app in screenshots, screen recordings and the list of recent apps</string>
     <string name="settings_lock">App lock</string>
@@ -135,6 +148,19 @@
         <item quantity="other">Cannot copy the photos: %2$s</item>
     </plurals>
     <string name="form_swipe_blocked">Swiping is off while there are unsaved changes</string>
+    <string name="form_paid_by">Paid by</string>
+    <string name="form_paid_by_account">%1$s account</string>
+    <string name="form_paid_by_me">Me</string>
+    <string name="form_paid_by_add">Add person…</string>
+    <string name="form_submitted_title">Change a submitted expense?</string>
+    <string name="form_submitted_body">It is in the report that you submitted on %1$s, which will no longer match.</string>
+    <string name="form_submitted_change">Change</string>
+    <string name="form_mark_not_reimbursed">Mark as not reimbursed</string>
+    <string name="form_mark_reimbursable">Mark as reimbursable</string>
+    <string name="form_not_reimbursed">%1$s does not reimburse it.</string>
+    <string name="form_reimbursable_title">Mark as reimbursable?</string>
+    <string name="form_reimbursable_body">It leaves the report that you submitted on %1$s and that was paid, so that the next one can have it. That report can then no longer be set back to open.</string>
+    <string name="form_reimbursable_confirm">Mark</string>
     <string name="form_merchant">Merchant</string>
     <string name="form_category">Category</string>
     <string name="form_category_none">None</string>
@@ -272,6 +298,10 @@
         <item quantity="other">The %1$d photos and what was read from them are thrown away.</item>
     </plurals>
     <string name="note_cannot_undo">This cannot be undone.</string>
+    <plurals name="form_photos_removed">
+        <item quantity="one">The photo was deleted.</item>
+        <item quantity="other">The %1$d photos were deleted.</item>
+    </plurals>
     <plurals name="note_photos_deleted">
         <item quantity="one">Its photo is deleted too.</item>
         <item quantity="other">Its %1$d photos are deleted too.</item>
@@ -291,6 +321,7 @@
     <string name="list_enter_by_hand">Enter by hand</string>
     <string name="list_empty">No expenses yet.</string>
     <string name="list_no_match">No expense matches.</string>
+    <string name="list_all_hidden">All expenses are hidden. The filter shows them.</string>
     <string name="list_clear_filters">Clear search and filters</string>
     <string name="list_search">Search</string>
     <string name="list_search_clear">Clear the search</string>
@@ -304,6 +335,12 @@
     <string name="list_without_rate">%1$d without a rate yet, left out of the total</string>
     <string name="list_rate_pending">rate pending</string>
     <string name="list_share">share %1$s</string>
+    <string name="list_paid_by_me">paid by me</string>
+    <string name="list_paid_by">paid by %1$s</string>
+    <string name="list_not_reimbursed">not reimbursed</string>
+    <string name="list_owes_you">%1$s owes you %2$s</string>
+    <string name="debt_you_owe">You owe %1$s %2$s</string>
+    <string name="debt_owes">%1$s owes %2$s %3$s</string>
     <string name="list_cannot_read_image">Cannot read this image</string>
     <string name="filter_title">Filter</string>
     <string name="filter_from">From %1$s</string>
@@ -322,8 +359,23 @@
     <string name="filter_all_tags">All tags</string>
     <string name="filter_currency">Receipt currency</string>
     <string name="filter_all_currencies">All currencies</string>
+    <string name="filter_reimbursement">Reimbursement</string>
+    <string name="filter_all_expenses">All expenses</string>
+    <string name="filter_submitted">Submitted</string>
+    <string name="filter_paid_back">Paid back</string>
+    <string name="filter_not_reimbursed">Not reimbursed</string>
+    <string name="filter_hidden">Hidden</string>
     <string name="filter_done">Done</string>
     <string name="filter_clear">Clear filters</string>
+
+    <!-- The people who can pay an expense with their own money -->
+    <string name="people_title">People</string>
+    <string name="people_new">New person</string>
+    <string name="people_rename">Rename person</string>
+    <string name="people_empty">No people yet. Add someone who pays with their own money.</string>
+    <string name="people_name_taken">Another person has this name</string>
+    <string name="people_kept_title">%1$s cannot be deleted</string>
+    <string name="people_kept_body">Expenses or paybacks name this person. You can rename them instead.</string>
 
     <!-- The categories that a new database starts with -->
     <string name="starter_category_meals">Meals</string>
@@ -463,6 +515,60 @@
     <string name="backup_problem_wrong_password">Wrong password, or the backup is damaged.</string>
     <string name="backup_problem_password_lost">The password was lost. Create the backup again.</string>
 
+    <!-- The Reimbursements screen -->
+    <string name="reimbursements_title">Reimbursements: %1$s</string>
+    <string name="reimbursements_owes_you">%1$s owes you</string>
+    <string name="reimbursements_you_owe">You owe %1$s</string>
+    <string name="reimbursements_owes">%1$s owes %2$s</string>
+    <string name="reimbursements_still_owed">Still owed</string>
+    <string name="reimbursements_nothing_owed">Nothing is owed.</string>
+    <string name="reimbursements_submitted_reports">Submitted reports</string>
+    <string name="reimbursements_open">Submitted %1$s · open</string>
+    <string name="reimbursements_paid">Submitted %1$s · paid %2$s</string>
+    <string name="reimbursements_rejected">Submitted %1$s · rejected</string>
+    <string name="reimbursements_not_resubmitted">Not resubmitted: %1$s</string>
+    <string name="reimbursements_mark_paid">Paid</string>
+    <string name="reimbursements_mark_rejected">Rejected</string>
+    <string name="reimbursements_waits_for_rate">It can be marked as paid once every exchange rate is known.</string>
+    <string name="reimbursements_report_options">Options for the report of %1$s</string>
+    <string name="reimbursements_reopen">Set back to open</string>
+    <string name="reimbursements_paid_title">Has %1$s paid you?</string>
+    <string name="reimbursements_paid_title_other">Has %1$s paid?</string>
+    <string name="reimbursements_paid_to">Paid to</string>
+    <string name="reimbursements_paid_body">%1$s for the report of %2$s.</string>
+    <string name="reimbursements_paid_on">Paid on %1$s</string>
+    <string name="reimbursements_hide">Hide reimbursed expenses</string>
+    <string name="reimbursements_hide_title">Hide reimbursed expenses?</string>
+    <plurals name="reimbursements_hide_body">
+        <item quantity="one">%1$d expense (%2$s) will be hidden and its photos deleted. The photos can\'t be restored.</item>
+        <item quantity="other">%1$d expenses (%2$s) will be hidden and their photos deleted. The photos can\'t be restored.</item>
+    </plurals>
+    <string name="reimbursements_hide_confirm">Hide and delete photos</string>
+    <string name="reimbursements_hide_keep">Keep them</string>
+    <string name="reimbursements_pay_back">Pay back</string>
+    <string name="reimbursements_got_back">Paid back</string>
+    <string name="reimbursements_paybacks">Paybacks</string>
+    <string name="payback_paid_you">%1$s paid you</string>
+    <string name="payback_you_paid">you paid %1$s</string>
+    <string name="payback_paid">%1$s paid %2$s</string>
+    <string name="reimbursements_payback_options">Options for the payback of %1$s</string>
+    <string name="payback_delete_title">Delete this payback?</string>
+    <string name="payback_delete_body">Its expenses are owed again.</string>
+    <string name="payback_delete_hidden">Hidden ones show again, without their photos.</string>
+
+    <!-- The screen that records a payback -->
+    <string name="payback_title">Pay back %1$s</string>
+    <string name="payback_title_to_you">Paid back to you</string>
+    <string name="payback_total">Total</string>
+    <string name="payback_from">Paid from</string>
+    <string name="payback_from_own">My own money</string>
+    <string name="payback_then_owes_you">%1$s then owes you this amount.</string>
+    <string name="payback_then_you_owe">You then owe %1$s this amount.</string>
+    <string name="payback_then_owes">%1$s then owes %2$s this amount.</string>
+    <string name="payback_settles">These expenses are then settled.</string>
+    <string name="payback_from_account_hint">Choose “%1$s account” if you paid %2$s straight from it.</string>
+    <string name="payback_record">Record payback</string>
+
     <!-- The report screen -->
     <string name="report_title">Report</string>
     <string name="report_period">Period</string>
@@ -492,6 +598,20 @@
     <string name="report_saved_size">Saved %1$s, %2$s</string>
     <string name="report_saved_zip">%1$s and %2$s</string>
     <string name="report_saved_zip_missing">%1$s and %2$s (%3$d missing)</string>
+    <string name="report_not_submitted">Not submitted yet</string>
+    <string name="report_owed_to_me">Owed to me</string>
+    <string name="report_owed_to">Owed to %1$s</string>
+    <string name="report_nothing_to_submit">Nothing left to submit.</string>
+    <string name="report_all_hidden">All expenses are hidden.</string>
+    <string name="report_include_hidden">Include hidden expenses</string>
+    <string name="report_saved_title">Report saved</string>
+    <string name="report_file_size">%1$s, %2$s</string>
+    <plurals name="report_submit_question">
+        <item quantity="one">Are you submitting this report? SlipTrail then remembers its %1$d expense (%2$s) until %3$s has paid you.</item>
+        <item quantity="other">Are you submitting this report? SlipTrail then remembers its %1$d expenses (%2$s) until %3$s has paid you.</item>
+    </plurals>
+    <string name="report_submit_yes">Yes, submitted</string>
+    <string name="report_submit_no">No</string>
     <string name="report_no_memory">Not enough memory for the photos: try a shorter period, or none</string>
     <string name="report_failed">Cannot create the %1$s: %2$s</string>
 

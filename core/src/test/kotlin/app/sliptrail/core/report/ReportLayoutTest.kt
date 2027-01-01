@@ -49,8 +49,9 @@ class ReportLayoutTest {
         margins: Margins = MARGINS,
         tag: String? = null,
         words: ReportTexts = EnglishReportTexts,
+        owedTo: Creditor? = null,
         photoSize: ((String) -> PhotoSize?)? = null,
-    ): List<ReportPage> = layoutReport(buildReport("Travel", "EUR", november, expenses, tag), locale, paper, margins, created, MEASURER, photoSize, words)
+    ): List<ReportPage> = layoutReport(buildReport("Travel", "EUR", november, expenses, tag, owedTo), locale, paper, margins, created, MEASURER, photoSize, words)
 
     private fun List<ReportPage>.texts() = flatMap { page -> page.draws.filterIsInstance<DrawText>() }
 
@@ -826,6 +827,18 @@ class ReportLayoutTest {
     }
 
     @Test
+    fun theHeadingOfAReportOfWhatIsOwedSaysWhomItIsOwedTo() {
+        val expenses = listOf(expense(1, "2026-11-02", 1000))
+        fun heading(owedTo: Creditor?, words: ReportTexts) = layout(expenses, words = words, owedTo = owedTo).texts().map { it.text }.take(5)
+
+        assertEquals(listOf("Expense report", "Account: Travel (EUR)", "Owed to Mia", "Period: November 2026", "Created: 2026-12-01"), heading(Creditor("Mia"), EnglishReportTexts))
+        assertEquals("Owed to me", heading(Creditor(null), EnglishReportTexts)[2])
+        assertEquals("Mia geschuldet", heading(Creditor("Mia"), GermanReportTexts)[2])
+        assertEquals("Mir geschuldet", heading(Creditor(null), GermanReportTexts)[2])
+        assertEquals("Period: November 2026", heading(null, EnglishReportTexts)[2])
+    }
+
+    @Test
     fun theGermanReportNamesTheTagAndTheShareOfAPhoto() {
         val expenses = listOf(
             expense(1, "2026-11-02", 9000, tags = listOf("trip"), photo = "photos/1.jpg", share = Share.of(1, 3)!!),
@@ -914,6 +927,20 @@ class ReportLayoutTest {
         val again = layout(listOf(bundle(1, "slip"), bundle(2, "bill"), bundle(3, "slip")), photoSize = ::size)
         fun List<ReportPage>.unnamed() = map { page -> page.draws.map { if (it is DrawPhoto) it.copy(path = "") else it } }
         assertEquals(single.unnamed(), again.unnamed())
+    }
+
+    @Test
+    fun leavesOutAPhotoThatWasRemoved() {
+        val hidden = expense(
+            1, "2026-11-01", 100, comment = "word ".repeat(30),
+            pages = listOf(PhotoPage("slip1.1", removed = true), PhotoPage("slip1.2", removed = true)),
+        )
+        val pages = layout(listOf(hidden, scanned(2, "slip")), photoSize = ::size)
+        assertEquals(listOf(listOf("slip2")), pages.pagePaths())
+        val texts = pages.texts().map { it.text }
+        assertFalse(EnglishReportTexts.photoUnavailable in texts, "$texts")
+        // Its comment has no photo to go under, so the table has all of it.
+        assertTrue(listOf(pages.first()).noteLines().size > 1)
     }
 
     @Test

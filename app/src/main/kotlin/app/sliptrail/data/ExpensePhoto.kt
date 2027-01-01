@@ -1,5 +1,6 @@
 package app.sliptrail.data
 
+import androidx.room3.ColumnInfo
 import androidx.room3.Entity
 import androidx.room3.ForeignKey
 
@@ -20,6 +21,8 @@ data class ExpensePhoto(
     val path: String,
     /** The recognized lines with their boxes and angles, in `OcrLine.format` form; null when the page could not be read. */
     val ocrText: String? = null,
+    /** True when the photo was deleted on purpose, with its expense hidden: the file at [path] is gone, but not missing. */
+    @ColumnInfo(defaultValue = "0") val removed: Boolean = false,
 )
 
 /** The most pages an expense has, which keeps the memory that a PDF report needs in check. */

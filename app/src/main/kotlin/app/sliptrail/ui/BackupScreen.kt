@@ -19,7 +19,6 @@ import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -228,7 +227,7 @@ fun BackupScreen(backup: LedgerBackup, reminder: BackupReminder, runner: BackupR
     }
 
     if (confirming) {
-        AlertDialog(
+        WideAlertDialog(
             onDismissRequest = { confirming = false },
             title = { Text(stringResource(R.string.backup_restore_title)) },
             text = { DialogBody { Text(stringResource(R.string.backup_restore_body)) } },
@@ -250,7 +249,7 @@ fun BackupScreen(backup: LedgerBackup, reminder: BackupReminder, runner: BackupR
             locked = null
             unlockWith = ""
         }
-        AlertDialog(
+        WideAlertDialog(
             onDismissRequest = { if (!busy) cancel() },
             title = { Text(stringResource(R.string.backup_unlock_title)) },
             text = {

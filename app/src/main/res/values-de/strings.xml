@@ -33,9 +33,20 @@
     <string name="accounts_settings">Einstellungen</string>
     <string name="accounts_new">Neues Konto</string>
     <string name="accounts_rename">Konto umbenennen</string>
+    <string name="accounts_track_menu">Erstattungen verfolgen…</string>
+    <string name="accounts_track_title">Erstattungen verfolgen</string>
+    <string name="accounts_track_body">Zeigt, wer für die Auslagen von %1$s noch Geld zurückbekommt.</string>
+    <string name="accounts_track_off">Aus</string>
+    <string name="accounts_track_off_hint">%1$s bleibt, wie es heute ist</string>
+    <string name="accounts_track_user_pays">Ein, jemand anderes zahlt es mir zurück</string>
+    <string name="accounts_track_user_pays_hint">Für berufliche Auslagen, die du in Berichten einreichst. „Bezahlt von“ ist auf dich voreingestellt.</string>
+    <string name="accounts_track_account_pays">Ein, ich verwalte das Geld</string>
+    <string name="accounts_track_account_pays_hint">Für Auslagen eines Haushalts oder Vereins. „Bezahlt von“ ist auf das Konto voreingestellt.</string>
     <string name="accounts_empty">Noch keine Konten. Lege für jeden Geldbeutel und jede Karte eins an: Die Auslagen werden in die Währung des Kontos umgerechnet.</string>
     <string name="accounts_name_taken">Ein anderes Konto hat diesen Namen</string>
     <string name="accounts_backup_hint">Tippe, um eine Sicherung zu erstellen oder die Erinnerung dort zu ändern</string>
+    <string name="accounts_owes_you">Schuldet dir %1$s</string>
+    <string name="accounts_owes">Schuldet %1$s %2$s</string>
     <plurals name="accounts_delete_title">
         <item quantity="one">%2$s mit %1$d Auslage löschen?</item>
         <item quantity="other">%2$s mit %1$d Auslagen löschen?</item>
@@ -86,6 +97,8 @@
     <string name="settings_categories_hint">Kategorien deiner Auslagen hinzufügen, umbenennen oder löschen</string>
     <string name="settings_tags">Labels</string>
     <string name="settings_tags_hint">Labels deiner Auslagen hinzufügen, umbenennen oder löschen</string>
+    <string name="settings_people">Personen</string>
+    <string name="settings_people_hint">Personen, die mit eigenem Geld bezahlen, hinzufügen, umbenennen oder löschen</string>
     <string name="settings_screenshots">Screenshots blockieren</string>
     <string name="settings_screenshots_hint">Blendet die App in Screenshots, Bildschirmaufnahmen und der Liste der zuletzt verwendeten Apps aus</string>
     <string name="settings_lock">App-Sperre</string>
@@ -133,6 +146,19 @@
         <item quantity="other">Die Fotos können nicht kopiert werden: %2$s</item>
     </plurals>
     <string name="form_swipe_blocked">Wischen ist aus, solange es ungespeicherte Änderungen gibt</string>
+    <string name="form_paid_by">Bezahlt von</string>
+    <string name="form_paid_by_account">Konto %1$s</string>
+    <string name="form_paid_by_me">Ich</string>
+    <string name="form_paid_by_add">Person hinzufügen…</string>
+    <string name="form_submitted_title">Eingereichte Auslage ändern?</string>
+    <string name="form_submitted_body">Sie ist im Bericht, den du am %1$s eingereicht hast und der dann nicht mehr stimmt.</string>
+    <string name="form_submitted_change">Ändern</string>
+    <string name="form_mark_not_reimbursed">Als nicht erstattet markieren</string>
+    <string name="form_mark_reimbursable">Als erstattbar markieren</string>
+    <string name="form_not_reimbursed">%1$s erstattet sie nicht.</string>
+    <string name="form_reimbursable_title">Als erstattbar markieren?</string>
+    <string name="form_reimbursable_body">Sie verlässt den Bericht, den du am %1$s eingereicht hast und der bezahlt ist, damit der nächste sie aufnehmen kann. Dieser Bericht lässt sich dann nicht mehr wieder öffnen.</string>
+    <string name="form_reimbursable_confirm">Markieren</string>
     <string name="form_merchant">Händler</string>
     <string name="form_category">Kategorie</string>
     <string name="form_category_none">Keine</string>
@@ -270,6 +296,10 @@
         <item quantity="other">Die %1$d Fotos und das, was daraus gelesen wurde, gehen verloren.</item>
     </plurals>
     <string name="note_cannot_undo">Das lässt sich nicht rückgängig machen.</string>
+    <plurals name="form_photos_removed">
+        <item quantity="one">Das Foto wurde gelöscht.</item>
+        <item quantity="other">Die %1$d Fotos wurden gelöscht.</item>
+    </plurals>
     <plurals name="note_photos_deleted">
         <item quantity="one">Das Foto wird ebenfalls gelöscht.</item>
         <item quantity="other">Die %1$d Fotos werden ebenfalls gelöscht.</item>
@@ -289,6 +319,7 @@
     <string name="list_enter_by_hand">Von Hand eingeben</string>
     <string name="list_empty">Noch keine Auslagen.</string>
     <string name="list_no_match">Keine Auslage passt.</string>
+    <string name="list_all_hidden">Alle Auslagen sind ausgeblendet. Der Filter zeigt sie.</string>
     <string name="list_clear_filters">Suche und Filter zurücksetzen</string>
     <string name="list_search">Suchen</string>
     <string name="list_search_clear">Suche löschen</string>
@@ -302,6 +333,12 @@
     <string name="list_without_rate">%1$d noch ohne Kurs, nicht in der Summe</string>
     <string name="list_rate_pending">Kurs ausstehend</string>
     <string name="list_share">Anteil %1$s</string>
+    <string name="list_paid_by_me">von mir bezahlt</string>
+    <string name="list_paid_by">von %1$s bezahlt</string>
+    <string name="list_not_reimbursed">wird nicht erstattet</string>
+    <string name="list_owes_you">%1$s schuldet dir %2$s</string>
+    <string name="debt_you_owe">Du schuldest %1$s %2$s</string>
+    <string name="debt_owes">%1$s schuldet %2$s %3$s</string>
     <string name="list_cannot_read_image">Dieses Bild kann nicht gelesen werden</string>
     <string name="filter_title">Filter</string>
     <string name="filter_from">Ab %1$s</string>
@@ -320,8 +357,23 @@
     <string name="filter_all_tags">Alle Labels</string>
     <string name="filter_currency">Belegwährung</string>
     <string name="filter_all_currencies">Alle Währungen</string>
+    <string name="filter_reimbursement">Erstattung</string>
+    <string name="filter_all_expenses">Alle Auslagen</string>
+    <string name="filter_submitted">Eingereicht</string>
+    <string name="filter_paid_back">Erstattet</string>
+    <string name="filter_not_reimbursed">Wird nicht erstattet</string>
+    <string name="filter_hidden">Ausgeblendet</string>
     <string name="filter_done">Fertig</string>
     <string name="filter_clear">Filter zurücksetzen</string>
+
+    <!-- The people who can pay an expense with their own money -->
+    <string name="people_title">Personen</string>
+    <string name="people_new">Neue Person</string>
+    <string name="people_rename">Person umbenennen</string>
+    <string name="people_empty">Noch keine Personen. Lege an, wer mit eigenem Geld bezahlt.</string>
+    <string name="people_name_taken">Eine andere Person hat diesen Namen</string>
+    <string name="people_kept_title">%1$s lässt sich nicht löschen</string>
+    <string name="people_kept_body">Auslagen oder Rückzahlungen nennen diese Person. Du kannst sie aber umbenennen.</string>
 
     <!-- The categories that a new database starts with -->
     <string name="starter_category_meals">Essen</string>
@@ -461,6 +513,60 @@
     <string name="backup_problem_wrong_password">Falsches Passwort, oder die Sicherung ist beschädigt.</string>
     <string name="backup_problem_password_lost">Das Passwort ging verloren. Erstelle die Sicherung erneut.</string>
 
+    <!-- The Reimbursements screen -->
+    <string name="reimbursements_title">Erstattungen: %1$s</string>
+    <string name="reimbursements_owes_you">%1$s schuldet dir</string>
+    <string name="reimbursements_you_owe">Du schuldest %1$s</string>
+    <string name="reimbursements_owes">%1$s schuldet %2$s</string>
+    <string name="reimbursements_still_owed">Noch offen</string>
+    <string name="reimbursements_nothing_owed">Nichts ist offen.</string>
+    <string name="reimbursements_submitted_reports">Eingereichte Berichte</string>
+    <string name="reimbursements_open">Eingereicht am %1$s · offen</string>
+    <string name="reimbursements_paid">Eingereicht am %1$s · bezahlt am %2$s</string>
+    <string name="reimbursements_rejected">Eingereicht am %1$s · abgelehnt</string>
+    <string name="reimbursements_not_resubmitted">Nicht neu eingereicht: %1$s</string>
+    <string name="reimbursements_mark_paid">Bezahlt</string>
+    <string name="reimbursements_mark_rejected">Abgelehnt</string>
+    <string name="reimbursements_waits_for_rate">Als bezahlt lässt er sich erst markieren, wenn alle Wechselkurse bekannt sind.</string>
+    <string name="reimbursements_report_options">Optionen für den Bericht vom %1$s</string>
+    <string name="reimbursements_reopen">Wieder öffnen</string>
+    <string name="reimbursements_paid_title">Hat %1$s dir das Geld erstattet?</string>
+    <string name="reimbursements_paid_title_other">Hat %1$s das Geld erstattet?</string>
+    <string name="reimbursements_paid_to">Bezahlt an</string>
+    <string name="reimbursements_paid_body">%1$s für den Bericht vom %2$s.</string>
+    <string name="reimbursements_paid_on">Bezahlt am %1$s</string>
+    <string name="reimbursements_hide">Erstattete Auslagen ausblenden</string>
+    <string name="reimbursements_hide_title">Erstattete Auslagen ausblenden?</string>
+    <plurals name="reimbursements_hide_body">
+        <item quantity="one">%1$d Auslage (%2$s) wird ausgeblendet und ihre Fotos werden gelöscht. Die Fotos lassen sich nicht wiederherstellen.</item>
+        <item quantity="other">%1$d Auslagen (%2$s) werden ausgeblendet und ihre Fotos gelöscht. Die Fotos lassen sich nicht wiederherstellen.</item>
+    </plurals>
+    <string name="reimbursements_hide_confirm">Ausblenden und Fotos löschen</string>
+    <string name="reimbursements_hide_keep">Behalten</string>
+    <string name="reimbursements_pay_back">Zurückzahlen</string>
+    <string name="reimbursements_got_back">Erstattet</string>
+    <string name="reimbursements_paybacks">Rückzahlungen</string>
+    <string name="payback_paid_you">von %1$s an dich</string>
+    <string name="payback_you_paid">von dir an %1$s</string>
+    <string name="payback_paid">von %1$s an %2$s</string>
+    <string name="reimbursements_payback_options">Optionen für die Rückzahlung vom %1$s</string>
+    <string name="payback_delete_title">Diese Rückzahlung löschen?</string>
+    <string name="payback_delete_body">Ihre Auslagen sind dann wieder offen.</string>
+    <string name="payback_delete_hidden">Ausgeblendete werden wieder angezeigt, ohne ihre Fotos.</string>
+
+    <!-- The screen that records a payback -->
+    <string name="payback_title">An %1$s zurückzahlen</string>
+    <string name="payback_title_to_you">An dich zurückgezahlt</string>
+    <string name="payback_total">Summe</string>
+    <string name="payback_from">Geldquelle</string>
+    <string name="payback_from_own">Eigenes Geld</string>
+    <string name="payback_then_owes_you">%1$s schuldet dir dann diesen Betrag.</string>
+    <string name="payback_then_you_owe">Du schuldest %1$s dann diesen Betrag.</string>
+    <string name="payback_then_owes">%1$s schuldet %2$s dann diesen Betrag.</string>
+    <string name="payback_settles">Diese Auslagen sind damit erledigt.</string>
+    <string name="payback_from_account_hint">Wähle „Konto %1$s“, wenn du %2$s direkt davon bezahlt hast.</string>
+    <string name="payback_record">Rückzahlung erfassen</string>
+
     <!-- The report screen -->
     <string name="report_title">Bericht</string>
     <string name="report_period">Zeitraum</string>
@@ -490,6 +596,20 @@
     <string name="report_saved_size">%1$s gespeichert, %2$s</string>
     <string name="report_saved_zip">%1$s und %2$s</string>
     <string name="report_saved_zip_missing">%1$s und %2$s (%3$d fehlen)</string>
+    <string name="report_not_submitted">Noch nicht eingereicht</string>
+    <string name="report_owed_to_me">Mir geschuldet</string>
+    <string name="report_owed_to">%1$s geschuldet</string>
+    <string name="report_nothing_to_submit">Nichts mehr einzureichen.</string>
+    <string name="report_all_hidden">Alle Auslagen sind ausgeblendet.</string>
+    <string name="report_include_hidden">Ausgeblendete Auslagen einbeziehen</string>
+    <string name="report_saved_title">Bericht gespeichert</string>
+    <string name="report_file_size">%1$s, %2$s</string>
+    <plurals name="report_submit_question">
+        <item quantity="one">Reichst du diesen Bericht ein? SlipTrail merkt sich dann seine Auslage (%2$s), bis %3$s dir das Geld erstattet hat.</item>
+        <item quantity="other">Reichst du diesen Bericht ein? SlipTrail merkt sich dann seine %1$d Auslagen (%2$s), bis %3$s dir das Geld erstattet hat.</item>
+    </plurals>
+    <string name="report_submit_yes">Ja, eingereicht</string>
+    <string name="report_submit_no">Nein</string>
     <string name="report_no_memory">Nicht genug Speicher für die Fotos: Versuche einen kürzeren Zeitraum oder keine Fotos</string>
     <string name="report_failed">%1$s konnte nicht erstellt werden: %2$s</string>
 

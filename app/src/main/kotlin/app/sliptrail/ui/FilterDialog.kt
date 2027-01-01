@@ -1,5 +1,6 @@
 package app.sliptrail.ui
 
+import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.rememberScrollState
@@ -22,31 +23,58 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import app.sliptrail.R
 import app.sliptrail.core.search.ExpenseFilter
+import app.sliptrail.core.search.Reimbursement
 import app.sliptrail.data.ExpenseDetails
+import app.sliptrail.data.Tracking
+import app.sliptrail.text.asString
 import java.time.LocalDate
 
-/** What the filters can be set to: the names and currencies that the account's expenses use, and the dates that they span. */
-class FilterChoices(val categories: List<String>, val tags: List<String>, val currencies: List<String>, val oldest: LocalDate, val newest: LocalDate)
+/**
+ * What the filters can be set to: the names and currencies that the account's expenses use, the dates that they span and
+ * where their reimbursements stand.
+ */
+class FilterChoices(
+    val categories: List<String>,
+    val tags: List<String>,
+    val currencies: List<String>,
+    val oldest: LocalDate,
+    val newest: LocalDate,
+    val reimbursements: List<Reimbursement>,
+    /** The people who are out of pocket for one of the expenses, by id. */
+    val owedTo: List<Long>,
+)
 
-/** The choices that the [list] of an account's expenses offers. */
-internal fun filterChoices(list: List<ExpenseDetails>) = FilterChoices(
+/**
+ * The choices that the [list] of an account's expenses offers; nothing about reimbursements unless the account tracks them.
+ * Who is owed is ordered by the [names] of the people besides the user.
+ */
+internal fun filterChoices(list: List<ExpenseDetails>, tracking: Tracking, names: Map<Long, String>) = FilterChoices(
     categories = list.mapNotNull { it.category?.name }.distinct().sortedWith(String.CASE_INSENSITIVE_ORDER),
     tags = list.flatMap { details -> details.tags.map { it.name } }.distinct().sortedWith(String.CASE_INSENSITIVE_ORDER),
     currencies = list.map { it.expense.currency }.distinct().sorted(),
     oldest = list.minOfOrNull { it.expense.date } ?: LocalDate.now(),
     newest = list.maxOfOrNull { it.expense.date } ?: LocalDate.now(),
+    reimbursements = if (tracking == Tracking.OFF) emptyList() else list.mapNotNull { it.paid.reimbursement }.distinct().sorted(),
+    owedTo = if (tracking == Tracking.OFF) emptyList() else owedPeople(list.map { it.paid }, names),
 )
 
 private enum class FilterEdge { FROM, TO }
 
 /**
- * The filters of the expense list: a date range, an amount range in the account's currency, a category, a tag and a
- * receipt currency. Each change is passed to [onChange] at once, so the list behind the dialog follows; a choice that
+ * The filters of the expense list: a date range, an amount range in the account's currency, a category, a tag, a receipt
+ * currency, and where the reimbursement stands or who is owed, named by [names]. Each change is passed to [onChange] at once, so the list behind the dialog follows; a choice that
  * the account's expenses cannot match is not offered. The dialog is as wide as the screen allows (up to 560 dp), so that
  * the texts of a large font have room.
  */
 @Composable
-fun FilterDialog(filter: ExpenseFilter, accountCurrency: String, choices: FilterChoices, onChange: (ExpenseFilter) -> Unit, onDismiss: () -> Unit) {
+fun FilterDialog(
+    filter: ExpenseFilter,
+    accountCurrency: String,
+    choices: FilterChoices,
+    names: Map<Long, String>,
+    onChange: (ExpenseFilter) -> Unit,
+    onDismiss: () -> Unit,
+) {
     var picking by rememberSaveable { mutableStateOf<FilterEdge?>(null) }
     val locale = AppLocale.current()
     // The typed texts: a text that is no amount is no limit, and says so.
@@ -107,6 +135,24 @@ fun FilterDialog(filter: ExpenseFilter, accountCurrency: String, choices: Filter
                 if (choices.currencies.size > 1) {
                     DropdownField(stringResource(R.string.filter_currency), filter.currency, listOf(null) + choices.currencies, { it ?: stringResource(R.string.filter_all_currencies) }, { onChange(filter.copy(currency = it)) })
                 }
+                if (choices.reimbursements.isNotEmpty() || choices.owedTo.isNotEmpty()) {
+                    // One field for both: where an expense stands, or who is owed for it; neither is "All expenses".
+                    val options: List<Pair<Reimbursement?, Long?>> =
+                        listOf(null to null) + choices.reimbursements.map { it to null } + choices.owedTo.map { null to it }
+                    DropdownField(
+                        stringResource(R.string.filter_reimbursement),
+                        filter.reimbursement to filter.owedTo,
+                        options,
+                        { (state, person) ->
+                            when {
+                                state != null -> stringResource(state.label)
+                                person != null -> owedToText(person, names).asString()
+                                else -> stringResource(R.string.filter_all_expenses)
+                            }
+                        },
+                        { (state, person) -> onChange(filter.copy(reimbursement = state, owedTo = person)) },
+                    )
+                }
             }
         },
         confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.filter_done)) } },
@@ -133,6 +179,15 @@ fun FilterDialog(filter: ExpenseFilter, accountCurrency: String, choices: Filter
         )
     }
 }
+
+private val Reimbursement.label: Int
+    @StringRes get() = when (this) {
+        Reimbursement.NOT_SUBMITTED -> R.string.report_not_submitted
+        Reimbursement.SUBMITTED -> R.string.filter_submitted
+        Reimbursement.PAID_BACK -> R.string.filter_paid_back
+        Reimbursement.NOT_REIMBURSED -> R.string.filter_not_reimbursed
+        Reimbursement.HIDDEN -> R.string.filter_hidden
+    }
 
 @Composable
 private fun AmountField(label: String, value: String, valid: Boolean, modifier: Modifier, onValueChange: (String) -> Unit) {

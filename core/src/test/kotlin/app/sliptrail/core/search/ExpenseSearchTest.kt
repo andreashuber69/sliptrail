@@ -168,6 +168,54 @@ class ExpenseSearchTest {
     }
 
     @Test
+    fun filtersByWhereTheReimbursementStands() {
+        val expenses = listOf(
+            SearchableExpense(lunch, Reimbursement.NOT_REIMBURSED),
+            SearchableExpense(taxi, Reimbursement.NOT_SUBMITTED),
+            SearchableExpense(hotel, Reimbursement.SUBMITTED),
+            // Paid by the account, so it has no state.
+            SearchableExpense(shared),
+        )
+        fun found(state: Reimbursement?) = search(expenses, ExpenseFilter(reimbursement = state), "EUR").expenses.map { it.id }
+        assertEquals(listOf(1L, 2L, 3L, 4L), found(null))
+        assertEquals(listOf(1L), found(Reimbursement.NOT_REIMBURSED))
+        assertEquals(listOf(2L), found(Reimbursement.NOT_SUBMITTED))
+        assertEquals(listOf(3L), found(Reimbursement.SUBMITTED))
+        assertEquals(emptyList(), found(Reimbursement.PAID_BACK))
+    }
+
+    @Test
+    fun filtersByWhoIsOwed() {
+        val expenses = listOf(
+            SearchableExpense(lunch, Reimbursement.NOT_SUBMITTED, owedTo = 1),
+            SearchableExpense(taxi, Reimbursement.SUBMITTED, owedTo = 2),
+            // One person owes another, so the account's side has no state.
+            SearchableExpense(hotel, owedTo = 2),
+            SearchableExpense(shared),
+        )
+        fun found(filter: ExpenseFilter) = search(expenses, filter, "EUR").expenses.map { it.id }
+        assertEquals(listOf(2L, 3L), found(ExpenseFilter(owedTo = 2)))
+        assertEquals(listOf(1L), found(ExpenseFilter(owedTo = 1)))
+        assertEquals(emptyList(), found(ExpenseFilter(owedTo = 3)))
+        assertEquals(1, ExpenseFilter(owedTo = 2).count)
+        assertEquals(ExpenseFilter(), ExpenseFilter(owedTo = 2).withoutFilters())
+    }
+
+    @Test
+    fun leavesHiddenExpensesOutUnlessTheFilterAsksForThem() {
+        val removed = expense(5, "2026-12-02", 500, pages = listOf(PhotoPage("e.jpg", ocr, removed = true)))
+        val expenses = listOf(SearchableExpense(lunch, Reimbursement.PAID_BACK), SearchableExpense(taxi), SearchableExpense(removed, Reimbursement.HIDDEN))
+        fun found(filter: ExpenseFilter) = search(expenses, filter, "EUR")
+
+        assertEquals(listOf(1L, 2L), found(ExpenseFilter()).expenses.map { it.id })
+        assertEquals(3350L, found(ExpenseFilter()).totalMinor)
+        assertEquals(listOf(1L), found(ExpenseFilter(reimbursement = Reimbursement.PAID_BACK)).expenses.map { it.id })
+        assertEquals(listOf(5L), found(ExpenseFilter(reimbursement = Reimbursement.HIDDEN)).expenses.map { it.id })
+        // The text read from a page stays when its photo is removed.
+        assertEquals(listOf(5L), found(ExpenseFilter("spiegelei", reimbursement = Reimbursement.HIDDEN)).expenses.map { it.id })
+    }
+
+    @Test
     fun combinesTheFiltersAndTheSearch() {
         val november = ExpenseFilter(from = LocalDate.of(2026, 11, 1), to = LocalDate.of(2026, 11, 30))
         assertEquals(listOf(1L, 3L), ids(november.copy(tag = "Work")))
@@ -210,13 +258,14 @@ class ExpenseSearchTest {
         assertEquals(0, ExpenseFilter(query = "x").count)
         assertEquals(1, ExpenseFilter(from = LocalDate.of(2026, 11, 1), to = LocalDate.of(2026, 11, 30)).count)
         assertEquals(1, ExpenseFilter(maxMinor = 5).count)
-        assertEquals(5, ExpenseFilter("x", LocalDate.MIN, null, 1, 2, "Meals", "Work", "EUR").count)
-        assertEquals(ExpenseFilter(query = "x"), ExpenseFilter("x", LocalDate.MIN, null, 1, 2, "Meals", "Work", "EUR").withoutFilters())
+        val everything = ExpenseFilter("x", LocalDate.MIN, null, 1, 2, "Meals", "Work", "EUR", Reimbursement.PAID_BACK)
+        assertEquals(6, everything.count)
+        assertEquals(ExpenseFilter(query = "x"), everything.withoutFilters())
     }
 
     @Test
     fun survivesBeingSavedAndRestored() {
-        val filter = ExpenseFilter("ärzte", LocalDate.of(2026, 11, 1), null, 100, 5000, "Meals", "Work", "CHF")
+        val filter = ExpenseFilter("ärzte", LocalDate.of(2026, 11, 1), null, 100, 5000, "Meals", "Work", "CHF", Reimbursement.SUBMITTED, owedTo = 2)
         val bytes = ByteArrayOutputStream().also { ObjectOutputStream(it).use { out -> out.writeObject(filter) } }.toByteArray()
         assertEquals(filter, ObjectInputStream(ByteArrayInputStream(bytes)).readObject())
     }

@@ -1,0 +1,122 @@
+# People who pay with their own money, in an account that usually pays itself: one is added from "Paid by", the list, the accounts
+# screen and the Reimbursements screen name who is owed what, and the report screen asks about no submitting. The list of people in
+# Settings shows once there is one; one who paid something is renamed but cannot be deleted.
+appId: app.sliptrail
+---
+- runFlow: ../subflows/start.yaml
+- runFlow:
+    file: ../subflows/new-account.yaml
+    env:
+      NAME: Family
+# Nobody is added yet, so Settings has no list of people.
+- tapOn: "Settings"
+- assertVisible: "Tags"
+- assertNotVisible: "People"
+- tapOn: "Back"
+- tapOn: "Options for Family"
+- tapOn: "Track reimbursements…"
+- assertVisible: "For household or club expenses.*"
+- tapOn: "On, I manage the money"
+- tapOn: "Save"
+- assertNotVisible: "Owes.*"
+
+# A person is added from the form, and the expense is theirs.
+- tapOn: "Family"
+- tapOn: "Add expense"
+- tapOn: "Enter by hand"
+- assertVisible: "Family account"
+- tapOn: "Paid by"
+- tapOn: "Add person…"
+- tapOn: "Name"
+- inputText: "Mia"
+- tapOn: "Save"
+- assertVisible: "Mia"
+- tapOn: "Merchant"
+- inputText: "Corner Cafe"
+- hideKeyboard
+- tapOn: "Amount"
+- inputText: "12.50"
+- hideKeyboard
+- tapOn: "Save"
+- assertVisible: ".*paid by Mia"
+- assertVisible: "Family owes Mia 12.50 EUR"
+# One that the user paid.
+- tapOn: "Add expense"
+- tapOn: "Enter by hand"
+- tapOn: "Paid by"
+- tapOn: "Me"
+- tapOn: "Merchant"
+- inputText: "Paper Shop"
+- hideKeyboard
+- tapOn: "Amount"
+- inputText: "6.00"
+- hideKeyboard
+- tapOn: "Save"
+- assertVisible: ".*paid by me"
+- assertVisible: "Family owes you 6.00 EUR"
+- assertVisible: "Family owes Mia 12.50 EUR"
+
+# The Reimbursements screen lists both debts.
+- tapOn: "Family owes Mia 12.50 EUR"
+- assertVisible: "Reimbursements: Family"
+- assertVisible: "Still owed"
+- assertVisible: "Family owes you"
+- assertVisible: "6.00 EUR"
+- assertVisible: "Family owes Mia"
+- assertVisible: "12.50 EUR"
+- tapOn: "Back"
+# Such an account hands in no reports, but offers what it owes the user.
+- tapOn: "Report"
+- tapOn: "Period"
+- assertVisible: "Owed to me"
+- assertNotVisible: "Not submitted yet"
+# Closes the menu.
+- pressKey: Back
+- tapOn: "Back"
+- tapOn: "Back"
+- assertVisible: "Owes you 6.00 EUR"
+- assertVisible: "Owes Mia 12.50 EUR"
+
+# Settings now lists the people.
+- tapOn: "Settings"
+- scrollUntilVisible:
+    element: "People"
+- tapOn: "People"
+- assertVisible: "Mia"
+- tapOn: "Options for Mia"
+- tapOn: "Rename"
+- tapOn: "Mia"
+- eraseText: 20
+- inputText: "Mira"
+- tapOn: "Save"
+- assertVisible: "Mira"
+# Mira paid something, so they stay.
+- tapOn: "Options for Mira"
+- tapOn: "Delete"
+- assertVisible: "Mira cannot be deleted"
+- tapOn: "OK"
+- assertVisible: "Mira"
+# Somebody who paid nothing can be deleted.
+- tapOn: "New person"
+- tapOn: "Name"
+- inputText: "Ben"
+- tapOn: "Save"
+- assertVisible: "Ben"
+- tapOn: "Options for Ben"
+- tapOn: "Delete"
+- assertVisible: "Delete Ben\\?"
+- tapOn: "Delete"
+- assertNotVisible: "Ben"
+- tapOn: "Back"
+- tapOn: "Back"
+- assertVisible: "Owes Mira 12.50 EUR"
+
+# Switched off, nothing about people shows, also not in Settings.
+- tapOn: "Options for Family"
+- tapOn: "Track reimbursements…"
+- tapOn: "Off"
+- tapOn: "Save"
+- assertNotVisible: "Owes.*"
+- tapOn: "Settings"
+- assertVisible: "Tags"
+- assertNotVisible: "People"

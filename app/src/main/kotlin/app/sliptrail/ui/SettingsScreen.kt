@@ -6,7 +6,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
@@ -31,6 +30,9 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.LifecycleOwner
 import app.sliptrail.R
+import app.sliptrail.data.AccountRepository
+import app.sliptrail.data.PersonRepository
+import app.sliptrail.data.Tracking
 import app.sliptrail.ocr.ocrHelperUninstallIntent
 import app.sliptrail.ocr.ocrHelperVersion
 import app.sliptrail.privacy.AppLock
@@ -41,9 +43,25 @@ import kotlinx.coroutines.launch
 
 /** Everything that is set or run once rather than per receipt, and what the app is made of. */
 @Composable
-fun SettingsScreen(multiShot: MultiShot, screenshots: ScreenshotBlock, lock: AppLock, onCategories: () -> Unit, onTags: () -> Unit, onBackup: () -> Unit, onSelfTest: () -> Unit, onBack: () -> Unit) {
+fun SettingsScreen(
+    accounts: AccountRepository,
+    people: PersonRepository,
+    multiShot: MultiShot,
+    screenshots: ScreenshotBlock,
+    lock: AppLock,
+    onCategories: () -> Unit,
+    onTags: () -> Unit,
+    onPeople: () -> Unit,
+    onBackup: () -> Unit,
+    onSelfTest: () -> Unit,
+    onBack: () -> Unit,
+) {
     val context = LocalContext.current
     val helperVersion = rememberHelperVersion()
+    // Nothing about reimbursements shows while no account tracks them, and the list of people only once there is one.
+    val accountList by accounts.accounts.collectAsState(emptyList())
+    val others by people.others.collectAsState(emptyList())
+    val showPeople = others.isNotEmpty() && accountList.any { it.tracking != Tracking.OFF }
     var language by rememberSaveable { mutableStateOf(context.appLanguage()) }
     var count by rememberSaveable { mutableStateOf(multiShot.count) }
     var removingHelper by rememberSaveable { mutableStateOf(false) }
@@ -68,6 +86,11 @@ fun SettingsScreen(multiShot: MultiShot, screenshots: ScreenshotBlock, lock: App
             }
             ListItem(onClick = onTags, supportingContent = { Text(stringResource(R.string.settings_tags_hint)) }) {
                 Text(stringResource(R.string.settings_tags))
+            }
+            if (showPeople) {
+                ListItem(onClick = onPeople, supportingContent = { Text(stringResource(R.string.settings_people_hint)) }) {
+                    Text(stringResource(R.string.settings_people))
+                }
             }
             ListItem(
                 blocked,
@@ -99,7 +122,7 @@ fun SettingsScreen(multiShot: MultiShot, screenshots: ScreenshotBlock, lock: App
     }
 
     if (removingHelper) {
-        AlertDialog(
+        WideAlertDialog(
             onDismissRequest = { removingHelper = false },
             title = { Text(stringResource(R.string.settings_remove_helper_title)) },
             text = { DialogBody { Text(stringResource(R.string.settings_remove_helper_body)) } },

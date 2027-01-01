@@ -8,6 +8,8 @@
 -->
 <resources>
 
+    <string name="accounts_track_user_pays_hint">Für berufliche Auslagen, die du in Berichten einreichst. «Bezahlt von» ist auf dich voreingestellt.</string>
+    <string name="accounts_track_account_pays_hint">Für Auslagen eines Haushalts oder Vereins. «Bezahlt von» ist auf das Konto voreingestellt.</string>
     <string name="reason_largest_amount">grösster Betrag</string>
     <string name="reason_name_first_line">die erste Zeile oben, die wie ein Name aussieht; keine ist grösser gedruckt</string>
     <string name="reason_name_tilted">die grösste Schrift oben, aber das Foto ist zu schief, um Schriftgrössen zu vergleichen</string>
@@ -28,6 +30,7 @@
     <string name="reason_kr_norwegian">«kr» mit norwegischen Wörtern</string>
     <string name="reason_kr_danish">«kr» mit dänischen Wörtern</string>
     <string name="reason_kr_icelandic">«kr» mit isländischen Wörtern</string>
+    <string name="payback_from_account_hint">Wähle «Konto %1$s», wenn du %2$s direkt davon bezahlt hast.</string>
     <string name="form_rate_invalid">Eine positive Zahl wie 1.0710</string>
     <string name="misread_hint">Kopiere ihn in ein neues Issue «Misread receipt». Namen und lange Zahlen sind unkenntlich gemacht; prüfe, dass dich sonst nichts identifiziert.</string>
 

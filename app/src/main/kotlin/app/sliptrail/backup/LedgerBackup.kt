@@ -10,6 +10,7 @@ import app.sliptrail.core.backup.encryptBackup
 import app.sliptrail.core.backup.isEncryptedBackup
 import app.sliptrail.core.backup.readBackup
 import app.sliptrail.core.backup.writeBackup
+import app.sliptrail.data.DatabaseBuilder
 import app.sliptrail.data.LedgerDatabase
 import app.sliptrail.data.deletePhoto
 import app.sliptrail.data.replaceContentWith
@@ -32,7 +33,8 @@ data class BackupSummary(val expenses: Int, val photos: Int, val missingPhotos: 
  * Backs up the database and the photos to a ZIP, and restores them from one, replacing what is there. The ZIP holds
  * a consistent copy of the database and the photos that expenses refer to; photos that nothing refers to stay out.
  * With a password the ZIP is sealed in an envelope on its way out, and a restore opens it first, into a file in the cache.
- * [driver] opens the database file inside a backup, [cacheDir] is where a copy of it waits meanwhile.
+ * [driver] opens the database file inside a backup and [builder] builds Room's database for it, which migrates an older
+ * one; [cacheDir] is where a copy of it waits meanwhile.
  */
 class LedgerBackup(
     private val database: LedgerDatabase,
@@ -40,6 +42,7 @@ class LedgerBackup(
     cacheDir: File,
     private val appVersion: String,
     private val driver: SQLiteDriver,
+    private val builder: DatabaseBuilder,
 ) {
     private val workDir = cacheDir.resolve("backup")
     private val one = Mutex()
@@ -70,7 +73,7 @@ class LedgerBackup(
                 val expenses = database.expenses()
                 val before = expenses.photoPaths()
                 try {
-                    database.replaceContentWith(copy, driver)
+                    database.replaceContentWith(copy, driver, builder)
                 } catch (e: Throwable) {
                     restored.discard()
                     throw e

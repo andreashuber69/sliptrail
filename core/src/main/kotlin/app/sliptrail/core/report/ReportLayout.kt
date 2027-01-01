@@ -179,7 +179,8 @@ fun layoutReport(
     pager.text(texts.title, grid.left, pager.y + 16f, TextStyle.Title)
     pager.y += 36f
     val header = listOfNotNull(
-        texts.account(report.accountName, currency), texts.period(report.period.label(locale)), report.tag?.let(texts::tag), texts.created(created),
+        texts.account(report.accountName, currency), report.owedTo?.let { texts.owedTo(it.name) }, texts.period(report.period.label(locale)),
+        report.tag?.let(texts::tag), texts.created(created),
     )
     for (line in header) {
         pager.text(pager.fit(line, grid.right - grid.left, TextStyle.Body), grid.left, pager.y + 9f, TextStyle.Body)
@@ -195,7 +196,7 @@ fun layoutReport(
     for (row in report.rows) {
         val expense = row.expense
         // The table is the overview: a comment whose photo is in the report is cut to one line here and has its lines there.
-        val onPhotoPage = photoSize != null && expense.pages.isNotEmpty()
+        val onPhotoPage = photoSize != null && expense.pagesWithPhoto.isNotEmpty()
         // The merchant stands above the comment and the tags below it, each on one line; the comment keeps the lines that are left.
         val noteWidth = grid.noteRight - grid.noteX
         val merchant = expense.merchant.oneLine().takeIf { it.isNotBlank() }?.let { pager.fit(it, noteWidth, TextStyle.Bold) to TextStyle.Bold }
@@ -259,10 +260,10 @@ fun layoutReport(
 
     if (photoSize != null) {
         // The photos are measured one expense at a time, so that its pages can be kept together.
-        val groups = report.rows.filter { it.expense.pages.isNotEmpty() }.map { row ->
+        val groups = report.rows.filter { it.expense.pagesWithPhoto.isNotEmpty() }.map { row ->
             val comment = row.expense.comment.oneLine()
             fun wrapped(width: Float) = pager.wrap(comment, width, TextStyle.Small, MAX_PHOTO_COMMENT_LINES)
-            row.expense.pages.mapIndexed { index, page ->
+            row.expense.pagesWithPhoto.mapIndexed { index, page ->
                 // The comment goes under the first page only.
                 val half = if (index == 0) wrapped(grid.cellWidth) else emptyList()
                 val full = if (index == 0) wrapped(grid.fullWidth) else emptyList()
@@ -340,7 +341,8 @@ private fun MutableList<MutableList<Photo>>.add(photo: Photo) {
 private fun photoCell(grid: Grid, pager: Pager, photo: Photo, left: Float, cellWidth: Float, locale: Locale, texts: ReportTexts) {
     val expense = photo.row.expense
     // A receipt of several pages names the page; one of a single page keeps the caption it always had.
-    val number = if (expense.pages.size == 1) "#${photo.row.number}" else texts.receiptPage(photo.row.number, photo.index + 1, expense.pages.size)
+    val pages = expense.pagesWithPhoto.size
+    val number = if (pages == 1) "#${photo.row.number}" else texts.receiptPage(photo.row.number, photo.index + 1, pages)
     val caption = "$number · ${expense.date} · ${formatMoney(expense.amountMinor, expense.currency, locale)}" +
         (if (expense.share.isAll) "" else " · ${texts.shareCaption(expense.share.toString())}")
     pager.text(pager.fit(caption, cellWidth, TextStyle.Small), left, grid.top + 8f, TextStyle.Small)

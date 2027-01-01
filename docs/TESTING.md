@@ -21,7 +21,7 @@ In this part **you** are the owner, at the computer with the phone attached ([Pa
 | 2 | Start the release run, which makes the draft | 40 minutes, unattended |
 | 3 | Check the lines that no test ran | 15 minutes |
 | 4 | Check out the commit, check the phone | 5 minutes |
-| 5 | Run the flows on the release pair, with the live rate and O1 | 1½ hours, unattended, and 15 minutes |
+| 5 | Run the flows on the release pair, with the live rate and O1 | 1¾ hours, unattended, and 15 minutes |
 | 6 | Do the manual tests on the release pair | 1 to 2 hours |
 | 7 | Record the result | 10 minutes |
 | 8 | Merge | |
@@ -90,7 +90,7 @@ adb devices
 scripts/maestro-device.sh --build release --release $TAG
 ```
 
-The runner fetches the release pair of the draft, installs it in place of what the phone holds and runs every flow. About 1½ hours (the sum of `maestro/durations.txt`); leave the phone alone and plugged in, and with no screen lock.
+The runner fetches the release pair of the draft, installs it in place of what the phone holds and runs every flow. About 1¾ hours (the sum of `maestro/durations.txt`, and about 100 seconds for a flow that it does not list); leave the phone alone and plugged in, and with no screen lock.
 
 **You should see** a line per flow and, last, `0 of N flows failed`, N being the number of flows; the exit status is the number of failed flows. **If a flow fails**, the runner prints the screen it left. Run it alone: `scripts/maestro-device.sh --release $TAG --no-install maestro/flows/<flow>.yaml`. `--release` keeps the flows that install an APK again (28 and 32) on the release's pair; without it they take the checkout's own build. A flow that fails twice in the same place is a real failure: an issue, and the PR that fixes it, then step 2 again (the runner runs a flow again by itself when the phone's USB connection dropped). The other tools it may need and troubleshooting are in [Running the flows](#running-the-flows) and "Maintaining the flows".
 
@@ -199,7 +199,7 @@ Every flow that restores the demo account also checks that a restore does not co
 
 #### Privacy and security (S)
 
-Flows 20 to 22 and 24 do the screenshot block, the app lock with the phone's PIN, a phone that loses its PIN (S3) and what arrives behind the lock (S4: a share, and a picked backup). What a flow cannot do stays here.
+Flows 20 to 22, 24 and 54 do the screenshot block, the app lock with the phone's PIN, a phone that loses its PIN (S3) and what arrives behind the lock (S4: a share, a picked backup and a saved report). What a flow cannot do stays here.
 
 | ID | Steps | Expected |
 | --- | --- | --- |
@@ -222,7 +222,7 @@ The German is written by Claude and read at G11 by the owner, who corrects it in
 
 | ID | Steps | Expected |
 | --- | --- | --- |
-| L1 | In the phone's settings choose the largest font and dark mode, in SlipTrail Settings, Language, Deutsch. Open each new or changed screen, then look at it once more in English. For a first round, or a new language, every screen in turn: accounts, list, form, review with a "Nicht sicher" hint, camera, pages, viewer, search and filter, categories, tags, report, backup, app lock, self-test, Settings (flows 33 to 36 do the clock, the German words and formats, and flow 3 in dark mode and at the largest font) | Everything is German and in "du"; no text is cut off; status bar icons stay light on the green bars and the camera; the only English left is the app's name, the self-test's output, the license texts and what a misread report holds; the German reads naturally and uses the terms Konto, Auslage, Beleg, Kategorie, Label, Anteil, Seite, Bericht |
+| L1 | In the phone's settings choose the largest font and dark mode, in SlipTrail Settings, Language, Deutsch. Open each new or changed screen, then look at it once more in English. For a first round, or a new language, every screen in turn: accounts, list, form, review with a "Nicht sicher" hint, camera, pages, viewer, search and filter, categories, tags, report, backup, app lock, self-test, Settings, and an account that tracks reimbursements: its menu's dialog, the list and form, the Reimbursements screen and the one that records a payback, and the list of people in Settings (flows 33 to 36 do the clock, the German words and formats, and flow 3 in dark mode and at the largest font) | Everything is German and in "du"; no text is cut off; status bar icons stay light on the green bars and the camera; the only English left is the app's name, the self-test's output, the license texts and what a misread report holds; the German reads naturally and uses the terms Konto, Auslage, Beleg, Kategorie, Label, Anteil, Seite, Bericht, Erstattung, Rückzahlung |
 
 ### Release smoke list
 
@@ -297,7 +297,7 @@ A **pristine** device is assumed: no SlipTrail data, no other receipts or PDFs i
 
 | Level | What | Where it runs |
 | --- | --- | --- |
-| Unit tests | `:core` (parser, money, report model, backup envelope, search, lock rules) and `:app` (DAOs on the JVM, state logic, the photo viewer's gestures on Robolectric) | `./gradlew test`, on every PR (`test.yml`) |
+| Unit tests | `:core` (parser, money, report model, backup envelope, search, lock rules, who is out of pocket) and `:app` (DAOs on the JVM, state logic, the photo viewer's gestures on Robolectric) | `./gradlew test`, on every PR (`test.yml`) |
 | Flows | Maestro flows in `maestro/flows`: YAML files that tap through the installed app over adb | An emulator in CI (`maestro.yml`), and any emulator or phone with `scripts/maestro-device.sh` |
 | Upgrade | The app of the PR's base updated to the PR's app, with data and a backup of the old build: `maestro/upgrade` | An emulator in CI (`upgrade.yml`), and any emulator or phone (below) |
 | Other Android versions | The flows of the release build on Android 33 and 36 (below) | Emulators in CI (`compat.yml`) |
@@ -421,8 +421,17 @@ Every flow starts from a pristine app (`subflows/start.yaml`) and assumes EUR ac
 | 46-german-english-report | German chosen in Settings (the app's locale has a language and no region), the report made in English: PDF and CSV in a ZIP, read back against the data (`check-report.py`, no `--decimal-comma`): English words and months, amounts as 1,234.50 EUR (L4 of the manual tests; flow 43 does it with de-DE, which reads 1.234,50 EUR) |
 | 47-camera-pages | The in-app camera on the emulator's (or the phone's) camera: with Multi-page on, two photos are two pages of one receipt on the Pages screen, which move down and up and can be removed, Back asks "Discard these photos?", Add photo opens the camera again and the review reads the pages |
 | 48-invoice-pdf | The merchant of a PDF invoice whose logo is a picture and whose text names the customer first: the payee of its Swiss payment slip, marked "Not sure", and without a slip the logo, which the OCR helper reads |
+| 49-reimbursements | Tracking reimbursements, switched on from the account's menu: "Paid by" on the form starts with "Me", an expense that the account paid is not named and not owed, the account says what it owes, also after who paid a saved expense is changed, and switched off again nothing about it shows |
+| 50-submit-report | Submitting a report: an account where the user pays starts the report screen with "Not submitted yet", asks after saving whether the report was submitted ("No" changes nothing), after "Yes" offers what is still owed as "Owed to me", leaves the submitted expenses out of the next report and asks nothing about a month that has them |
+| 51-reimbursements-screen | The Reimbursements screen, opened from the line above the list: a submitted report is rejected (which says what was not resubmitted), set back to open, marked as paid and set back to open again; changing or deleting one of its expenses warns first, and it cannot move to another account |
+| 52-not-reimbursed | "Mark as not reimbursed" in the menu of an expense: the form and the list say so, the account no longer owes it, the next report leaves it out and the filter's field "Reimbursement" finds it; taking the mark off once the report was paid says that the expense leaves that report, which then cannot be set back to open |
+| 53-hide-reimbursed | "Hide reimbursed expenses", offered when a report is marked as paid and from the Reimbursements screen: the confirmation names the photos, the hidden expenses leave the list and a report of the month unless it includes them, the filter shows them, a form says that the photo was deleted, and a backup and its restore count no photo as missing |
+| 54-lock-report | A report saved in the file picker after more than a minute away: the app is locked when the file comes back, and the question whether the report is being submitted comes only after the PIN |
+| 55-people | People who pay with their own money, in an account that usually pays itself: one is added from "Paid by", the list, the accounts screen and the Reimbursements screen name who is owed what, the report screen offers "Owed to me" and no "Not submitted yet", Settings lists the people once there is one, one is renamed and, having paid, cannot be deleted, another is deleted, and switched off none of it shows |
+| 56-paybacks | Recording paybacks: in a household, a child's expense is paid back in cash by a parent and then from the family account until it is settled, the latest payback is deleted, the way to the screen stays and leads to hiding, and deleting the payback of a hidden expense shows it again; in an employee's account, an expense that a spouse paid is settled in both orders, and marking its report as paid asks who received the money |
+| 57-owed-report | The report of what is owed to a person, in a household: the report screen offers "Owed to Mia" and "Owed to me" while each is owed, the PDF and the CSV of Mia's hold only her expenses and their total, under a PDF heading that says "Owed to Mia" (read by the post script), the filter's "Reimbursement" finds what is owed to her, and after paying back neither period is offered |
 
-The report flows restore `maestro/data/report-data.zip`, a format-3 backup of the invented account Demo (99 expenses over four months, five with photos, a CHF and an AED receipt, a split one, umlauts), so that nobody types a month in. `maestro/data/report_data.py` draws it from the schema JSON and the invented receipts, and `scripts/check-report.py` reads the same file to say what a report of it must hold. It restores like a backup of an older version once the schema moves on, which tests that too.
+The report flows restore `maestro/data/report-data.zip`, a format-3 backup of the invented account Demo (99 expenses over four months, five with photos, a CHF and an AED receipt, a split one, umlauts), so that nobody types a month in. `maestro/data/report_data.py` draws it from the schema JSON of version 4 and the invented receipts, and `scripts/check-report.py` reads the same file to say what a report of it must hold. Schema 5 is newer, so every flow that restores it also restores a backup of an older version, which the app migrates.
 
 A flow that must act between two of its steps (wait a minute, take a screenshot, remove the PIN, send a share) ends where the action is due: its post script acts and runs the next part, a flow file in `maestro/parts`, with `run_maestro`. A part never clears the app's data, so the state carries on. The runner's functions for this are `set_pin`, `send_share`, `push_media` and `run_maestro` (see the top of `scripts/maestro-device.sh`).
 

@@ -35,7 +35,7 @@ class ExpenseRepositoryTest {
         val id = repository.add(expense(account))
         val saved = dao.get(id)!!
 
-        repository.updateWithRate(ExpenseEdit(id, account.id, saved.date, null, 500, "CHF", Share.ALL, "tea", "Shop", null), null, emptyList())
+        repository.updateWithRate(ExpenseEdit(id, account.id, saved.date, null, 500, "CHF", Share.ALL, "tea", "Shop", null, null), null, emptyList())
 
         val edited = saved.copy(amountMinor = 500, currency = "CHF", comment = "tea", merchant = "Shop")
         assertEquals(listOf(edited), repository.expensesOf(account.id))
@@ -49,7 +49,7 @@ class ExpenseRepositoryTest {
         val id = repository.add(expense(account))
         val saved = dao.get(id)!!
         assertFailsWith<IllegalArgumentException> {
-            repository.updateWithRate(ExpenseEdit(id, account.id, saved.date, null, 1, "chf", Share.ALL, "", "", null), null, emptyList())
+            repository.updateWithRate(ExpenseEdit(id, account.id, saved.date, null, 1, "chf", Share.ALL, "", "", null, null), null, emptyList())
         }
         assertEquals(saved, dao.get(id))
     }
@@ -69,7 +69,7 @@ class ExpenseRepositoryTest {
     fun rejectsATypedRateThatIsNotPositiveOnEdit() = runTest {
         val account = db.newAccount()
         val saved = dao.get(repository.add(expense(account, currency = "CHF")))!!
-        val edit = ExpenseEdit(saved.id, account.id, saved.date, null, 500, "CHF", Share.ALL, "", "", null)
+        val edit = ExpenseEdit(saved.id, account.id, saved.date, null, 500, "CHF", Share.ALL, "", "", null, null)
 
         for (bad in listOf(BigDecimal.ZERO, BigDecimal("-1.1"))) {
             assertFailsWith<IllegalArgumentException> { repository.updateWithRate(edit, bad, emptyList()) }
@@ -249,6 +249,29 @@ class ExpenseRepositoryTest {
     }
 
     @Test
+    fun aCopyStartsWithoutAReportAndAMoveLeavesIt() = runTest {
+        val first = db.newAccount("First")
+        val second = db.newAccount("Second")
+        val id = dao.insertWithPhotos(expense(first), pages("photos/a.jpg"))
+        db.execute(
+            "INSERT INTO SubmittedReport VALUES (1, ${first.id}, '2026-12-03', 1250, 'REJECTED', 0)",
+            "UPDATE Expense SET reportId = 1, notReimbursed = 1, hidden = 1",
+            "UPDATE ExpensePhoto SET removed = 1",
+        )
+
+        // The photo has no file any more, which does not stop the copy.
+        val copy = dao.get(repository.copy(id, second.id)!!)!!
+        assertEquals(listOf(null, false, false), listOf(copy.reportId, copy.notReimbursed, copy.hidden))
+        assertEquals(listOf(true), dao.photos(copy.id).map { it.removed })
+
+        // An edit in the same account keeps the report.
+        repository.updateWithRate(dao.get(id)!!.edit().copy(comment = "tea"), null, emptyList())
+        assertEquals(1L, dao.get(id)!!.reportId)
+        repository.move(id, second.id)
+        assertNull(dao.get(id)!!.reportId)
+    }
+
+    @Test
     fun aMerchantReadAgainIsSpelledAsItsLatestExpenseSpellsIt() = runTest {
         val account = db.newAccount()
         assertNull(repository.storedSpellingOf("Café Beispiel"))
@@ -290,7 +313,7 @@ class ExpenseRepositoryTest {
         categories.delete(gone)
 
         val added = repository.add(expense(account).copy(categoryId = gone))
-        repository.updateWithRate(dao.get(id)!!.let { ExpenseEdit(id, it.accountId, it.date, null, 500, "EUR", Share.ALL, "", "Shop", gone) }, null, emptyList())
+        repository.updateWithRate(dao.get(id)!!.let { ExpenseEdit(id, it.accountId, it.date, null, 500, "EUR", Share.ALL, "", "Shop", gone, null) }, null, emptyList())
 
         assertNull(dao.get(added)!!.categoryId)
         assertEquals("Shop", dao.get(id)!!.merchant)
@@ -390,7 +413,7 @@ class ExpenseRepositoryTest {
         outside.delete()
     }
 
-    private suspend fun Expense.edit() = ExpenseEdit(id, accountId, date, time, amountMinor, currency, share, comment, merchant, categoryId)
+    private suspend fun Expense.edit() = ExpenseEdit(id, accountId, date, time, amountMinor, currency, share, comment, merchant, categoryId, paidById)
 
     @Test
     fun aNewExpenseOfTheSameReceiptIsFound() = runTest {

@@ -114,7 +114,7 @@ push_media() {
 }
 # The files that the flows leave: what they push, and what the app saves (reports of the accounts that the flows name, backups).
 clear_media() {
-  adb shell "rm -rf /sdcard/Pictures/SlipTrailTest /sdcard/Download/SlipTrailTest /sdcard/Download/Household-* /sdcard/Download/Demo-* /sdcard/Download/Probe-* /sdcard/Download/sliptrail-*"
+  adb shell "rm -rf /sdcard/Pictures/SlipTrailTest /sdcard/Download/SlipTrailTest /sdcard/Download/Household-* /sdcard/Download/Demo-* /sdcard/Download/Probe-* /sdcard/Download/Work-* /sdcard/Download/sliptrail-*"
 }
 # Shares an image or a PDF of maestro/data to the app, as another app's Share menu does. The share target takes content Uris only,
 # so the file goes through the media store (a PDF into Downloads, where the store takes it). send_share is the share itself;

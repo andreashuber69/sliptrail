@@ -1,16 +1,17 @@
 package app.sliptrail.ui
 
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Settings
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.ListItem
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -30,9 +31,13 @@ import app.sliptrail.R
 import app.sliptrail.backup.BackupReminder
 import app.sliptrail.core.backup.backupAge
 import app.sliptrail.core.backup.backupDue
+import app.sliptrail.core.formatMoney
+import app.sliptrail.core.payback.Owed
 import app.sliptrail.core.targetCurrencies
 import app.sliptrail.data.Account
 import app.sliptrail.data.AccountRepository
+import app.sliptrail.data.PaidExpense
+import app.sliptrail.data.PersonRepository
 import app.sliptrail.text.UiText
 import app.sliptrail.text.asString
 import app.sliptrail.text.uiPlural
@@ -46,6 +51,8 @@ fun AccountsScreen(
     repository: AccountRepository,
     reminder: BackupReminder,
     hasExpenses: Flow<Boolean>,
+    paid: Flow<List<PaidExpense>>,
+    people: PersonRepository,
     onOpen: (Long) -> Unit,
     onSettings: () -> Unit,
     onBackup: () -> Unit,
@@ -54,12 +61,16 @@ fun AccountsScreen(
     val lastBackup by reminder.lastBackup.collectAsState()
     val interval by reminder.interval.collectAsState()
     val anyExpense by hasExpenses.collectAsState(false)
+    val paidExpenses by paid.collectAsState(emptyList())
+    val others by people.others.collectAsState(emptyList())
+    val names = remember(others) { others.associate { it.id to it.name } }
     // Worked out as the screen opens, which is when the user comes back from a backup.
     val now = remember { Instant.now() }
     val due = backupDue(now, lastBackup, interval, anyExpense)
     val scope = rememberCoroutineScope()
     var creating by rememberSaveable { mutableStateOf(false) }
     var renaming by rememberSaveable { mutableStateOf<Long?>(null) }
+    var tracking by rememberSaveable { mutableStateOf<Long?>(null) }
     var deleting by rememberSaveable { mutableStateOf<Long?>(null) }
     val list = accounts.orEmpty()
 
@@ -89,8 +100,11 @@ fun AccountsScreen(
             items(list, key = { it.id }) { account ->
                 AccountRow(
                     account,
+                    owedIn(account, paidExpenses),
+                    names,
                     onOpen = { onOpen(account.id) },
                     onRename = { renaming = account.id },
+                    onTrack = { tracking = account.id },
                     onDelete = { deleting = account.id },
                 )
             }
@@ -106,6 +120,9 @@ fun AccountsScreen(
         AccountDialog(stringResource(R.string.accounts_rename), account, onDismiss = { renaming = null }) { name, _ ->
             repository.rename(account.id, name)
         }
+    }
+    list.firstOrNull { it.id == tracking }?.let { account ->
+        TrackingDialog(account, onDismiss = { tracking = null }) { scope.launch { repository.setTracking(account.id, it) } }
     }
     list.firstOrNull { it.id == deleting }?.let { account ->
         DeleteDialog(account.id, repository::expenseCount, { deleteAccountPrompt(account.name, it) }, onDismiss = { deleting = null }) {
@@ -123,11 +140,22 @@ internal fun deleteAccountPrompt(name: String, expenses: Int): Pair<UiText, UiTe
     }
 
 @Composable
-private fun AccountRow(account: Account, onOpen: () -> Unit, onRename: () -> Unit, onDelete: () -> Unit) {
+private fun AccountRow(account: Account, owed: List<Owed>, names: Map<Long, String>, onOpen: () -> Unit, onRename: () -> Unit, onTrack: () -> Unit, onDelete: () -> Unit) {
+    val locale = AppLocale.current()
     ListItem(
         onClick = onOpen,
-        supportingContent = { Text(account.currency) },
-        trailingContent = { RowMenu(account.name, onRename, onDelete) },
+        supportingContent = {
+            Column {
+                Text(account.currency)
+                for (debt in owed) {
+                    owedNote(debt.debt, null, names, formatMoney(debt.totalMinor, account.currency, locale))?.let {
+                        Text(it.asString(), color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelLarge)
+                        if (debt.pendingCount > 0) Text(stringResource(R.string.list_without_rate, debt.pendingCount))
+                    }
+                }
+            }
+        },
+        trailingContent = { RowMenu(account.name, onRename, onDelete, onTrack) },
     ) { Text(account.name) }
 }
 
@@ -141,7 +169,7 @@ private fun AccountDialog(title: String, account: Account?, onDismiss: () -> Uni
     var currency by rememberSaveable { mutableStateOf(account?.currency ?: targetCurrencies.first()) }
     var taken by rememberSaveable { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
-    AlertDialog(
+    WideAlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(title) },
         text = {
