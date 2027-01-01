@@ -2,11 +2,13 @@ package app.sliptrail.ui
 
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.LocalContentColor
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -16,11 +18,17 @@ import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.LineBreak
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.sp
 
 /** The icon's green (also `ic_launcher_background`), the same in light and dark. */
 val BrandGreen = Color(0xFF14573D)
@@ -74,16 +82,31 @@ fun LedgerTheme(content: @Composable () -> Unit) {
     )
 }
 
-/** The top bar in the primary container, the icon's green with white title and icons in light and dark. */
+private val MIN_TITLE_SIZE = 12.sp
+
+/** The top bar in the primary container, the icon's green with white title and icons in light and dark. A title too long for its line gets smaller, and one that still does not fit then takes two lines, so that no large font breaks it inside a word. */
 @Composable
 fun LedgerTopAppBar(
-    title: @Composable () -> Unit,
+    title: String,
     navigationIcon: @Composable () -> Unit = {},
     actions: @Composable RowScope.() -> Unit = {},
 ) {
     val content = MaterialTheme.colorScheme.onPrimaryContainer
     TopAppBar(
-        title = title,
+        title = {
+            var wraps by remember(title) { mutableStateOf(false) }
+            if (wraps) {
+                Text(title, fontSize = MIN_TITLE_SIZE, lineHeight = MIN_TITLE_SIZE * 1.2f, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            } else {
+                Text(
+                    title,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    autoSize = TextAutoSize.StepBased(minFontSize = MIN_TITLE_SIZE, maxFontSize = LocalTextStyle.current.fontSize),
+                    onTextLayout = { wraps = it.isLineEllipsized(0) },
+                )
+            }
+        },
         navigationIcon = navigationIcon,
         actions = actions,
         colors = TopAppBarDefaults.topAppBarColors(

@@ -218,7 +218,7 @@ fun ExpenseListScreen(
         topBar = {
             Column {
                 LedgerTopAppBar(
-                    title = { Text(account?.let { stringResource(R.string.field_account_name_currency, it.name, it.currency) }.orEmpty()) },
+                    title = account?.let { stringResource(R.string.field_account_name_currency, it.name, it.currency) }.orEmpty(),
                     navigationIcon = { BackButton(onBack) },
                     actions = { BarTextButton(onClick = onReport) { Text(stringResource(R.string.list_report)) } },
                 )

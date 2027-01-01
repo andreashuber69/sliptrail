@@ -69,7 +69,7 @@ fun SelfTestScreen(onBack: () -> Unit) {
     }
     LaunchedEffect(Unit) { runAll() }
 
-    Scaffold(topBar = { LedgerTopAppBar(title = { Text(stringResource(R.string.selftest_title)) }, navigationIcon = { BackButton(onBack) }) }) { padding ->
+    Scaffold(topBar = { LedgerTopAppBar(title = stringResource(R.string.selftest_title), navigationIcon = { BackButton(onBack) }) }) { padding ->
         Column(
             Modifier.padding(padding).padding(16.dp).verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.spacedBy(12.dp),

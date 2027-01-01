@@ -277,7 +277,7 @@ private fun ReportForm(
         topBar = {
             Column {
                 LedgerTopAppBar(
-                    title = { Text(stringResource(R.string.report_title)) },
+                    title = stringResource(R.string.report_title),
                     navigationIcon = { BackButton(onBack) },
                 )
                 if (busy) LinearProgressIndicator(Modifier.fillMaxWidth())

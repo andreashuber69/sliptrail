@@ -95,7 +95,7 @@ fun ReimbursementsScreen(
     Scaffold(
         topBar = {
             LedgerTopAppBar(
-                title = { account?.let { Text(stringResource(R.string.reimbursements_title, it.name)) } },
+                title = account?.let { stringResource(R.string.reimbursements_title, it.name) }.orEmpty(),
                 navigationIcon = { BackButton(onBack) },
             )
         },

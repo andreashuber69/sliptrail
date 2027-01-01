@@ -383,7 +383,7 @@ internal fun ExpenseForm(
     Scaffold(
         topBar = {
             LedgerTopAppBar(
-                title = { Text(title) },
+                title = title,
                 navigationIcon = { BackButton(onClick = { if (askBeforeLeaving) confirmingDiscard = true else onBack() }, enabled = !busy) },
                 actions = {
                     // A saved expense is saved again only when it has changes, and Copy and Move wait until it has none.

@@ -141,7 +141,7 @@ private fun LabelScreen(
     val list = labels.orEmpty()
 
     Scaffold(
-        topBar = { LedgerTopAppBar(title = { Text(title) }, navigationIcon = { BackButton(onBack) }) },
+        topBar = { LedgerTopAppBar(title = title, navigationIcon = { BackButton(onBack) }) },
         floatingActionButton = { ExtendedFloatingActionButton(onClick = { creating = true }) { Text(newTitle) } },
     ) { padding ->
         if (labels?.isEmpty() == true) {

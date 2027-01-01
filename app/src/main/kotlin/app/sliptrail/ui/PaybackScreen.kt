@@ -89,12 +89,10 @@ fun PaybackScreen(
     Scaffold(
         topBar = {
             LedgerTopAppBar(
-                title = {
-                    if (debt.to == USER_ID) {
-                        Text(stringResource(R.string.payback_title_to_you))
-                    } else {
-                        names[debt.to]?.let { Text(stringResource(R.string.payback_title, it)) }
-                    }
+                title = if (debt.to == USER_ID) {
+                    stringResource(R.string.payback_title_to_you)
+                } else {
+                    names[debt.to]?.let { stringResource(R.string.payback_title, it) }.orEmpty()
                 },
                 navigationIcon = { BackButton(leave) },
             )

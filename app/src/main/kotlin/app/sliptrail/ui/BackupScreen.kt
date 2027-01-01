@@ -164,7 +164,7 @@ fun BackupScreen(backup: LedgerBackup, reminder: BackupReminder, runner: BackupR
         topBar = {
             Column {
                 LedgerTopAppBar(
-                    title = { Text(stringResource(R.string.backup_title)) },
+                    title = stringResource(R.string.backup_title),
                     navigationIcon = { BackButton(onBack, enabled = !busy) },
                 )
                 if (busy) LinearProgressIndicator(Modifier.fillMaxWidth())

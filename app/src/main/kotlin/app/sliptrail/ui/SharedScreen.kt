@@ -72,7 +72,7 @@ fun SharedScreen(
     Scaffold(
         topBar = {
             Column {
-                LedgerTopAppBar(title = { Text(stringResource(R.string.shared_title)) }, navigationIcon = { BackButton(onBack) })
+                LedgerTopAppBar(title = stringResource(R.string.shared_title), navigationIcon = { BackButton(onBack) })
                 if (importing) LinearProgressIndicator(Modifier.fillMaxWidth())
             }
         },

@@ -71,7 +71,7 @@ fun SettingsScreen(
     val scope = rememberCoroutineScope()
     val lockPrompt = stringResource(R.string.settings_lock_switch_on)
 
-    Scaffold(topBar = { LedgerTopAppBar(title = { Text(stringResource(R.string.settings_title)) }, navigationIcon = { BackButton(onBack) }) }) { padding ->
+    Scaffold(topBar = { LedgerTopAppBar(title = stringResource(R.string.settings_title), navigationIcon = { BackButton(onBack) }) }) { padding ->
         Column(Modifier.padding(padding).verticalScroll(rememberScrollState())) {
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 DropdownField(stringResource(R.string.settings_language), language, listOf(null) + Language.entries, { it?.let { stringResource(it.label) } ?: stringResource(R.string.settings_language_system) }, {

@@ -78,7 +78,7 @@ fun AccountsScreen(
     Scaffold(
         topBar = {
             LedgerTopAppBar(
-                title = { Text(stringResource(R.string.accounts_title)) },
+                title = stringResource(R.string.accounts_title),
                 actions = {
                     IconButton(onClick = onSettings) { Icon(Icons.Default.Settings, contentDescription = stringResource(R.string.accounts_settings)) }
                 },

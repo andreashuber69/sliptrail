@@ -135,7 +135,7 @@ fun PagesScreen(
     Scaffold(
         topBar = {
             Column {
-                LedgerTopAppBar(title = { Text(stringResource(R.string.pages_title)) }, navigationIcon = { BackButton(leave) })
+                LedgerTopAppBar(title = stringResource(R.string.pages_title), navigationIcon = { BackButton(leave) })
                 if (importing) LinearProgressIndicator(Modifier.fillMaxWidth())
             }
         },

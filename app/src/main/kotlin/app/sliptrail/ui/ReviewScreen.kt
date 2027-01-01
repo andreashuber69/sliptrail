@@ -94,7 +94,7 @@ private class Read(val pages: List<Result<Scan>>, val parsed: ParsedReceipt?, va
 @Composable
 private fun Reading(onBack: () -> Unit) {
     Scaffold(
-        topBar = { LedgerTopAppBar(title = { Text(stringResource(R.string.review_title)) }, navigationIcon = { BackButton(onBack) }) },
+        topBar = { LedgerTopAppBar(title = stringResource(R.string.review_title), navigationIcon = { BackButton(onBack) }) },
     ) { padding ->
         Column(
             Modifier.padding(padding).fillMaxSize(),
