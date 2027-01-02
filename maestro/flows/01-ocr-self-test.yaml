@@ -28,6 +28,12 @@ appId: app.sliptrail
       visible: "Done|Add \\(\\d+\\)"
     commands:
       - tapOn: "Done|Add \\(\\d+\\)"
+# Android 36's picker of a fresh emulator has ignored the tap and stayed open: tap once more while it is.
+- runFlow:
+    when:
+      visible: ".*Photo taken on.*"
+    commands:
+      - tapOn: ".*Photo taken on.*"
 - extendedWaitUntil:
     visible: "4 of 4 checks passed"
     timeout: 120000
