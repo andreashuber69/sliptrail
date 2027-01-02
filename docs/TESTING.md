@@ -79,7 +79,7 @@ Each line is expected or a gap: the expected ones are listed under "What the num
 - `sliptrail-reports-de`, the files of O1 ([Reports](#reports-o)), needed only when the report code changed.
 - `sliptrail-screens-de.html`, the pictures for L1 ([The look](#the-look-l)), needed only when a screen changed. It opens in the browser.
 
-Both are kept for one day. To make them again, or in English for L1, run the workflow on the branch whose head is the release's commit:
+Both are kept for one day. To make them again, or English pictures for changed English texts (L1), run the workflow on the branch whose head is the release's commit:
 
 ```
 gh workflow run screenshots.yml --ref <branch> -f language=de   # or en
@@ -236,7 +236,7 @@ The German is written by Claude and read at G11 by the owner, who corrects it in
 
 | ID | Steps | Expected |
 | --- | --- | --- |
-| L1 | In `sliptrail-screens-de.html` (step 3 of Part 1) look at each new or changed screen, then at the same screens in the English pictures. For a first round, or a new language, look at all of them. Then on the phone, only what a new or changed screen has that the pictures cannot show: the camera and its picture, Android's own pickers and prompts, what passes in a moment (toasts, spinners, progress bars) and how the phone's own screen draws a page. For that, choose the largest font and dark mode in the phone's settings, and in SlipTrail Settings, Language, Deutsch | Everything is German and in "du"; no text is cut off; status bar icons stay light on the green bars and the camera; the only English left is the app's name, the self-test's output, the license texts and what a misread report holds; the German reads naturally and uses the terms Konto, Auslage, Beleg, Kategorie, Label, Anteil, Seite, Bericht, Erstattung, Rückzahlung |
+| L1 | In `sliptrail-screens-de.html` (step 3 of Part 1) look at each new or changed screen; for a first round, or a new language, look at all of them. Only when English texts changed, look at their screens in English pictures too (step 3 says how to make them). Then on the phone, only what a new or changed screen has that the pictures cannot show: the camera and its picture, Android's own pickers and prompts, what passes in a moment (toasts, spinners, progress bars) and how the phone's own screen draws a page. For that, choose the largest font and dark mode in the phone's settings, and in SlipTrail Settings, Language, Deutsch | Everything is German and in "du"; no text is cut off; status bar icons stay light on the green bars and the camera; the only English left is the app's name, the self-test's output, the license texts and what a misread report holds; the German reads naturally and uses the terms Konto, Auslage, Beleg, Kategorie, Label, Anteil, Seite, Bericht, Erstattung, Rückzahlung |
 
 ### Release smoke list
 
