@@ -251,10 +251,10 @@ A Linux computer, as in CI (Ubuntu 24.04 here): the runner, the flows' scripts a
 1. **The tools of the distribution**, Ubuntu and Debian:
 
    ```
-   sudo apt-get install git curl tar python3 adb openjdk-21-jdk poppler-utils
+   sudo apt-get install git curl tar unzip python3 adb openjdk-21-jdk poppler-utils
    ```
 
-   `adb` runs everything the runner does on the device (any other install of the Android platform tools will do, on the `PATH`). The JDK is a full 21 (a JRE is not enough): Maestro needs 17 or later, the Gradle build exactly 21. poppler's `pdftotext`, `pdfinfo` and `pdfimages` serve the flows that read the PDFs the app saved (17, 18, 23, 33, 43, 44, 46 and 57): `scripts/check-report.py` stops when one is missing. Python 3 needs only its standard library; `tar` pulls the coverage and `curl` asks the live rate service.
+   `adb` runs everything the runner does on the device (any other install of the Android platform tools will do, on the `PATH`). The JDK is a full 21 (a JRE is not enough): Maestro needs 17 or later, the Gradle build exactly 21. poppler's `pdftotext`, `pdfinfo` and `pdfimages` serve the flows that read the PDFs the app saved (17, 18, 23, 33, 43, 44, 46 and 57): `scripts/check-report.py` stops when one is missing. Python 3 needs only its standard library; `tar` pulls the coverage, `curl` asks the live rate service and `unzip` unpacks the downloads of Maestro (step 4) and of the Android SDK (step 5).
 2. **The GitHub CLI**, signed in: install it from <https://cli.github.com>, then `gh auth login`. The runner downloads the APKs of a release, a draft too, with it, and only an account with write access to the repository sees a draft.
 
    ```
